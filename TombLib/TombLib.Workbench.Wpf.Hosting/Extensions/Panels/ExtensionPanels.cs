@@ -115,29 +115,29 @@ public sealed class ExtensionPanels(
         => _panels.GetValueOrDefault(extension.Id)?.FirstOrDefault(entry => string.Equals(entry.Panel.Name, name, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"The extension has no panel with the name \"{name}\".", nameof(name));
 
-    private async Task<PanelOutcome> SetShownAsync(ExtensionPanelEntry entry, bool isShown, CancellationToken cancellationToken)
+    private async Task<ShowOutcome> SetShownAsync(ExtensionPanelEntry entry, bool isShown, CancellationToken cancellationToken)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, program.CancellationToken);
 
         return await dispatcher.RunOnUiThreadAsync(() => SetShown(entry, isShown), cancellation.Token).ConfigureAwait(false);
     }
 
-    private PanelOutcome SetShown(ExtensionPanelEntry entry, bool isShown)
+    private ShowOutcome SetShown(ExtensionPanelEntry entry, bool isShown)
     {
         if (windows.GetBusyReason(null) is { } reason)
-            return new PanelOutcome(OutcomeKind.Refused) { Reason = reason, Refusal = RefusalKind.Busy };
+            return new ShowOutcome(OutcomeKind.Refused) { Reason = reason, Refusal = RefusalKind.Busy };
 
         if (_surface is null)
-            return new PanelOutcome(OutcomeKind.Refused) { Reason = text["~TombLib.Extensions.NoPanels"], Refusal = RefusalKind.NotPossible };
+            return new ShowOutcome(OutcomeKind.Refused) { Reason = text["~TombLib.Extensions.NoPanels"], Refusal = RefusalKind.NotPossible };
 
         if (isShown)
             _surface.Show(entry);
         else if (entry.IsShown)
             _surface.Hide(entry);
         else
-            return new PanelOutcome(OutcomeKind.Unchanged);
+            return new ShowOutcome(OutcomeKind.Unchanged);
 
-        return new PanelOutcome(OutcomeKind.Done);
+        return new ShowOutcome(OutcomeKind.Done);
     }
 
     private sealed class OfExtension(ExtensionPanels all, ExtensionManifest extension) : IExtensionPanels
@@ -145,10 +145,10 @@ public sealed class ExtensionPanels(
         public void Add(ExtensionPanel panel)
             => all.Add(extension, panel);
 
-        public Task<PanelOutcome> ShowAsync(string name, CancellationToken cancellationToken = default)
+        public Task<ShowOutcome> ShowAsync(string name, CancellationToken cancellationToken = default)
             => all.SetShownAsync(all.Get(extension, name), isShown: true, cancellationToken);
 
-        public Task<PanelOutcome> HideAsync(string name, CancellationToken cancellationToken = default)
+        public Task<ShowOutcome> HideAsync(string name, CancellationToken cancellationToken = default)
             => all.SetShownAsync(all.Get(extension, name), isShown: false, cancellationToken);
 
         public bool IsShown(string name)

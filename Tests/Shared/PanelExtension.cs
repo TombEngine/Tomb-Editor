@@ -9,27 +9,33 @@ internal static class PanelExtension
 {
     /// <summary>
     /// The source. The content of the panel is a <c>Canvas</c> whose <c>Tag</c> says what to fail with; its first child is a text box and its second one a button that does what its own <c>Tag</c> says.
+    /// The content of the panel <c>tips</c> is one that the extension keeps, and it also gives it to the window <c>tip</c>.
     /// The extension shows a message for each content that it makes and that ends.
     /// </summary>
     public const string Code = """
         using System.Windows;
         using System.Windows.Controls;
+        using System.Windows.Markup;
         using System.Windows.Media;
         using TombLib.Extensions.Wpf;
         #pragma warning disable TESUITE005
 
         public sealed class Entry(IExtensionPanels panels, IExtensionWindows windows, IExtensionMessages messages, IExtensionQuestions questions, IProgram program) : IExtension
         {
+            private readonly Lazy<TextBlock> _tip = new(() => new TextBlock { Text = "A tip" });
+
             public void Register(IExtensionRegistration registration)
             {
                 panels.Add(new ExtensionPanel("notes", "My_Notes", Create));
-                panels.Add(new ExtensionPanel("tips", "Tips", _ => new TextBlock { Text = "A tip" }) { Side = PanelSide.Left, IsShownAtFirst = true });
+                panels.Add(new ExtensionPanel("tips", "Tips", _ => _tip.Value) { Side = PanelSide.Left, IsShownAtFirst = true });
                 panels.Add(new ExtensionPanel("broken", "Broken", _ => throw new FormatException("No content.")) { Side = PanelSide.Bottom });
                 Add("Early", () => panels.Add(new ExtensionPanel("late", "Late", Create)));
                 Add("ShowPanel", async () => messages.Show((await panels.ShowAsync("notes")).Kind + " " + panels.IsShown("notes")));
                 Add("HidePanel", async () => messages.Show((await panels.HideAsync("notes")).Kind + " " + panels.IsShown("notes")));
                 Add("Window", async () => Tell(await windows.ShowAsync(MakeWindow())));
                 Add("BrokenWindow", async () => Tell(await windows.ShowAsync(MakeWindow() with { Name = "other", Create = _ => null! })));
+                Add("SharedWindow", async () => Tell(await windows.ShowAsync(new ExtensionWindow("tip", "Tip", _ => _tip.Value))));
+                Add("XamlWindow", async () => Tell(await windows.ShowAsync(new ExtensionWindow("xaml", "From XAML", _ => ReadXaml()))));
                 Add("Dialog", async () => Tell(await windows.ShowDialogAsync(MakeWindow())));
                 Add("Cancelled", async () =>
                 {
@@ -50,7 +56,7 @@ internal static class PanelExtension
                     => registration.Add(new ExtensionCommand(name, name, _ => { action(); return Task.CompletedTask; }));
             }
 
-            private void Tell(WindowOutcome outcome)
+            private void Tell(ShowOutcome outcome)
                 => messages.Show(outcome.Kind + " " + outcome.Refusal);
 
             private FrameworkElement Create(PanelPlace place)
@@ -62,6 +68,13 @@ internal static class PanelExtension
 
                 return content;
             }
+
+            // With a type of the extension, a binding to it, and a color of the program.
+            private static FrameworkElement ReadXaml()
+                => (FrameworkElement)XamlReader.Parse(
+                    "<StackPanel xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'"
+                    + " xmlns:own='clr-namespace:Own;assembly=" + typeof(Own.Meter).Assembly.GetName().Name + "'>"
+                    + "<own:Meter x:Name='meter' Value='5' /><TextBlock Text='{Binding Value, ElementName=meter}' Foreground='{DynamicResource " + ProgramResources.Text + "}' /></StackPanel>");
 
             private ExtensionWindow MakeWindow()
             {
@@ -108,6 +121,12 @@ internal static class PanelExtension
                     }
                 };
 
+                IsVisibleChanged += (_, _) =>
+                {
+                    if (Tag as string == (IsVisible ? "show" : "hide"))
+                        throw new FormatException("In IsVisibleChanged.");
+                };
+
                 Background = Brushes.Transparent;
                 Children.Add(new TextBox { Width = 100 });
                 Children.Add(button);
@@ -130,6 +149,20 @@ internal static class PanelExtension
                     throw new FormatException("In OnRender.");
 
                 base.OnRender(context);
+            }
+        }
+
+        namespace Own
+        {
+            public sealed class Meter : FrameworkElement
+            {
+                public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(nameof(Value), typeof(int), typeof(Meter));
+
+                public int Value
+                {
+                    get => (int)GetValue(ValueProperty);
+                    set => SetValue(ValueProperty, value);
+                }
             }
         }
         """;

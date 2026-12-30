@@ -7,12 +7,16 @@ namespace TombLib.Extensions.Wpf;
 
 /// <summary>
 /// The panels of the extension, for something that the user keeps open while the work goes on, such as notes, a list or a preview. In Tomb Editor the user docks them like those of the program; in WadTool and SoundTool
-/// each is a window beside the main window.
+/// each is a window beside the main window. TombIDE has no panels, only windows (<see cref="IExtensionWindows"/>).
 /// Only the program implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// <para>
 /// This library is experimental: it names types of WPF, and it changes or goes when the programs get another user interface.
+/// </para>
+/// <para>
+/// In TombIDE the service is not there. So an extension that also runs in TombIDE names it as <c>IExtensionPanels? panels = null</c> in its constructor, gets <see langword="null"/> there and adds no panels, as
+/// with every other service that a program does not have (<see cref="IExtension"/>).
 /// </para>
 /// <para>
 /// The usual controls of WPF, such as <c>Button</c>, <c>TextBox</c>, <c>ListBox</c> or <c>DataGrid</c>, look like those of the program when they have no style of their own, and follow a change of the theme. For what the
@@ -21,32 +25,69 @@ namespace TombLib.Extensions.Wpf;
 /// </para>
 /// <para>
 /// When the content throws an exception, the user is told the name of the extension, and the program goes on. Content that cannot be laid out or drawn, or that fails again and again, is replaced by a text with a button that
-/// makes it anew. An error in a native library or a recursion without end still ends the program.
+/// makes it anew. A panel and a window need an element of their own each: one that is shown elsewhere already is refused as a fault. An error in a native library or a recursion without end still ends the program.
 /// </para>
 /// <para>
-/// While the keyboard focus is in a panel, the keys that a text field uses go to the panel, so the Delete key deletes nothing in the level. The other keys of the program with Ctrl or Alt work there too.
+/// While the keyboard focus is in a panel of Tomb Editor, the keys without Ctrl and Alt go to the panel, and so do those that select, copy, paste and delete, so the Delete key deletes nothing in the level. The other
+/// keys of the editor with Ctrl or Alt work there too, except in a text box: it keeps many keys with Ctrl, among them Ctrl+S, Ctrl+O, Ctrl+Z and Ctrl+Y. In WadTool and SoundTool no key of the program works in a panel.
 /// </para>
 /// </remarks>
 /// <example>
-/// Notes and things to do of the open level:
+/// Notes and things to do of the open level, in a file beside it. They are saved with each change, because the text box does not hear that the user goes to a menu or opens another level. By then
+/// <c>IOpenLevel.FileName</c> is that of the new level, so the panel remembers whose notes it shows:
 /// <code>
-/// public sealed class LevelNotes(IExtensionPanels panels, IOpenLevel level, IExtensionFiles files) : IExtension
+/// public sealed class LevelNotes(IExtensionPanels panels, IOpenLevel level) : IExtension
 /// {
 ///     public void Register(IExtensionRegistration registration)
-///         =&gt; panels.Add(new ExtensionPanel("notes", "Notes", CreateNotes) { Icon = "Icons/notes.png" });
+///         =&gt; panels.Add(new ExtensionPanel("notes", "Notes", CreateNotes));
 ///
 ///     private FrameworkElement CreateNotes(PanelPlace place)
 ///     {
 ///         var text = new TextBox { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap };
-///         Func&lt;LevelNotice, Task&gt; opened = _ =&gt; { text.Text = Load(level.FileName); return Task.CompletedTask; };
+///         string? shown = null;
 ///
-///         level.Opened += opened;
-///         place.CancellationToken.Register(() =&gt; level.Opened -= opened);
-///         text.LostFocus += (_, _) =&gt; Save(level.FileName, text.Text);
-///         text.Text = Load(level.FileName);
+///         text.TextChanged += (_, _) =&gt; Save(shown, text.Text);
+///         level.Opened += ShowNotes;
+///         level.Saved += FollowName;
+///         place.CancellationToken.Register(() =&gt; { level.Opened -= ShowNotes; level.Saved -= FollowName; });
+///         ShowNotes();
 ///
 ///         return text;
+///
+///         Task ShowNotes(LevelNotice? notice = null)
+///         {
+///             shown = null;
+///             text.Text = Load(level.FileName);
+///             shown = level.FileName;
+///
+///             return Task.CompletedTask;
+///         }
+///
+///         // The level has its first name now, or another one.
+///         Task FollowName(LevelNotice notice)
+///         {
+///             if (level.FileName != shown)
+///             {
+///                 shown = level.FileName;
+///                 Save(shown, text.Text);
+///             }
+///
+///             return Task.CompletedTask;
+///         }
 ///     }
+///
+///     private static string Load(string? level)
+///         =&gt; level is not null &amp;&amp; File.Exists(GetFile(level)) ? File.ReadAllText(GetFile(level)) : string.Empty;
+///
+///     // A level without a name has no file for its notes yet.
+///     private static void Save(string? level, string notes)
+///     {
+///         if (level is not null)
+///             File.WriteAllText(GetFile(level), notes);
+///     }
+///
+///     private static string GetFile(string level)
+///         =&gt; Path.ChangeExtension(level, ".notes.txt");
 /// }
 /// </code>
 /// </example>
@@ -71,7 +112,7 @@ public interface IExtensionPanels
     /// </returns>
     /// <exception cref="ArgumentException">The extension has no panel of that name.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled, or the program ends.</exception>
-    Task<PanelOutcome> ShowAsync(string name, CancellationToken cancellationToken = default);
+    Task<ShowOutcome> ShowAsync(string name, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Hides a panel, whose content stays. It can be called on any thread.
@@ -81,7 +122,7 @@ public interface IExtensionPanels
     /// <returns><see cref="OutcomeKind.Done"/>, <see cref="OutcomeKind.Unchanged"/> when it was hidden before, or a refusal as in <see cref="ShowAsync"/>.</returns>
     /// <exception cref="ArgumentException">The extension has no panel of that name.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled, or the program ends.</exception>
-    Task<PanelOutcome> HideAsync(string name, CancellationToken cancellationToken = default);
+    Task<ShowOutcome> HideAsync(string name, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Tells whether a panel is shown now, also as a tab behind another one. It can be called on any thread.

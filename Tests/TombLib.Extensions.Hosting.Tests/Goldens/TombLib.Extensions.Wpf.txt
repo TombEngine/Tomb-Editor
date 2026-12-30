@@ -21,20 +21,17 @@ TombLib.Extensions.Wpf 1.0.0
 
 [Experimental] public interface TombLib.Extensions.Wpf.IExtensionPanels
     void Add(ExtensionPanel panel)
-    Task<PanelOutcome> HideAsync(string name, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ShowOutcome> HideAsync(string name, CancellationToken cancellationToken = default(CancellationToken))
     bool IsShown(string name)
-    Task<PanelOutcome> ShowAsync(string name, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ShowOutcome> ShowAsync(string name, CancellationToken cancellationToken = default(CancellationToken))
 
 [Experimental] public interface TombLib.Extensions.Wpf.IExtensionWindows
-    Task<WindowOutcome> ShowAsync(ExtensionWindow window, CancellationToken cancellationToken = default(CancellationToken))
-    Task<WindowOutcome> ShowDialogAsync(ExtensionWindow window, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ShowOutcome> ShowAsync(ExtensionWindow window, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ShowOutcome> ShowDialogAsync(ExtensionWindow window, CancellationToken cancellationToken = default(CancellationToken))
 
 [Experimental] public sealed class TombLib.Extensions.Wpf.OpenWindow
     public CancellationToken CancellationToken { get; }
     public void Close(bool isAccepted = false)
-
-[Experimental] public sealed record TombLib.Extensions.Wpf.PanelOutcome : Outcome
-    public PanelOutcome(OutcomeKind Kind)
 
 [Experimental] public sealed class TombLib.Extensions.Wpf.PanelPlace
     public PanelPlace()
@@ -61,5 +58,5 @@ TombLib.Extensions.Wpf 1.0.0
     public static object TitleFontSize { get; }
     public static object WarningText { get; }
 
-[Experimental] public sealed record TombLib.Extensions.Wpf.WindowOutcome : Outcome
-    public WindowOutcome(OutcomeKind Kind)
+[Experimental] public sealed record TombLib.Extensions.Wpf.ShowOutcome : Outcome
+    public ShowOutcome(OutcomeKind Kind)

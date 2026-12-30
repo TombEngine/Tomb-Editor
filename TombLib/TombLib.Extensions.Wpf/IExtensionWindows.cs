@@ -40,7 +40,7 @@ public interface IExtensionWindows
     /// </returns>
     /// <exception cref="ArgumentException">The name is not valid, the title is empty, or the size is no positive number.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled, or the program ends.</exception>
-    Task<WindowOutcome> ShowAsync(ExtensionWindow window, CancellationToken cancellationToken = default);
+    Task<ShowOutcome> ShowAsync(ExtensionWindow window, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Opens a window that the user has to close before anything else, and waits for that. It takes turns with the questions of the extensions (<see cref="IExtensionQuestions"/>), and it is refused when they are. It can be
@@ -54,9 +54,10 @@ public interface IExtensionWindows
     /// </returns>
     /// <remarks>
     /// The program refuses commands and edits of the open file as long as the window is open. So read before it opens or while it is open, and edit after it. A window in which the user makes changes one after the other is
-    /// one for <see cref="ShowAsync"/>.
+    /// one for <see cref="ShowAsync"/>. A question of the extension comes over the window once that is open. One that is asked while <see cref="ExtensionWindow.Create"/> makes the content waits until the window has closed,
+    /// so ask it before.
     /// </remarks>
     /// <exception cref="ArgumentException">The name is not valid, the title is empty, or the size is no positive number.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled, or the program ends.</exception>
-    Task<WindowOutcome> ShowDialogAsync(ExtensionWindow window, CancellationToken cancellationToken = default);
+    Task<ShowOutcome> ShowDialogAsync(ExtensionWindow window, CancellationToken cancellationToken = default);
 }

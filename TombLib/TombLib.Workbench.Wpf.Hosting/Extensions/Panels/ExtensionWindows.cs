@@ -64,17 +64,17 @@ public sealed class ExtensionWindows(
     private static string GetKey(ExtensionManifest extension, ExtensionWindow window)
         => $"window:{extension.Id}/{window.Name}";
 
-    private static WindowOutcome Refuse(RefusalKind kind, string? reason = null)
+    private static ShowOutcome Refuse(RefusalKind kind, string? reason = null)
         => new(OutcomeKind.Refused) { Reason = reason, Refusal = kind };
 
-    private async Task<WindowOutcome> ShowAsync(ExtensionManifest extension, ExtensionWindow window, CancellationToken cancellationToken)
+    private async Task<ShowOutcome> ShowAsync(ExtensionManifest extension, ExtensionWindow window, CancellationToken cancellationToken)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, program.CancellationToken);
 
         return await dispatcher.RunOnUiThreadAsync(() => Show(extension, window), cancellation.Token).ConfigureAwait(false);
     }
 
-    private WindowOutcome Show(ExtensionManifest extension, ExtensionWindow window)
+    private ShowOutcome Show(ExtensionManifest extension, ExtensionWindow window)
     {
         if (windows.GetBusyReason(null) is { } reason)
             return Refuse(RefusalKind.Busy, reason);
@@ -84,7 +84,7 @@ public sealed class ExtensionWindows(
         if (_open.TryGetValue(key, out ExtensionWindowViewModel? open))
         {
             _ = getDialogs().ActivateTool(open);
-            return new WindowOutcome(OutcomeKind.Unchanged);
+            return new ShowOutcome(OutcomeKind.Unchanged);
         }
 
         if (Create(extension, window, () => _open.Remove(key)) is not { } created)
@@ -102,13 +102,13 @@ public sealed class ExtensionWindows(
             throw;
         }
 
-        return new WindowOutcome(OutcomeKind.Done);
+        return new ShowOutcome(OutcomeKind.Done);
     }
 
-    private Task<WindowOutcome> ShowDialogAsync(ExtensionManifest extension, ExtensionWindow window, CancellationToken cancellationToken)
+    private Task<ShowOutcome> ShowDialogAsync(ExtensionManifest extension, ExtensionWindow window, CancellationToken cancellationToken)
         => questions.ShowInTurnAsync(extension, (owner, token) => Task.FromResult(ShowDialog(extension, window, owner as Window, token)), static (kind, reason) => Refuse(kind, reason), cancellationToken);
 
-    private WindowOutcome ShowDialog(ExtensionManifest extension, ExtensionWindow window, Window? owner, CancellationToken cancellationToken)
+    private ShowOutcome ShowDialog(ExtensionManifest extension, ExtensionWindow window, Window? owner, CancellationToken cancellationToken)
     {
         if (Create(extension, window, static () => { }) is not { } created)
             return Refuse(RefusalKind.Failed, text.Format("~TombLib.Extensions.ContentFailed", extension.Name));
@@ -137,7 +137,7 @@ public sealed class ExtensionWindows(
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        return isAccepted ? new WindowOutcome(OutcomeKind.Done) : Refuse(RefusalKind.Declined);
+        return isAccepted ? new ShowOutcome(OutcomeKind.Done) : Refuse(RefusalKind.Declined);
     }
 
     // The content comes first: a window that has nothing to show does not open.
@@ -191,14 +191,14 @@ public sealed class ExtensionWindows(
 
     private sealed class OfExtension(ExtensionWindows all, ExtensionManifest extension) : IExtensionWindows
     {
-        public Task<WindowOutcome> ShowAsync(ExtensionWindow window, CancellationToken cancellationToken = default)
+        public Task<ShowOutcome> ShowAsync(ExtensionWindow window, CancellationToken cancellationToken = default)
         {
             Check(window);
 
             return all.ShowAsync(extension, window, cancellationToken);
         }
 
-        public Task<WindowOutcome> ShowDialogAsync(ExtensionWindow window, CancellationToken cancellationToken = default)
+        public Task<ShowOutcome> ShowDialogAsync(ExtensionWindow window, CancellationToken cancellationToken = default)
         {
             Check(window);
 

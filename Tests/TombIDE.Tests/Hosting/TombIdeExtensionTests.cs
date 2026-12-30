@@ -498,7 +498,7 @@ public class TombIdeExtensionTests
 				public void Register(IExtensionRegistration registration)
 					=> registration.Add(new ExtensionCommand("Run", "Run", async _ =>
 					{
-						WindowOutcome outcome = await windows.ShowAsync(new ExtensionWindow("preview", "Preview", _ => new System.Windows.Controls.TextBlock { Text = "A cave" }) { Size = new System.Windows.Size(300, 200) });
+						ShowOutcome outcome = await windows.ShowAsync(new ExtensionWindow("preview", "Preview", _ => new System.Windows.Controls.TextBlock { Text = "A cave" }) { Size = new System.Windows.Size(300, 200) });
 
 						messages.Show(++_answers + ") " + outcome.Kind + " " + outcome.Refusal + " " + (panels is null));
 					}));

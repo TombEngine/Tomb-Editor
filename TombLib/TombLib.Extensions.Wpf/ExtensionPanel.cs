@@ -10,7 +10,8 @@ namespace TombLib.Extensions.Wpf;
 /// <param name="Name">The name of the panel inside the extension: letters, digits, <c>-</c> and <c>_</c>. Keep it, because the layouts and the keys of the user are stored under it.</param>
 /// <param name="Title">The title that the user sees.</param>
 /// <param name="Create">
-/// Makes the content, on the UI thread, when the panel is shown for the first time. The content stays until the program ends, also while the panel is hidden or the user changes the layout, so it is made only once unless it fails.
+/// Makes the content, on the UI thread, when the panel is shown for the first time. The content stays until the program ends, also while the panel is hidden or the user changes the layout, so it is made only once unless it fails. While the panel is
+/// hidden, the content is in no window.
 /// </param>
 [Experimental(ExperimentalTypes.Panels)]
 public sealed record ExtensionPanel(string Name, string Title, Func<PanelPlace, FrameworkElement> Create)
