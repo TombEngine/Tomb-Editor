@@ -307,7 +307,8 @@ public sealed class LevelCopyTests
                 return written;
             });
 
-            for (int i = 0; i < 40; i++)
+            // Few of them: each save frees the memory of the whole program, which takes seconds after many other tests.
+            for (int i = 0; i < 10; i++)
                 files.WriteTo(Path.Combine(i % 2 == 0 ? other : _folder, "level.prj2"));
 
             stop.Cancel();
