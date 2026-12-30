@@ -212,18 +212,27 @@ public sealed class WadModels(WadContentService content, Configuration configura
     private static IReadOnlyList<FileAnimation> ReadAnimations(string file, IOGeometrySettings settings, int number, bool isModel)
     {
         IEnumerable<WadAnimation> animations;
+        bool hasLostStateChanges = false;
 
         try
         {
-            animations = isModel ? (WadAnimationFiles.ReadModelAnimations(file, settings) ?? []).Select(AnimationFile.FromModel)
-                : [IsFormat(file, ".trw") ? WadAnimationFiles.ReadTrw(file, number) : WadAnimationFiles.ReadXml(file)];
+            if (isModel)
+                animations = (WadAnimationFiles.ReadModelAnimations(file, settings) ?? []).Select(AnimationFile.FromModel);
+            else if (IsFormat(file, ".trw"))
+            {
+                TrwAnimation trw = WadAnimationFiles.ReadTrw(file, number);
+
+                (animations, hasLostStateChanges) = ([trw.Animation], trw.StateChangesDropped);
+            }
+            else
+                animations = [WadAnimationFiles.ReadXml(file)];
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             throw new InvalidOperationException($"\"{file}\" could not be read: {exception.Message}", exception);
         }
 
-        FileAnimation[] read = [.. animations.Where(static animation => animation.KeyFrames.Count > 0).Select(animation => new FileAnimation(WadObjectReader.Read(animation)) { IsComplete = !isModel })];
+        FileAnimation[] read = [.. animations.Where(static animation => animation.KeyFrames.Count > 0).Select(animation => new FileAnimation(WadObjectReader.Read(animation)) { IsComplete = !isModel, HasLostStateChanges = hasLostStateChanges })];
 
         return read.Length > 0 ? read : throw new InvalidOperationException($"\"{file}\" has no animation with key frames.");
     }

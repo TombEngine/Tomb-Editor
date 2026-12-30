@@ -103,6 +103,7 @@ public sealed record WadTool.Extensions.ExportedModel
 public sealed record WadTool.Extensions.FileAnimation
     public FileAnimation(MoveableAnimation Animation)
     public MoveableAnimation Animation { get; init; }
+    public bool HasLostStateChanges { get; init; }
     public bool IsComplete { get; init; }
 
 public sealed record WadTool.Extensions.FitCollisionBoxes : AnimationWork
@@ -311,6 +312,7 @@ public sealed record WadTool.Extensions.OpenWad
     public required string? FileName { get; init; }
     public bool HasLostData { get; init; }
     public required bool HasUnsavedChanges { get; init; }
+    public IReadOnlyList<WadLoadProblem> LoadProblems { get; init; }
     public required IReadOnlyList<WadObject> Objects { get; init; }
     public required long Revision { get; init; }
 
@@ -557,6 +559,14 @@ public sealed record WadTool.Extensions.WadFileOutcome : Outcome
 public enum WadTool.Extensions.WadLighting : int
     Normals = 0
     VertexColors = 1
+
+public sealed record WadTool.Extensions.WadLoadProblem
+    public WadLoadProblem(string Kind, string Message)
+    public int? Animation { get; init; }
+    public string? File { get; init; }
+    public string Kind { get; init; }
+    public string Message { get; init; }
+    public WadSlot? Slot { get; init; }
 
 public sealed record WadTool.Extensions.WadLuaProperty
     public WadLuaProperty(LuaPropertyInfo Property, string? Value)

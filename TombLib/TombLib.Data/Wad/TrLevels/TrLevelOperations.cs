@@ -391,11 +391,19 @@ namespace TombLib.Wad.TrLevels
                     newAnimation.StateChanges.Add(sc);
                 }
 
+                int number = j;
+
+                void NoteLostCommands(string message)
+                {
+                    logger.Warn(message);
+                    wad.LoadNotes.Add(new WadLoadNote(WadLoadNoteKind.CommandsLeftOut, message) { Id = newMoveable.Id, Animation = number });
+                }
+
                 Func<int, bool> IsAnimCommandSizeValid = (requiredCount) =>
                 {
                     if (requiredCount >= oldLevel.AnimCommands.Count)
                     {
-                        logger.Warn($"Inconsistent animcommand data encountered for moveable with ID {oldMoveable.ObjectID}. Corrupted dxtre3d level?");
+                        NoteLostCommands($"Inconsistent animcommand data encountered for moveable with ID {oldMoveable.ObjectID}. Corrupted dxtre3d level?");
                         return false;
                     }
                     return true;
@@ -458,7 +466,7 @@ namespace TombLib.Wad.TrLevels
                                 break;
 
                             default: // Ignore invalid anim commands (see for example karnak.wad)
-                                logger.Warn("Unknown anim command " + commandType);
+                                NoteLostCommands("Unknown anim command " + commandType + " in animation " + j + " of moveable " + oldMoveable.ObjectID + ". It and the ones after it are left out.");
                                 goto ExitForLoop;
                         }
 

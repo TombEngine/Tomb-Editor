@@ -313,6 +313,35 @@ public sealed class AnimationToolEditsTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ATrwFileWithDamagedStateChanges_TellsThatTheyAreLost(bool isDamaged)
+    {
+        using ToolScope scope = Open();
+        string file = Path.Combine(_folder, "Walk.trw");
+
+        // One key frame with one bone, and the count of the state changes, of which the file has none.
+        using (var writer = new BinaryWriter(File.Create(file)))
+        {
+            writer.Write(190);
+            writer.Write(5);
+            writer.Write(new byte[4]);
+            writer.Write((ushort)1);
+            writer.Write(new byte[2 + 16 + 4 + 4]);
+            writer.Write((ushort)(isDamaged ? 1 : 0));
+            writer.Write(new byte[6 + 4 + 2 + 8]);
+            writer.Write(1);
+            writer.Write(new byte[12 + 6]);
+            writer.Write((ushort)1);
+            writer.Write(new byte[6]);
+        }
+
+        FileAnimation read = (await CreateModels(scope).ReadAnimationsAsync(file))[0];
+
+        Assert.AreEqual((1, true, isDamaged), (read.Animation.Frames.Count, read.IsComplete, read.HasLostStateChanges));
+    }
+
+    [TestMethod]
     public async Task AWholeAnimationFile_TakesThePlaceOfAnother()
     {
         using ToolScope scope = Open();

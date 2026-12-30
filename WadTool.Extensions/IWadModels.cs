@@ -258,6 +258,9 @@ public sealed record FileAnimation(MoveableAnimation Animation)
     /// Gets whether the file has all of an animation. A 3D file has only the name and the movement: the frame rate, the end, the boxes, the state changes and the commands are the ones of a new animation.
     /// </summary>
     public bool IsComplete { get; init; }
+
+    /// <summary>Gets whether the state changes of a <c>.trw</c> file are damaged, so the animation has none.</summary>
+    public bool HasLostStateChanges { get; init; }
 }
 
 /// <summary>

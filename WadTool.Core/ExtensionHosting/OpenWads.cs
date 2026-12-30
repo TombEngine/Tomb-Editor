@@ -223,6 +223,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
             Revision = revision,
             HasUnsavedChanges = document.HasUnsavedChanges,
             HasLostData = wad.HasUnknownData || wad.HasDamagedData,
+            LoadProblems = WadObjectReader.ReadLoadProblems(wad),
             Objects =
             [
                 .. wad.Moveables.Values.Select(moveable => new WadObject
