@@ -97,6 +97,10 @@ the compiled level does. Outside the lighting mode the rooms are not lit after a
 for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`. Added faces (below) are among the faces, and the ones that they cover are not.
 Files by path (`WadFilesByPath`, `CatalogFiles`) go through the operations of the main window, with the question about unsaved work, but a failure goes only to the extension and shows no message box.
 The animation tools of an extension (`EditAnimations`) use the same code as the animation editor, on key frames that were never turned into the radians of its 3D view, so an untouched frame keeps its exact values.
+With `EditAnimations.MovesFrameLinks`, `AnimationFrameLinks` moves the commands, the state changes and the links of the other animations too; without it, only what the editor moves by hand.
+`IOpenWads.ReadPicturesAsync` names the file of a picture only when it is one (`WadTexture.FilePath`): the pages of a converted wad have a name in the image too. `SetPictureFile` gives every face and every frame that shows the picture
+one new texture, because the file of the wad keeps each picture once.
+What a loader leaves out or repairs goes into the log and into `Wad2.LoadNotes`, which an extension reads as `OpenWad.LoadProblems`.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into
 the types of the extensions in the background.
 `ILevelBuilds.BuildAsync` runs the command `BuildLevel` like the user, so its questions, its checks and the rule that nothing runs beside it are the same. `LevelBuildDialogs` follows every build with a `LevelBuildLog`, which
