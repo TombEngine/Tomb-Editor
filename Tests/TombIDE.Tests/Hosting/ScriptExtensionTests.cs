@@ -179,6 +179,16 @@ public class ScriptExtensionTests
 					return $"{list.IsComplete} {list.Unchecked.Count}";
 				});
 
+				Add("CheckFiles", async _ =>
+				{
+					List<string> names = [.. (await scripts.GetFilesAsync(Project))!.Select(file => file.FileName).Order(), "Missing.txt"];
+					ScriptCheck check = (await problems.CheckAsync(Project, names, System.TimeSpan.FromMinutes(1)))!;
+
+					return string.Join(", ", check.Unchecked.Select(file => Path.GetFileName(file.FileName) + " " + file.Reason)) + " | "
+						+ string.Join("; ", check.Items.Where(item => item.Kind == MessageKind.Error).Select(item => $"{Path.GetFileName(item.FileName)} {item.Range?.Start.Line} {item.Source}"))
+						+ " | " + (await problems.CheckAsync(new ProjectId(System.Guid.NewGuid()), names, System.TimeSpan.Zero) is null);
+				});
+
 				Add("Levels", async _ => Tell(await builds.BuildLevelsAsync(Project, [(await projects.GetLevelsAsync(Project))![0].Folder])));
 				Add("Script", async _ =>
 				{
@@ -507,6 +517,35 @@ public class ScriptExtensionTests
 
 		StringAssert.StartsWith(Ask("ReviewNew"), "Refused NotPossible 0 Only changes of a text can be shown before they are made, so Later.txt");
 		Assert.AreEqual(3, _reviews.Shown.Count);
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void NamedFilesAreChecked_AndThoseThatWereNotAreNamed() => WpfTestHost.Run(() =>
+	{
+		ProjectSessionViewModel session = Open(EngineIds.Trle);
+
+		// The compiler stops in the script that has no sections.
+		File.WriteAllText(Path.Combine(session.Session.Project.ScriptDirectory, "Script.txt"), "[Language]\r\nFile= 0,English.txt\r\n\r\n[Level]\r\nNoSuchCommand= 1\r\n");
+
+		string answer = Ask("CheckFiles");
+
+		StringAssert.StartsWith(answer, "Missing.txt NoSuchFile, English.txt StoppedAtError, Script.txt StoppedAtError | ");
+		StringAssert.Contains(answer, "cript.txt 5 ");
+		StringAssert.EndsWith(answer, " | True");
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void ALuaScriptThatIsClosed_IsNamedAsNotChecked() => WpfTestHost.Run(() =>
+	{
+		_ = Open(EngineIds.Ten);
+
+		// The main script is open since the start of the script editor.
+		string answer = Ask("CheckFiles");
+
+		StringAssert.Contains(answer, "Settings.lua NotOpen");
+		Assert.IsFalse(answer.Contains("Gameflow.lua NotOpen", StringComparison.Ordinal), answer);
 	});
 
 	[TestMethod]

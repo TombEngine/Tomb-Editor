@@ -122,6 +122,8 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
 - **Problems list.** `IScriptProblems` reads the Problems list of the studio and gives it lines of the extension, which have its name as their source and stay until the extension sets others or the project closes. A line keeps its
   place when the text changes, so the extension sets its lines again after `IProjectScripts.Changed`. A read waits until the languages have checked the open files, for a few seconds or as long as the extension says, and names the files that were not
   checked in time. The classic scripts do not say which text they have checked, so there the list has to stay the same for a moment, and a shorter wait is never taken as complete.
+  `CheckAsync` checks files that the extension names, open or not (`ScriptFileCheck` in the studio). The classic scripts are compiled as a whole with the unsaved texts (`IProjectCheck`), the game flows of TRX and of TR2 and TR3 are checked file
+  by file, and of Lua the open files are waited for. Each file that was not checked is named with the reason, such as an error at which the compiler stopped.
 - **Builds.** `IProjectBuilds` builds all levels or some, in the build output of the Level Manager as "Rebuild" does (a build that runs is waited for), and the script as the Build command does. Every build that ran is told with
   its end, also those of the user. The ends are those of all programs (`BuildEnd`): one that was cancelled by its token ends as `Cancelled` and does not throw. A build that the end of the IDE cancels is told before the IDE
   ends (`ShellViewModel.AddEndingWork`). The IDE waits only when an extension asked for the build or listens to `LevelBuildEnded`, and opens no project meanwhile.

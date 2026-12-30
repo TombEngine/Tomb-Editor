@@ -51,7 +51,7 @@ namespace TombLib.Scripting.IrisScript.Building;
 /// </list>
 /// The diagnostics are the compiler's whichever compiler builds the project, in both dialects (TR4 builds through IrisScript too, so no line-based provider is left).
 /// </remarks>
-public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspaceDiagnosticsSource, IDisposable, IAsyncDisposable
+public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspaceDiagnosticsSource, IProjectCheck, IDisposable, IAsyncDisposable
 {
 	private static readonly DocumentIdentityPolicy s_identity = new() { DefaultPathComparison = LocalPathComparisonPolicy.CaseInsensitive };
 
@@ -65,6 +65,7 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	private readonly Func<IReadOnlyDictionary<string, string>> _getOpenBuffers;
 	private readonly Func<IReadOnlyDictionary<string, string>>? _getOpenTexts;
 	private readonly NgDiagnosticsProvider _provider;
+	private readonly Func<NgDiagnosticsProvider> _createCheckProvider;
 	private readonly IUiDispatcher _dispatcher;
 	private readonly ILogger _logger;
 	private readonly ProjectDiagnosticsSource _source;
@@ -139,12 +140,14 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 		IUiDispatcher dispatcher,
 		ILogger? logger = null,
 		ProjectDiagnosticsSourceOptions? sourceOptions = null,
-		Func<IReadOnlyDictionary<string, string>>? getOpenTexts = null)
+		Func<IReadOnlyDictionary<string, string>>? getOpenTexts = null,
+		Func<NgDiagnosticsProvider>? createCheckProvider = null)
 	{
 		_createOptions = createOptions;
 		_getOpenBuffers = getOpenBuffers;
 		_getOpenTexts = getOpenTexts;
 		_provider = provider;
+		_createCheckProvider = createCheckProvider ?? (static () => new CompilationHost());
 		_dispatcher = dispatcher;
 		_logger = logger ?? NullLogger.Instance;
 
@@ -188,6 +191,43 @@ public sealed class NgScripterDiagnosticsSource : IDiagnosticsSource, IWorkspace
 	/// <inheritdoc/>
 	public IReadOnlyDictionary<DocumentUri, IReadOnlyList<WorkspaceDiagnostic>> GetWorkspaceDiagnostics()
 		=> _source.GetWorkspaceDiagnostics();
+
+	/// <inheritdoc/>
+	/// <remarks>
+	/// The check has a compiler host of its own, because a new request of one host cancels the one before it: neither the analysis that follows the typing nor another check ends this one.
+	/// </remarks>
+	public async Task<ProjectCheckResult> CheckAsync(CancellationToken cancellationToken = default)
+	{
+		// The texts are read here, on the thread of the editors.
+		var buffers = new Dictionary<string, string>(_getOpenBuffers(), StringComparer.OrdinalIgnoreCase);
+		var openTexts = _getOpenTexts is null ? null : new Dictionary<string, string>(_getOpenTexts(), StringComparer.OrdinalIgnoreCase);
+		IrisScriptCompilerOptions options = _createOptions();
+		NgDiagnosticsProvider provider = _createCheckProvider();
+
+		try
+		{
+			DiagnosticsResult result = await provider.GetDiagnosticsAsync(options, buffers, cancellationToken).ConfigureAwait(false);
+
+			if (result.IsCanceled)
+				throw new OperationCanceledException(cancellationToken);
+
+			IrisScriptProjectFiles files = await Task.Run(() => IrisScriptProjectFiles.Read(options, new VirtualFileSystem(buffers)), cancellationToken).ConfigureAwait(false);
+			var texts = new NgScripterTextCache(buffers, openTexts);
+			var problems = new List<ScriptProblem>();
+
+			foreach (CompilerDiagnostic diagnostic in result.Diagnostics)
+				problems.Add(NgScripterDiagnosticMapper.ToProblem(diagnostic, await texts.GetAsync(diagnostic.SourceFile, cancellationToken).ConfigureAwait(false)));
+
+			return new ProjectCheckResult(
+				problems,
+				[.. files.Includes.Select(static include => include.TargetPath).Prepend(files.ScriptFile).Concat(files.LanguageFiles).Distinct(StringComparer.OrdinalIgnoreCase)],
+				CreateStoppedNote(result) is not null);
+		}
+		finally
+		{
+			(provider as IDisposable)?.Dispose();
+		}
+	}
 
 	/// <summary>
 	/// Reports a change of any document of the project, or the opening of the project, and so schedules an analysis.

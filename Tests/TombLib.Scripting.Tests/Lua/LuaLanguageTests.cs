@@ -93,14 +93,14 @@ public class LuaLanguageTests
 
 		PropertyInfo[] slots = [.. typeof(LanguageFeatures).GetProperties(BindingFlags.Public | BindingFlags.Instance)];
 
-		Assert.AreEqual(37, slots.Length);
+		Assert.AreEqual(38, slots.Length);
 
 		foreach (PropertyInfo slot in slots)
 		{
 			object? value = slot.GetValue(set.Features);
 
-			// The request-driven diagnostics provider is the one slot a language server does not fill: it publishes its diagnostics.
-			if (slot.Name == nameof(LanguageFeatures.Diagnostics))
+			// A language server publishes its diagnostics, so the slots that answer a request for them are the ones that it does not fill.
+			if (slot.Name is nameof(LanguageFeatures.Diagnostics) or nameof(LanguageFeatures.ProjectCheck))
 				Assert.IsNull(value, slot.Name);
 			else
 				Assert.AreSame(provider, value, slot.Name);

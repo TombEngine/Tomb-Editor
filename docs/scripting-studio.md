@@ -133,7 +133,7 @@ view models use `IUiDispatcher`, the neutral editor layout and the command catal
   Script Catalog, tab size) to the host's palette and shows no palette of its own, and its back and forward use the host's history;
 - **refuses builds** through the same link (`RefuseBuild`) while it works in the folders of the project itself: the Build command, a build on save and
   the agent's `build.start` then write nothing, and the host tells the user why;
-- **works with the scripts** through `Scripts` (`IStudioScripts`: the files, their texts, the one in front, edits of several files as one undo step, a trial of them and a look at them by the user, the delete of a file) and with the Problems list through `Problems` (`IStudioProblems`);
+- **works with the scripts** through `Scripts` (`IStudioScripts`: the files, their texts, the one in front, edits of several files as one undo step, a trial of them and a look at them by the user, the delete of a file) and with the Problems list through `Problems` (`IStudioProblems`, which also checks files that are named);
   `StartAndWaitAsync` starts the studio for it when nobody did;
 - listens to `ExitRequested`, `ExternalContentChanged`, `Started`, `ScriptBuilt` and `EditorMenuOpening`, whose menu takes entries of the host.
 

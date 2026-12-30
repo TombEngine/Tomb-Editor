@@ -101,6 +101,7 @@ public interface TombIDE.Extensions.IScriptEdits
 
 public interface TombIDE.Extensions.IScriptProblems
     event Func<ScriptEditorNotice, Task> Changed
+    [Experimental] Task<ScriptCheck?> CheckAsync(ProjectId project, IReadOnlyList<string> fileNames, TimeSpan limit, CancellationToken cancellationToken = default(CancellationToken))
     Task<ScriptProblems?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<ScriptProblems?> ReadAsync(ProjectId project, TimeSpan limit, CancellationToken cancellationToken = default(CancellationToken))
     bool Set(ProjectId project, IReadOnlyList<ScriptProblem> problems)
@@ -284,6 +285,11 @@ public sealed record TombIDE.Extensions.ScriptBuildOutcome : ProjectBuildOutcome
 public abstract record TombIDE.Extensions.ScriptChange
     public string FileName { get; init; }
 
+[Experimental] public sealed record TombIDE.Extensions.ScriptCheck
+    public ScriptCheck(IReadOnlyList<ScriptProblem> Items)
+    public IReadOnlyList<ScriptProblem> Items { get; init; }
+    public IReadOnlyList<UncheckedScript> Unchecked { get; init; }
+
 public sealed record TombIDE.Extensions.ScriptEdit
     public ScriptEdit(ProjectId Project, string Title, IReadOnlyList<ScriptChange> Changes)
     public IReadOnlyList<ScriptChange> Changes { get; init; }
@@ -366,3 +372,18 @@ public readonly struct TombIDE.Extensions.TextRange : IEquatable<TextRange>
     public TextRange(TextPlace Start, TextPlace End)
     public TextPlace End { get; init; }
     public TextPlace Start { get; init; }
+
+[Experimental] public enum TombIDE.Extensions.UncheckedReason : int
+    NoSuchFile = 0
+    NoChecks = 1
+    NotOpen = 2
+    NotUsed = 3
+    StoppedAtError = 4
+    NotConfirmed = 5
+    NotInTime = 6
+    Failed = 7
+
+[Experimental] public sealed record TombIDE.Extensions.UncheckedScript
+    public UncheckedScript(string FileName, UncheckedReason Reason)
+    public string FileName { get; init; }
+    public UncheckedReason Reason { get; init; }
