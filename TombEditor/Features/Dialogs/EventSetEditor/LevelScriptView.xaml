@@ -81,8 +81,9 @@
 
                 <ListBox
                     x:Name="functionList"
-                    ItemsSource="{Binding FilteredFunctions}"
-                    SelectedItem="{Binding SelectedFunction, Mode=TwoWay}"
+                    IsSynchronizedWithCurrentItem="False"
+                    ItemsSource="{Binding ShownFunctions.Items}"
+                    SelectedItem="{Binding ShownFunctions.SelectedItem, Mode=TwoWay}"
                     Visibility="{Binding HasFunctions, Converter={StaticResource BoolToVis}}" />
 
                 <!--  Shown instead of the list when the script is missing or has no functions  -->

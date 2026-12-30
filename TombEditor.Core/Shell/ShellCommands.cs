@@ -5,10 +5,10 @@ using TombLib.Utils;
 namespace TombEditor.Shell;
 
 /// <summary>
-/// The shell requests of the program (one instance): they reach the main window that is attached, the last one to attach, and do nothing while none is. Each request but the one for a
-/// texture is also announced on the messenger before the window hears of it, with or without a window.
+/// The shell requests of the program (one instance): they reach the main window that is attached, the last one to attach, and do nothing while none is. A tool window that
+/// is shown or hidden and a layout that is switched to are also announced on the messenger, before the window hears of them, with or without a window.
 /// </summary>
-/// <param name="messenger">The messenger of the program, on which the requests are announced.</param>
+/// <param name="messenger">The messenger of the program, on which those two are announced.</param>
 public sealed class ShellCommands(IMessenger messenger) : IShellCommands
 {
     private readonly RequestTarget<IShellCommands> _window = new();
@@ -21,11 +21,7 @@ public sealed class ShellCommands(IMessenger messenger) : IShellCommands
 
     /// <inheritdoc/>
     public bool Quit()
-    {
-        messenger.Send(new QuitRequestedMessage());
-
-        return _window.Current?.Quit() == true;
-    }
+        => _window.Current?.Quit() == true;
 
     /// <inheritdoc/>
     public void ToggleToolWindow(string name)
@@ -43,31 +39,19 @@ public sealed class ShellCommands(IMessenger messenger) : IShellCommands
 
     /// <inheritdoc/>
     public void ActivateDefaultControl(string containerName)
-    {
-        messenger.Send(new DefaultControlRequestedMessage(containerName));
-        _window.Current?.ActivateDefaultControl(containerName);
-    }
+        => _window.Current?.ActivateDefaultControl(containerName);
 
     /// <inheritdoc/>
     public void ShowCommandPalette()
-    {
-        messenger.Send(new CommandPaletteRequestedMessage());
-        _window.Current?.ShowCommandPalette();
-    }
+        => _window.Current?.ShowCommandPalette();
 
     /// <inheritdoc/>
     public void SuspendRendering()
-    {
-        messenger.Send(new RenderingSuspendedMessage());
-        _window.Current?.SuspendRendering();
-    }
+        => _window.Current?.SuspendRendering();
 
     /// <inheritdoc/>
     public void ResumeRendering()
-    {
-        messenger.Send(new RenderingResumedMessage());
-        _window.Current?.ResumeRendering();
-    }
+        => _window.Current?.ResumeRendering();
 
     /// <inheritdoc/>
     public void ShowTexture(TextureArea texture)
@@ -75,8 +59,5 @@ public sealed class ShellCommands(IMessenger messenger) : IShellCommands
 
     /// <inheritdoc/>
     public void ResetPalette()
-    {
-        messenger.Send(new PaletteResetRequestedMessage());
-        _window.Current?.ResetPalette();
-    }
+        => _window.Current?.ResetPalette();
 }

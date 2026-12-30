@@ -439,7 +439,7 @@ public sealed class FlybySequenceCache
             int nextCameraIndex = processedBoundary + 1;
             processedBoundary = nextCameraIndex;
 
-            if (!FlybySequenceHelper.TryResolveCutTargetIndex(cameras, nextCameraIndex, out int targetIndex) || targetIndex <= nextCameraIndex)
+            if (!FlybyPath.TryResolveCutTargetIndex(cameras, nextCameraIndex, out int targetIndex) || targetIndex <= nextCameraIndex)
                 continue;
 
             segments.Add(CreateSplineSegment(segmentStart, nextCameraIndex, splineData));

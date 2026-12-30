@@ -29,7 +29,7 @@ public sealed class ResourceReplacementTests
         {
             DirectoryInfo folder = Directory.CreateTempSubdirectory("ResourceReplacementTests");
             ISettings settings = TestSettings.Quiet();
-            using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddSingleton<IUiDispatcher>(UiDispatcher.FromCurrent()).AddTombEditorState()
+            using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddSingleton<IUiDispatcher>(UiDispatcher.FromCurrent()).AddLocatedDialogServices().AddTombEditorState()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             var context = new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher);
             using var workspace = new Workspace(services, Level.CreateSimpleLevel(), context);
@@ -100,7 +100,7 @@ public sealed class ResourceReplacementTests
         {
             DirectoryInfo folder = Directory.CreateTempSubdirectory("ResourceReplacementTests");
             ISettings settings = TestSettings.Quiet();
-            using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddSingleton<IUiDispatcher>(UiDispatcher.FromCurrent()).AddTombEditorState()
+            using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddSingleton<IUiDispatcher>(UiDispatcher.FromCurrent()).AddLocatedDialogServices().AddTombEditorState()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             using var workspace = new Workspace(services, Level.CreateSimpleLevel(), new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
 

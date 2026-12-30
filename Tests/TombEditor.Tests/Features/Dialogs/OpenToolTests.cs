@@ -250,16 +250,20 @@ public sealed class OpenToolTests
     {
         handles.Hall.Properties.FlagCold = true;
         handles.Annex.Properties.FlagCold = false;
+        handles.Hall.Properties.Type = TombLib.LevelData.RoomType.Rain;
+        handles.Hall.Properties.TypeStrength = 3;
+        handles.Annex.Properties.TypeStrength = 1;
         workspace.Get<RoomNavigation>().SelectRooms([handles.Hall, handles.Annex]);
 
         foreach (RoomPropertiesWindowViewModel.PropertyRow row in model.Rows)
-            row.Replace = row.Name == nameof(TombLib.LevelData.RoomProperties.FlagCold);
+            row.Replace = row.Names.Contains(nameof(TombLib.LevelData.RoomProperties.FlagCold)) || row.Names.Contains(nameof(TombLib.LevelData.RoomProperties.Type));
 
         Assert.IsTrue(model.ApplyCommand.CanExecute(null));
 
         model.ApplyCommand.Execute(null);
 
         Assert.IsTrue(handles.Annex.Properties.FlagCold);
+        Assert.AreEqual((TombLib.LevelData.RoomType.Rain, (byte)3), (handles.Annex.Properties.Type, handles.Annex.Properties.TypeStrength), "The two values of one caption go together.");
         Assert.IsTrue(workspace.Undo.UndoPossible);
         Assert.IsTrue(workspace.Document.HasUnsavedChanges);
     }

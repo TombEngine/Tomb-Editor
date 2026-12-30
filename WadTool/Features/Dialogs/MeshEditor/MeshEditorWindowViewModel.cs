@@ -3,13 +3,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using Nickelony.Toolkit.MessageBox;
 using System;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
-using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Controls;
@@ -29,7 +27,7 @@ namespace WadTool.Features.Dialogs.MeshEditor;
 /// One view model serves three tools: the editor of every mesh of a wad (tree mode, live edits that need no Cancel), the editor of one mesh that a parent editor gives and takes
 /// back, and the mesh chooser of the skeleton editor (no editing tools).
 /// </remarks>
-public partial class MeshEditorWindowViewModel : DialogViewModel
+public partial class MeshEditorWindowViewModel : EditorDialogViewModel
 {
     private readonly MeshEditorContext _context;
 
@@ -563,26 +561,9 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         bool ok = DialogResult == true;
 
         if (!TreeMode && !ok && _context.Changes.HasEdits)
-        {
-            var result = UserDialogs.Show(_context.Owner, "You have unsaved changes. Do you want to save changes to current mesh?",
-                "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            return AskToKeepChanges(_context.Owner, AppLocalization.Instance["WadTool.MeshEditor.MsgUnsavedChanges"]);
 
-            switch (result)
-            {
-                case MessageBoxOutcome.Yes:
-                    ok = true;
-                    break;
-
-                case MessageBoxOutcome.No:
-                    ok = false;
-                    break;
-
-                default:
-                    return false;
-            }
-        }
-
-        // Make the resolved decision visible to callers that read DialogResult after the dialog.
+        // Make the decision visible to callers that read DialogResult after the dialog.
         RecordResult(ok);
 
         return true;

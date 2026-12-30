@@ -69,20 +69,20 @@ namespace TombEditor.Features.Dialogs.Options
             ISettingsAnnouncer announcer,
             ViewMessages messages,
             ExtensionsViewModel extensions,
-            IColorPickerService? colorPickerService = null,
-            ILocalizationService? localizationService = null,
-            AppThemeService? themes = null,
+            IColorPickerService colorPickerService,
+            ILocalizationService localizationService,
+            AppThemeService themes,
             IFileTypesService? fileTypes = null)
         {
             _settings = settings;
             _announcer = announcer;
             _messages = messages;
-            _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
+            _colorPickerService = colorPickerService;
 
-            _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+            _localizationService = localizationService.WithKeysFor(this);
 
             // The service keeps the keys of the view model that asked last, so the picker gets a service of its own.
-            ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+            ThemePicker = new ThemePickerViewModel(themes, ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
             Extensions = extensions;
             FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
 

@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Portal;
@@ -37,11 +36,11 @@ public partial class PortalWindowViewModel : DialogViewModel
 
     public bool IsClassicMirror => SelectedEffect.Effect == PortalEffectType.ClassicMirror;
 
-    public PortalWindowViewModel(PortalInstance instance, EditorUndoManager undo, ILocalizationService? localizationService = null)
+    public PortalWindowViewModel(PortalInstance instance, EditorUndoManager undo, ILocalizationService localizationService)
     {
         _instance = instance;
         _undo = undo;
-        _localizationService = ServiceLocator.ResolveService(localizationService)
+        _localizationService = localizationService
             .WithKeysFor(this);
 
         Effects = Enum.GetValues<PortalEffectType>()

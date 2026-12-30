@@ -16,8 +16,6 @@ using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Imaging;
-using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Sprite;
 
@@ -40,15 +38,13 @@ internal partial class SpriteWindowViewModel : DialogViewModel
         SpriteInstance instance,
         ViewMessages messages,
         ILevelSessionHost sessions,
-        ISettings settings,
-        ILocalizationService? localizationService = null)
+        ISettings settings)
     {
         _instance = instance;
         _messages = messages;
         _sessions = sessions;
         _settings = settings;
         _previewBackground = ViewColorScheme.Get(_settings, ThemeSettings.Background3D).ToWPFBrush();
-        _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
         messages.For(this)
             .On<LoadedWadsChangedMessage>(static (window, _) => window.Populate())
