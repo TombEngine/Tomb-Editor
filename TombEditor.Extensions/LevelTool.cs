@@ -91,6 +91,7 @@ public sealed record LevelTool(string Name, string Title, Func<ToolStroke, Task>
 /// </summary>
 /// <remarks>
 /// Added faces are hit where the view shows them. The geometry mode shows the faces of the sectors, which are what collides, and so does the object mode while its textures are off.
+/// The holes of a texture count as the face, for sectors and for added faces: a click between the leaves of a plant hits the plant.
 /// </remarks>
 [Experimental(ExperimentalTypes.Tools)]
 [Flags]
@@ -108,6 +109,8 @@ public enum ToolTargets
     /// <summary>The objects. A sector before an object hides it.</summary>
     Objects = 2,
 
-    /// <summary>The sets of added faces that cover no face, such as plants and cables. Without it the tool works through them.</summary>
+    /// <summary>
+    /// The sets of added faces that cover no face, such as plants and cables. Without it the tool works through them. Of several faces at one place, the one that the view draws over the others is hit.
+    /// </summary>
     AddedFaces = 4
 }

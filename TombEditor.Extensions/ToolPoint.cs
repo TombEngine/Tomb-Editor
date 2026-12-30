@@ -50,8 +50,8 @@ public sealed record ToolPoint
     public FacePlace? Place { get; init; }
 
     /// <summary>
-    /// Gets the direction that the surface faces, with the length 1: the one of the triangle that was hit, without the smoothing of the light. It is <see langword="null"/> for moveables, lights and
-    /// what the view shows as an icon.
+    /// Gets the direction that the surface faces, with the length 1: the one of the triangle that was hit, without the smoothing of the light. It always points to the side that the ray came from, also
+    /// when a face with two sides is seen from behind. It is <see langword="null"/> for moveables, lights and what the view shows as an icon.
     /// </summary>
     public Vector3? Normal { get; init; }
 
