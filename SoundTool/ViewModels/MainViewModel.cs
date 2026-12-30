@@ -145,6 +145,24 @@ public partial class MainViewModel : ObservableObject
         return filename is null ? CommandEnd.Cancelled : Run(() => Load(filename));
     }
 
+    /// <summary>Opens a catalog as <see cref="Open"/> does, but tells only the caller when that fails.</summary>
+    /// <param name="filename">The file to open.</param>
+    /// <returns>How it ended.</returns>
+    internal CommandEnd OpenQuietly(string filename)
+        => ConfirmDiscard() ? RunQuietly(() => Load(filename)) : CommandEnd.Cancelled;
+
+    /// <summary>Saves the catalog to a file, and tells only the caller when that fails. A number that is still being typed has to be taken over before.</summary>
+    /// <param name="filename">The file.</param>
+    /// <returns>How it ended.</returns>
+    internal CommandEnd SaveQuietly(string filename)
+        => RunQuietly(() => WriteArchive(filename));
+
+    /// <summary>Loads the reference project as <see cref="LoadReference"/> does, but tells only the caller when that fails.</summary>
+    /// <param name="filename">The file to load.</param>
+    /// <returns>How it ended.</returns>
+    internal CommandEnd LoadReferenceQuietly(string filename)
+        => RunQuietly(() => ReadReference(filename));
+
     /// <summary>Saves the catalog to its file, and asks for one when it has none.</summary>
     /// <returns>How it ended.</returns>
     public CommandEnd Save() => SaveArchive(_currentArchive);
@@ -582,7 +600,9 @@ public partial class MainViewModel : ObservableObject
         return result == 0 || result == 1 && SaveArchive(_currentArchive).IsDone;
     }
 
-    private WadSounds CreateArchive()
+    /// <summary>Copies the catalog as it is now.</summary>
+    /// <returns>The copy, in the order of the ids.</returns>
+    internal WadSounds CreateArchive()
     {
         var archive = new WadSounds();
         archive.SoundInfos.AddRange(Sounds.OrderBy(sound => sound.Id).Select(sound => sound.ToSound()));
@@ -717,6 +737,16 @@ public partial class MainViewModel : ObservableObject
     // Runs the work of a command and tells the user when it failed.
     private CommandEnd Run(Action action)
     {
+        CommandEnd end = RunQuietly(action);
+
+        if (!end.IsDone)
+            _messages.ShowError(end.Reason ?? string.Empty, "SoundTool");
+
+        return end;
+    }
+
+    private static CommandEnd RunQuietly(Action action)
+    {
         try
         {
             action();
@@ -726,7 +756,6 @@ public partial class MainViewModel : ObservableObject
         catch (Exception exception)
         {
             Logger.Error(exception, "SoundTool operation failed.");
-            _messages.ShowError(exception.Message, "SoundTool");
 
             return CommandEnd.Failed(exception.Message);
         }

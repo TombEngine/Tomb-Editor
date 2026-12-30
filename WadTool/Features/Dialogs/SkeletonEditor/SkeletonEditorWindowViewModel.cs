@@ -780,11 +780,7 @@ public partial class SkeletonEditorWindowViewModel : EditorDialogViewModel
 
     private bool SaveChanges()
     {
-        int numPop = _bones.Count(b => b.Bone.OpCode == WadLinkOpcode.Pop);
-        int numPush = _bones.Count(b => b.Bone.OpCode == WadLinkOpcode.Push);
-
-        // More PUSH than POP is fine; the opposite leaks into previous moveables in the list.
-        string? problem = numPop > numPush ? "you have added more POP than PUSH" : RootNodes.Count > 1 ? "you must have a single bone as root" : null;
+        string? problem = WadSkeletonCheck.FindProblem(_bones.ConvertAll(static node => node.Bone.OpCode));
 
         if (problem is not null && UserDialogs.Show(Owner, "Your mesh tree is unbalanced, " + problem + ".\nDo you want to save it anyway?",
                 "Warning", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != MessageBoxOutcome.OK)

@@ -26,6 +26,7 @@ internal sealed class LevelEditPreview(LevelSession session)
             || plan.Triggers.Additions.Count > 0 || plan.Triggers.Deletions.Count > 0 || plan.Triggers.Changes.Count > 0
             || plan.Rooms.Exists(static change => !change.IsEmpty)
             || (plan.ExtensionParts is { } parts && parts != session.Level.ExtensionParts)
+            || (plan.Settings is { } settings && !LevelSettingsSnapshot.Capture(session.Level, settings).IsSameAs(settings))
             || plan.Sectors.Exists(static change => change.Shape is not null) || plan.Sectors.Exists(HasNewTexture) || plan.AddedFaces.Exists(IsChange);
 
     private bool IsChange(ObjectChangePlan change)
