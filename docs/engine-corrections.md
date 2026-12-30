@@ -40,7 +40,6 @@ The owner of the suite decided these. They are not open any more:
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
 | 3 | TR5 | A room with more than 1024 vertices overruns a buffer | Warn above 1024, later split the room | read, doubt about the size |
-| 5 | TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
 
 ## 2. The level does something else than the editor shows
 

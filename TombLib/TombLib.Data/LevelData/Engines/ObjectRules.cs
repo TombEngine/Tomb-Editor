@@ -49,6 +49,9 @@ public sealed record ObjectRules
     /// <summary>Gets the moveables that do nothing until something sets them off, as the sources of the engine tell.</summary>
     public required SleepingMoveables SleepingMoveables { get; init; }
 
+    /// <summary>Gets the highest slot that the game has a place for a static mesh in, or <see langword="null"/> where no such limit is known (<see cref="TombLib.LevelData.Analysis.StaticSlots"/>).</summary>
+    public uint? MaxStaticSlot { get; init; }
+
     /// <summary>Gets the moveables that send out fire or smoke, and its sprites.</summary>
     public required EmitterRules Emitters { get; init; }
 
@@ -78,6 +81,12 @@ public sealed record ObjectRules
 
     /// <summary>Gets a value indicating whether pickups are drawn as sprites, which take a tint whatever their mesh is.</summary>
     public required bool HasSpritePickups { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the game draws a pickup with the light that the level file has for it, also when that is the mark for "no light of its own", which gives it wrong colors.
+    /// A pickup without a tint then gets the light 1.0 in the level file.
+    /// </summary>
+    public bool NeedsLightForSpritePickups { get; init; }
 
     /// <summary>Gets a value indicating whether a room can have sprites.</summary>
     public required bool HasRoomSprites { get; init; }

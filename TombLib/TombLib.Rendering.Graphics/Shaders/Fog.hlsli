@@ -109,7 +109,8 @@ float4 GetFogOfBulbs(float3 position, bool endless)
 // The color of a face in the fog.
 //   texel: the color of the texture
 //   light: the light of the face, of which what is above 1.0 is added as a share
-float3 ShadeInFog(float3 texel, float3 light, float3 position, int faceKind)
+//   spareLight: the light above the brightest that the game shows, which a fog that lowers the light takes first
+float3 ShadeInFog(float3 texel, float3 light, float spareLight, float3 position, int faceKind)
 {
     float4 bulbs = GetFogOfBulbs(position, false);
     bool hidesInBulbs = FogBulbFormula == FadesAroundLineOfSight;
@@ -125,7 +126,7 @@ float3 ShadeInFog(float3 texel, float3 light, float3 position, int faceKind)
         if (FogDistanceFormula == LowersLightByDepth)
         {
             // Where the fog is complete, it has taken the brightest light, which is 2.0.
-            lostLight += hidden * 2.0;
+            lostLight += max(hidden * 2.0 - spareLight, 0.0);
             hidden = 0.0;
         }
     }

@@ -29,6 +29,9 @@ public class TriggerParameterRangesTests
     [DataRow(TRVersion.Game.TR2)]
     [DataRow(TRVersion.Game.TR3)]
     [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
     public void AFlipMapTargetOffersTheTenFlipMapsThatTheGameHas_AndATriggerKeepsAHigherOne(TRVersion.Game version)
     {
         Level level = Level.CreateSimpleLevel(version);
@@ -47,9 +50,6 @@ public class TriggerParameterRangesTests
     }
 
     [TestMethod]
-    [DataRow(TRVersion.Game.TR1X)]
-    [DataRow(TRVersion.Game.TR2X)]
-    [DataRow(TRVersion.Game.TR3X)]
     [DataRow(TRVersion.Game.TR5)]
     [DataRow(TRVersion.Game.TRNG)]
     [DataRow(TRVersion.Game.TombEngine)]

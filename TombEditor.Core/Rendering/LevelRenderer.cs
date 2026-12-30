@@ -157,7 +157,8 @@ public sealed class LevelRenderer : IDisposable
         public RectangleInt2 HighlightArea;
         public ArrowTable Arrows;
         public uint SelectionMasked;
-        public Vector3 Padding;
+        public float MaxRoomLight;
+        public Vector2 Padding;
         public SceneFogBlock Fog;
     }
 
@@ -355,7 +356,8 @@ public sealed class LevelRenderer : IDisposable
                 LightColorDepth.Gray => 2,
                 LightColorDepth.Bits15 => 1,
                 _ => 0
-            }
+            },
+            MaxRoomLight = scene.LightingMode ? BrightRoomLight.GetLimitOfShader(scene.Level.Settings.Engine) : 0.0f
         };
         // Flyby depth-of-field overlay params (left zero - DofColorStrength.w
         // == 0 - when no DOF flyby is selected, so the shader skips it).
@@ -1175,7 +1177,7 @@ public sealed class LevelRenderer : IDisposable
 
         // One frame with holes counts for all of them.
         bool isSeeThrough = pictures?.Pass == FacePass.Cutout || atlas.HasTransparency(texture);
-        return brightLight.Split(ref own, texture.BlendMode, isSeeThrough);
+        return brightLight.SplitForRoom(ref own, texture.BlendMode, isSeeThrough);
     }
 
     // A part of a texture without an area, such as the one of an upright side of added faces, can lie on the edge of the whole texture. One with an area that only touches it lies outside.

@@ -1555,16 +1555,15 @@
         "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}"
     },
     "EnemyReach": {
-        "NoEnemy": "Enemy reach: select an enemy to see the floor that it can get to.",
-        "NotKnown": "{0}: it is not known how this enemy moves, so no floor is shown.",
-        "DoesNotUseBoxes": "{0}: does not use the pathfinding, so no floor is shown. It stands still, follows objects or goes straight at Lara.",
-        "Building": "{0}: looking for the floor that it can get to...",
-        "BoxLimitReached": "{0}: the level has as many pathfinding boxes as its engine allows, so no floor is shown.",
-        "StartsInNoBox": "{0}: stands where no enemy can walk, so no floor is shown.",
-        "Failed": "{0}: the floor that it can get to could not be found. The log file says why.",
-        "Reach": "{0}: can get to the marked floor (sectors: {1}, rooms: {2}).",
-        "ReachFlipped": "{0}: can get to the marked floor (sectors: {1}, rooms: {2}), with the flip maps on.",
-        "ReachesNothing": "{0}: gets nowhere from here. Its sector is open to the room below, and the pathfinding takes it for the floor down there.",
+        "NotKnown": "It is not known how this enemy moves, so no floor is shown.",
+        "DoesNotUseBoxes": "Does not use the pathfinding, so no floor is shown. It stands still, follows objects or goes straight at Lara.",
+        "Building": "Looking for the floor that it can get to...",
+        "BoxLimitReached": "The level has as many pathfinding boxes as its engine allows, so no floor is shown.",
+        "StartsInNoBox": "Stands where no enemy can walk, so no floor is shown.",
+        "Failed": "The floor that it can get to could not be found. The log file says why.",
+        "Reach": "Can get to the marked floor (sectors: {0}, rooms: {1}).",
+        "ReachFlipped": "Can get to the marked floor (sectors: {0}, rooms: {1}), with the flip maps on.",
+        "ReachesNothing": "Gets nowhere from here. Its sector is open to the room below, and the pathfinding takes it for the floor down there.",
         "Steps": "Steps up {0} and down {1} (in clicks)",
         "StepsOnLand": "Steps up {0} and down {1} on land (in clicks)",
         "StepsAndSwims": "Goes on land and in water, steps up {0} and down {1} on land (in clicks)",
@@ -1579,14 +1578,7 @@
         "BoxFlagOpen": "Striped: sectors with the Box flag, open until a door or another object closes them.",
         "BoxFlagBlocked": "Striped: sectors with the Box flag, blocked until a door or another object opens them.",
         "Varies": "In the game or with its OCB it can move differently, and get less far or further.",
-        "MissesLinks": "The level has too many pathfinding links for its engine: some ways are missing, as in the game.",
-        "SelectedSector": "Selected sector",
-        "SelectedSectors": "Selected sectors: it can get to {0} of {1}.",
-        "SelectedSectorsBox": "Selected sectors: it can get to {0} of {1}, to {2} of them only over a sector with the Box flag.",
-        "GoalReached": "{0}: it can get there.",
-        "GoalThroughBox": "{0}: it can get there only over a sector with the Box flag.",
-        "GoalNotReached": "{0}: it cannot get there.",
-        "GoalWithoutBox": "{0}: no enemy can go there."
+        "MissesLinks": "The level has too many pathfinding links for its engine: some ways are missing, as in the game."
     },
     "Viewport": {
         "FogNoScript": "Fog: the script of the game was not found or cannot be read. This is the default of the engine.",
@@ -1981,11 +1973,15 @@
         },
         "Statics": {
             "Name": "Static meshes",
-            "Description": "Looks for static meshes that are too large for the level file, and large ones that stand in the way but have no collision box.",
+            "Description": "Looks for static meshes that are too large for the level file or in a slot that the game does not have, and large ones that stand in the way but have no collision box.",
             "TooFar": "The static mesh {0} reaches too far from its origin. {1}",
             "SplitIt": "Import the mesh with its origin nearer to it, or split it into several static meshes. Splitting this model into smaller pieces can help the game run faster.",
             "NoCollision": "Lara walks through the static mesh {0}, {1:0} x {2:0} x {3:0} units large: it has no collision box.",
-            "GiveBox": "Give it a collision box in WadTool, unless she is meant to walk through it."
+            "GiveBox": "Give it a collision box in WadTool, unless she is meant to walk through it.",
+            "SlotTooHigh": "The static mesh {0} is in the slot {1}, but {2} has places for 0 to {3} only. The game can crash, or show another mesh or none.",
+            "MoveToSlot": "Move it to a slot from 0 to {0} in WadTool.",
+            "UnplacedSlotsTooHigh": "The level file also gets static meshes that are not placed, in the slots {0}, but {1} has places for 0 to {2} only. The game can crash, or show another mesh or none.",
+            "LeaveOutUnplaced": "Turn on \"Remove unused objects from compiled level\" in the level settings, or delete them from the wad in WadTool."
         },
         "Sounds": {
             "Name": "Sounds",
@@ -2046,8 +2042,16 @@
             "GoldRose": "Delete the trigger. A secret of {0} is a gold rose (slot 223) that Lara picks up.",
             "NextLevelOnly": "The trigger '{0}' finishes the level with the number {1}, but {2} always goes to the next level of the script.",
             "OrderInScript": "Put the levels into this order in the script, and give the trigger the number 0.",
+            "NextFileOnly": "The trigger '{0}' finishes the level with the number {1}, but {2} always goes to the next level, whatever the number is.",
+            "OrderOfFiles": "Give the trigger the number 0. The game has no script, but fixed file names in a fixed order: LEVEL2.PHD comes after LEVEL1.PHD. Build the level that is to follow under the name that comes next.",
             "FlipMapTooHigh": "The trigger '{0}' names the flip map {1}, but {2} has room for 0 to {3} only. The game changes other data of its own instead, so the rooms may not flip as meant, or something else may break.",
-            "FlipMapRange": "Give the trigger a flip map from 0 to {0}."
+            "FlipMapRange": "Give the trigger a flip map from 0 to {0}.",
+            "HarmfulEffect": "The trigger '{0}' names the flip effect {1}, which {2} cannot run from a trigger: the game may crash.",
+            "EffectWithoutWeapon": "The trigger '{0}' names the flip effect {1}, which does not end in {2}: Lara cannot draw a weapon any more until another flip effect starts.",
+            "EffectWithoutEnd": "The trigger '{0}' names the flip effect {1}, which does not end in {2}: the rooms flip in every frame until another flip effect starts.",
+            "HarmlessEffects": "Use one of the flip effects {0}, or delete the trigger.",
+            "EffectNeedsFlip": "The trigger '{0}' does nothing: {1} starts a flip effect only when the same sector also flips the rooms.",
+            "AddFlipMap": "Add a trigger with a flip map to the sector, or delete this one."
         },
         "WholeClicks": {
             "Name": "Heights between clicks",
