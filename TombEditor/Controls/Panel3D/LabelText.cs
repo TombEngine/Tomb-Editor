@@ -1,3 +1,5 @@
+#nullable enable
+
 using System.Text;
 
 namespace TombEditor.Controls.Panel3D;
