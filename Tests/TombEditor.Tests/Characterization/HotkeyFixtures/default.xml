@@ -291,7 +291,6 @@
     <HotkeySet CommandName="ShowCommandPalette" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowContentBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowDistanceFog" Hotkeys="UseDefault" />
-    <HotkeySet CommandName="ShowFlamesAndSmoke" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowFlybyTimeline" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowFogBulbs" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowImportedGeometryBrowser" Hotkeys="UseDefault" />
@@ -301,6 +300,7 @@
     <HotkeySet CommandName="ShowLighting" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowObjectList" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowPalette" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowParticleEffects" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowRealTintForObjects" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowRoomLightsOnObjects" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowRoomOptions" Hotkeys="UseDefault" />

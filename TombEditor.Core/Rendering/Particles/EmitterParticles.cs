@@ -7,7 +7,7 @@ using TombLib.LevelData.Engines;
 namespace TombEditor.Rendering.Particles;
 
 /// <summary>
-/// The particles of the flame and smoke emitters. They are a function of the time alone, so nothing has to be kept from one picture to the next, and a picture of a time is always the same.
+/// The particles of the emitters. They are a function of the time alone, so nothing has to be kept from one picture to the next, and a picture of a time is always the same.
 /// </summary>
 /// <remarks>The numbers follow what the games do, with some simplifications: a jet keeps the length of its bursts, and speeds are not rounded to whole units.</remarks>
 internal static class EmitterParticles
@@ -15,8 +15,8 @@ internal static class EmitterParticles
     // The number of ticks of the games in a second.
     private const int TicksPerSecond = 30;
 
-    // By then every effect has all of its particles.
-    private const int TypicalTick = 240;
+    /// <summary>A tick at which every effect has all of its particles.</summary>
+    public const int TypicalTick = 240;
 
     // The fires of the later games are copies of one cluster, so all of them look alike at a time.
     private const int SharedSeed = 0;
@@ -37,7 +37,7 @@ internal static class EmitterParticles
     /// <summary>Adds the particles of an emitter.</summary>
     /// <param name="particles">The particles. Their places are measured from the emitter with its offset (<see cref="EmitterLook.Offset"/>).</param>
     /// <param name="style">The family of the game.</param>
-    /// <param name="look">What the emitter shows. An effect without particles adds none.</param>
+    /// <param name="look">What the emitter shows. An effect without particles adds none, and so does a waterfall, which has to know the floor (<see cref="WaterfallParticles"/>).</param>
     /// <param name="tick">The time, or <see langword="null"/> for a typical moment.</param>
     /// <param name="seed">What tells one emitter from another.</param>
     public static void AddTo(List<Particle> particles, EmitterStyle style, in EmitterLook look, int? tick, int seed)
@@ -77,6 +77,10 @@ internal static class EmitterParticles
 
             case EmitterEffect.WhiteSmoke or EmitterEffect.BlackSmoke or EmitterEffect.Steam:
                 AddSmoke(particles, style, look, tick, seed);
+                break;
+
+            case EmitterEffect.Fireflies or EmitterEffect.DarkFlies:
+                FireflyParticles.AddTo(particles, look, time, seed);
                 break;
         }
     }

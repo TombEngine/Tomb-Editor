@@ -1,6 +1,6 @@
 namespace TombLib.LevelData.Engines;
 
-/// <summary>The emitters of fire and smoke that the games have.</summary>
+/// <summary>The emitters of fire, smoke, water and flies that the games have.</summary>
 public enum EmitterKind
 {
     /// <summary>The first flame emitter: a large fire, or a jet by its OCB.</summary>
@@ -22,5 +22,11 @@ public enum EmitterKind
     BlackSmoke,
 
     /// <summary>Thin smoke, which the games call steam.</summary>
-    Steam
+    Steam,
+
+    /// <summary>A waterfall of single drops, which the OCB makes wider.</summary>
+    Waterfall,
+
+    /// <summary>A swarm of fireflies, or of dark flies by its OCB.</summary>
+    Fireflies
 }
