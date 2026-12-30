@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        filter: ["FullyQualifiedName~MsgAfterSideBar", "FullyQualifiedName~MsgWithoutSideBar", "FullyQualifiedName~ThrowWithoutSideBar", "FullyQualifiedName~ThrowSilent", "FullyQualifiedName~ThrowVisible"]
+        filter: ["FullyQualifiedName~ThrowWithoutSideBar", "FullyQualifiedName~ThrowVisible", "FullyQualifiedName~AContentHearsOnce", "FullyQualifiedName~ExtensionDockTests", "FullyQualifiedName~TombEditor"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
