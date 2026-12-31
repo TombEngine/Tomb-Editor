@@ -34,7 +34,7 @@ public enum UncheckedReason
 	/// <summary>TombIDE has no checks for such a file.</summary>
 	NoChecks,
 
-	/// <summary>The language checks only open files, and this one is closed.</summary>
+	/// <summary>The language checks only open files, and this one is closed. It can be checked once <see cref="IProjectScripts.ShowAsync"/> has opened it.</summary>
 	NotOpen,
 
 	/// <summary>The language reads only what the script uses, and it does not use this file.</summary>

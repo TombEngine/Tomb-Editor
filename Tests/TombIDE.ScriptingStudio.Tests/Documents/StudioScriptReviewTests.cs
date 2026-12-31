@@ -99,6 +99,25 @@ public class StudioScriptReviewTests
 	});
 
 	[TestMethod]
+	public void ADescriptionIsForTheWindow_AndTheTitleForUndo() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+		DocumentSession documents = studio.Services.GetRequiredService<DocumentSession>();
+
+		_prompt.Answer = static _ => Task.FromResult(true);
+
+		foreach (string blank in new[] { "", "  " })
+			_ = await Scripts(studio).AskToReviewAsync(TwoPlaces with { Description = blank }, "Tidy", offersToSave: false);
+
+		StudioScriptReview review = await Scripts(studio).AskToReviewAsync(TwoPlaces with { Description = "The caves are a temple now,\nin every text." }, "Tidy", offersToSave: false);
+
+		CollectionAssert.AreEqual(new[] { "Tidy up", "Tidy up", "The caves are a temple now, in every text." }, _prompt.Shown.Select(static model => model.Description).ToArray());
+
+		_ = await Scripts(studio).EditAsync(review.Edit!);
+		StringAssert.Contains(documents.Undo.GetOrCreateHistory(UriOf(studio, "Script.txt")).NextUndoDescription, "Tidy up");
+	});
+
+	[TestMethod]
 	public void TheFilesAreSaved_WhenTheUserSaysSo() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
@@ -153,8 +172,14 @@ public class StudioScriptReviewTests
 	{
 		await using StudioHarness studio = await StartAsync();
 
+		StudioReviewedScript[] shown = [new(PathOf(studio, "Script.txt"), 0, 2), new(PathOf(studio, "English.txt"), 0, 1)];
+
 		_prompt.Answer = static _ => Task.FromResult(false);
-		Assert.AreEqual(StudioScriptEditProblem.Declined, (await Scripts(studio).AskToReviewAsync(TwoPlaces, "Tidy", offersToSave: false)).Report.Problem);
+
+		StudioScriptReview rejected = await Scripts(studio).AskToReviewAsync(TwoPlaces, "Tidy", offersToSave: false);
+
+		Assert.AreEqual(StudioScriptEditProblem.Declined, rejected.Report.Problem);
+		CollectionAssert.AreEqual(shown, rejected.Files.ToArray());
 
 		_prompt.Answer = static model =>
 		{
@@ -166,6 +191,7 @@ public class StudioScriptReviewTests
 		StudioScriptReview none = await Scripts(studio).AskToReviewAsync(TwoPlaces, "Tidy", offersToSave: false);
 
 		Assert.AreEqual(StudioScriptEditProblem.Declined, none.Report.Problem);
+		CollectionAssert.AreEqual(shown, none.Files.ToArray());
 		Assert.IsNull(none.Edit);
 		Assert.AreEqual(Script, await ReadAsync(studio, "Script.txt"));
 	});

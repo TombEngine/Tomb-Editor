@@ -16,6 +16,9 @@ namespace TombIDE.Core.EnginePackages;
 /// </summary>
 public sealed class InstalledPackageSource : IEnginePackageSource
 {
+	/// <summary>The name of the source, which its packages carry (<see cref="EnginePackage.SourceName"/>).</summary>
+	public const string SourceName = "Installed";
+
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 	private static readonly AtomicFileWriter s_writer = new();
 
@@ -34,7 +37,7 @@ public sealed class InstalledPackageSource : IEnginePackageSource
 	}
 
 	/// <inheritdoc/>
-	public string Name => "Installed";
+	public string Name => SourceName;
 
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<EnginePackage>> ListAsync(CancellationToken cancellationToken = default)

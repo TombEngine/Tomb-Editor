@@ -8,6 +8,6 @@ namespace TombIDE.Extensions;
 /// </summary>
 internal static class ExperimentalTypes
 {
-	/// <summary>The review and the check of script files, the visible lines of a script, the details of a project, the change of its plugins, and what makes a build of levels fail.</summary>
+	/// <summary>The review and the check of script files, the visible lines of a script, the details of a project and of the state of its engine, what becomes of the script entries of its levels, the change of its plugins, and what makes a build of levels fail.</summary>
 	public const string Projects = "TESUITE006";
 }

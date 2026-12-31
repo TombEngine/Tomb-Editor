@@ -556,6 +556,10 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | behaves differently | A damaged level was rewritten without the damaged parts when it was copied or imported | It is reported and left as it is |
 | behaves differently | The window of the TR2 and TR3 script compiler closed right after a build, with its messages | It stays open until you press a key. The new script is in the project before that. The option "Keep the compiler window open after the build" turns that off |
 | fix | The menu of a level resource did not offer the programs that you added to the sidebar | It does, below "Open With..." |
+| fix | A level that TombIDE had added to the scripts of a TRX project kept its title there when you renamed it | It is renamed. Only the title changes, wherever it is on its line |
+| fix | A level that was added to a TRX game flow file with Windows line ends got no comment with its name above it, unlike in a file with Unix line ends | It gets the comment |
+| new message | When the scripts took only a part of a new level, for example because the strings file had no free place for its name, only the log said so | A message says so after the level is made. So it does when the scripts have no place for the level at all, or when they cannot follow a rename |
+| fix | Renaming a Tomb Engine level in the scripts could change the name of an item that has the same name, such as "Torch" | Only the name of the level changes. With two levels of one name, neither changes |
 | behaves differently | Script catalog: Up, Down and Enter in the search moved through the list and opened the description | Down goes to the list, where the keys work. Enter only searches at once |
 | behaves differently | Enter in the search of the start page opened the selected project | It only searches at once. Down goes to the list, Enter opens there |
 | behaves differently | Enter in the search of the options pressed OK | It only searches at once |

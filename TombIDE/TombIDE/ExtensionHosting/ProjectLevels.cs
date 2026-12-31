@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core;
+using TombIDE.Core.Engines;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
@@ -97,7 +98,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 			try
 			{
-				return Copy(await LevelScriptSteps.ReadAsync(session, levelName, cancellationToken).ConfigureAwait(true));
+				return await ReadScriptStateAsync(session, levelName, cancellationToken).ConfigureAwait(true);
 			}
 			catch (Exception exception) when (exception is not OperationCanceledException)
 			{
@@ -159,16 +160,21 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 			// The scripts are read before they are changed, so two calls that overlap would both find nothing.
 			using IDisposable operation = session.BeginOperation(text[Texts + "ScriptEntry"]);
 
+			LevelOutcome outcome;
+
 			try
 			{
-				return await change(session).ConfigureAwait(true);
+				outcome = await change(session).ConfigureAwait(true);
 			}
 			catch (Exception exception) when (exception is not OperationCanceledException)
 			{
 				s_logger.Warn(exception, "The scripts of {0} could not be changed for an extension.", session.Name);
 
-				return Refuse(RefusalKind.Failed, text.Format(Texts + "ScriptsFailed", exception.Message));
+				outcome = Refuse(RefusalKind.Failed, text.Format(Texts + "ScriptsFailed", exception.Message));
 			}
+
+			// The scripts are all that was changed, so a warning is about them.
+			return outcome with { Scripts = DescribeOutcome(session, outcome.Reason ?? outcome.Warnings.FirstOrDefault(), outcome.Kind == OutcomeKind.Done) };
 		}
 	}
 
@@ -204,7 +210,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		{
 			(LevelCreationResult result, ScriptStepResult scripts) = await steps.CreateAsync(session, request, cancellationToken).ConfigureAwait(true);
 
-			return await AnswerAsync(result.Level, DescribeScripts(session, scripts)).ConfigureAwait(true);
+			return await AnswerAsync(result.Level, [], FollowScripts(session, result.Level.Name, scripts)).ConfigureAwait(true);
 		}).ConfigureAwait(true);
 	}
 
@@ -245,9 +251,9 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 				result.Level,
 				[
 					.. result.Failures.Select(failure => text.Format(Texts + "FileNotUpdated", Path.GetFileName(failure.FilePath), failure.Message)),
-					.. result.Repairs.Select(repair => text.Format(Texts + "FileRepaired", Path.GetFileName(repair.FilePath), repair.Message)),
-					.. DescribeScripts(session, scripts)
-				]).ConfigureAwait(true);
+					.. result.Repairs.Select(repair => text.Format(Texts + "FileRepaired", Path.GetFileName(repair.FilePath), repair.Message))
+				],
+				FollowScripts(session, result.Level.Name, scripts)).ConfigureAwait(true);
 		}).ConfigureAwait(true);
 	}
 
@@ -269,9 +275,11 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 			if (!result.ChangesMade)
 				return new LevelOutcome(OutcomeKind.Unchanged) { Level = ProjectCopies.Copy(level) };
 
-			return await AnswerAsync(
-				result.Level,
-				lacksEntry && result.OldName != result.NewName ? [text.Format(Texts + "ScriptsNotRenamed", result.OldName)] : DescribeScripts(session, scripts)).ConfigureAwait(true);
+			LevelScriptOutcome? followed = lacksEntry && result.OldName != result.NewName
+				? DescribeOutcome(session, session.Studio is null ? FindNoStudio(session).Reason : text.Format(Texts + "ScriptsNotRenamed", result.OldName))
+				: FollowScripts(session, result.OldName, scripts);
+
+			return await AnswerAsync(result.Level, [], followed).ConfigureAwait(true);
 		}, level).ConfigureAwait(true);
 	}
 
@@ -289,7 +297,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		{
 			_ = await steps.MoveAsync(session, level, index, cancellationToken).ConfigureAwait(true);
 
-			return await AnswerAsync(level, []).ConfigureAwait(true);
+			return await AnswerAsync(level).ConfigureAwait(true);
 		}, level).ConfigureAwait(true);
 	}
 
@@ -307,7 +315,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		{
 			LevelFileChange change = await steps.SetMainFileAsync(session, level, file, cancellationToken).ConfigureAwait(true);
 
-			return await AnswerAsync(change.Level, []).ConfigureAwait(true);
+			return await AnswerAsync(change.Level).ConfigureAwait(true);
 		}, level).ConfigureAwait(true);
 	}
 
@@ -372,9 +380,10 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 		return change.Kind switch
 		{
-			LevelScriptChangeKind.Done => await AnswerAsync(level, []).ConfigureAwait(true),
+			LevelScriptChangeKind.Done => await AnswerAsync(level, change.IsIncomplete ? [text.Format(Texts + "ScriptIncomplete", level.Name)] : []).ConfigureAwait(true),
 			LevelScriptChangeKind.NoStudio => Refuse(FindNoStudio(session), level),
-			_ => LevelRenamePlanner.Initial(session.Session.Project, level, change.Before) is { ShowScriptError: false, ShowLanguageError: false }
+			LevelScriptChangeKind.NoPlace => Refuse(new ProjectRefusal(RefusalKind.NotPossible, text.Format(Texts + "ScriptNoPlace", level.Name)), level),
+			_ => change.Before.IsComplete
 				? new LevelOutcome(OutcomeKind.Unchanged) { Level = ProjectCopies.Copy(level) }
 				: Refuse(new ProjectRefusal(RefusalKind.NotPossible, text.Format(Texts + "ScriptIncomplete", level.Name)), level)
 		};
@@ -468,22 +477,74 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		return entry?.AmbientSound is < 0 and { } sound ? new ProjectRefusal(RefusalKind.NotPossible, text.Format(Texts + "AmbientSound", sound)) : null;
 	}
 
-	private IReadOnlyList<string> DescribeScripts(ProjectSessionViewModel session, ScriptStepResult scripts) => scripts.Kind switch
+	private async Task<LevelScriptState> ReadScriptStateAsync(ProjectSessionViewModel session, string levelName, CancellationToken cancellationToken)
 	{
-		ScriptStepKind.NoStudio => [FindNoStudio(session).Reason],
-		ScriptStepKind.Failed => [text.Format(Texts + "ScriptsFailed", scripts.Failure?.Message ?? string.Empty)],
-		_ => []
+		LevelScriptStatus status = await LevelScriptSteps.ReadAsync(session, levelName, cancellationToken).ConfigureAwait(true);
+		var state = new LevelScriptState(status.ScriptEntryDefined, status.StringDefined) { Kind = KindOf(session) };
+
+		if (!status.ScriptEntryDefined && !status.StringDefined)
+		{
+			string nothing = text.Format(Texts + "ScriptNothing", levelName);
+
+			return state with { RenameObstacle = nothing, RemovalObstacle = nothing };
+		}
+
+		(bool canRename, bool canRemove) = await CheckScriptChangesAsync(session, levelName, cancellationToken).ConfigureAwait(true);
+		bool isComplete = LevelRenamePlanner.HasAllEntries(session.Session.Project.Engine, status);
+
+		return state with
+		{
+			RenameObstacle = isComplete && canRename ? null : text.Format(Texts + (isComplete ? "ScriptNoPlace" : "ScriptIncomplete"), levelName),
+			RemovalObstacle = canRemove ? null : text.Format(Texts + "ScriptNotRemovable", levelName)
+		};
+	}
+
+	// What the scripts have is known even when a change of it cannot be worked out.
+	private static async Task<(bool CanRename, bool CanRemove)> CheckScriptChangesAsync(ProjectSessionViewModel session, string levelName, CancellationToken cancellationToken)
+	{
+		try
+		{
+			return await LevelScriptSteps.CheckChangesAsync(session, levelName, cancellationToken).ConfigureAwait(true);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			s_logger.Warn(exception, "The scripts of {0} could not be checked for a change.", session.Name);
+
+			return (false, false);
+		}
+	}
+
+	// What became of the scripts after a change of the project that they follow.
+	private LevelScriptOutcome? FollowScripts(ProjectSessionViewModel session, string levelName, ScriptStepResult scripts) => scripts.Kind switch
+	{
+		ScriptStepKind.NotNeeded => null,
+		ScriptStepKind.NoStudio => DescribeOutcome(session, FindNoStudio(session).Reason),
+		ScriptStepKind.Failed => DescribeOutcome(session, text.Format(Texts + "ScriptsFailed", scripts.Failure?.Message ?? string.Empty)),
+		_ => scripts.ChangedNothing
+			? DescribeOutcome(session, text.Format(Texts + "ScriptNoPlace", levelName))
+			: DescribeOutcome(session, scripts.IsIncomplete ? text.Format(Texts + "ScriptIncomplete", levelName) : null, isChanged: true)
+	};
+
+	private static LevelScriptOutcome DescribeOutcome(ProjectSessionViewModel session, string? reason, bool isChanged = false)
+		=> new(isChanged) { Kind = KindOf(session), Reason = reason };
+
+	private static LevelScriptKind KindOf(ProjectSessionViewModel session) => session.Session.Project.Engine.Levels.ScriptTarget switch
+	{
+		LevelScriptTarget.LuaFile => LevelScriptKind.Lua,
+		LevelScriptTarget.GameflowFile => LevelScriptKind.GameFlow,
+		_ => LevelScriptKind.Classic
 	};
 
 	private ProjectRefusal FindNoStudio(ProjectSessionViewModel session)
 		=> new(RefusalKind.NothingOpen, text.Format("TombIDE.Shell.Extensions.NoScriptEditor", session.Name));
 
 	// The folder is read again, which can be on a slow drive.
-	private static Task<LevelOutcome> AnswerAsync(ProjectLevel level, IReadOnlyList<string> warnings)
-		=> Task.Run(() => new LevelOutcome(OutcomeKind.Done) { Level = ProjectCopies.Copy(level), Warnings = warnings }, CancellationToken.None);
+	private static Task<LevelOutcome> AnswerAsync(ProjectLevel level, IReadOnlyList<string>? warnings = null, LevelScriptOutcome? scripts = null)
+	{
+		string[] all = [.. warnings ?? [], .. scripts?.Reason is { } reason ? [reason] : Array.Empty<string>()];
 
-	private static LevelScriptState Copy(LevelScriptStatus status)
-		=> new(status.ScriptEntryDefined, status.StringDefined);
+		return Task.Run(() => new LevelOutcome(OutcomeKind.Done) { Level = ProjectCopies.Copy(level), Warnings = all, Scripts = scripts }, CancellationToken.None);
+	}
 
 	private static LevelOutcome Refuse(ProjectRefusal refusal, ProjectLevel? level = null)
 		=> refusal.On(new LevelOutcome(OutcomeKind.Refused) { Level = level is null ? null : ProjectCopies.Copy(level) });

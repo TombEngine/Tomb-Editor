@@ -786,6 +786,18 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>What they say after a level was removed from them, or <see langword="null"/> when a removal changes nothing.</summary>
 	public LevelScriptStatus? RemovalStatus { get; set; }
 
+	/// <summary>Whether the scripts have a place for a new level.</summary>
+	public bool CanRegister { get; set; } = true;
+
+	/// <summary>What they say after a level was added to them.</summary>
+	public LevelScriptStatus RegisteredStatus { get; set; } = new(true, true);
+
+	/// <summary>Whether the scripts have the name of a level where it can be changed.</summary>
+	public bool CanRename { get; set; } = true;
+
+	/// <summary>What working out a change fails with, or <see langword="null"/> when it works.</summary>
+	public Exception? CheckFailure { get; set; }
+
 	/// <summary>What a registration fails with, or <see langword="null"/> when it works.</summary>
 	public Exception? RegisterFailure { get; set; }
 
@@ -807,19 +819,28 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 		return status;
 	}
 
-	public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
+	public Task<bool> RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("register " + registration.LevelName);
 
-		return RegisterFailure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
+		if (RegisterFailure is { } failure)
+			return Task.FromException<bool>(failure);
+
+		if (CanRegister)
+			Status = RegisteredStatus;
+
+		return Task.FromResult(CanRegister);
 	}
 
-	public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+	public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("rename " + oldName + " " + newName);
 
-		return Task.CompletedTask;
+		return Task.FromResult(CanRename);
 	}
+
+	public Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
+		=> CheckFailure is { } failure ? Task.FromException<(bool, bool)>(failure) : Task.FromResult((CanRename, RemovalStatus is not null));
 
 	public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
 	{

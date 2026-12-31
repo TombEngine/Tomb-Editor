@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
@@ -97,7 +98,9 @@ public interface IProjectLevels
 	/// <param name="folder">The folder of the level.</param>
 	/// <param name="entry">What the scripts get.</param>
 	/// <param name="cancellationToken">Cancels the work before it is done.</param>
-	/// <returns>The outcome; it is <see cref="OutcomeKind.Unchanged"/> when the scripts have the level already, and refused when they have a part of it.</returns>
+	/// <returns>
+	/// The outcome; it is <see cref="OutcomeKind.Unchanged"/> when the scripts have the level already, and refused when they have a part of it. <see cref="LevelOutcome.Warnings"/> says when the scripts took only a part.
+	/// </returns>
 	Task<LevelOutcome> AddScriptEntryAsync(ProjectId project, string folder, LevelScriptEntry entry, CancellationToken cancellationToken = default);
 
 	/// <summary>
@@ -127,6 +130,30 @@ public sealed record LevelOutcome(OutcomeKind Kind) : Outcome(Kind)
 	/// was one. It can be <see langword="true"/> for a refused delete too, when the level could not leave the list afterwards.
 	/// </summary>
 	public bool IsRecycled { get; init; }
+
+	/// <summary>
+	/// Gets what became of the scripts, or <see langword="null"/> when they had nothing to do with the change, such as a rename that leaves them alone. A level can be made, imported or renamed without them;
+	/// <see cref="Warnings"/> says so too.
+	/// </summary>
+	[Experimental(ExperimentalTypes.Projects)]
+	public LevelScriptOutcome? Scripts { get; init; }
+}
+
+/// <summary>
+/// What became of the script entry of a level.
+/// </summary>
+/// <param name="IsChanged">Whether the scripts were changed.</param>
+[Experimental(ExperimentalTypes.Projects)]
+public sealed record LevelScriptOutcome(bool IsChanged)
+{
+	/// <summary>Gets the script that has the entries of the levels.</summary>
+	public LevelScriptKind Kind { get; init; }
+
+	/// <summary>
+	/// Gets why the scripts were not changed, in the language of the user. When they were, it tells what is not as it should be: they have only a part of what the engine needs about a new level, or something of a
+	/// removed level is left. It is <see langword="null"/> when all is well.
+	/// </summary>
+	public string? Reason { get; init; }
 }
 
 /// <summary>
@@ -210,4 +237,35 @@ public sealed record LevelRename(string Name)
 /// </summary>
 /// <param name="HasEntry">Whether the main script has an entry for the level.</param>
 /// <param name="HasName">Whether the texts of the game have the name of the level.</param>
-public sealed record LevelScriptState(bool HasEntry, bool HasName);
+public sealed record LevelScriptState(bool HasEntry, bool HasName)
+{
+	/// <summary>Gets the script that has the entries of the levels.</summary>
+	[Experimental(ExperimentalTypes.Projects)]
+	public LevelScriptKind Kind { get; init; }
+
+	/// <summary>
+	/// Gets why TombIDE cannot give the level a new name in the scripts, in the language of the user, or <see langword="null"/> when it can. A file that cannot be written is found only by the change itself.
+	/// </summary>
+	[Experimental(ExperimentalTypes.Projects)]
+	public string? RenameObstacle { get; init; }
+
+	/// <summary>Gets why TombIDE cannot remove the level from the scripts, in the language of the user, or <see langword="null"/> when it can remove at least a part of it.</summary>
+	[Experimental(ExperimentalTypes.Projects)]
+	public string? RemovalObstacle { get; init; }
+}
+
+/// <summary>
+/// The script that has the entries of the levels, which depends on the engine.
+/// </summary>
+[Experimental(ExperimentalTypes.Projects)]
+public enum LevelScriptKind
+{
+	/// <summary>A text script with a section for each level, as the classic engines have it.</summary>
+	Classic,
+
+	/// <summary>A Lua script that adds the levels.</summary>
+	Lua,
+
+	/// <summary>A game flow file in the JSON format.</summary>
+	GameFlow
+}

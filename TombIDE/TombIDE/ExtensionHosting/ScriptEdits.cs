@@ -72,7 +72,7 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(review.Title);
 
-		StudioScriptEdit copy = new(review.Title, [.. review.Changes.Select(ToStudioChange)]) { Origin = extension.Id };
+		StudioScriptEdit copy = new(review.Title, [.. review.Changes.Select(ToStudioChange)]) { Origin = extension.Id, Description = review.Description };
 		IReadOnlyList<ReviewedScript> files = [];
 
 		return dispatcher.RunAsync(RunAsync, cancellationToken);
@@ -98,6 +98,10 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 
 			if (made is not null)
 				return made;
+
+			// The user saw these and took none of them.
+			if (choice.Report.Problem == StudioScriptEditProblem.Declined)
+				files = Copy(choice, scripts);
 
 			return choice.Report.Problem switch
 			{
@@ -126,14 +130,17 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 				// An index would be one of the chosen edit, which the extension does not know.
 				ScriptEditOutcome outcome = ToOutcome(await scripts.EditAsync(chosen.Edit!, CancellationToken.None).ConfigureAwait(true), session) with { RefusedChange = null };
 
-				// Each file is looked at by itself. A folder that cannot be read says nothing about an edit that is made.
 				if (outcome.Kind == OutcomeKind.Done)
-					files = [.. chosen.Files.Select(file => new ReviewedScript(file.Path, file.Accepted, file.LeftOut) { IsSaved = scripts.Find(file.Path) is { HasUnsavedChanges: false } })];
+					files = Copy(chosen, scripts);
 
 				made = outcome;
 			}
 		}
 	}
+
+	// Each file is looked at by itself. A folder that cannot be read says nothing about an edit that is made.
+	private static IReadOnlyList<ReviewedScript> Copy(StudioScriptReview review, IStudioScripts scripts)
+		=> [.. review.Files.Select(file => new ReviewedScript(file.Path, file.Accepted, file.LeftOut) { IsSaved = scripts.Find(file.Path) is { HasUnsavedChanges: false } })];
 
 	private Task<ScriptEditOutcome> RunAsync(ScriptEdit edit, Func<IStudioScripts, StudioScriptEdit, Task<StudioScriptEditReport>> run, CancellationToken cancellationToken)
 	{
