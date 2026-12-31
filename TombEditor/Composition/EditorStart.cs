@@ -23,6 +23,7 @@ namespace TombEditor.Composition;
 /// <param name="newRooms">Lays the wall grid in the room of a new level.</param>
 /// <param name="files">The watcher of the files of the open level.</param>
 /// <param name="openFile">Tells which level file is open.</param>
+/// <param name="mark">Marks that file for the other windows.</param>
 /// <param name="nodeCatalogs">Gives what adds the node catalogs of the extensions. It needs the host of the extensions, which is made only then.</param>
 internal sealed class EditorStart(
     ViewMessages messages,
@@ -32,6 +33,7 @@ internal sealed class EditorStart(
     ICurrent<NewRooms> newRooms,
     ICurrent<LevelFileWatcher> files,
     OpenLevelFile openFile,
+    OpenLevelMark mark,
     Func<ExtensionNodeCatalogs> nodeCatalogs)
 {
     /// <summary>Applies the settings and opens a first level, so a view finds a level from its start on. Call it on the UI thread.</summary>
@@ -53,10 +55,9 @@ internal sealed class EditorStart(
     public void Follow(SettingsFileWatcher settingsFiles)
         => settingsFiles.Attach(settingsAnnouncer);
 
-    /// <summary>Shows the file of the open level now, and again after each change of it.</summary>
-    /// <param name="show">Takes the full path of the file, which is <see langword="null"/> or empty for a level that was never saved.</param>
-    public void ShowOpenFile(Action<string?> show)
-        => openFile.Follow(show);
+    /// <summary>Marks the file of the open level now, and again after each change of it, so the other windows see which one this window has open.</summary>
+    public void MarkOpenFile()
+        => openFile.Follow(mark.Set);
 
     /// <summary>Adds the node catalogs of the extensions, once those that run have started.</summary>
     /// <param name="extensionsRun">Whether the extensions run. A batch build runs none, and the game still needs the node scripts of those that are turned on.</param>

@@ -10,7 +10,6 @@ using TombLib.Rendering.Graphics.Text;
 using TombLib.Wad;
 using TombEditor;
 using TombEditor.Pathfinding;
-using TombEditor.Triggers;
 
 namespace TombEditor.Rendering;
 
@@ -133,8 +132,6 @@ public readonly struct RenderScene
     public readonly IReadOnlyDictionary<Room, MarkLine[]>? MarkLines;
     // The rooms whose lines are drawn: all that the view shows, because a line can reach out of a room that the camera does not see.
     public readonly IReadOnlyList<Room> MarkRooms;
-    // The links between the triggers and the objects of the selection; null shows none.
-    public readonly IReadOnlyList<TriggerLink>? TriggerLinks;
 
     public RenderScene(
         Level             level,
@@ -193,7 +190,6 @@ public readonly struct RenderScene
         TimeSpan? animationTime = null,
         bool showRoomLightsOnObjects = false,
         SceneFog? fog = null,
-        IReadOnlyList<TriggerLink>? triggerLinks = null,
         float selectedVolumeIconSize = 0.0f,
         PositionBasedObjectInstance? pointedObject = null,
         float pointedVolumeLineWidth = 2.0f,
@@ -216,7 +212,7 @@ public readonly struct RenderScene
         ColoringInfo                  = coloringInfo;
         ShowIllegalSlopes             = showIllegalSlopes;
         ShowSeamCracks                = showSeamCracks;
-        MarkLines                     = markLines;
+        MarkLines                     = cameraPreview ? null : markLines;
         MarkRooms                     = markRooms ?? [];
         ShowSlideDirections           = showSlideDirections;
         EnemyReach                    = cameraPreview ? null : enemyReach;
@@ -259,7 +255,6 @@ public readonly struct RenderScene
         AnimationTime                 = animationTime;
         ShowParticleEffects           = showParticleEffects && showMoveables;
         Fog                           = fog;
-        TriggerLinks                  = cameraPreview || hideObjectSelection ? null : triggerLinks;
         SelectedVolumeIconSize        = selectedVolumeIconSize;
         PointedObject                 = pointedObject;
         PointedVolumeLineWidth        = pointedVolumeLineWidth;
@@ -273,6 +268,12 @@ public readonly struct RenderScene
         BilinearFilter = bilinearFilter;
         ShowBrushTextures = showBrushTextures;
     }
+
+    /// <summary>Tells whether a line of an extension is drawn. One at an object is not while the selection is hidden, so that nothing covers the object whose color the user picks.</summary>
+    /// <param name="line">The line.</param>
+    /// <returns><see langword="true"/> when it is drawn.</returns>
+    public bool Shows(in MarkLine line)
+        => !HideObjectSelection || !line.IsAtObject;
 
     /// <summary>Texturing mode renders real textures full-bright, grid off.</summary>
     public bool TexturingMode => Mode == EditorMode.FaceEdit;

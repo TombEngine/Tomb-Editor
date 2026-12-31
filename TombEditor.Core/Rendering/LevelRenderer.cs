@@ -84,7 +84,7 @@ public sealed class LevelRenderer : IDisposable
     private EditorGeometryRenderer?             _editorGeo;
     private EnemyReachRenderer?                 _enemyReach;
     private DirectionMarkRenderer?              _directionMarks;
-    private TriggerLinkRenderer?                _triggerLinks;
+    private DrawnLineRenderer?                  _drawnLines;
 
     // Reusable per-frame scratch arrays. Keeping these as fields avoids
     // a fresh managed allocation on every Bindings / SetVertexBuffers /
@@ -556,8 +556,8 @@ public sealed class LevelRenderer : IDisposable
                     DrawRoom(cl, mesh, mesh.SolidEnd, mesh.VertexCount, firstInstance);
             }
 
-            if (scene.TriggerLinks is { Count: > 0 })
-                (_triggerLinks ??= new TriggerLinkRenderer(_device)).Render(cl, scene);
+            if (scene.MarkLines is not null)
+                (_drawnLines ??= new DrawnLineRenderer(_device)).Render(cl, scene);
 
             selectedIcons.DrawBelowGizmo(cl);
 
@@ -1467,7 +1467,7 @@ public sealed class LevelRenderer : IDisposable
         _editorGeo?.Dispose();
         _enemyReach?.Dispose();
         _directionMarks?.Dispose();
-        _triggerLinks?.Dispose();
+        _drawnLines?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);
         if (_viewCbHidden.IsValid)             _device.Destroy(_viewCbHidden);
         if (_viewCbAdditive.IsValid)           _device.Destroy(_viewCbAdditive);

@@ -45,6 +45,19 @@ public sealed class ExtensionsViewModelTests
     }
 
     [TestMethod]
+    public void AnExtensionThatComesWithTheEditor_IsTurnedOn_ButNotRemoved()
+    {
+        using var rig = new Rig();
+        rig.Add("Links", "\"author\": \"Someone\"");
+        Directory.CreateDirectory(rig.SuppliedFolder);
+        Directory.Move(Path.Combine(rig.Folder, "Links"), Path.Combine(rig.SuppliedFolder, "Links"));
+
+        ExtensionItemViewModel item = rig.CreatePage().Items.Single();
+
+        Assert.AreEqual(("Links", false, true, false), (item.Name, item.IsTurnedOn, item.CanSwitch, item.CanRemove));
+    }
+
+    [TestMethod]
     public void AnExtensionWithAProblem_IsListedWithTheReason()
     {
         using var rig = new Rig();
@@ -286,7 +299,7 @@ public sealed class ExtensionsViewModelTests
         public Rig()
         {
             _program = new ServiceCollection()
-                .AddSingleton(new ExtensionEnvironment("TombEditor", "Tomb Editor", Folder, Path.Combine(Folder, "Data"), static () => "en") { LogFile = LogFile })
+                .AddSingleton(new ExtensionEnvironment("TombEditor", "Tomb Editor", Folder, Path.Combine(Folder, "Data"), static () => "en") { LogFile = LogFile, SuppliedFolder = SuppliedFolder })
                 .AddSingleton(Mock.Of<IExtensionMessages>())
                 .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(Settings))
                 .AddExtensionHosting()
@@ -295,6 +308,8 @@ public sealed class ExtensionsViewModelTests
         }
 
         public string Folder { get; } = Directory.CreateTempSubdirectory("TombEditorExtensions").FullName;
+
+        public string SuppliedFolder => Path.Combine(Folder, ".supplied");
 
         public string LogFile => Path.Combine(Folder, "Log.txt");
 

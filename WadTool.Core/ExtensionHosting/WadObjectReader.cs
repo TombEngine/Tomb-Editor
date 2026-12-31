@@ -140,6 +140,39 @@ internal static class WadObjectReader
         }
     }
 
+    /// <summary>
+    /// Copies the textures of a wad.
+    /// </summary>
+    /// <param name="textures">The textures.</param>
+    /// <returns>The pictures with their files.</returns>
+    public static IReadOnlyList<WadPicture> Read(IEnumerable<WadTexture> textures)
+        => [.. textures.Select(static texture => new WadPicture(WadModelReader.ReadPicture(texture.Image)) { File = texture.FilePath })];
+
+    /// <summary>
+    /// Tells what a wad lost or missed when it was loaded.
+    /// </summary>
+    /// <param name="wad">The wad.</param>
+    /// <returns>First what is about the whole file.</returns>
+    public static IReadOnlyList<WadLoadProblem> ReadLoadProblems(Wad2 wad)
+    {
+        List<WadLoadProblem> problems = [];
+
+        if (wad.HasUnknownData)
+            problems.Add(new WadLoadProblem("NewerVersion", "The file was saved by a newer version. What this version does not know was left out."));
+
+        if (wad.HasDamagedData)
+            problems.Add(new WadLoadProblem("Damaged", "Parts of the file are damaged and could not be read."));
+
+        problems.AddRange(wad.LoadNotes.Select(static note => new WadLoadProblem(note.Kind.ToString(), note.Message)
+        {
+            Slot = note.Id is { } id ? WadSlots.GetSlot(id) : null,
+            Animation = note.Animation,
+            File = note.File
+        }));
+
+        return problems;
+    }
+
     private static MoveableFrame Read(WadKeyFrame keyFrame)
         => new(keyFrame.Offset, [.. keyFrame.Angles.Select(static angle => angle.Rotations)]) { CollisionBox = new WadBox(keyFrame.BoundingBox.Minimum, keyFrame.BoundingBox.Maximum) };
 

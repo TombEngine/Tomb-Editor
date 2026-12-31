@@ -69,12 +69,24 @@ internal sealed class ExtensionRegistration(Assembly? sharedLibrary) : IExtensio
         if (!ExtensionOptionValues.HasValidDefault(option))
             throw new ArgumentException($"The {kind} \"{option.Name}\" cannot have its own default.");
 
-        // The switch comes first, so two switches cannot wait for each other.
-        if (option.EnabledBy is { } enabledBy && !others.OfType<SwitchOption>().Any(other => other.Name == enabledBy.Name))
-            throw new ArgumentException($"The {kind} \"{option.Name}\" is enabled by the switch \"{enabledBy.Name}\", which has to be added before it.");
+        CheckSwitch(kind, option, "enabled", option.EnabledBy, others);
+        CheckSwitch(kind, option, "disabled", option.DisabledBy, others);
 
         if (option.Section is { } section && string.IsNullOrWhiteSpace(section.Title))
             throw new ArgumentException($"The section of the {kind} \"{option.Name}\" has no title.");
+    }
+
+    // The switch comes first, so two switches cannot wait for each other.
+    private static void CheckSwitch(string kind, ExtensionOption option, string effect, SwitchOption? wanted, IReadOnlyCollection<ExtensionOption> others)
+    {
+        if (wanted is null)
+            return;
+
+        if (!others.OfType<SwitchOption>().Any(other => other.Name == wanted.Name))
+            throw new ArgumentException($"The {kind} \"{option.Name}\" is {effect} by the switch \"{wanted.Name}\", which has to be added before it.");
+
+        if (option.IsOnPage && !wanted.IsOnPage)
+            throw new ArgumentException($"The {kind} \"{option.Name}\" is {effect} by the switch \"{wanted.Name}\", which the user cannot see.");
     }
 
     private static void CheckName(string kind, string name, IEnumerable<string> others)

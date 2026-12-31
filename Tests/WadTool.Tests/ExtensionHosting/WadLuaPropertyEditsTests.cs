@@ -38,7 +38,7 @@ public sealed class WadLuaPropertyEditsTests
         _before = catalog.GetValueOrDefault(s_key);
         catalog[s_key] =
         [
-            new LuaPropertyDefinition { InternalName = "speed", DisplayName = "Speed", Type = LuaPropertyType.Int, DefaultValue = "5", MinValue = 0, MaxValue = 10 },
+            new LuaPropertyDefinition { InternalName = "speed", DisplayName = "Speed", Description = "How fast it walks.", Type = LuaPropertyType.Int, DefaultValue = "5", MinValue = 0, MaxValue = 10 },
             new LuaPropertyDefinition { InternalName = "blood", DisplayName = "Blood", Type = LuaPropertyType.Color, DefaultValue = "TEN.Color(1,2,3)" },
             new LuaPropertyDefinition { InternalName = "mood", DisplayName = "Mood", Type = LuaPropertyType.Enum, DefaultValue = "0", EnumValues = ["Calm", "Angry"] }
         ];
@@ -76,6 +76,7 @@ public sealed class WadLuaPropertyEditsTests
         IReadOnlyList<WadLuaProperty> read = (await wads.ReadLuaPropertiesAsync(WadPlace.Destination, s_moveable))!;
         CollectionAssert.AreEqual(new[] { ("speed", "5", "9"), ("blood", "TEN.Color(1,2,3)", "TEN.Color(255,0,0)"), ("mood", "0", null) }, read.Select(static value => (value.Property.Name, value.Property.Default, value.Value)).ToArray());
         CollectionAssert.AreEqual(new[] { "Calm", "Angry" }, read[2].Property.Choices.ToArray());
+        CollectionAssert.AreEqual(new[] { "How fast it walks.", string.Empty, string.Empty }, read.Select(static value => value.Property.Description).ToArray());
         Assert.AreEqual(0, (await wads.ReadLuaPropertiesAsync(WadPlace.Destination, new WadSlot(WadObjectKind.SpriteSequence, WadFixture.SpriteSequenceId)))!.Count);
         Assert.IsNull(await wads.ReadLuaPropertiesAsync(WadPlace.Destination, new WadSlot(WadObjectKind.Moveable, 999)));
 

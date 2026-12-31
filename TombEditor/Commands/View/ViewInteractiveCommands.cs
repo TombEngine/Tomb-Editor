@@ -62,7 +62,6 @@ internal sealed class ViewInteractiveCommands(
         table.Add("DrawSlideDirections", "Draw slide directions", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowSlideDirections));
         table.Add("DrawEnemyReach", "Draw enemy reach", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowEnemyReach));
         table.Add("AnimateTexturesAndEffects", "Animate textures and effects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.AnimateTexturesAndEffects));
-        table.Add("DrawTriggerLinks", "Draw trigger links", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowTriggerLinks));
         table.Add("DrawDirectionMarks", "Draw direction marks", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowDirectionMarks));
         table.Add("GizmoFollowsObject", "Gizmo arrows along the object", CommandType.View, static (view, _) => view.Toggle(GizmoSettings.ArrowsFollowObject));
         table.Add("DrawExtraBlendingModes", "Draw extra blending modes", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowExtraBlendingModes));

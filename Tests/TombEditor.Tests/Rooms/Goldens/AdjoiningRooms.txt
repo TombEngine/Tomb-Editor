@@ -1,6 +1,7 @@
 == Ceiling <3, 4> to <6, 8>
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug above)
   UndoStackChanged
   returns Room 4 (dug above)
@@ -14,6 +15,7 @@
 == Floor <3, 4> to <6, 8>
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug below)
   UndoStackChanged
   returns Room 4 (dug below)
@@ -27,6 +29,7 @@
 == WallNegativeX <0, 4> to <0, 8>
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug left)
   UndoStackChanged
   returns Room 4 (dug left)
@@ -40,6 +43,7 @@
 == WallNegativeX <0, 4> to <3, 8>
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug left)
   UndoStackChanged
   returns Room 4 (dug left)
@@ -53,6 +57,7 @@
 == WallPositiveX <19, 4> to <19, 8>
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug right)
   UndoStackChanged
   returns Room 4 (dug right)
@@ -66,6 +71,7 @@
 == WallNegativeZ <4, 0> to <9, 0>
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug back)
   UndoStackChanged
   returns Room 4 (dug back)
@@ -79,6 +85,7 @@
 == WallPositiveZ <4, 19> to <9, 19>
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug in front)
   UndoStackChanged
   returns Room 4 (dug in front)
@@ -92,6 +99,7 @@
 == WallPositiveZ <4, 16> to <9, 19>
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug in front)
   UndoStackChanged
   returns Room 4 (dug in front)
@@ -105,6 +113,7 @@
 == over the whole ceiling, for no selection
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug above)
   UndoStackChanged
   returns Room 4 (dug above)
@@ -118,6 +127,7 @@
 == without a grid and without the words of its place
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4
   UndoStackChanged
   returns Room 4
@@ -131,6 +141,7 @@
 == that is not selected
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   RoomSectorPropertiesChanged Room 3
   RoomSectorPropertiesChanged Room 4 (dug below)
   UndoStackChanged
@@ -145,6 +156,7 @@
 == of a room that is not selected
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   RoomSectorPropertiesChanged Room 3
   RoomSectorPropertiesChanged Room 4 (dug below)
   UndoStackChanged
@@ -158,6 +170,8 @@
       Portal Ceiling <1, 1> to <4, 5> to 'Room 3' None None
 == of a flipped room in the lighting mode
   RoomListChanged
+  RoomGeometryChanged Room 3
+  RoomGeometryChanged Room 3 (Flipped)
   SelectedRoomChanged Room 5 (dug below)
   UndoStackChanged
   returns Room 5 (dug below)
@@ -174,6 +188,7 @@
 == Ceiling that flattens the sectors under it
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug above)
   UndoStackChanged
   returns Room 4 (dug above)
@@ -187,6 +202,7 @@
 == Floor that flattens the sectors under it
   HasUnsavedChangesChanged
   RoomListChanged
+  RoomGeometryChanged Room 3
   SelectedRoomChanged Room 4 (dug below)
   UndoStackChanged
   returns Room 4 (dug below)

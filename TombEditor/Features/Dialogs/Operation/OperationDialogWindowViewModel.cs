@@ -43,6 +43,9 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
 
     private readonly Action<IProgressReporter, CancellationToken> _operation;
     private readonly bool _autoCloseWhenDone;
+
+    // For a caller that gets the reason and shows it in its own way.
+    private readonly bool _closesWhenFailed;
     private readonly CancellationTokenSource _cts = new();
     private readonly Dispatcher _dispatcher;
     private readonly ILocalizationService _localizationService;
@@ -69,11 +72,13 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
         bool noProgressBar,
         Action<IProgressReporter, CancellationToken> operation,
         ILocalizationService? localizationService = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool closesWhenFailed = false)
     {
         _cancellationToken = cancellationToken;
         Title = operationName;
         _autoCloseWhenDone = autoCloseWhenDone;
+        _closesWhenFailed = closesWhenFailed;
         IsProgressVisible = !noProgressBar;
         _operation = operation;
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -116,7 +121,7 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
                 message += " : " + ex.InnerException.Message;
 
             AppendLine(message, StatusSeverity.Error);
-            if (State is OperationState.Cancelled && _cancellationToken.IsCancellationRequested)
+            if (_closesWhenFailed || (State is OperationState.Cancelled && _cancellationToken.IsCancellationRequested))
             {
                 RequestClose(false);
                 return;

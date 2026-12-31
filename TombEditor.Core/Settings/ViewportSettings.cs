@@ -223,10 +223,6 @@ public static class ViewportSettings
         "viewport.animateTexturesAndEffects", DisplayGroup, false,
         "Animate textures and effects", "Plays the animated textures of the rooms, and lets the particle effects of the emitters move while they are shown.");
 
-    public static SettingDescriptor<bool> ShowTriggerLinks { get; } = Flag(
-        "viewport.showTriggerLinks", DisplayGroup, true,
-        "Draw trigger links", "Draws lines from the selected trigger, or the triggers on the selected sectors, to what they act on, or to the selected object from its triggers.");
-
     public static SettingDescriptor<bool> ShowDirectionMarks { get; } = Flag(
         "viewport.showDirectionMarks", DisplayGroup, true,
         "Draw direction marks", "Marks in the geometry mode the hinge of doors and trapdoors, the way that a door slides, and where a ball rolls to. A ball that stays where it is has no mark, such as a boulder that is turned to a wall or up a slope.");
@@ -310,7 +306,7 @@ public static class ViewportSettings
         ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowFogBulbs, ShowDistanceFog, ShowParticleEffects, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
         SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
-        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects, ShowTriggerLinks,
+        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects,
         ShowDirectionMarks, ShowCardinalDirections, ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping

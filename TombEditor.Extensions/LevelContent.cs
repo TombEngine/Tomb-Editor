@@ -19,6 +19,9 @@ public sealed record LevelContent
     /// <summary>Gets the revision that was read, to compare with <see cref="IOpenLevel.Revision"/>.</summary>
     public long Revision { get; init; }
 
+    /// <summary>Gets what the editor found when it read the level from its file or imported it, or <see langword="null"/> for a new level.</summary>
+    public LevelLoadReport? LoadReport { get; init; }
+
     /// <summary>Gets the settings of the level.</summary>
     public LevelSetup Setup { get; init; } = new();
 

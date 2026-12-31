@@ -9,6 +9,7 @@
     <Compile Include="../Shared/PlayableLevel.cs" Link="Shared/PlayableLevel.cs" />
     <Compile Include="../Shared/RenderingTestDevice.cs" Link="Shared/RenderingTestDevice.cs" />
     <ProjectReference Include="../../TombEditor.Core/TombEditor.Core.csproj" />
+    <ProjectReference Include="../../Extensions/TombEditor.TriggerLinks/TombEditor.TriggerLinks.csproj" />
     <ProjectReference Include="../../TombLib/TombLib.Rendering.Graphics.Vulkan/TombLib.Rendering.Graphics.Vulkan.csproj" />
     <Compile Include="../Shared/Characterization/CatalogSetup.cs" Link="Shared/CatalogSetup.cs" />
     <Compile Include="../Shared/Characterization/EngineTable.cs" Link="Shared/EngineTable.cs" />

@@ -43,6 +43,35 @@ public sealed class OpenLevelMarkTests
     }
 
     [TestMethod]
+    public void AWindowKnowsWhetherAnotherOneHasALevelOpen_AlsoItsOwn_AndKeepsItsMark()
+    {
+        using var window = new OpenLevelMark();
+        using var other = new OpenLevelMark();
+
+        window.Set(s_level);
+        other.Set(s_other);
+        Assert.AreEqual((false, true), (window.IsOpenElsewhere(s_level), window.IsOpenElsewhere(s_other)));
+
+        other.Set(s_level);
+        Assert.AreEqual((true, false), (window.IsOpenElsewhere(s_level), window.IsOpenElsewhere(s_other)));
+
+        other.Set(null);
+        Assert.IsFalse(window.IsOpenElsewhere(s_level));
+        Assert.IsTrue(other.IsOpenElsewhere(s_level), "The mark is there again after the question.");
+    }
+
+    [TestMethod]
+    public void ALevelWhosePathWasEmptied_IsLikeOneWithoutAFile()
+    {
+        using var window = new OpenLevelMark();
+
+        window.Set(string.Empty);
+
+        Assert.IsFalse(window.IsOpenElsewhere(s_level));
+        Assert.IsFalse(OpenLevelMark.IsOpenInAnotherWindow(s_level, string.Empty));
+    }
+
+    [TestMethod]
     public void AnotherSpellingOfThePath_IsTheSameFile()
     {
         using var window = new OpenLevelMark();

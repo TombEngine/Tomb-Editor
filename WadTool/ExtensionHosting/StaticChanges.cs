@@ -33,7 +33,7 @@ internal static class StaticChanges
     public static void Apply(WadStatic edited, WadStatic? old, SetStatic change, WadLighting? lighting, WadMesh? mesh)
     {
         MeshTransform transform = GetTransform(change.Placement);
-        bool isRelit = change.Lights is not null || change.AmbientLight is not null;
+        bool isRelit = !change.KeepColors && (change.Lights is not null || change.AmbientLight is not null);
 
         if (mesh is not null)
         {

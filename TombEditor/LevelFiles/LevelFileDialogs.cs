@@ -15,6 +15,7 @@ using TombEditor.Features.Dialogs.Operation;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombLib.Extensions.GameData;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Services;
@@ -69,15 +70,16 @@ internal sealed class LevelFileDialogs(
         };
     }
 
-    /// <summary>Replaces the level with a new level of the default game version of the settings.</summary>
+    /// <summary>Replaces the level with a new level.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
+    /// <param name="engine">The name of the engine (<see cref="EngineCatalog.GetName"/>), or <see langword="null"/> for the default game version of the settings.</param>
     /// <returns>How it ended.</returns>
-    public CommandEnd CreateNew(IWindowOwner? owner)
+    public CommandEnd CreateNew(IWindowOwner? owner, string? engine = null)
     {
         if (!AskToSave(owner, "New level"))
             return CommandEnd.Cancelled;
 
-        files.CreateLevel(settings.Get(GeneralSettings.DefaultGameVersion));
+        files.CreateLevel(engine is null ? settings.Get(GeneralSettings.DefaultGameVersion) : Enum.Parse<TRVersion.Game>(engine));
 
         return CommandEnd.Done;
     }
@@ -112,13 +114,13 @@ internal sealed class LevelFileDialogs(
         if (askForPath || string.IsNullOrEmpty(path))
             path = LevelFileDialog.BrowseFile(owner, null, path, "Save level", LevelSettings.FileFormatsLevel, null, true);
 
-        return string.IsNullOrEmpty(path) ? CommandEnd.Cancelled : Write(path);
+        return string.IsNullOrEmpty(path) ? CommandEnd.Cancelled : Write(owner, path);
     }
 
     /// <summary>Saves the level to another file, which becomes its file.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
     /// <param name="path">The full path of the file, or <see langword="null"/> to let the user choose it.</param>
-    /// <param name="replaces">Whether to write over a file that exists, or <see langword="null"/> to ask the user.</param>
+    /// <param name="replaces">Whether to write over a file that exists, or <see langword="null"/> to ask the user. The file of the level itself is written over without it, unless something else has changed it.</param>
     /// <returns>How it ended.</returns>
     public CommandEnd SaveAs(IWindowOwner? owner, string? path = null, bool? replaces = null)
     {
@@ -136,11 +138,21 @@ internal sealed class LevelFileDialogs(
 
         bool isOwnFile = string.Equals(path, LevelSettings.LevelFilePath, StringComparison.OrdinalIgnoreCase) && !files.IsFileOfAnotherLevel(path);
 
-        return isOwnFile ? Write(path) : FileReplacement.Ask(owner, path, replaces, "Save level") ?? Write(path);
+        return isOwnFile ? Write(owner, path, replaces) : FileReplacement.Ask(owner, path, replaces, "Save level") ?? Write(owner, path, replaces);
     }
 
-    private CommandEnd Write(string path)
+    // Writes the level, after the question about a file that something else has changed.
+    private CommandEnd Write(IWindowOwner? owner, string path, bool? replaces = null)
     {
+        if (replaces != true && files.IsOwnFileChanged(path))
+        {
+            if (replaces == false)
+                return CommandEnd.NotPossible(string.Format(AppLocalization.Instance["TombEditor.LevelFiles.ChangedFile"], path));
+
+            if (!AskToReplaceChanged(owner, path))
+                return CommandEnd.Cancelled;
+        }
+
         try
         {
             files.WriteTo(path);
@@ -173,7 +185,13 @@ internal sealed class LevelFileDialogs(
         {
             Level? level = null;
 
-            CommandEnd end = Run(owner, OpenCaption, true, true, (progress, cancellation) => level = Prj2Loader.LoadFromPrj2(path, progress, cancellation, new Prj2Loader.Settings()));
+            CommandEnd end = Run(owner, OpenCaption, true, true, (progress, cancellation) =>
+            {
+                var reporter = new LoadReporter(progress);
+
+                level = Prj2Loader.LoadFromPrj2(path, reporter, cancellation, new Prj2Loader.Settings());
+                reporter.AddTo(level);
+            });
 
             if (!end.IsDone || level is null)
                 return end;
@@ -225,11 +243,11 @@ internal sealed class LevelFileDialogs(
         DialogHost.Show(options, owner);
 
         return options.DialogResult == true
-            ? Import(owner, options.PrjPath, options.SoundsPath, options.RespectMousepatchOnFlybyHandling, options.UseHalfPixelCorrection, closesWhenDone: false)
+            ? Import(owner, options.PrjPath, options.SoundsPath, options.RespectMousepatchOnFlybyHandling, options.UseHalfPixelCorrection)
             : CommandEnd.Cancelled;
     }
 
-    /// <summary>Imports a level of the original level editor with the options of an extension. The user is only asked about unsaved changes.</summary>
+    /// <summary>Imports a level of the original level editor with the options of an extension. The user is asked about unsaved changes, and about files that cannot be loaded unless the import is unattended.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
     /// <param name="values">The file and the options.</param>
     /// <returns>How it ended.</returns>
@@ -245,15 +263,22 @@ internal sealed class LevelFileDialogs(
             return CommandEnd.Cancelled;
 
         return Import(owner, path, values.Sounds ?? string.Empty, values.RespectMousepatch ?? settings.Get(GeneralSettings.RespectFlybyPatchOnPrjImport),
-            values.HalfPixelCorrection ?? settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport), closesWhenDone: true);
+            values.HalfPixelCorrection ?? settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport), closesWhenDone: true, values.Unattended);
     }
 
-    private CommandEnd Import(IWindowOwner? owner, string path, string soundsPath, bool respectsMousepatch, bool usesHalfPixelCorrection, bool closesWhenDone)
+    // Unattended, no window waits for the user: the one of the import closes in any case, and a file that cannot be loaded is a warning.
+    private CommandEnd Import(
+        IWindowOwner? owner, string path, string soundsPath, bool respectsMousepatch, bool usesHalfPixelCorrection, bool closesWhenDone = false, bool isUnattended = false)
     {
         Level? level = null;
 
-        CommandEnd end = Run(owner, "Import PRJ", closesWhenDone, false, (progress, cancellation) => level = PrjLoader.LoadFromPrj(
-            path, soundsPath, respectsMousepatch, usesHalfPixelCorrection, progress, cancellation));
+        CommandEnd end = Run(owner, "Import PRJ", closesWhenDone, false, (progress, cancellation) =>
+        {
+            var reporter = new LoadReporter(progress, asks: !isUnattended);
+
+            level = PrjLoader.LoadFromPrj(path, soundsPath, respectsMousepatch, usesHalfPixelCorrection, reporter, cancellation);
+            reporter.AddTo(level);
+        }, closesWhenFailed: isUnattended);
 
         if (end.IsDone && level is not null)
             files.InstallImported(level);
@@ -306,6 +331,10 @@ internal sealed class LevelFileDialogs(
         => UserDialogs.Show(owner, $"The file \"{path}\" exists already, and this level was never saved to it.\nDo you want to replace it? Choose No to save to another file.",
             "Save level", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
 
+    private static bool AskToReplaceChanged(IWindowOwner? owner, string path)
+        => UserDialogs.Show(owner, string.Format(AppLocalization.Instance["TombEditor.LevelFiles.MsgChangedFile"], path), AppLocalization.Instance["TombEditor.LevelFiles.ChangedFileCaption"],
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes;
+
     private void Install(IWindowOwner? owner, Level level, string path)
     {
         // One popup takes the place of another.
@@ -317,9 +346,9 @@ internal sealed class LevelFileDialogs(
             UserDialogs.Show(owner, repair, OpenCaption, MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
-    private CommandEnd Run(IWindowOwner? owner, string title, bool closesWhenDone, bool hidesProgress, Action<IProgressReporter, CancellationToken> work)
+    private CommandEnd Run(IWindowOwner? owner, string title, bool closesWhenDone, bool hidesProgress, Action<IProgressReporter, CancellationToken> work, bool closesWhenFailed = false)
     {
-        var operation = new OperationDialogWindowViewModel(title, closesWhenDone, hidesProgress, work);
+        var operation = new OperationDialogWindowViewModel(title, closesWhenDone, hidesProgress, work, closesWhenFailed: closesWhenFailed);
 
         DialogHost.Show(operation, owner);
 

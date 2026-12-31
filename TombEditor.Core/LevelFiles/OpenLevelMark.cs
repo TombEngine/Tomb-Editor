@@ -16,7 +16,7 @@ namespace TombEditor.LevelFiles;
 /// The mark is a named object of the Windows session, which the system removes when the window ends, also after a crash, so no stale mark is left behind as with a file. Other programs of the suite find it with
 /// <see cref="OpenLevelFiles"/>.
 /// </remarks>
-internal sealed class OpenLevelMark : IDisposable
+public sealed class OpenLevelMark : IDisposable
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -43,8 +43,31 @@ internal sealed class OpenLevelMark : IDisposable
         }
     }
 
+    /// <summary>Tells whether another window has a level file open, also when this window has it open too.</summary>
+    /// <param name="path">The full path of the file.</param>
+    /// <returns><see langword="true"/> when another window has the file open.</returns>
+    public bool IsOpenElsewhere(string path)
+    {
+        if (!IsSameFile(path, _path))
+            return IsOpenInAnotherWindow(path, ownPath: null);
+
+        // The marks of two windows are one object of the system, which nobody can count, so this window takes its own away for the moment of the question.
+        string? own = _path;
+
+        Set(null);
+
+        try
+        {
+            return IsOpenInAnotherWindow(path, ownPath: null);
+        }
+        finally
+        {
+            Set(own);
+        }
+    }
+
     /// <summary>Marks a level file as open in this window, in place of the one before.</summary>
-    /// <param name="path">The full path of the file, or <see langword="null"/> for a level without a file.</param>
+    /// <param name="path">The full path of the file, or <see langword="null"/> or an empty text for a level without a file.</param>
     public void Set(string? path)
     {
         if (path == _path)
@@ -74,6 +97,6 @@ internal sealed class OpenLevelMark : IDisposable
 
     // Compares the names as the file system of the platform does.
     private static bool IsSameFile(string first, string? second)
-        => second is not null && string.Equals(Path.GetFullPath(first), Path.GetFullPath(second),
+        => !string.IsNullOrEmpty(second) && string.Equals(Path.GetFullPath(first), Path.GetFullPath(second),
             OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 }

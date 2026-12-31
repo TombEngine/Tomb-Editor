@@ -139,8 +139,8 @@ public class WadToolCommandTests
                 "ExtensionEditNoObject", "ExtensionEditNamedTwice", "ExtensionEditOccupied",
                 "ExtensionEditOtherKind", "ExtensionEditNoMesh", "ExtensionEditForeignMesh", "ExtensionEditOtherEngine", "ExtensionEditNoSource", "ExtensionEditOwnDataTwice", "ValuePath",
                 "ExtensionEditNoBones", "ExtensionEditUnfitValue", "ExtensionEditNotInEngine", "ExtensionEditNoLuaProperty", "ExtensionEditNoAnimation",
-                "ExtensionEditAnimationTwice", "ExtensionEditNoFrames", "ExtensionEditNoRange", "ExtensionEditNoSplit", "ExtensionEditMirrorDoubtful", "ExtensionEditUnbalanced",
-                "ExtensionEditAnimatedTexturesTwice", "ExtensionFileDeclined", "ExtensionFileIsTombEngine", "ExtensionFileLosses", "ExtensionFileNoName", "ExtensionFileOfOlderWad"
+                "ExtensionEditAnimationTwice", "ExtensionEditNoFrames", "ExtensionEditNoRange", "ExtensionEditNoSplit", "ExtensionEditMirrorDoubtful", "ExtensionEditRangesEmptied", "ExtensionEditUnbalanced",
+                "ExtensionEditAnimatedTexturesTwice", "ExtensionEditNoPicture", "ExtensionEditPictureTwice", "ExtensionEditNoPictureFile", "ExtensionEditPictureSize", "ExtensionFileDeclined", "ExtensionFileIsTombEngine", "ExtensionFileLosses", "ExtensionFileNoName", "ExtensionFileOfOlderWad"
             ];
 
             foreach (string key in textsOfOtherParts)

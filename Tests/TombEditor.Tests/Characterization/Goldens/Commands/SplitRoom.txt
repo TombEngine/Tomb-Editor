@@ -10,16 +10,22 @@ messages: none
 events: 
   SelectedSectorsChangedEvent
   HasUnsavedChangesChangedEvent True
+  RoomGeometryChangedEvent room 2
   RoomPropertiesChangedEvent room 2
   RoomSectorPropertiesChangedEvent room 2
+  RoomGeometryChangedEvent room 1
   RoomPropertiesChangedEvent room 1
   RoomSectorPropertiesChangedEvent room 1
+  RoomGeometryChangedEvent room 0
   RoomPropertiesChangedEvent room 0
   RoomSectorPropertiesChangedEvent room 0
+  RoomGeometryChangedEvent room 5
   RoomPropertiesChangedEvent room 5
   RoomSectorPropertiesChangedEvent room 5
+  RoomGeometryChangedEvent room 3
   RoomPropertiesChangedEvent room 3
   RoomSectorPropertiesChangedEvent room 3
+  RoomGeometryChangedEvent room 6
   RoomPropertiesChangedEvent room 6
   RoomSectorPropertiesChangedEvent room 6
   RoomListChangedEvent

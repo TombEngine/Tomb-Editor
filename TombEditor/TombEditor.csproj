@@ -53,4 +53,5 @@
     <PackageReference Include="NLog" Version="$(NLogVersion)" />
   </ItemGroup>
   <Import Project="EditorAssets.targets" />
+  <Import Project="..\Extensions\SuppliedExtensions.targets" />
 </Project>

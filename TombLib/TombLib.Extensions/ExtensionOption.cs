@@ -2,7 +2,7 @@ namespace TombLib.Extensions;
 
 /// <summary>
 /// An option of an extension, described as plain data. The program shows it in the options, in the section of the extension, and stores its value. The kinds are
-/// <see cref="SwitchOption"/>, <see cref="NumberOption"/>, <see cref="TextOption"/>, <see cref="ChoiceOption"/>, <see cref="CheckListOption"/> and <see cref="FileOption"/>.
+/// <see cref="SwitchOption"/>, <see cref="NumberOption"/>, <see cref="TextOption"/>, <see cref="ChoiceOption"/>, <see cref="CheckListOption"/>, <see cref="ColorOption"/> and <see cref="FileOption"/>.
 /// A <see cref="ButtonOption"/> has no value and runs code of the extension.
 /// </summary>
 /// <example>
@@ -46,9 +46,21 @@ public abstract record ExtensionOption
     public SwitchOption? EnabledBy { get; init; }
 
     /// <summary>
+    /// Gets the switch that takes the place of the option, or <see langword="null"/>: while it is on, the option is gray, as with <see cref="EnabledBy"/> while that one is off. It is for a switch such as
+    /// "Use the folder of the level" with the own folder below it. The switch has to be added before the option.
+    /// </summary>
+    public SwitchOption? DisabledBy { get; init; }
+
+    /// <summary>
     /// Gets the section that shows the option, or <see langword="null"/> for none. All options with an equal section are in it together, where the first of them was added.
     /// </summary>
     public OptionSection? Section { get; init; }
+
+    /// <summary>
+    /// Gets whether the page of the options shows the option. One that it does not show is what the extension remembers by itself with <see cref="IExtensionOptions.SetAsync{T}"/>, such as the state of a command that is a switch,
+    /// or the folder that was used last. The values of a command are always shown.
+    /// </summary>
+    public bool IsOnPage { get; init; } = true;
 }
 
 /// <summary>

@@ -449,33 +449,37 @@ namespace TombLib.Wad.Catalog
 
         public static string GetStateName(TRVersion.Game version, uint objectId, uint stateId)
         {
-            // A load on another thread can replace the tables meanwhile.
-            var games = Games;
-            Game game;
-            ItemState entry = new ItemState();
-            games.TryGetValue(version.Native(), out game);
-
-            if (game != null)
-                entry = game.States.FirstOrDefault(item => item.Item == objectId && item.State == stateId);
-
-            if (entry.Name == null)
+            foreach (Game game in GetGamesUpTo(version))
             {
-                List<KeyValuePair<TRVersion.Game, Game>> otherGames = games.Where(g => g.Key <= version.Native()).ToList();
-                otherGames.Reverse();
+                ItemState entry = game.States.FirstOrDefault(item => item.Item == objectId && item.State == stateId);
 
-                foreach (KeyValuePair<TRVersion.Game, Game> otherGame in otherGames)
-                {
-                    entry = otherGame.Value.States.FirstOrDefault(item => item.Item == objectId && item.State == stateId);
-                    if (entry.Name != null)
-                        break;
-                }
+                if (entry.Name != null)
+                    return entry.Name;
             }
 
-            if (entry.Name == null)
-                return "Unknown state " + stateId;
-            else
-                return entry.Name;
+            return "Unknown state " + stateId;
         }
+
+        /// <summary>
+        /// Lists the states of a moveable that have a name, with the names of <see cref="GetStateName"/>: those of the native game first, then those of the games before it.
+        /// </summary>
+        /// <param name="version">The game version.</param>
+        /// <param name="objectId">The slot of the moveable.</param>
+        /// <returns>The states by their numbers. There are none for an object whose states are not known.</returns>
+        public static IReadOnlyList<KeyValuePair<uint, string>> GetStateNames(TRVersion.Game version, uint objectId)
+        {
+            var names = new SortedDictionary<uint, string>();
+
+            foreach (Game game in GetGamesUpTo(version))
+                foreach (var state in game.States.Where(state => state.Item == objectId && state.Name != null))
+                    _ = CollectionExtensions.TryAdd(names, state.State, state.Name);
+
+            return [.. names];
+        }
+
+        // The native game first, then those before it, the newest one first.
+        private static IEnumerable<Game> GetGamesUpTo(TRVersion.Game version)
+            => Games.Where(game => game.Key <= version.Native()).OrderByDescending(game => game.Key).Select(game => game.Value);
 
         public static int TryToGetStateID(TRVersion.Game version, uint objectId, string stateName)
         {

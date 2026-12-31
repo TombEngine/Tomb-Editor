@@ -7,6 +7,8 @@
   SelectedRoomChanged Room 3
   ResetCamera
   RoomListChanged
+  RoomGeometryChanged Room 0
+  RoomGeometryChanged Room 2
   RoomGeometryChanged Room 3
   UndoStackChanged
   Message Info: The delete also removed 2 triggers in other rooms that pointed at it.
@@ -75,6 +77,7 @@
   ResetCamera
   RoomListChanged
   RoomGeometryChanged Room 0
+  RoomGeometryChanged Room 2
   UndoStackChanged
   returns True
   undo steps 1, newest 'Change rooms'
@@ -93,6 +96,8 @@
   ResetCamera
   RoomListChanged
   RoomGeometryChanged Room 0
+  RoomGeometryChanged Room 2
+  RoomGeometryChanged Room 2 (Flipped)
   UndoStackChanged
   Message Info: The delete also removed 2 triggers in other rooms that pointed at it.
   returns True
@@ -113,6 +118,7 @@
   ResetCamera
   RoomListChanged
   RoomGeometryChanged Room 0
+  RoomGeometryChanged Room 2
   UndoStackChanged
   Message Info: The delete also removed 2 triggers in other rooms that pointed at them.
   returns True

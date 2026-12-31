@@ -213,6 +213,59 @@ public class TombEditorKeysStartTests
         });
     }
 
+    [TestMethod]
+    public void AKeyOfACommandThatTheEditorDoesNotHaveIsLeftOut_AndTheOtherKeysOfTheFileWork()
+    {
+        StaUiThread.Run(() =>
+        {
+            string file = Path.Combine(Path.GetTempPath(), "te-keys-gone-" + Guid.NewGuid().ToString("N") + ".json");
+            var overrides = new KeyBindingOverrides();
+
+            foreach ((string command, string key) in new[] { ("NoSuchCommand", "F9"), ("Undo", "U") })
+            {
+                var entry = new KeyBindingOverrideEntry { CommandId = command };
+                var chord = new KeyBindingOverrideChord();
+
+                chord.Strokes.Add(new KeyBindingOverrideStroke { KeyName = key, Modifiers = "Control, Alt" });
+                entry.Bindings.Add(chord);
+                overrides.Entries.Add(entry);
+            }
+
+            JsonKeyBindingOverrideStore.Create(file).SaveAsync(overrides, CancellationToken.None).GetAwaiter().GetResult();
+
+            try
+            {
+                using var workspace = new Workspace(TestSettings.Create(), Level.CreateSimpleLevel());
+                var messages = new List<NotificationPostedMessage>();
+                var services = new ServiceCollection();
+
+                services.AddSingleton(new Mock<IMessageService>().Object);
+                services.AddTombEditor(keyBindingsFile: file);
+
+                using ServiceProvider provider = services.BuildServiceProvider();
+                Window window = OffscreenWindow.Create();
+
+                RecordNotifications(provider, messages);
+
+                try
+                {
+                    UiPump.Await(provider.GetRequiredService<TombEditorKeys>().StartAsync(window, []));
+
+                    Assert.AreEqual(0, messages.Count, string.Join(' ', messages.Select(static message => message.Text)));
+                    Assert.AreEqual("Ctrl+Alt+U", provider.GetRequiredService<ShortcutTexts>()["Undo"]);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            }
+            finally
+            {
+                File.Delete(file);
+            }
+        });
+    }
+
     // The notifications that the start posts for the user, as the main window receives them.
     private static void RecordNotifications(IServiceProvider provider, List<NotificationPostedMessage> messages)
         => provider.GetRequiredService<IMessenger>().Register<List<NotificationPostedMessage>, NotificationPostedMessage>(messages, static (log, message) => log.Add(message));

@@ -42,6 +42,11 @@ namespace TombLib.LevelData
         public string? RepairMessage { get; set; }
 
         /// <summary>
+        /// What else was left out or could not be used when this level was read, as texts for the user, or <see langword="null"/> for a level that was not opened or imported by the user, such as a new one.
+        /// </summary>
+        public IReadOnlyList<string>? LoadWarnings { get; set; }
+
+        /// <summary>
         /// What extensions keep in the level file, also those that are not installed. It belongs to the file and not to a room or an object.
         /// </summary>
         public ExtensionParts ExtensionParts { get; set; } = ExtensionParts.None;

@@ -342,6 +342,31 @@ public sealed class ExtensionInstallerTests
         AssertNothingWaits(rig);
     }
 
+    [TestMethod]
+    [Timeout(60000)]
+    public async Task WhatAnotherProgramJustMovesToThePlace_RefusesNothing()
+    {
+        using var rig = new ExtensionRig();
+        string file = Pack(rig, "Backup", "2.0");
+        string place = Path.Combine(rig.Extensions.Path, "test.Backup");
+        string changes = Directory.CreateDirectory(Path.Combine(rig.Extensions.Path, ".changes")).FullName;
+        Task<bool> installation;
+
+        // The other program has the turn, and its folder has no description file yet.
+        using (new FileStream(Path.Combine(changes, "lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            Directory.CreateDirectory(place);
+            installation = Task.Run(() => Install(rig, file));
+
+            Assert.AreNotSame(installation, await Task.WhenAny(installation, Task.Delay(300)), installation.Exception?.Message);
+            Directory.Delete(place);
+        }
+
+        Assert.IsTrue(await installation);
+        rig.Host.Find();
+        Assert.AreEqual("2.0", rig.Host.Found.Single().Manifest!.Version);
+    }
+
     private static bool Install(ExtensionRig rig, string file)
     {
         var installer = rig.Get<ExtensionInstaller>();

@@ -1,9 +1,12 @@
 == crop, floor False
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
   UndoStackChanged
@@ -19,10 +22,13 @@
       CameraInstance <2048, 0, 2048> id 9
 == crop, floor True
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
   UndoStackChanged
@@ -38,10 +44,13 @@
       CameraInstance <2048, 0, 2048> id 9
 == grow, floor False
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
   UndoStackChanged
@@ -57,10 +66,13 @@
       CameraInstance <2048, 0, 2048> id 9
 == grow, floor True
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
   UndoStackChanged
@@ -77,10 +89,13 @@
 == crop with selected sectors inside
   SelectedSectorsChanged
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
   UndoStackChanged
@@ -97,10 +112,13 @@
 == crop with selected sectors outside
   SelectedSectorsChanged
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
   UndoStackChanged
@@ -116,12 +134,16 @@
       CameraInstance <2048, 0, 2048> id 9
 == crop of a flipped room in the lighting mode
   SelectedSectorsChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
+  RoomGeometryChanged Room 1 (Flipped)
   RoomPropertiesChanged Room 1 (Flipped)
   RoomSectorPropertiesChanged Room 1 (Flipped)
   UndoStackChanged
@@ -140,10 +162,13 @@
       Trigger <6, 6> to <9, 8> Trigger Camera CameraInstance 
 == crop of a room that is not selected
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
   UndoStackChanged
@@ -174,12 +199,16 @@
   selected rooms [Room 1] object nothing sectors none action none
 == split
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
+  RoomGeometryChanged Room 4 (split from Room 1)
   RoomPropertiesChanged Room 4 (split from Room 1)
   RoomSectorPropertiesChanged Room 4 (split from Room 1)
   RoomListChanged
@@ -204,12 +233,16 @@
 == split with selected sectors
   SelectedSectorsChanged
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
+  RoomGeometryChanged Room 4 (split from Room 1)
   RoomPropertiesChanged Room 4 (split from Room 1)
   RoomSectorPropertiesChanged Room 4 (split from Room 1)
   RoomListChanged
@@ -233,16 +266,22 @@
       Trigger <1, 4> to <4, 6> Trigger Camera CameraInstance 
 == split of a flipped room in the lighting mode
   SelectedSectorsChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
+  RoomGeometryChanged Room 5 (split from Room 1)
   RoomPropertiesChanged Room 5 (split from Room 1)
   RoomSectorPropertiesChanged Room 5 (split from Room 1)
+  RoomGeometryChanged Room 1 (Flipped)
   RoomPropertiesChanged Room 1 (Flipped)
   RoomSectorPropertiesChanged Room 1 (Flipped)
+  RoomGeometryChanged Room 5 (split from Room 1 (Flipped))
   RoomPropertiesChanged Room 5 (split from Room 1 (Flipped))
   RoomSectorPropertiesChanged Room 5 (split from Room 1 (Flipped))
   RoomListChanged

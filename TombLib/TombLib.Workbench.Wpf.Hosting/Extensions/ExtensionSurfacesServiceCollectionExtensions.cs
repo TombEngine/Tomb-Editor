@@ -49,7 +49,7 @@ public static class ExtensionSurfacesServiceCollectionExtensions
         services.TryAddSingleton<ExtensionsMenu>();
         services.TryAddSingleton<IHeldKeys, HeldKeysReader>();
         services.TryAddSingleton<ExtensionStatusBar>();
-        services.TryAddSingleton<ICommandValuePrompt>(static provider => new CommandValuePrompt(provider.GetRequiredService<DialogHost>));
+        services.TryAddSingleton<ICommandValuePrompt>(static provider => new CommandValuePrompt(provider.GetRequiredService<DialogHost>, provider.GetService<IColorPickerService>()));
         services.TryAddSingleton<IMessageBoxService>(static _ => new WorkbenchMessageBoxService());
         services.TryAddSingleton<IQuestionWindows>(static provider => new QuestionWindows(
             provider.GetRequiredService<IMessageBoxService>(), provider.GetRequiredService<DialogHost>, provider.GetRequiredService<ExtensionProgram>(), GetTexts(provider),

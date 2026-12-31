@@ -30,6 +30,7 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
     private const string UnpackedPrefix = "unpacked-";
 
     private static readonly TimeSpan s_turnLimit = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan s_moveTime = TimeSpan.FromMilliseconds(100);
 
     private readonly string _changes = Path.Combine(environment.Folder, ".changes");
 
@@ -57,10 +58,23 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
     /// <returns>What the description file of the installed extension says, or <see langword="null"/> when it is not installed.</returns>
     /// <exception cref="InvalidDataException">The extension cannot be installed, because its place is taken; the message tells the user why.</exception>
     public ExtensionManifest? FindInstalled(ExtensionPackage package)
-        => FindPlace(package.Manifest).Installed;
+    {
+        try
+        {
+            return FindPlace(package.Manifest).Installed;
+        }
+        catch (InvalidDataException) when (Directory.Exists(_changes))
+        {
+            // Another program may just be moving the extension to its place, which takes a moment.
+            Thread.Sleep(s_moveTime);
+
+            return FindPlace(package.Manifest).Installed;
+        }
+    }
 
     /// <summary>
-    /// Installs an extension. One that is installed already is replaced and stays turned on or off; a new one is turned off in every program.
+    /// Installs an extension. One that is installed already is replaced and stays turned on or off; a new one is turned off in every program, also when it takes the place of one that comes with the
+    /// program.
     /// </summary>
     /// <param name="package">The package.</param>
     /// <param name="running">The extensions that run in this program.</param>
@@ -71,7 +85,14 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
     public bool Install(ExtensionPackage package, IEnumerable<RunningExtension> running)
     {
         // What is refused leaves nothing behind, and what another program has just installed counts too.
-        _ = FindPlace(package.Manifest);
+        try
+        {
+            _ = FindPlace(package.Manifest);
+        }
+        catch (InvalidDataException) when (Directory.Exists(_changes))
+        {
+            // Another program may just be moving the extension to its place. The look below, when it is our turn, decides.
+        }
 
         using FileStream turn = TakeTurn();
         (string folder, ExtensionManifest? installed) = FindPlace(package.Manifest);
@@ -179,7 +200,7 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
     /// <param name="extension">The extension as it was found.</param>
     /// <returns>The extension.</returns>
     internal FoundExtension AddChange(FoundExtension extension)
-        => extension with { IsRemoved = File.Exists(GetRemoval(extension.Folder)), NextVersion = ReadManifest(GetUpdate(extension.Folder))?.Version };
+        => extension.IsSupplied ? extension : extension with { IsRemoved = File.Exists(GetRemoval(extension.Folder)), NextVersion = ReadManifest(GetUpdate(extension.Folder))?.Version };
 
     /// <summary>Gets the ids of the extensions that were installed since this program asked for the last time.</summary>
     /// <returns>The ids.</returns>
@@ -208,15 +229,19 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
             if (same.Length > 1)
                 throw new InvalidDataException($"Two folders hold an extension with the id \"{manifest.Id}\".");
 
-            return IsSame(installed.Manifest.Author, manifest.Author)
-                ? installed
-                : throw new InvalidDataException($"The id \"{manifest.Id}\" belongs to the installed extension {installed.Manifest.Name} of another author ({installed.Manifest.Author}).");
+            return IsSame(installed.Manifest.Author, manifest.Author) ? installed : throw CreateTaken(manifest, installed.Manifest);
         }
+
+        if (GetDirectories(environment.SuppliedFolder).Select(ReadManifest).FirstOrDefault(supplied => IsSame(supplied?.Id, manifest.Id)) is { } other && !IsSame(other.Author, manifest.Author))
+            throw CreateTaken(manifest, other);
 
         string place = Path.Combine(environment.Folder, manifest.Id);
 
         return Path.Exists(place) ? throw new InvalidDataException($"Something else is in the place of the extension: {place}") : (place, null);
     }
+
+    private static InvalidDataException CreateTaken(ExtensionManifest manifest, ExtensionManifest owner)
+        => new($"The id \"{manifest.Id}\" belongs to the installed extension {owner.Name} of another author ({owner.Author}).");
 
     private void TellNew(ExtensionPackage package)
     {
@@ -400,7 +425,7 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
     private static string[] GetFiles(string folder)
         => Directory.Exists(folder) ? Directory.GetFiles(folder) : [];
 
-    private static string[] GetDirectories(string folder)
+    private static string[] GetDirectories(string? folder)
         => Directory.Exists(folder) ? Directory.GetDirectories(folder) : [];
 
     private static bool IsSame(string? text, string? other)

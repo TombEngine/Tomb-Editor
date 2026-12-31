@@ -478,11 +478,13 @@ public sealed record TombEditor.Extensions.HalfSector
 
 public interface TombEditor.Extensions.ILevelBackups
     event Func<LevelBackupFailure, Task> Failed
+    Task<LevelCopyOutcome> WriteCopyAsync(string path, bool replaces = false, CancellationToken cancellationToken = default(CancellationToken))
     event Func<LevelBackup, Task> Written
 
 public interface TombEditor.Extensions.ILevelBuilds
     void AddStep(Func<LevelBuildRun, Task> step)
     Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelBuildOutcome> BuildAsync(LevelBuildOptions options, IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default(CancellationToken))
     event Func<LevelBuildOutcome, Task> Ended
     event Func<BuiltLevel, Task> Finished
 
@@ -491,6 +493,10 @@ public interface TombEditor.Extensions.ILevelChecks
     event Func<LevelCheckNotice, Task> Checked
     Task<LevelCheckResult?> ReadResultAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<LevelCheckOutcome> RunAsync(CancellationToken cancellationToken = default(CancellationToken))
+
+[Experimental] public interface TombEditor.Extensions.ILevelColors
+    event Func<LevelColors, Task> Changed
+    LevelColors Current { get; }
 
 [Experimental] public interface TombEditor.Extensions.ILevelDrops
     void Add(IReadOnlyCollection<string> fileExtensions, Func<FileDrop, Task> handler)
@@ -539,6 +545,7 @@ public interface TombEditor.Extensions.ILevelPieces
 public interface TombEditor.Extensions.ILevelSelection
     event Func<LevelSelectionNotice, Task> Changed
     IReadOnlyList<HalfSector> Halves { get; }
+    LevelSelectionKind LastSelected { get; }
     IReadOnlyList<ObjectId> Objects { get; }
     IReadOnlyList<RoomId> Rooms { get; }
     IReadOnlyList<SectorArea> Sectors { get; }
@@ -578,9 +585,12 @@ public interface TombEditor.Extensions.IOpenLevel
     event Func<LevelNotice, Task> Changed
     string? FileName { get; }
     Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default(CancellationToken))
+    Task<bool> IsOpenElsewhereAsync(string path, CancellationToken cancellationToken = default(CancellationToken))
     event Func<LevelNotice, Task> Opened
     Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelFileState?> ReadFileStateAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelObjects?> ReadObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default(CancellationToken))
     Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
     long Revision { get; }
     event Func<LevelNotice, Task> Saved
@@ -687,6 +697,11 @@ public sealed record TombEditor.Extensions.LevelBuildMessage
     public double? Share { get; init; }
     public string Text { get; init; }
 
+public sealed record TombEditor.Extensions.LevelBuildOptions
+    public LevelBuildOptions()
+    public bool ClosesWhenFailed { get; init; }
+    public bool IsPreview { get; init; }
+
 public sealed record TombEditor.Extensions.LevelBuildOutcome
     public LevelBuildOutcome(BuildEnd End)
     public BuildEnd End { get; init; }
@@ -745,6 +760,22 @@ public sealed class TombEditor.Extensions.LevelCheckRun
     public CancellationToken CancellationToken { get; init; }
     public IProgress<CommandProgress> Progress { get; init; }
 
+[Experimental] public sealed record TombEditor.Extensions.LevelColors
+    public LevelColors()
+    public Vector3 Background3D { get; init; }
+    public Vector3 BackgroundMap { get; init; }
+    public Vector3 BorderWall { get; init; }
+    public Vector3 Box { get; init; }
+    public Vector3 Climb { get; init; }
+    public Vector3 Death { get; init; }
+    public Vector3 Floor { get; init; }
+    public Vector3 Monkey { get; init; }
+    public Vector3 NotWalkable { get; init; }
+    public Vector3 Portal { get; init; }
+    public Vector3 Selection { get; init; }
+    public Vector3 Trigger { get; init; }
+    public Vector3 Wall { get; init; }
+
 public sealed record TombEditor.Extensions.LevelContent
     public LevelContent()
     public IReadOnlyList<AnimatedTexture> AnimatedTextures { get; init; }
@@ -753,10 +784,14 @@ public sealed record TombEditor.Extensions.LevelContent
     public string? FileName { get; init; }
     public required IReadOnlyList<LevelFile> Files { get; init; }
     public bool HasUnsavedChanges { get; init; }
+    public LevelLoadReport? LoadReport { get; init; }
     public required IReadOnlyList<LevelObject> Objects { get; init; }
     public long Revision { get; init; }
     public required IReadOnlyList<LevelRoom> Rooms { get; init; }
     public LevelSetup Setup { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCopyOutcome : Outcome
+    public LevelCopyOutcome(OutcomeKind Kind)
 
 public sealed record TombEditor.Extensions.LevelEdit
     public LevelEdit(string Title, IReadOnlyList<LevelChange> Changes)
@@ -814,6 +849,7 @@ public enum TombEditor.Extensions.LevelFaceKind : int
 
 public sealed record TombEditor.Extensions.LevelFile
     public LevelFile(LevelFileKind Kind, string FileName)
+    public string? Engine { get; init; }
     public string FileName { get; init; }
     public int? Height { get; init; }
     public LevelFileKind Kind { get; init; }
@@ -832,6 +868,11 @@ public enum TombEditor.Extensions.LevelFileKind : int
     Font = 4
     Sky = 5
     ExtraSprites = 6
+
+public enum TombEditor.Extensions.LevelFileState : int
+    Unchanged = 0
+    Changed = 1
+    Missing = 2
 
 public sealed record TombEditor.Extensions.LevelFinding
     public LevelFinding(string Code, MessageKind Kind, string Text)
@@ -893,12 +934,29 @@ public enum TombEditor.Extensions.LevelLightQuality : int
     High = 3
 
 [Experimental] public sealed record TombEditor.Extensions.LevelLine
-    public LevelLine(RoomId Room, Vector3 From, Vector3 To)
+    public LevelLine(RoomId Room, Vector3 From = default(Vector3), Vector3 To = default(Vector3))
     public Vector3? Color { get; init; }
     public Vector3 From { get; init; }
+    public ObjectId? FromObject { get; init; }
     public RoomId Room { get; init; }
+    public LevelLineStyle? Style { get; init; }
     public Vector3 To { get; init; }
+    public ObjectId? ToObject { get; init; }
     public LevelMarkViews Views { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.LevelLineStyle
+    public LevelLineStyle()
+    public bool HasArrow { get; init; }
+    public bool HasEdge { get; init; }
+    public bool IsSeenThroughWalls { get; init; }
+    public float Width { get; init; }
+
+public sealed record TombEditor.Extensions.LevelLoadReport
+    public LevelLoadReport()
+    public bool IsDamaged { get; init; }
+    public bool IsFromNewerVersion { get; init; }
+    public string? Repairs { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; }
 
 [Experimental] [Flags] public enum TombEditor.Extensions.LevelMarkViews : int
     None = 0
@@ -994,6 +1052,11 @@ public enum TombEditor.Extensions.LevelObjectKind : int
     GhostBlock = 12
     Trigger = 13
     Portal = 14
+
+public sealed record TombEditor.Extensions.LevelObjects
+    public LevelObjects(long Revision, IReadOnlyList<LevelObject> Objects)
+    public IReadOnlyList<LevelObject> Objects { get; init; }
+    public long Revision { get; init; }
 
 [Flags] public enum TombEditor.Extensions.LevelParts : int
     None = 0
@@ -1142,6 +1205,11 @@ public enum TombEditor.Extensions.LevelSectorKind : int
     Wall = 1
     DiagonalWall = 2
     Border = 3
+
+public enum TombEditor.Extensions.LevelSelectionKind : int
+    None = 0
+    Objects = 1
+    Sectors = 2
 
 public sealed record TombEditor.Extensions.LevelSelectionNotice
     public LevelSelectionNotice()

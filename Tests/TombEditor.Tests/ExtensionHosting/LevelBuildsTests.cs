@@ -78,6 +78,55 @@ public sealed class LevelBuildsTests
 
     [TestMethod]
     [Timeout(120000)]
+    public void TheWindowOfABuildThatFails_ClosesByItself_WhenTheExtensionAsksForIt()
+        => Run(static work =>
+        {
+            work.Builds.AddStep(static run =>
+            {
+                run.Stop("The key is missing.");
+
+                return Task.CompletedTask;
+            });
+
+            LevelBuildOutcome outcome = work.Build(options: new LevelBuildOptions { ClosesWhenFailed = true });
+
+            Assert.AreEqual((BuildEnd.Failed, "The build was stopped by A."), (outcome.End, outcome.Reason));
+            Assert.IsTrue(outcome.Messages.Any(static message => message.Text == "A: The key is missing."));
+            Assert.AreSame(outcome, work.Heard.Single());
+            Assert.AreEqual(CommandOutcomeKind.Done, work.AfterEnd);
+            CollectionAssert.AreEqual(new[] { "operation 'Build level'" }, work.Windows, "Nobody has closed the window.");
+
+            // The next one is another build, and the user sees why it failed.
+            Assert.AreEqual(BuildEnd.Failed, work.Build().End);
+            StringAssert.StartsWith(work.Windows[^1], "operation ended: Failed");
+        });
+
+    [TestMethod]
+    [Timeout(120000)]
+    public void AnExtensionAsksForTheFastBuild_AndTheNextOneIsFullAgain()
+        => Run(static work =>
+        {
+            List<bool> steps = [];
+
+            work.Builds.AddStep(run =>
+            {
+                steps.Add(run.IsPreview && work.Settings.FastMode);
+
+                return Task.CompletedTask;
+            });
+
+            LevelBuildOutcome fast = work.Build(options: new LevelBuildOptions { IsPreview = true });
+
+            Assert.AreEqual((BuildEnd.Done, true, false), (fast.End, fast.IsPreview, work.Settings.FastMode), fast.Reason);
+
+            LevelBuildOutcome full = work.Build();
+
+            Assert.AreEqual((BuildEnd.Done, false), (full.End, full.IsPreview), full.Reason);
+            CollectionAssert.AreEqual(new[] { true, false }, steps);
+        });
+
+    [TestMethod]
+    [Timeout(120000)]
     public void ABuildIsRefused_WhileAnotherCommandRuns_AndTheNextOneOfTheUserIsNotTheOneOfTheExtension()
         => Run(static work =>
         {
@@ -106,10 +155,11 @@ public sealed class LevelBuildsTests
             try
             {
                 using SurfaceRig rig = SurfaceRig.Create();
-                using var answers = new DialogAnswers([], static _ => { });
+                var windows = new List<string>();
+                using var answers = new DialogAnswers([], windows.Add);
 
                 rig.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
-                body(new Work(rig, folder));
+                body(new Work(rig, folder, windows));
             }
             finally
             {
@@ -125,8 +175,10 @@ public sealed class LevelBuildsTests
 
     private sealed class Work
     {
-        public Work(SurfaceRig rig, string folder)
+        public Work(SurfaceRig rig, string folder, List<string> windows)
         {
+            Windows = windows;
+
             Level level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
             LevelSettings settings = level.Settings;
 
@@ -161,11 +213,14 @@ public sealed class LevelBuildsTests
 
         public List<LevelBuildOutcome> Heard { get; } = [];
 
+        // What the user would have seen of the windows.
+        public List<string> Windows { get; }
+
         public CommandOutcomeKind? AfterEnd { get; private set; }
 
-        public LevelBuildOutcome Build(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default)
+        public LevelBuildOutcome Build(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default, LevelBuildOptions? options = null)
         {
-            Task<LevelBuildOutcome> build = Task.Run(() => Builds.BuildAsync(progress, cancellationToken));
+            Task<LevelBuildOutcome> build = Task.Run(() => options is null ? Builds.BuildAsync(progress, cancellationToken) : Builds.BuildAsync(options, progress, cancellationToken));
 
             while (!build.IsCompleted)
                 SurfaceRig.Pump();

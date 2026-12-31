@@ -53,6 +53,7 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
         messenger.Register<RoomSelectionChangedMessage>(this, (_, _) => queue.Add(true));
         messenger.Register<ObjectSelectionChangedMessage>(this, (_, _) => queue.Add(true));
         messenger.Register<SectorSelectionChangedMessage>(this, (_, _) => queue.Add(true));
+        messenger.Register<LastSelectionKindChangedMessage>(this, (_, _) => queue.Add(true));
         messenger.Register<LevelOpenedMessage>(this, (_, _) => queue.Add(true));
     }
 
@@ -76,6 +77,23 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
 
             return selection.Sectors is { Valid: true } sectors && GetOtherRoom(selection) is null ? [.. sectors.Region.ToRectangles().Select(LevelReader.GetArea)] : [];
         });
+
+    /// <inheritdoc />
+    public LevelSelectionKind LastSelected
+    {
+        get
+        {
+            LevelSelectionKind kind = LevelSelectionKind.None;
+
+            _dispatcher.RunOnUiThread(() =>
+            {
+                if (_sessions.Current is not null)
+                    kind = GetLastSelected(_selection.Value);
+            });
+
+            return kind;
+        }
+    }
 
     /// <inheritdoc />
     public IReadOnlyList<HalfSector> Halves
@@ -182,6 +200,20 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
     /// </summary>
     public void Dispose()
         => _messenger.UnregisterAll(this);
+
+    private LevelSelectionKind GetLastSelected(ISelectionService selection)
+    {
+        if (_clicked is { } clicked)
+            return clicked.Object is not null ? LevelSelectionKind.Objects : clicked.Sector is not null ? LevelSelectionKind.Sectors : LevelSelectionKind.None;
+
+        // What was selected last can be deselected by now, and the other kind is still selected.
+        bool hasSectors = selection.Sectors.Valid;
+
+        if (hasSectors && (selection.Object is null || selection.LastKind == LastSelectionType.Sector))
+            return LevelSelectionKind.Sectors;
+
+        return selection.Object is not null ? LevelSelectionKind.Objects : LevelSelectionKind.None;
+    }
 
     // Both name a half by the corner that only it has, in the same order.
     private static LevelFace GetFace(SectorPart half)

@@ -77,6 +77,7 @@ public sealed class RoomMerging(
 
         foreach (Room room in changed)
         {
+            document.AnnounceRoomGeometryChange(room);
             document.AnnounceRoomPropertiesChange(room);
             document.AnnounceRoomSectorPropertiesChange(room);
         }

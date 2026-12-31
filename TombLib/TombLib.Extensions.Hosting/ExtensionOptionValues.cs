@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
+using System.Numerics;
 using System.Text.Json;
 
 namespace TombLib.Extensions.Hosting;
@@ -47,6 +48,7 @@ public static class ExtensionOptionValues
             ChoiceOption item => item.Choices.Any(choice => choice.Value == text) ? text : null,
             TextOption or FileOption => text,
             CheckListOption => ParseCheckList(text),
+            ColorOption => ParseColor(text),
             _ => throw CreateUnknownKind(option)
         };
 
@@ -59,6 +61,7 @@ public static class ExtensionOptionValues
     public static string ToText(object value) => value switch
     {
         CheckListValue checks => JsonSerializer.Serialize(new SortedDictionary<string, bool>(checks.Changed.ToDictionary(), StringComparer.Ordinal)),
+        Vector3 color => IsColor(color) ? $"#{ToChannel(color.X):X2}{ToChannel(color.Y):X2}{ToChannel(color.Z):X2}" : color.ToString(null, CultureInfo.InvariantCulture),
         _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
     };
 
@@ -71,6 +74,7 @@ public static class ExtensionOptionValues
         ExtensionOption<double> item => item.Default,
         ExtensionOption<string> item => item.Default,
         CheckListOption item => item.Default,
+        ColorOption item => item.Default,
         _ => throw CreateUnknownKind(option)
     };
 
@@ -81,6 +85,7 @@ public static class ExtensionOptionValues
     {
         NumberOption item => item.Default >= item.Minimum && item.Default <= item.Maximum,
         ChoiceOption item => item.Choices.Any(choice => choice.Value == item.Default),
+        ColorOption item => IsColor(item.Default),
         _ => true
     };
 
@@ -127,6 +132,18 @@ public static class ExtensionOptionValues
             return null;
         }
     }
+
+    // As #RRGGBB, so that a person can read and write it.
+    private static object? ParseColor(string text)
+        => text is ['#', .. { Length: 6 } digits] && int.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int color)
+            ? new Vector3(color >> 16, (color >> 8) & 0xFF, color & 0xFF) / 255.0f
+            : null;
+
+    private static bool IsColor(Vector3 color)
+        => color is { X: >= 0.0f and <= 1.0f, Y: >= 0.0f and <= 1.0f, Z: >= 0.0f and <= 1.0f };
+
+    private static int ToChannel(float value)
+        => (int)MathF.Round(value * 255.0f);
 
     private static ArgumentException CreateUnknownKind(ExtensionOption option)
         => new($"The option {option.Name} is of a kind that the program does not know.", nameof(option));

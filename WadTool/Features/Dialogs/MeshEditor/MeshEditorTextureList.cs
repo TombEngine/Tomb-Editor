@@ -176,7 +176,7 @@ public sealed partial class MeshEditorTextureList : ObservableObject
 
     private bool CheckTextureSize(ImageC image)
     {
-        if (image.Width <= 2048 && image.Height <= 2048)
+        if (image.Width <= MeshTextures.MaxPictureSize && image.Height <= MeshTextures.MaxPictureSize)
             return true;
 
         UserDialogs.Show(_context.Owner, Path.GetFileName(image.FileName) + " is oversized. UV precision loss may occur.\nResize texture up to 2048px and repeat.",

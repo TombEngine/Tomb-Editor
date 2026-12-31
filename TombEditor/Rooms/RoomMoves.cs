@@ -33,6 +33,7 @@ public sealed class RoomMoves(ILevelDocument document, Action<Room> rebuild)
         foreach (Room room in RoomPositions.Move(moved, delta))
         {
             rebuild(room);
+            document.AnnounceRoomGeometryChange(room);
             document.AnnounceRoomSectorPropertiesChange(room);
         }
 
