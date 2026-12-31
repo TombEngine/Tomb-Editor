@@ -34,21 +34,22 @@ public sealed class TombEngineLevelRemovalService
 	/// <returns>The edits of the two documents, or the reason why the level cannot be removed.</returns>
 	public LevelRemoval CreateRemoval(ITextSnapshot? scriptDocument, ITextSnapshot languageDocument, string levelName)
 	{
-		IReadOnlyList<TombEngineLevelScriptService.LevelEntry> levels = TombEngineLevelScriptService.FindLevels(scriptDocument, languageDocument, levelName);
+		IReadOnlyList<string> keys = TombEngineLevelScriptService.FindLevelKeys(languageDocument, levelName);
 
-		if (levels.Count != 1)
-			return LevelRemoval.Refused(levels.Count == 0 ? "The flow script adds no level with the name." : "Several levels of the flow script have the name.");
+		if (keys.Count != 1)
+			return LevelRemoval.Refused(keys.Count == 0 ? "No entry of the strings table has the name." : "Several entries of the strings table have the name.");
 
-		(string variable, string key, _, _) = levels[0];
+		string key = keys[0];
 		List<CodeLine> lines = scriptDocument is null ? [] : ReadLines(scriptDocument);
 
-		if (FindStatements(lines, variable, out string failure) is not { } owned)
+		if (FindStatements(lines, key, out string failure) is not { } owned)
 			return LevelRemoval.Refused(failure);
 
+		// The strings of the engine are in the same table: without a statement of the level, nothing tells that the entry is not one of them.
 		if (scriptDocument is null || !owned.Contains(true))
 			return LevelRemoval.Refused("The flow script has no statement of the level.");
 
-		IReadOnlyList<TextEdit> scriptEdits = DeleteStatements(scriptDocument, lines, owned, variable);
+		IReadOnlyList<TextEdit> scriptEdits = DeleteStatements(scriptDocument, lines, owned, key);
 
 		// The key in quotes is what looks the string up; another level may use it for its own title.
 		if (lines.Where((_, index) => !owned[index]).Any(line => line.Text.Contains("\"" + key + "\"", StringComparison.Ordinal)))
@@ -60,9 +61,9 @@ public sealed class TombEngineLevelRemovalService
 	}
 
 	// Which lines are statements of the level, or null when other code uses it.
-	private static bool[]? FindStatements(List<CodeLine> lines, string variable, out string failure)
+	private static bool[]? FindStatements(List<CodeLine> lines, string key, out string failure)
 	{
-		string name = Regex.Escape(variable);
+		string name = Regex.Escape(key);
 		var ownRegex = new Regex($@"^\s*(?:(?:local\s+)?{name}\s*=(?!=)|{name}\s*(?:\.\s*\w+|\[[^\]]*\])+\s*=(?!=)|(?:TEN\s*\.\s*)?(?:Flow\s*\.\s*)?AddLevel\s*\(\s*{name}\s*\))");
 		var useRegex = new Regex($@"(?<![\w.]){name}(?!\w)");
 		var owned = new bool[lines.Count];
@@ -96,7 +97,7 @@ public sealed class TombEngineLevelRemovalService
 		return owned;
 	}
 
-	private static List<TextEdit> DeleteStatements(ITextSnapshot document, List<CodeLine> lines, bool[] owned, string variable)
+	private static List<TextEdit> DeleteStatements(ITextSnapshot document, List<CodeLine> lines, bool[] owned, string key)
 	{
 		int first = Array.IndexOf(owned, true);
 		int last = Array.LastIndexOf(owned, true);
@@ -107,7 +108,7 @@ public sealed class TombEngineLevelRemovalService
 		while (comment >= 0 && lines[comment].IsBlank)
 			comment--;
 
-		if (comment >= 0 && string.Equals(lines[comment].Text.Trim(), $"-- {variable} level", StringComparison.OrdinalIgnoreCase))
+		if (comment >= 0 && string.Equals(lines[comment].Text.Trim(), $"-- {key} level", StringComparison.OrdinalIgnoreCase))
 			first = comment;
 
 		// Blank lines and comments between the statements are part of the definition; with other code between them, only the statements go.

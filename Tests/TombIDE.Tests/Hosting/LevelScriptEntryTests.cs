@@ -109,6 +109,40 @@ public class LevelScriptEntryTests
 		Assert.IsTrue(WpfTestHost.Await(levels.ReadScriptEntryAsync(id, "Dungeon"))!.HasEntry);
 	});
 
+	[TestMethod]
+	[Timeout(180000)]
+	public void ACommentBeforeTheNameOfARenamedLevelStays() => WpfTestHost.Run(() =>
+	{
+		string file = "";
+		IProjectLevels levels = Open(EngineIds.Ten, folder => { Fill(EngineIds.Ten, folder); file = Find(folder, "Strings.lua"); }, out ProjectId id);
+		LevelOutcome made = WpfTestHost.Await(levels.CreateAsync(id, new NewLevel("Old Mill") { ScriptEntry = new LevelScriptEntry() }));
+		string strings = File.ReadAllText(file).Replace("{ \"Old Mill\"", "{ --[[ English ]] \"Old Mill\"", StringComparison.Ordinal);
+
+		StringAssert.Contains(strings, "--[[ English ]]");
+		File.WriteAllText(file, strings);
+
+		LevelOutcome renamed = WpfTestHost.Await(levels.RenameAsync(id, made.Level!.Folder, new LevelRename("New Mill")));
+
+		Assert.AreEqual(strings.Replace("Old Mill", "New Mill", StringComparison.Ordinal), File.ReadAllText(file), renamed.Scripts?.Reason);
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void ALevelWhoseVariableOthersUseTooIsNotRemoved() => WpfTestHost.Run(() =>
+	{
+		string file = "";
+		string flow = string.Concat(new[] { "alpha", "beta", "gamma" }.Select(static key => $"level = Level.new()\r\nlevel.nameKey = \"{key}\"\r\nFlow.AddLevel(level)\r\n\r\n"));
+		IProjectLevels levels = Open(EngineIds.Ten, folder =>
+		{
+			file = Find(folder, "Gameflow.lua");
+			File.WriteAllText(file, flow);
+			File.WriteAllText(Find(folder, "Strings.lua"), "local strings =\r\n{\r\n\talpha = { \"Alpha\" },\r\n\tbeta = { \"Beta\" },\r\n\tgamma = { \"Gamma\" },\r\n}\r\n\r\nTEN.Flow.SetStrings(strings)\r\n");
+		}, out ProjectId id);
+
+		Assert.AreNotEqual(OutcomeKind.Done, WpfTestHost.Await(levels.RemoveScriptEntryAsync(id, "Gamma")).Kind);
+		Assert.AreEqual(flow, File.ReadAllText(file));
+	});
+
 	private static void Extract(string preset, string folder, params (string Target, string Name)[] files)
 	{
 		using ZipArchive archive = ZipFile.OpenRead(Path.Combine(RepositoryLocator.FindRoot(), "TombIDE", "TombIDE", "TIDE", "Templates", "Presets", preset));
