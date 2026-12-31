@@ -1,0 +1,18 @@
+== unsaved changes: Cancel
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Cancel
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+  file old.prj made
+== unsaved changes: No, then Cancel in the import window
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> No
+  dialog 'Import PRJ (old)' -> Cancel
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+  file old.prj made
+== a file that is no level
+  dialog 'Import PRJ (old)' -> OK
+  operation 'Import PRJ'
+  operation ended: Failed|There was an error. Message: Unable to read beyond the end of the stream.
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  file old.prj made

@@ -1,0 +1,89 @@
+# The level Ceilings as the develop branch of Tomb Editor compiles it, recorded with its compiled commit 3d178d6fd.
+# Each line: part of the level file | engines whose files share the value | value.
+version | TR2 | bytes=4 fnv=2dbff98dd9b7b788
+version | TR4 | bytes=4 fnv=6f0b3afab44f012f
+palette | TR2 | bytes=768
+16-bit palette | TR2 | bytes=1024 fnv=51d88627df287325
+number of texture pages | TR2 | bytes=4 fnv=ed202287f403d086
+8-bit textures | TR2 | bytes=196608
+16-bit textures | TR2 TR4 | bytes=393216 fnv=5976100a66aa0d3f
+filler | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+number of rooms | TR2 TR4 | bytes=2 fnv=08395407b4f1363f
+room 0 (Vault) | TR2 | bytes=9970 fnv=13e34da5dff3aaea
+room 0 (Vault) | TR4 | bytes=9541 fnv=b214f24fedf0fd24
+room 1 (Loft) | TR2 | bytes=1434 fnv=e851127b0316c409
+room 1 (Loft) | TR4 | bytes=1365 fnv=f76cd6554c1d3ca6
+floor data | TR2 | bytes=126 fnv=f7072caaa941f638
+floor data | TR4 | bytes=126 fnv=bf10a4897e8d09d4
+floor data | TombEngine | bytes=0 fnv=cbf29ce484222325
+meshes | TR2 | bytes=984 fnv=4e8cf363918c74ab
+meshes | TR4 | bytes=1016 fnv=0f9547be292759bd
+mesh pointers | TR2 | bytes=36 fnv=84258810ef7c730f
+mesh pointers | TR4 | bytes=36 fnv=dfebf14f432875af
+animations | TR2 | bytes=132 fnv=ce53eb7b31dfa196
+animations | TR4 | bytes=164 fnv=31bac803de6111b5
+state changes | TR2 TR4 | bytes=16 fnv=ccde0e0781f1e534
+animation dispatches | TR2 TR4 | bytes=28 fnv=efc6914286d5d5fb
+animation commands | TR2 TR4 | bytes=32 fnv=1d15d4b587189566
+mesh trees | TR2 TR4 | bytes=68 fnv=ea2b4099f3c5255c
+frames | TR2 TR4 | bytes=524 fnv=7bb72c51643b8a4c
+moveables | TR2 TR4 | bytes=40 fnv=8850c3197922afe0
+static meshes | TR2 | bytes=68 fnv=c114cfaf6ef0eb17
+static meshes | TR4 | bytes=68 fnv=3cb66d7ec3c75cf7
+texture infos | TR2 | bytes=1124 fnv=c3b29cd2761b6048
+texture infos | TR4 | bytes=2132 fnv=ea535ddd3842d737
+sprite textures | TR2 | bytes=36 fnv=135ad49a0054076f
+sprite textures | TR4 | bytes=36 fnv=fb8f3ebfd5a98c67
+sprite sequences | TR2 TR4 | bytes=12 fnv=e1a8fb5b2eed10a7
+cameras and sinks | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+sound sources | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+boxes | TR2 | bytes=68 fnv=2968688a661276af
+boxes | TR4 | bytes=68 fnv=a2045e3c6e326def
+overlaps | TR2 | bytes=52 fnv=72fce77d98eac956
+overlaps | TR4 | bytes=56 fnv=37d51fe6d3a49a46
+zones | TR2 TR4 | bytes=160 fnv=3226af48c7e05765
+animated textures | TR2 | bytes=62 fnv=246ebd1476a698ac
+animated textures | TR4 | bytes=62 fnv=eed92ee04090ec8c
+items | TR2 | bytes=28 fnv=9af8c90623bb41e0
+items | TR4 | bytes=28 fnv=89802793a31559fa
+light map | TR2 | bytes=8192
+cinematic frames | TR2 | bytes=2 fnv=08328807b4eb6fed
+size of the demo data (with TRNG of the sound map) | TR2 TR4 | bytes=2 fnv=08328807b4eb6fed
+sound map | TR2 TR4 | bytes=740 fnv=ef29cdbc101ea9f1
+sound details | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+sample indices | TR2 TR4 | bytes=4 fnv=4d25767f9dce13f5
+numbers of texture pages | TR4 | bytes=6 fnv=3b43f0d7e8172426
+32-bit textures | TR4 | bytes=786432 fnv=60df74746ee13eb0
+font and sky textures | TR4 | bytes=524288
+mark of the sprites | TR4 | bytes=3 fnv=97fc8b19fa5d354c
+flyby cameras | TR4 | bytes=4 fnv=4d25767f9dce13f5
+number of scrolling textures and mark of the texture infos | TR4 | bytes=4 fnv=766cf47e02703b8c
+AI objects | TR4 | bytes=4 fnv=4d25767f9dce13f5
+end of the geometry | TR4 | bytes=6 fnv=d7e4fcfa299d713d
+number of samples | TR4 | bytes=4 fnv=4d25767f9dce13f5
+textures of rooms | TombEngine | n=2 fnv=802b16958974c5a7
+textures of moveables | TombEngine | n=1 fnv=b75bc94db7231a1f
+textures of statics | TombEngine | n=1 fnv=b75bc94db7231a1f
+textures of animated | TombEngine | n=8 fnv=2652360c3e6e90e5
+sprite pages | TombEngine | n=1 fnv=feec81caf9546ea1
+sky | TombEngine | 256x256
+sounds | TombEngine | bytes=8202 fnv=de446499a17b2e5d
+room 0 (Vault) place | TombEngine | bytes=16 fnv=6b1deebcb681ca15
+room 0 (Vault) vertices | TombEngine | bytes=4476 fnv=132fa408f0ce8283
+room 0 (Vault) colors | TombEngine | n=1119 fnv=6ab6e9c9deceb7a4
+room 0 (Vault) effects | TombEngine | bytes=4476 fnv=3b742f47afe04698
+room 0 (Vault) faces | TombEngine | bytes=87736 fnv=f133aa8d8da7fa1d
+room 0 (Vault) portals | TombEngine | bytes=62 fnv=f99df964dea7b98d
+room 0 (Vault) sectors | TombEngine | bytes=16800 fnv=c3cae109c4e935eb
+room 0 (Vault) lights | TombEngine | n=0 fnv=cbf29ce484222325
+room 1 (Loft) place | TombEngine | bytes=16 fnv=cf21af91cbe56185
+room 1 (Loft) vertices | TombEngine | bytes=576 fnv=bbd68341546929e5
+room 1 (Loft) colors | TombEngine | n=144 fnv=3f15991801aab7a5
+room 1 (Loft) effects | TombEngine | bytes=576 fnv=3c1898bca17e79a5
+room 1 (Loft) faces | TombEngine | bytes=10644 fnv=fea15b3b213cc0ad
+room 1 (Loft) portals | TombEngine | bytes=62 fnv=dbfe7909c928c191
+room 1 (Loft) sectors | TombEngine | bytes=3600 fnv=b761026bc891d945
+room 1 (Loft) lights | TombEngine | n=0 fnv=cbf29ce484222325
+objects, pathfinding and materials | TombEngine | bytes=15775 fnv=a4c3c8ac74b7b313
+objects of the rooms and items | TombEngine | bytes=226 fnv=78a9b93468a21d9b
+script | TombEngine | n=17 fnv=39e021e68d25a2d7

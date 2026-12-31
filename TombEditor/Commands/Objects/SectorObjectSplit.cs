@@ -1,0 +1,106 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using TombEditor.Documents;
+using TombEditor.Rooms;
+using TombEditor.Selection;
+using TombEditor.Sessions;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
+using TombLib.Utils;
+
+namespace TombEditor.Commands.Objects;
+
+/// <summary>
+/// Splits a portal, a trigger or a ghost block at the border of an area of sectors.
+/// </summary>
+/// <param name="session">The session of the level.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="document">Announces the changes of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="rebuild">Builds the geometry of the rooms after their portals changed.</param>
+public sealed class SectorObjectSplit(LevelSession session, EditorUndoManager history, ILevelDocument document, ISelectionService selection, RoomRebuild rebuild)
+{
+    /// <summary>Splits a sector based object at the border of an area: the part inside the area becomes an object of its own.</summary>
+    /// <param name="target">The object.</param>
+    /// <param name="area">The area, in the sectors of the room of the object.</param>
+    /// <returns>The new object: the piece inside the area.</returns>
+    public SectorBasedObjectInstance Split(SectorBasedObjectInstance target, RectangleInt2 area)
+    {
+        Room room = target.Room ?? throw new CommandRefusedException("The object is not part of a room.", PopupType.Warning);
+
+        if (!target.Area.Intersects(area))
+            throw new CommandRefusedException("Object and sectors don't intersect. No operation performed", PopupType.Info);
+
+        bool wasSelected = selection.Object == target;
+        using var undo = new RoomStructureUndoInstance(history, [room]);
+
+        // Figure out where the trigger was placed.
+        SectorTriggerPlaces? triggerPlaces = target is TriggerInstance trigger ? SectorTriggerPlaces.Of(room, trigger) : null;
+
+        // Handle both base room and alternated room.
+        var newObjects = new List<ObjectInstance>();
+        SectorBasedObjectInstance? newObject = null;
+
+        void HandleRoomVersion(Room roomVersion, SectorBasedObjectInstance objectVersion)
+        {
+            // Remove the object.
+            roomVersion.RemoveObjectAndSingularPortal(session.Level, objectVersion);
+            document.AnnounceObjectChange(objectVersion, ObjectChangeType.Remove, roomVersion);
+
+            // Add it again in smaller pieces.
+            foreach (SectorBasedObjectInstance splitInstance in objectVersion.SplitIntoRectangles(pos => !area.Contains(pos), new VectorInt2()))
+                AddPiece(splitInstance);
+
+            newObject = objectVersion.Clone(objectVersion.Area.Intersect(area));
+            AddPiece(newObject);
+
+            void AddPiece(SectorBasedObjectInstance piece)
+            {
+                newObjects.Add(roomVersion.AddObjectAndSingularPortal(session.Level, piece));
+                session.Level.ExtensionParts = session.Level.ExtensionParts.Follow(objectVersion, piece);
+            }
+        }
+
+        if (target is PortalInstance portal && room.Alternated)
+            HandleRoomVersion(room.AlternateOpposite, portal.FindAlternatePortal(room.AlternateOpposite));
+
+        HandleRoomVersion(room, target);
+
+        // Handle special objects.
+        if (target is PortalInstance splitPortal)
+        {
+            var relevantRooms = new HashSet<Room> { room, splitPortal.AdjoiningRoom };
+
+            NeighborPortals.Fixup(session.Level, [room], [room], ref relevantRooms);
+
+            Parallel.ForEach(relevantRooms, rebuild.Rebuild);
+
+            foreach (Room relevantRoom in relevantRooms)
+                document.AnnounceRoomPropertiesChange(relevantRoom);
+        }
+        else
+        {
+            // Make sure that the trigger is in the same place in the trigger list. We don't want to change the order.
+            triggerPlaces?.Restore();
+        }
+
+        // Update.
+        document.AnnounceRoomSectorPropertiesChange(room);
+
+        if (room.AlternateOpposite is not null)
+            document.AnnounceRoomSectorPropertiesChange(room.AlternateOpposite);
+
+        document.AnnounceObjectChange(newObjects, ObjectChangeType.Add);
+
+        if (wasSelected)
+            selection.SelectObject(newObject);
+
+        undo.Push();
+
+        return newObject ?? throw new InvalidOperationException("The split made no new object.");
+    }
+}

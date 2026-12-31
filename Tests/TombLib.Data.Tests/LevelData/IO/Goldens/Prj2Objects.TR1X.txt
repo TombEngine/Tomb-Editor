@@ -1,0 +1,119 @@
+9 objects saved, 9 loaded
+chunks magic=PRJ2 compressed=no length=*
+TeSettings size=4127
+  TeFontTextureFilePath size=0
+  TeSkyTextureFilePath size=0
+  TeTr5ExtraSpritesFilePath size=0
+  TeOldWadSoundPaths size=958
+    TeOldWadSoundUpdateTag1_0_8 size=0
+    TeOldWadSoundPath size=15
+      TePath size=6
+    TeOldWadSoundPath size=14
+      TePath size=5
+    TeOldWadSoundPath size=23
+      TePath size=14
+    TeOldWadSoundPath size=22
+      TePath size=13
+    TeOldWadSoundPath size=18
+      TePath size=9
+    TeOldWadSoundPath size=17
+      TePath size=8
+    TeOldWadSoundPath size=26
+      TePath size=17
+    TeOldWadSoundPath size=25
+      TePath size=16
+    TeOldWadSoundPath size=21
+      TePath size=12
+    TeOldWadSoundPath size=20
+      TePath size=11
+    TeOldWadSoundPath size=29
+      TePath size=20
+    TeOldWadSoundPath size=28
+      TePath size=19
+    TeOldWadSoundPath size=40
+      TePath size=31
+    TeOldWadSoundPath size=43
+      TePath size=34
+    TeOldWadSoundPath size=46
+      TePath size=37
+    TeOldWadSoundPath size=39
+      TePath size=30
+    TeOldWadSoundPath size=64
+      TePath size=55
+    TeOldWadSoundPath size=42
+      TePath size=33
+  TeGameDirectory size=23
+  TeGameLevelFilePath size=38
+  TeGameExecutableFilePath size=26
+  TeGameEnableQuickStartFeature size=1
+  TeGameEnableExtraBlendingModes size=1
+  TeGameEnableExtraReverbPresets size=1
+  TeGameVersion size=1
+  TeTr5LaraType size=1
+  TeTr5Weather size=1
+  TeTexturePadding size=1
+  TeRemapAnimTextures size=1
+  TeRearrangeRooms size=1
+  TeRemoveUnusedObjects size=1
+  TeEnableCustomSampleRate size=1
+  TeCustomSampleRate size=3
+  TeRoom32BitLighting size=1
+  TeDitherTextures size=1
+  TeAgressiveTexturePacking size=1
+  TeTextureCompression size=1
+  TeTrxTextureDepth size=1
+  TeTrxConvertFlybysToCinematicFrames size=1
+  TeTrxUseAlternateGroups size=1
+  TeAgressiveFloordataPacking size=1
+  TeDefaultAmbientLight size=12
+  TeDefaultLightQuality size=1
+  TeOverrideLightQuality size=1
+  TeScriptDirectory size=18
+  TeSoundSystem size=1
+  TeLastRoom size=1
+  TenLuaScriptFile size=35
+  TeWads size=1
+  TeSoundsCatalogs size=1
+  TeSelectedSounds size=1
+  TeTextures size=1
+  TeDefaultTextures size=33
+  TeImportedGeometries size=1
+  TeAnimatedTextureSets size=1
+  TeGlobalEventSets size=1
+  TeVolumeEventSets size=1
+  TeMergeStatics size=1
+  TePalette size=1922
+TeObjects size=*
+  TeMovTrx size=*
+  TeSta3 size=*
+  TeLig5 size=*
+    \x01 size=*
+  TeCam3 size=*
+  TeSin size=*
+  TeSoundRealFinal size=*
+  TeFly3 size=*
+  TeFly3 size=*
+  TeMemo2 size=*
+end at=*
+
+loaded settings: the level dump changes (- new settings, + loaded settings)
+  - settings FontTextureFilePath=null
+  + settings FontTextureFilePath=''
+  - settings GameEnableExtraBlendingModes=null
+  + settings GameEnableExtraBlendingModes=false
+  - settings LevelFilePath=null
+  + settings LevelFilePath='fixture.prj2'
+  - settings SkyTextureFilePath=null
+  + settings SkyTextureFilePath=''
+  - settings Tr5ExtraSpritesFilePath=null
+  + settings Tr5ExtraSpritesFilePath=''
+loaded objects, added to an empty room of a level that takes the loaded settings
+  room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(0.500,0.500,1.000) Invisible=false LuaName='door_main' LuaProperties={health='100', locked='true'} Ocb=5 Position=(7680.000,0.000,5632.000) Roll=0.000 RotationX=0.000 RotationY=90.000 ScriptId=null WadObjectId=moveable#10
+  room[0] obj[1] StaticInstance Color=(0.800,0.800,0.800) LuaName=null LuaProperties={} Ocb=2 Position=(2560.000,0.000,2560.000) RotationY=30.000 Scale=1.000 ScriptId=1 WadObjectId=static#3
+  room[0] obj[2] LightInstance CastDynamicShadows=false Color=(1.000,0.900,0.700) Enabled=true InnerAngle=20.000 InnerRange=2.000 Intensity=0.800 IsDynamicallyUsed=true IsObstructedByRoomGeometry=true IsStaticallyUsed=true IsUsedForImportedGeometry=true OuterAngle=25.000 OuterRange=6.000 Position=(4608.000,1536.000,4608.000) Quality=Default RotationX=0.000 RotationY=0.000 Type=Point
+  room[0] obj[3] CameraInstance CameraMode=Locked GlideOut=false LuaName=null MoveTimer=4 Position=(6656.000,1024.000,6656.000) ScriptId=null
+  room[0] obj[4] SinkInstance LuaName=null Position=(1536.000,512.000,6656.000) ScriptId=null Strength=3
+  room[0] obj[5] SoundSourceInstance LuaName=null PlayMode=Always Position=(5632.000,512.000,1536.000) ScriptId=null SoundId=12
+  room[0] obj[6] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=70.000 LuaName=null Number=0 Position=(1536.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null Sequence=1 Speed=2.000 Timer=32
+  room[0] obj[7] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName=null Number=1 Position=(8192.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=null Sequence=1 Speed=1.000 Timer=0
+  room[0] obj[8] MemoInstance AlwaysDisplay=true Position=(2048.000,256.000,8192.000) Text='Remember the key'

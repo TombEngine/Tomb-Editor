@@ -1,17 +1,71 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:local="clr-namespace:DarkUI.WPF">
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
 
 	<Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}">
 		<Setter Property="Control.Template">
 			<Setter.Value>
 				<ControlTemplate>
 					<Rectangle
-						SnapsToDevicePixels="{x:Static local:Defaults.SnapsToDevicePixels}"
-						Stroke="{DynamicResource Brush_FocusHighlight}"
-						StrokeThickness="{x:Static local:Defaults.BorderThicknessWidth}"
-						UseLayoutRounding="{x:Static local:Defaults.UseLayoutRounding}" />
+						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+						Stroke="{DynamicResource Brush_Focus}"
+						StrokeThickness="{StaticResource Metric_BorderThicknessWidth}"
+						UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}" />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<!--
+		The focus visual of the controls that follow the shape tokens (Button first). The system key above is one global style, so it cannot take a radius from a family; this one draws
+		the same frame as a Border that reads the corner radius of the control. It is the same pixels as the Rectangle above while the radius is 0.
+	-->
+	<Style x:Key="ControlFocusVisualStyle">
+		<Setter Property="Control.Template">
+			<Setter.Value>
+				<ControlTemplate>
+					<Border
+						BorderBrush="{DynamicResource Brush_Focus}"
+						BorderThickness="{StaticResource Metric_BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Control}"
+						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+						UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}" />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<!--  The focus visual of the input controls (text box, combo box, numeric field): the Control one with the radius of the Input family.  -->
+	<Style x:Key="InputFocusVisualStyle">
+		<Setter Property="Control.Template">
+			<Setter.Value>
+				<ControlTemplate>
+					<Border
+						BorderBrush="{DynamicResource Brush_Focus}"
+						BorderThickness="{StaticResource Metric_BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Input}"
+						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+						UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}" />
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<!--  The focus visual of the tab items: the Control one with the radius of the Tab family.  -->
+	<Style x:Key="TabFocusVisualStyle">
+		<Setter Property="Control.Template">
+			<Setter.Value>
+				<ControlTemplate>
+					<Border
+						BorderBrush="{DynamicResource Brush_Focus}"
+						BorderThickness="{StaticResource Metric_BorderThickness}"
+						CornerRadius="{StaticResource Metric_CornerRadius_Tab}"
+						SnapsToDevicePixels="{StaticResource Metric_SnapsToDevicePixels}"
+						UseLayoutRounding="{StaticResource Metric_UseLayoutRounding}" />
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>

@@ -1,0 +1,29 @@
+#nullable enable
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombEditor.LevelResources;
+
+namespace TombEditor.Composition;
+
+/// <summary>
+/// The level resources slice of the composition root.
+/// </summary>
+public static class TombEditorLevelResourcesServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the wads, sound catalogs and imported geometry of the level and their files, each one per level session.
+    /// </summary>
+    /// <param name="services">The service collection, with the services of a level session that <c>AddTombEditorState</c> adds.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorLevelResources(this IServiceCollection services)
+    {
+        services.TryAddScoped<ImportedGeometryFiles>();
+        services.TryAddScoped<LevelWadFiles>();
+        services.TryAddScoped<ResourceReplacement>();
+        services.TryAddScoped<RoomGeometryFiles>();
+        services.TryAddScoped<WadAndCatalogFiles>();
+
+        return services;
+    }
+}

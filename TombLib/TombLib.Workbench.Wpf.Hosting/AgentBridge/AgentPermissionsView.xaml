@@ -1,0 +1,51 @@
+<UserControl
+    x:Class="TombLib.Workbench.Wpf.AgentBridge.AgentPermissionsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:agent="clr-namespace:TombLib.Workbench.Wpf.AgentBridge"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=agent:AgentToolOptionsViewModel}"
+    mc:Ignorable="d">
+
+    <!--  Customize what Auto allows: a check box for each action of the tool, and whether Auto runs it without asking when the user made no choice.  -->
+    <spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
+        <TextBlock FontWeight="SemiBold" Text="{tomb:Localize Header}" />
+        <TextBlock
+            Style="{StaticResource MutedText}"
+            Text="{tomb:Localize Description}"
+            TextWrapping="Wrap" />
+
+        <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding AutoCommands}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type agent:AgentPermissionItemViewModel}">
+                    <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_LargeThicknessWidth}">
+                        <spaced:SpacedGrid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="Recommendation" />
+                        </spaced:SpacedGrid.ColumnDefinitions>
+                        <CheckBox
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding Title}"
+                            Content="{Binding Title}"
+                            IsChecked="{Binding IsAllowedInAuto, Mode=TwoWay}"
+                            ToolTip="{Binding ToolTipText}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource MutedText}"
+                            Text="{Binding RecommendationText}" />
+                    </spaced:SpacedGrid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Button
+            HorizontalAlignment="Left"
+            Command="{Binding UseRecommendedCommand}"
+            Content="{tomb:Localize UseRecommended}"
+            ToolTip="{tomb:Localize UseRecommendedTip}" />
+    </spaced:SpacedStackPanel>
+</UserControl>

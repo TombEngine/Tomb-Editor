@@ -13,7 +13,7 @@
     <sound id="10" name="LARA_RICOCHET" hardcoded="true" description="Lara ricochet" ten="10" />
     <sound id="11" name="PUSH_BLOCK_END" hardcoded="true" description="Push block end" ten="11" />
     <sound id="12" name="SMASH_GLASS" hardcoded="true" description="Smash glass" ten="1092" />
-    <sound id="13" name="LARA_CLIMB_WALL_GRUNT" description="Lara climb wall grunt" ten="26" />
+    <sound id="13" name="LARA_CLIMB_WALL_GRUNT" description="Lara climb wall grunt" ten="1137" />
     <sound id="14" name="HK_SILENCED" hardcoded="true" description="Hk silenced" ten="372" />
     <sound id="15" name="OFFICE_DOOR_OPEN" description="Office door open" ten="1073" />
     <sound id="16" name="OFFICE_DOOR_CLSE" description="Office door clse" ten="1072" />
@@ -73,7 +73,7 @@
     <sound id="70" name="LARA_THUD" hardcoded="true" description="Lara thud" ten="70" />
     <sound id="71" name="GENERIC_SWOOSH" description="Generic swoosh" ten="71" />
     <sound id="72" name="BLUEGUARD_CHAIR" description="Blueguard chair" ten="910" />
-    <sound id="73" name="NEWBOX_SHUT" description="Newbox shut" ten="1020" />
+    <sound id="73" name="NEWBOX_SHUT" description="Newbox shut" ten="1015" />
     <sound id="74" name="BLUE/SCIEN_DONT_SHOOT" description="Blue/scien dont shoot" ten="904" />
     <sound id="75" name="BLUEGUARD_CONSOLE" description="Blueguard console" ten="911" />
     <sound id="76" name="SHOWER_LOOP" description="Shower loop" ten="1089" />
@@ -147,7 +147,7 @@
     <sound id="144" name="2GUNTEX_DIE" description="2guntex die" ten="1120" />
     <sound id="145" name="LARA_SPIKE_DEATH" description="Lara spike death" ten="145" />
     <sound id="146" name="LARA_DEATH3" description="Lara death3" ten="146" />
-    <sound id="147" name="ROLLING_BALL" description="Rolling ball" ten="47" />
+    <sound id="147" name="ROLLING_BALL" description="Rolling ball" ten="147" />
     <sound id="148" name="BLK_PLAT_RAISE&amp;LOW" hardcoded="true" description="Blk plat raiseandlow" ten="148" />
     <sound id="149" name="2GUNTEX_FALL_BIG" hardcoded="true" description="2guntex fall big" ten="1121" />
     <sound id="150" name="LOOP_FOR_SMALL_FIRES" hardcoded="true" description="Loop for small fires" ten="150" />
@@ -158,7 +158,7 @@
     <sound id="155" name="JOBY_WATERFALL_BIG" description="Joby waterfall big" ten="79" />
     <sound id="156" name="RATS_1" hardcoded="true" description="Rats 1" ten="1079" />
     <sound id="157" name="BATS_1" hardcoded="true" description="Bats 1" ten="157" />
-    <sound id="158" name="H_GOD_HAMMER_QT" description="H god hammer qt" ten="927" />
+    <sound id="158" name="H_GOD_HAMMER_QT" description="H god hammer qt" ten="929" />
     <sound id="159" name="H_GOD_HAMMER_MED" description="H god hammer med" ten="928" />
     <sound id="160" name="H_GOD_HAMMER_LD" description="H god hammer ld" ten="927" />
     <sound id="161" name="TRAPDOOR_OPEN" description="Trapdoor open" ten="161" />
@@ -171,13 +171,13 @@
     <sound id="168" name="SMASH_METAL" hardcoded="true" description="Smash metal" ten="1093" />
     <sound id="169" name="D_ALIEN" description="D alien" ten="1136" />
     <sound id="170" name="RICH_VENT_IMPACT" hardcoded="true" description="Rich vent impact" ten="1113" />
-    <sound id="171" name="SWITCH_ELEC_SWAP" description="Switch elec swap" ten="1110" />
+    <sound id="171" name="SWITCH_ELEC_SWAP" description="Switch elec swap" ten="1100" />
     <sound id="172" name="ELECTRIC_WIRES" hardcoded="true" description="Electric wires" ten="1002" />
-    <sound id="173" name="LAVA_LOOP" description="Lava loop" ten="173"/>
+    <sound id="173" name="LAVA_LOOP" description="Lava loop" ten="459"/>
     <sound id="174" name="DOG_DOBER_GROWL" description="Dog dober growl" ten="530" />
     <sound id="175" name="DOG_HOWL" description="Dog howl" ten="175"/>
     <sound id="176" name="DOG_ATTACK_1" description="Dog attack 1" ten="180"/>
-    <sound id="177" name="DOG_AWARE" description="Dog aware" /> <!--todo-->
+    <sound id="177" name="DOG_AWARE" description="Dog aware" ten="179" /> <!--todo-->
     <sound id="178" name="DOG_FOOT_1" description="Dog foot 1" ten="178"/>
     <sound id="179" name="*DOG_JUMP*" description="*dog jump*" ten="179"/>
     <sound id="180" name="*DOG_LONG_GROWL*" description="*dog long growl*" ten="180"/>
@@ -187,9 +187,9 @@
     <sound id="184" name="SWORD_GOD_CHARGE" description="Sword god charge" ten="924" />
     <sound id="185" name="SWORD_GOD_LASER" description="Sword god laser" ten="959" />
     <sound id="186" name="SKELETON_APPEAR" hardcoded="true" description="Skeleton appear" ten="963" />
-    <sound id="187" name="CHEF_KNIFE_SWOOSH" description="Chef knife swoosh" ten="912" />
+    <sound id="187" name="CHEF_KNIFE_SWOOSH" description="Chef knife swoosh" ten="189" />
     <sound id="188" name="SKELETON_ATTACK" description="Skeleton attack" ten="964" />
-    <sound id="189" name="GEN_SWORD_SWOOSH_NORM" description="Gen sword swoosh norm" ten="1036"/>
+    <sound id="189" name="GEN_SWORD_SWOOSH_NORM" description="Gen sword swoosh norm" ten="189"/>
     <sound id="190" name="CHEF_ATTACK_ARGHH" description="Chef attack arghh" ten="912" />
     <sound id="191" name="2GUNTEX_FEET_LD" description="2guntex feet ld" ten="1123" />
     <sound id="192" name="2GUNTEX_FEET_QT" description="2guntex feet qt" ten="1124" />
@@ -246,7 +246,7 @@
     <sound id="243" name="GENERIC_HEAVY_FEET" description="Generic heavy feet" ten="243" />
     <sound id="244" name="SWIMSUIT_METAL_CLASH" hardcoded="true" description="Swimsuit metal clash" ten="946" />
     <sound id="245" name="CROW_WALL_ITEM_DROP" description="Crow wall item drop" />
-    <sound id="246" name="LARA_SUB_BREATHE" hardcoded="true" description="Lara sub breathe" ten="946" />
+    <sound id="246" name="LARA_SUB_BREATHE" hardcoded="true" description="Lara sub breathe" ten="947" />
     <sound id="247" name="HITMAN_ELEC_SHORT" hardcoded="true" description="Hitman elec short" ten="933" />
     <sound id="248" name="WELD_THRU_DOOR_LOOP" hardcoded="true" description="Weld thru door loop" ten="1117" />
     <sound id="249" name="IMP_BARREL_DROP" description="Imp barrel drop" ten="937" />
@@ -255,7 +255,7 @@
     <sound id="252" name="POUR_DUST_INSERTANIM" description="Pour dust insertanim" ten="1076" />
     <sound id="253" name="J_GRAB_TOP_IMPACT" description="J grab top impact" ten="1047" />
     <sound id="254" name="COG_ANDY2" description="Cog andy2" ten="1016" />
-    <sound id="255" name="J_GRAB_IMPACT" hardcoded="true" description="J grab impact" ten="1047" />
+    <sound id="255" name="J_GRAB_IMPACT" hardcoded="true" description="J grab impact" ten="1043" />
     <sound id="256" name="J_GRAB_MOTOR_C" hardcoded="true" description="J grab motor c" ten="1046" />
     <sound id="257" name="J_GRAB_MOTOR_B_LP" hardcoded="true" description="J grab motor b lp" ten="1045" />
     <sound id="258" name="J_GRAB_MOTOR_A" hardcoded="true" description="J grab motor a" ten="1044" />
@@ -272,8 +272,8 @@
     <sound id="269" name="SMALL_STONE_SWITCH" description="Small stone switch" />
     <sound id="270" name="TV_WHITENOISE_LOOP" description="Tv whitenoise loop" ten="1105" />
     <sound id="271" name="LIFT_MOVE" hardcoded="true" description="Lift move" ten="1062" />
-    <sound id="272" name="ALARM" hardcoded="true" description="Alarm" />
-    <sound id="273" name="GENERIC_SQKS_LOW" description="Generic sqks low" />
+    <sound id="272" name="ALARM" hardcoded="true" description="Alarm" ten="802" />
+    <sound id="273" name="GENERIC_SQKS_LOW" description="Generic sqks low" ten="1040" />
     <sound id="274" name="RICH_LOWER_BEAMX" description="Rich lower beamx" ten="1083" />
     <sound id="275" name="RICH_NRG_BEAM" description="Rich nrg beam" ten="1084" />
     <sound id="276" name="BEETLES" hardcoded="true" description="Beetles" ten="982" />
@@ -284,16 +284,16 @@
     <sound id="281" name="COGS_ROME" hardcoded="true" description="Cogs rome" ten="1017" />
     <sound id="282" name="LOW_RUMBLE_LOWER" description="Low rumble lower" ten="1066" />
     <sound id="283" name="GEN_STONE_DOOR_LOW" description="Gen stone door low" ten="1035" />
-    <sound id="284" name="GENERIC_SQKS_NONRND" description="Generic sqks nonrnd" ten="1040" />
+    <sound id="284" name="GENERIC_SQKS_NONRND" description="Generic sqks nonrnd" ten="1041" />
     <sound id="285" name="UNDERWATER_FAN_ON" description="Underwater fan on" ten="1109" />
     <sound id="286" name="SUB_CONTROLROOM_LOOP" description="Sub controlroom loop" ten="1099" />
     <sound id="287" name="D_MANHOLE_METAL" description="D manhole metal" ten="1119" />
     <sound id="288" name="FOOTSTEPS_MUD" hardcoded="true" description="Footsteps mud" ten="288" />
-    <sound id="289" name="FOOTSTEPS_ICE" hardcoded="true" description="Footsteps ice" ten="289" />
+    <sound id="289" name="FOOTSTEPS_ICE" hardcoded="true" description="Footsteps ice" ten="370" />
     <sound id="290" name="FOOTSTEPS_GRAVEL" hardcoded="true" description="Footsteps gravel" ten="290" />
     <sound id="291" name="FOOTSTEPS_SAND_&amp;_GRASS" hardcoded="true" description="Footsteps sand and grass" ten="291" />
     <sound id="292" name="FOOTSTEPS_WOOD" hardcoded="true" description="Footsteps wood" ten="292" />
-    <sound id="293" name="FOOTSTEPS_SNOW" hardcoded="true" description="Footsteps snow" ten="293" />
+    <sound id="293" name="FOOTSTEPS_SNOW" hardcoded="true" description="Footsteps snow" ten="371" />
     <sound id="294" name="FOOTSTEPS_METAL" hardcoded="true" description="Footsteps metal" ten="294" />
     <sound id="295" name="TIGHTROPE_CREAK" description="Tightrope creak" ten="351" />
     <sound id="296" name="TIGHTROPE_WALK" description="Tightrope walk" ten="351" />
@@ -303,12 +303,12 @@
     <sound id="300" name="BELL" description="Bell" ten="1009" />
     <sound id="301" name="JOBY2_GRILL_2a" description="Joby2 grill 2a" ten="998" />
     <sound id="302" name="HISS_LOOP_SMALL" description="Hiss loop small" ten="1050" />
-    <sound id="303" name="JOBY2_CRANE_END" description="Joby2 crane end" ten="1018" />
+    <sound id="303" name="JOBY2_CRANE_END" description="Joby2 crane end" ten="1054" />
     <sound id="304" name="GENERATOR_HUM_LOOP" description="Generator hum loop" ten="1037" />
     <sound id="305" name="COMPUTER_BEEPIES" description="Computer beepies" ten="1000" />
     <sound id="306" name="MODEM_LOOP" description="Modem loop" ten="1071" />
     <sound id="307" name="AIRCON_LOOP" description="Aircon loop" ten="1142" />
-    <sound id="308" name="GEN_STONE_DOOR" description="Gen stone door" />
+    <sound id="308" name="GEN_STONE_DOOR" description="Gen stone door" ten="1035" />
     <sound id="309" name="LOW_RUMBLE" description="Low rumble"  ten="1140" />
     <sound id="310" name="SEARCHER" description="Searcher" ten="1086" />
     <sound id="311" name="STAIR_SNAP_01" description="Stair snap 01" ten="1098" />
@@ -324,7 +324,7 @@
     <sound id="321" name="D_LARA_LOCKER_C" description="D lara locker c" ten="1064" />
     <sound id="322" name="D_LARA_LOCKER_O" description="D lara locker o" ten="1065" />
     <sound id="323" name="STONE_SCRAPE_FAST" hardcoded="true" description="Stone scrape fast" ten="1139" />
-    <sound id="324" name="JOBY2_GRILL_2" description="Joby2 grill 2" ten="1063" />
+    <sound id="324" name="JOBY2_GRILL_2" description="Joby2 grill 2" ten="998" />
     <sound id="325" name="LIFT_DOORS" hardcoded="true" description="Lift doors" ten="1059" />
     <sound id="326" name="LARA_CROWBAR_ITEM" description="Lara crowbar item" ten="326" />
     <sound id="327" name="JOBY2_CRANE" description="Joby2 crane" ten="1018" />
@@ -335,16 +335,16 @@
     <sound id="332" name="D_METAL_CLS_P2" description="D metal cls p2" ten="1068" />
     <sound id="333" name="D_SCIFI_CLOSE" description="D scifi close" ten="1111" />
     <sound id="334" name="D_SCIFI_OPEN" description="D scifi open" ten="1112" />
-    <sound id="335" name="TEETH_SPIKES" hardcoded="true" description="Teeth spikes" ten="355" />
+    <sound id="335" name="TEETH_SPIKES" hardcoded="true" description="Teeth spikes" ten="343" />
     <sound id="336" name="BAT_RAM_CREAK1" description="Bat ram creak1" ten="1008" />
     <sound id="337" name="LARA_LEVER_PART1" description="Lara lever part1" ten="337" />
     <sound id="338" name="LARA_LEVER_PART2" description="Lara lever part2" ten="338" />
     <sound id="339" name="LARA_POLE_SQUEAKS" description="Lara pole squeaks" ten="1038" />
-    <sound id="340" name="LARA_ROPEDOWN_LOOP" hardcoded="true" description="Lara ropedown loop" ten="940"  />
-    <sound id="341" name="D_METAL_OPEN" description="D metal open" ten="1069" />
-    <sound id="342" name="LARA_PULLEY" description="Lara pulley" ten="912" />
+    <sound id="340" name="LARA_ROPEDOWN_LOOP" hardcoded="true" description="Lara ropedown loop" ten="340"  />
+    <sound id="341" name="D_METAL_OPEN" description="D metal open" ten="1024" />
+    <sound id="342" name="LARA_PULLEY" description="Lara pulley" ten="342" />
     <sound id="343" name="D_METAL_OPEN_PUSH" description="D metal open push" />
-    <sound id="344" name="D_METAL_KICKOPEN" hardcoded="true" description="D metal kickopen" />
+    <sound id="344" name="D_METAL_KICKOPEN" hardcoded="true" description="D metal kickopen" ten="1021" />
     <sound id="345" name="LARA_USE_OBJECT" description="Lara use object"  ten="1131" />
     <sound id="346" name="D_GATE_BIG_METAL" description="D gate big metal" ten="1130" />
     <sound id="347" name="D_MOTOR_WHIRR" description="D motor whirr" />
@@ -361,13 +361,13 @@
     <sound id="358" name="D_PORTCULLIS_DOWN" description="D portcullis down" ten="1134" />
     <sound id="359" name="D_WOODEN_GATE_CREAK" description="D wooden gate creak" ten="1129" />
     <sound id="360" name="D_PADLOCK_BREAK" description="D padlock break" ten="1094" />
-    <sound id="361" name="D_BIG_THUD_GEN_2" hardcoded="true" description="D big thud gen 2" />
-    <sound id="362" name="D_BIG_THUD_GEN_1" description="D big thud gen 1" />
-    <sound id="363" name="D_DOUBLE_BANG" description="D double bang" ten="85" />
-    <sound id="364" name="D_DOUBLE_CREAK" description="D double creak" ten="86" /> 
+    <sound id="361" name="D_BIG_THUD_GEN_2" hardcoded="true" description="D big thud gen 2" ten="255" />
+    <sound id="362" name="D_BIG_THUD_GEN_1" description="D big thud gen 1" ten="255" />
+    <sound id="363" name="D_DOUBLE_BANG" description="D double bang" ten="84" />
+    <sound id="364" name="D_DOUBLE_CREAK" description="D double creak" ten="85" /> 
     <sound id="365" name="D_CROWBAR_WOOD" description="D crowbar wood" /> 
     <sound id="366" name="D_METAL_LOCKUP_CROW" description="D metal lockup crow" ten="1022" />
-    <sound id="367" name="D_METAL_LOCKUP_OPEN" description="D metal lockup open" ten="1064" />
+    <sound id="367" name="D_METAL_LOCKUP_OPEN" description="D metal lockup open" ten="1023" />
     <sound id="368" name="D_METAL_CAGE_OPEN" hardcoded="true" description="D metal cage open" ten="1020" />
     <sound id="369" name="SMALL_CLICK_SWITCH" description="Small click switch" ten="369" />
     <sound id="370" name="WEREWOLF_FEET_F" description="Werewolf feet f" ten="971" />
@@ -381,7 +381,7 @@
     <sound id="378" name="ANDY_WHEEL" description="Andy wheel" ten="1003" />
     <sound id="379" name="BARN_DOOR_NORMAL" description="Barn door normal" ten="1006" />
     <sound id="380" name="BARN_DOOR_SLAM" description="Barn door slam" ten="1007" />
-    <sound id="381" name="RATCHET_3SHOT" description="Ratchet 3shot" />
+    <sound id="381" name="RATCHET_3SHOT" description="Ratchet 3shot" ten="57" />
     <sound id="382" name="ANDY_WATERWHEEL" description="Andy waterwheel" ten="1003" />
     <sound id="383" name="ANDY_INSIDEMILL" description="Andy insidemill" ten="898" />
     <sound id="384" name="ANDREA_COIN_PUZZ" description="Andrea coin puzz" />

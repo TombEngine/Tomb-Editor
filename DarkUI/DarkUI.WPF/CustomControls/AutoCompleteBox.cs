@@ -9,6 +9,10 @@ using System.Windows.Threading;
 
 namespace DarkUI.WPF.CustomControls;
 
+/// <summary>
+/// A text box that suggests how to complete the last word. <see cref="Text"/> follows every change of the text; a binding with <c>UpdateSourceTrigger=Explicit</c> gets the text only when
+/// Enter is pressed or the focus leaves the control.
+/// </summary>
 [TemplatePart(Name = "PART_InputTextBox", Type = typeof(TextBox))]
 [TemplatePart(Name = "PART_SuggestionBox", Type = typeof(ListBox))]
 public class AutoCompleteBox : Control
@@ -17,6 +21,7 @@ public class AutoCompleteBox : Control
 	public static readonly DependencyProperty IsSuggestionVisibleProperty;
 	public static readonly DependencyProperty ItemsSourceProperty;
 	public static readonly DependencyProperty SelectItemProperty;
+	public static readonly DependencyProperty CharacterCasingProperty;
 
 	public string Text
 	{
@@ -40,6 +45,12 @@ public class AutoCompleteBox : Control
 	{
 		get => (ICommand)GetValue(SelectItemProperty);
 		set => SetValue(SelectItemProperty, value);
+	}
+
+	public CharacterCasing CharacterCasing
+	{
+		get => (CharacterCasing)GetValue(CharacterCasingProperty);
+		set => SetValue(CharacterCasingProperty, value);
 	}
 
 	public TextBox? InputTextBox { get; set; }
@@ -71,6 +82,12 @@ public class AutoCompleteBox : Control
 			typeof(ICommand),
 			typeof(AutoCompleteBox),
 			new PropertyMetadata(null));
+
+		CharacterCasingProperty = DependencyProperty.Register(
+			nameof(CharacterCasing),
+			typeof(CharacterCasing),
+			typeof(AutoCompleteBox),
+			new PropertyMetadata(CharacterCasing.Normal));
 	}
 
 	public override void OnApplyTemplate()
@@ -83,7 +100,10 @@ public class AutoCompleteBox : Control
 
 		if (InputTextBox is not null)
 		{
-			InputTextBox.TextChanged += UpdateSuggestion;
+			// The text may have been set before the template existed.
+			InputTextBox.Text = Text;
+
+			InputTextBox.TextChanged += InputTextBox_TextChanged;
 			InputTextBox.PreviewKeyDown += InputTextBox_PreviewKeyDown;
 			InputTextBox.LostFocus += OnLostFocus;
 		}
@@ -94,7 +114,7 @@ public class AutoCompleteBox : Control
 		if (SuggestionBox is not null)
 		{
 			SuggestionBox.PreviewKeyDown += SuggestionBox_PreviewKeyDown;
-			SuggestionBox.MouseDoubleClick += (sender, e) => SelectItem.Execute(SuggestionBox.SelectedItem);
+			SuggestionBox.PreviewMouseLeftButtonDown += SuggestionBox_PreviewMouseLeftButtonDown;
 			SuggestionBox.LostFocus += OnLostFocus;
 		}
 
@@ -122,19 +142,55 @@ public class AutoCompleteBox : Control
 	protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
 	{
 		if (e.Property == TextProperty && InputTextBox is not null)
-			InputTextBox.Text = (string)e.NewValue;
+		{
+			string newValue = (string)e.NewValue;
+
+			if (!string.Equals(InputTextBox.Text, newValue, StringComparison.Ordinal))
+				InputTextBox.Text = newValue;
+		}
 
 		base.OnPropertyChanged(e);
 	}
 
+	/// <summary>Gives the typed text to the source of the binding of <see cref="Text"/>, also when the binding does not follow every change.</summary>
+	public void CommitText()
+		=> GetBindingExpression(TextProperty)?.UpdateSource();
+
 	private void OnLostFocus(object sender, RoutedEventArgs e)
 	{
-		if (!IsSuggestionVisible && InputTextBox is not null)
+		// Commit the typed text when focus leaves the control, also while suggestions are showing.
+		if (!IsKeyboardFocusWithin && Popup?.IsKeyboardFocusWithin != true)
+			CommitText();
+	}
+
+	private void InputTextBox_TextChanged(object sender, TextChangedEventArgs e)
+	{
+		if (InputTextBox is null)
+			return;
+
+		// Before the suggestions, which the source may read again when the text changes.
+		if (!string.Equals(Text, InputTextBox.Text, StringComparison.Ordinal))
 			Text = InputTextBox.Text;
+
+		UpdateSuggestion();
 	}
 
 	private void InputTextBox_PreviewKeyDown(object sender, KeyEventArgs e)
 	{
+		if (e.Key == Key.Enter && InputTextBox is not null)
+		{
+			// An open suggestion list with a highlighted match takes the Enter key and inserts the match.
+			if (IsSuggestionVisible && SuggestionBox?.SelectedItem is { } highlighted)
+			{
+				SelectItem.Execute(highlighted);
+				e.Handled = true;
+				return;
+			}
+
+			// Otherwise Enter commits the typed text without waiting for the box to lose focus.
+			CommitText();
+		}
+
 		if (e.Key == Key.Down &&
 			IsSuggestionVisible &&
 			InputTextBox?.IsFocused == true &&
@@ -156,14 +212,25 @@ public class AutoCompleteBox : Control
 		}
 	}
 
-	private void UpdateSuggestion(object sender, TextChangedEventArgs e)
+	private void SuggestionBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+	{
+		// The scroll bar of the list and its empty part choose nothing.
+		if (SuggestionBox is null || e.OriginalSource is not DependencyObject source || ItemsControl.ContainerFromElement(SuggestionBox, source) is not { } container)
+			return;
+
+		SelectItem.Execute(SuggestionBox.ItemContainerGenerator.ItemFromContainer(container));
+		e.Handled = true;
+	}
+
+	private void UpdateSuggestion()
 	{
 		if (SuggestionBox is null || InputTextBox is null)
 			return;
 
 		SuggestionBox.SelectedIndex = -1;
 
-		string lastItem = InputTextBox.Text.Split(' ').Last();
+		var words = InputTextBox.Text.Split(' ');
+		string lastItem = words.Last();
 
 		if (string.IsNullOrWhiteSpace(lastItem))
 		{
@@ -171,13 +238,21 @@ public class AutoCompleteBox : Control
 			return;
 		}
 
+		// Like the previous autocomplete box: only words that start with what was typed, and
+		// never a word that was already entered.
+		var alreadyTyped = words.Take(words.Length - 1).Where(word => word.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
 		SuggestionBox.Items.Filter = obj =>
 		{
 			string? text = obj?.ToString();
 
 			return !string.IsNullOrEmpty(text)
-				&& text.Contains(lastItem, StringComparison.OrdinalIgnoreCase);
+				&& text.StartsWith(lastItem, StringComparison.OrdinalIgnoreCase)
+				&& !alreadyTyped.Contains(text);
 		};
+
+		// The first match is highlighted so Enter accepts it.
+		SuggestionBox.SelectedIndex = SuggestionBox.Items.Count > 0 ? 0 : -1;
 
 		IsSuggestionVisible = InputTextBox.IsKeyboardFocusWithin && !string.IsNullOrWhiteSpace(InputTextBox.Text);
 	}

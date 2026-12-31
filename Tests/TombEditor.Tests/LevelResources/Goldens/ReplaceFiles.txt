@@ -1,0 +1,164 @@
+== a wad
+  UndoStackChanged
+  returns True
+  Message Info: Reconnecting a.wad2...
+  HasUnsavedChangesChanged
+  LoadedWadsChanged
+  UndoStackChanged
+  UndoStackChanged
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  Wad '<folder>\new/a.wad2' loaded
+  file new\a.wad2 made
+== a texture
+  UndoStackChanged
+  returns True
+  Message Info: Reconnecting a.png...
+  HasUnsavedChangesChanged
+  LoadedTexturesChanged
+  UndoStackChanged
+  UndoStackChanged
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  Texture '<folder>\new/a.png' loaded
+  file new\a.png made
+== a sound catalog
+  UndoStackChanged
+  returns True
+  Message Info: Reconnecting a.xml...
+  HasUnsavedChangesChanged
+  LoadedSoundsCatalogsChanged
+  UndoStackChanged
+  UndoStackChanged
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  SoundCatalog '<folder>\new/a.xml' loaded
+  file new\a.xml made
+== a model
+  UndoStackChanged
+  returns True
+  Message Info: Reconnecting a.obj...
+  HasUnsavedChangesChanged
+  LoadedImportedGeometriesChanged
+  UndoStackChanged
+  UndoStackChanged
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  ImportedGeometry '<folder>\new/a.obj' loaded
+  file new\a.mtl made
+  file new\a.obj made
+  file new\a.png made
+== a wad by a damaged file
+  UndoStackChanged
+  returns True
+  Message Info: Reconnecting a.wad2...
+  HasUnsavedChangesChanged
+  LoadedWadsChanged
+  UndoStackChanged
+  UndoStackChanged
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  Wad '<folder>\new/a.wad2' NotSupportedException
+  file new\a.wad2 made
+== a wad when two others are found beside it: Yes
+  box 'Reconnect offline media' [Yes*, No] Other missing wad was found. Reconnect other resources? -> Yes
+  UndoStackChanged
+  returns True
+  Message Info: Reconnecting a.wad2...
+  HasUnsavedChangesChanged
+  LoadedWadsChanged
+  Message Info: Reconnecting b.wad2...
+  LoadedWadsChanged
+  Message Info: Reconnecting c.wad2...
+  LoadedWadsChanged
+  UndoStackChanged
+  UndoStackChanged
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  Wad '<folder>\new/a.wad2' loaded
+  Wad '<folder>\new\b.wad2' loaded
+  Wad '<folder>\new\c.wad2' loaded
+  Wad '<folder>\nowhere.wad2' FileNotFoundException
+  file new\a.wad2 made
+  file new\b.wad2 made
+  file new\c.wad2 made
+== a wad when two others are found beside it: No
+  box 'Reconnect offline media' [Yes*, No] Other missing wad was found. Reconnect other resources? -> No
+  UndoStackChanged
+  returns True
+  Message Info: Reconnecting a.wad2...
+  HasUnsavedChangesChanged
+  LoadedWadsChanged
+  UndoStackChanged
+  UndoStackChanged
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  Wad '<folder>\new/a.wad2' loaded
+  Wad '<folder>\b.wad2' FileNotFoundException
+  Wad '<folder>\c.wad2' FileNotFoundException
+  Wad '<folder>\nowhere.wad2' FileNotFoundException
+  file new\a.wad2 made
+  file new\b.wad2 made
+  file new\c.wad2 made
+== a wad when two others are found beside it: X
+  box 'Reconnect offline media' [Yes*, No] Other missing wad was found. Reconnect other resources? -> X
+  UndoStackChanged
+  returns True
+  Message Info: Reconnecting a.wad2...
+  HasUnsavedChangesChanged
+  LoadedWadsChanged
+  UndoStackChanged
+  UndoStackChanged
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  Wad '<folder>\new/a.wad2' loaded
+  Wad '<folder>\b.wad2' FileNotFoundException
+  Wad '<folder>\c.wad2' FileNotFoundException
+  Wad '<folder>\nowhere.wad2' FileNotFoundException
+  file new\a.wad2 made
+  file new\b.wad2 made
+  file new\c.wad2 made
+== a model when another is found beside it
+  box 'Reconnect offline media' [Yes*, No] Other missing imported geometry was found. Reconnect other resources? -> Yes
+  UndoStackChanged
+  returns True
+  Message Info: Reconnecting a.obj...
+  HasUnsavedChangesChanged
+  LoadedImportedGeometriesChanged
+  Message Info: Reconnecting b.obj...
+  LoadedImportedGeometriesChanged
+  UndoStackChanged
+  UndoStackChanged
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  ImportedGeometry '<folder>\new/a.obj' loaded
+  ImportedGeometry '<folder>\new\b.obj' loaded
+  file new\a.mtl made
+  file new\a.obj made
+  file new\a.png made
+  file new\b.mtl made
+  file new\b.obj made
+  file new\b.png made
+== a wad when a loaded one has a file beside it
+  UndoStackChanged
+  returns True
+  Message Info: Reconnecting a.wad2...
+  HasUnsavedChangesChanged
+  LoadedWadsChanged
+  UndoStackChanged
+  UndoStackChanged
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
+  recent files []
+  Wad '<folder>\new/a.wad2' loaded
+  Wad '<folder>\b.wad2' loaded
+  file new\a.wad2 made
+  file new\b.wad2 made
+== a wad of a copy of the settings
+  Message Info: Reconnecting a.wad2...
+  HasUnsavedChangesChanged
+  LoadedWadsChanged
+  returns new\a.wad2
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 0
+  recent files []
+  Wad '<folder>\a.wad2' FileNotFoundException
+  file new\a.wad2 made

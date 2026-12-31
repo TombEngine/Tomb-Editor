@@ -1,0 +1,283 @@
+1 pieces, turned 0 times
+  4,0 Wall_PositiveZ_Middle: 128,96 128,0 192,0 192,96
+  5,0 Wall_PositiveZ_Middle: 64,96 64,0 128,0 128,96
+1 pieces, turned 1 times
+  4,0 Wall_PositiveZ_Middle: 192,48 64,48 64,0 192,0
+  5,0 Wall_PositiveZ_Middle: 192,96 64,96 64,48 192,48
+1 pieces, turned 2 times
+  4,0 Wall_PositiveZ_Middle: 128,0 128,96 64,96 64,0
+  5,0 Wall_PositiveZ_Middle: 192,0 192,96 128,96 128,0
+1 pieces, turned 3 times
+  4,0 Wall_PositiveZ_Middle: 64,48 192,48 192,96 64,96
+  5,0 Wall_PositiveZ_Middle: 64,0 192,0 192,48 64,48
+1 pieces, turned 0 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 128,96 128,0 64,0 64,96
+  5,0 Wall_PositiveZ_Middle: 192,96 192,0 128,0 128,96
+1 pieces, turned 1 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 192,48 64,48 64,96 192,96
+  5,0 Wall_PositiveZ_Middle: 192,0 64,0 64,48 192,48
+1 pieces, turned 2 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 128,0 128,96 192,96 192,0
+  5,0 Wall_PositiveZ_Middle: 64,0 64,96 128,96 128,0
+1 pieces, turned 3 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 64,48 192,48 192,0 64,0
+  5,0 Wall_PositiveZ_Middle: 64,96 192,96 192,48 64,48
+2 pieces, turned 0 times
+  4,0 Wall_PositiveZ_Middle: 128,48 128,0 192,0 192,48
+  4,0 Wall_PositiveZ_QA: 128,96 128,48 192,48 192,96
+  5,0 Wall_PositiveZ_Middle: 64,48 64,0 128,0 128,48
+  5,0 Wall_PositiveZ_QA: 64,96 64,48 128,48 128,96
+2 pieces, turned 1 times
+  4,0 Wall_PositiveZ_Middle: 128,48 64,48 64,0 128,0
+  4,0 Wall_PositiveZ_QA: 192,48 128,48 128,0 192,0
+  5,0 Wall_PositiveZ_Middle: 128,96 64,96 64,48 128,48
+  5,0 Wall_PositiveZ_QA: 192,96 128,96 128,48 192,48
+2 pieces, turned 2 times
+  4,0 Wall_PositiveZ_Middle: 128,48 128,96 64,96 64,48
+  4,0 Wall_PositiveZ_QA: 128,0 128,48 64,48 64,0
+  5,0 Wall_PositiveZ_Middle: 192,48 192,96 128,96 128,48
+  5,0 Wall_PositiveZ_QA: 192,0 192,48 128,48 128,0
+2 pieces, turned 3 times
+  4,0 Wall_PositiveZ_Middle: 128,48 192,48 192,96 128,96
+  4,0 Wall_PositiveZ_QA: 64,48 128,48 128,96 64,96
+  5,0 Wall_PositiveZ_Middle: 128,0 192,0 192,48 128,48
+  5,0 Wall_PositiveZ_QA: 64,0 128,0 128,48 64,48
+2 pieces, turned 0 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 128,48 128,0 64,0 64,48
+  4,0 Wall_PositiveZ_QA: 128,96 128,48 64,48 64,96
+  5,0 Wall_PositiveZ_Middle: 192,48 192,0 128,0 128,48
+  5,0 Wall_PositiveZ_QA: 192,96 192,48 128,48 128,96
+2 pieces, turned 1 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 128,48 64,48 64,96 128,96
+  4,0 Wall_PositiveZ_QA: 192,48 128,48 128,96 192,96
+  5,0 Wall_PositiveZ_Middle: 128,0 64,0 64,48 128,48
+  5,0 Wall_PositiveZ_QA: 192,0 128,0 128,48 192,48
+2 pieces, turned 2 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 128,48 128,96 192,96 192,48
+  4,0 Wall_PositiveZ_QA: 128,0 128,48 192,48 192,0
+  5,0 Wall_PositiveZ_Middle: 64,48 64,96 128,96 128,48
+  5,0 Wall_PositiveZ_QA: 64,0 64,48 128,48 128,0
+2 pieces, turned 3 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 128,48 192,48 192,0 128,0
+  4,0 Wall_PositiveZ_QA: 64,48 128,48 128,0 64,0
+  5,0 Wall_PositiveZ_Middle: 128,96 192,96 192,48 128,48
+  5,0 Wall_PositiveZ_QA: 64,96 128,96 128,48 64,48
+3 pieces, turned 0 times
+  4,0 Wall_PositiveZ_Middle: 128,48 128,0 192,0 192,48
+  4,0 Wall_PositiveZ_QA: 128,66 128,48 192,48 192,66
+  4,0 Wall_PositiveZ_Floor2: 128,96 128,66 192,66 192,96
+  5,0 Wall_PositiveZ_Middle: 64,48 64,0 128,0 128,48
+  5,0 Wall_PositiveZ_QA: 64,66 64,48 128,48 128,66
+  5,0 Wall_PositiveZ_Floor2: 64,96 64,66 128,66 128,96
+3 pieces, turned 1 times
+  4,0 Wall_PositiveZ_Middle: 128,48 64,48 64,0 128,0
+  4,0 Wall_PositiveZ_QA: 152,48 128,48 128,0 152,0
+  4,0 Wall_PositiveZ_Floor2: 192,48 152,48 152,0 192,0
+  5,0 Wall_PositiveZ_Middle: 128,96 64,96 64,48 128,48
+  5,0 Wall_PositiveZ_QA: 152,96 128,96 128,48 152,48
+  5,0 Wall_PositiveZ_Floor2: 192,96 152,96 152,48 192,48
+3 pieces, turned 2 times
+  4,0 Wall_PositiveZ_Middle: 128,48 128,96 64,96 64,48
+  4,0 Wall_PositiveZ_QA: 128,30 128,48 64,48 64,30
+  4,0 Wall_PositiveZ_Floor2: 128,0 128,30 64,30 64,0
+  5,0 Wall_PositiveZ_Middle: 192,48 192,96 128,96 128,48
+  5,0 Wall_PositiveZ_QA: 192,30 192,48 128,48 128,30
+  5,0 Wall_PositiveZ_Floor2: 192,0 192,30 128,30 128,0
+3 pieces, turned 3 times
+  4,0 Wall_PositiveZ_Middle: 128,48 192,48 192,96 128,96
+  4,0 Wall_PositiveZ_QA: 104,48 128,48 128,96 104,96
+  4,0 Wall_PositiveZ_Floor2: 64,48 104,48 104,96 64,96
+  5,0 Wall_PositiveZ_Middle: 128,0 192,0 192,48 128,48
+  5,0 Wall_PositiveZ_QA: 104,0 128,0 128,48 104,48
+  5,0 Wall_PositiveZ_Floor2: 64,0 104,0 104,48 64,48
+3 pieces, turned 0 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 128,48 128,0 64,0 64,48
+  4,0 Wall_PositiveZ_QA: 128,66 128,48 64,48 64,66
+  4,0 Wall_PositiveZ_Floor2: 128,96 128,66 64,66 64,96
+  5,0 Wall_PositiveZ_Middle: 192,48 192,0 128,0 128,48
+  5,0 Wall_PositiveZ_QA: 192,66 192,48 128,48 128,66
+  5,0 Wall_PositiveZ_Floor2: 192,96 192,66 128,66 128,96
+3 pieces, turned 1 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 128,48 64,48 64,96 128,96
+  4,0 Wall_PositiveZ_QA: 152,48 128,48 128,96 152,96
+  4,0 Wall_PositiveZ_Floor2: 192,48 152,48 152,96 192,96
+  5,0 Wall_PositiveZ_Middle: 128,0 64,0 64,48 128,48
+  5,0 Wall_PositiveZ_QA: 152,0 128,0 128,48 152,48
+  5,0 Wall_PositiveZ_Floor2: 192,0 152,0 152,48 192,48
+3 pieces, turned 2 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 128,48 128,96 192,96 192,48
+  4,0 Wall_PositiveZ_QA: 128,30 128,48 192,48 192,30
+  4,0 Wall_PositiveZ_Floor2: 128,0 128,30 192,30 192,0
+  5,0 Wall_PositiveZ_Middle: 64,48 64,96 128,96 128,48
+  5,0 Wall_PositiveZ_QA: 64,30 64,48 128,48 128,30
+  5,0 Wall_PositiveZ_Floor2: 64,0 64,30 128,30 128,0
+3 pieces, turned 3 times and mirrored
+  4,0 Wall_PositiveZ_Middle: 128,48 192,48 192,0 128,0
+  4,0 Wall_PositiveZ_QA: 104,48 128,48 128,0 104,0
+  4,0 Wall_PositiveZ_Floor2: 64,48 104,48 104,0 64,0
+  5,0 Wall_PositiveZ_Middle: 128,96 192,96 192,48 128,48
+  5,0 Wall_PositiveZ_QA: 104,96 128,96 128,48 104,48
+  5,0 Wall_PositiveZ_Floor2: 64,96 104,96 104,48 64,48
+4 pieces, turned 0 times
+  4,0 Wall_PositiveZ_WS: 128,24 128,0 192,0 192,24
+  4,0 Wall_PositiveZ_Middle: 128,48 128,24 192,24 192,48
+  4,0 Wall_PositiveZ_QA: 128,66 128,48 192,48 192,66
+  4,0 Wall_PositiveZ_Floor2: 128,96 128,66 192,66 192,96
+  5,0 Wall_PositiveZ_WS: 64,24 64,0 128,0 128,24
+  5,0 Wall_PositiveZ_Middle: 64,48 64,24 128,24 128,48
+  5,0 Wall_PositiveZ_QA: 64,66 64,48 128,48 128,66
+  5,0 Wall_PositiveZ_Floor2: 64,96 64,66 128,66 128,96
+4 pieces, turned 1 times
+  4,0 Wall_PositiveZ_WS: 96,48 64,48 64,0 96,0
+  4,0 Wall_PositiveZ_Middle: 128,48 96,48 96,0 128,0
+  4,0 Wall_PositiveZ_QA: 152,48 128,48 128,0 152,0
+  4,0 Wall_PositiveZ_Floor2: 192,48 152,48 152,0 192,0
+  5,0 Wall_PositiveZ_WS: 96,96 64,96 64,48 96,48
+  5,0 Wall_PositiveZ_Middle: 128,96 96,96 96,48 128,48
+  5,0 Wall_PositiveZ_QA: 152,96 128,96 128,48 152,48
+  5,0 Wall_PositiveZ_Floor2: 192,96 152,96 152,48 192,48
+4 pieces, turned 2 times
+  4,0 Wall_PositiveZ_WS: 128,72 128,96 64,96 64,72
+  4,0 Wall_PositiveZ_Middle: 128,48 128,72 64,72 64,48
+  4,0 Wall_PositiveZ_QA: 128,30 128,48 64,48 64,30
+  4,0 Wall_PositiveZ_Floor2: 128,0 128,30 64,30 64,0
+  5,0 Wall_PositiveZ_WS: 192,72 192,96 128,96 128,72
+  5,0 Wall_PositiveZ_Middle: 192,48 192,72 128,72 128,48
+  5,0 Wall_PositiveZ_QA: 192,30 192,48 128,48 128,30
+  5,0 Wall_PositiveZ_Floor2: 192,0 192,30 128,30 128,0
+4 pieces, turned 3 times
+  4,0 Wall_PositiveZ_WS: 160,48 192,48 192,96 160,96
+  4,0 Wall_PositiveZ_Middle: 128,48 160,48 160,96 128,96
+  4,0 Wall_PositiveZ_QA: 104,48 128,48 128,96 104,96
+  4,0 Wall_PositiveZ_Floor2: 64,48 104,48 104,96 64,96
+  5,0 Wall_PositiveZ_WS: 160,0 192,0 192,48 160,48
+  5,0 Wall_PositiveZ_Middle: 128,0 160,0 160,48 128,48
+  5,0 Wall_PositiveZ_QA: 104,0 128,0 128,48 104,48
+  5,0 Wall_PositiveZ_Floor2: 64,0 104,0 104,48 64,48
+4 pieces, turned 0 times and mirrored
+  4,0 Wall_PositiveZ_WS: 128,24 128,0 64,0 64,24
+  4,0 Wall_PositiveZ_Middle: 128,48 128,24 64,24 64,48
+  4,0 Wall_PositiveZ_QA: 128,66 128,48 64,48 64,66
+  4,0 Wall_PositiveZ_Floor2: 128,96 128,66 64,66 64,96
+  5,0 Wall_PositiveZ_WS: 192,24 192,0 128,0 128,24
+  5,0 Wall_PositiveZ_Middle: 192,48 192,24 128,24 128,48
+  5,0 Wall_PositiveZ_QA: 192,66 192,48 128,48 128,66
+  5,0 Wall_PositiveZ_Floor2: 192,96 192,66 128,66 128,96
+4 pieces, turned 1 times and mirrored
+  4,0 Wall_PositiveZ_WS: 96,48 64,48 64,96 96,96
+  4,0 Wall_PositiveZ_Middle: 128,48 96,48 96,96 128,96
+  4,0 Wall_PositiveZ_QA: 152,48 128,48 128,96 152,96
+  4,0 Wall_PositiveZ_Floor2: 192,48 152,48 152,96 192,96
+  5,0 Wall_PositiveZ_WS: 96,0 64,0 64,48 96,48
+  5,0 Wall_PositiveZ_Middle: 128,0 96,0 96,48 128,48
+  5,0 Wall_PositiveZ_QA: 152,0 128,0 128,48 152,48
+  5,0 Wall_PositiveZ_Floor2: 192,0 152,0 152,48 192,48
+4 pieces, turned 2 times and mirrored
+  4,0 Wall_PositiveZ_WS: 128,72 128,96 192,96 192,72
+  4,0 Wall_PositiveZ_Middle: 128,48 128,72 192,72 192,48
+  4,0 Wall_PositiveZ_QA: 128,30 128,48 192,48 192,30
+  4,0 Wall_PositiveZ_Floor2: 128,0 128,30 192,30 192,0
+  5,0 Wall_PositiveZ_WS: 64,72 64,96 128,96 128,72
+  5,0 Wall_PositiveZ_Middle: 64,48 64,72 128,72 128,48
+  5,0 Wall_PositiveZ_QA: 64,30 64,48 128,48 128,30
+  5,0 Wall_PositiveZ_Floor2: 64,0 64,30 128,30 128,0
+4 pieces, turned 3 times and mirrored
+  4,0 Wall_PositiveZ_WS: 160,48 192,48 192,0 160,0
+  4,0 Wall_PositiveZ_Middle: 128,48 160,48 160,0 128,0
+  4,0 Wall_PositiveZ_QA: 104,48 128,48 128,0 104,0
+  4,0 Wall_PositiveZ_Floor2: 64,48 104,48 104,0 64,0
+  5,0 Wall_PositiveZ_WS: 160,96 192,96 192,48 160,48
+  5,0 Wall_PositiveZ_Middle: 128,96 160,96 160,48 128,48
+  5,0 Wall_PositiveZ_QA: 104,96 128,96 128,48 104,48
+  5,0 Wall_PositiveZ_Floor2: 64,96 104,96 104,48 64,48
+NegativeZ, turned 0 times
+  4,11 Wall_NegativeZ_Middle: 64,48 64,0 128,0 128,48
+  4,11 Wall_NegativeZ_QA: 64,66 64,48 128,48 128,66
+  4,11 Wall_NegativeZ_Floor2: 64,96 64,66 128,66 128,96
+  5,11 Wall_NegativeZ_Middle: 128,48 128,0 192,0 192,48
+  5,11 Wall_NegativeZ_QA: 128,66 128,48 192,48 192,66
+  5,11 Wall_NegativeZ_Floor2: 128,96 128,66 192,66 192,96
+NegativeZ, turned 1 times
+  4,11 Wall_NegativeZ_Middle: 128,96 64,96 64,48 128,48
+  4,11 Wall_NegativeZ_QA: 152,96 128,96 128,48 152,48
+  4,11 Wall_NegativeZ_Floor2: 192,96 152,96 152,48 192,48
+  5,11 Wall_NegativeZ_Middle: 128,48 64,48 64,0 128,0
+  5,11 Wall_NegativeZ_QA: 152,48 128,48 128,0 152,0
+  5,11 Wall_NegativeZ_Floor2: 192,48 152,48 152,0 192,0
+PositiveX, turned 0 times
+  0,4 Wall_PositiveX_Middle: 64,48 64,0 128,0 128,48
+  0,4 Wall_PositiveX_QA: 64,66 64,48 128,48 128,66
+  0,4 Wall_PositiveX_Floor2: 64,96 64,66 128,66 128,96
+  0,5 Wall_PositiveX_Middle: 128,48 128,0 192,0 192,48
+  0,5 Wall_PositiveX_QA: 128,66 128,48 192,48 192,66
+  0,5 Wall_PositiveX_Floor2: 128,96 128,66 192,66 192,96
+PositiveX, turned 1 times
+  0,4 Wall_PositiveX_Middle: 128,96 64,96 64,48 128,48
+  0,4 Wall_PositiveX_QA: 152,96 128,96 128,48 152,48
+  0,4 Wall_PositiveX_Floor2: 192,96 152,96 152,48 192,48
+  0,5 Wall_PositiveX_Middle: 128,48 64,48 64,0 128,0
+  0,5 Wall_PositiveX_QA: 152,48 128,48 128,0 152,0
+  0,5 Wall_PositiveX_Floor2: 192,48 152,48 152,0 192,0
+NegativeX, turned 0 times
+  11,4 Wall_NegativeX_Middle: 128,48 128,0 192,0 192,48
+  11,4 Wall_NegativeX_QA: 128,66 128,48 192,48 192,66
+  11,4 Wall_NegativeX_Floor2: 128,96 128,66 192,66 192,96
+  11,5 Wall_NegativeX_Middle: 64,48 64,0 128,0 128,48
+  11,5 Wall_NegativeX_QA: 64,66 64,48 128,48 128,66
+  11,5 Wall_NegativeX_Floor2: 64,96 64,66 128,66 128,96
+NegativeX, turned 1 times
+  11,4 Wall_NegativeX_Middle: 128,48 64,48 64,0 128,0
+  11,4 Wall_NegativeX_QA: 152,48 128,48 128,0 152,0
+  11,4 Wall_NegativeX_Floor2: 192,48 152,48 152,0 192,0
+  11,5 Wall_NegativeX_Middle: 128,96 64,96 64,48 128,48
+  11,5 Wall_NegativeX_QA: 152,96 128,96 128,48 152,48
+  11,5 Wall_NegativeX_Floor2: 192,96 152,96 152,48 192,48
+Diagonal, turned 0 times
+  4,4 Wall_Diagonal_Middle: 64,96 64,0 192,0 192,96
+  5,5 Wall_Diagonal_Middle: 64,96 64,0 192,0 192,96
+Diagonal, turned 1 times
+  4,4 Wall_Diagonal_Middle: 192,96 64,96 64,0 192,0
+  5,5 Wall_Diagonal_Middle: 192,96 64,96 64,0 192,0
+Unequal and slanted
+  4,0 Wall_PositiveZ_Middle: 128,48 128,0 192,0 192,48
+  4,0 Wall_PositiveZ_QA: 128,66 128,48 192,48 192,66
+  4,0 Wall_PositiveZ_Floor2: 128,96 128,66 192,66 192,96
+  5,0 Wall_PositiveZ_Middle: 64,42 64,0 128,0 128,48
+  5,0 Wall_PositiveZ_QA: 64,96 64,42 128,48 128,96
+Unequal and slanted, own heights
+  4,0 Wall_PositiveZ_Middle: 128,48 128,0 192,0 192,48
+  4,0 Wall_PositiveZ_QA: 128,66 128,48 192,48 192,66
+  4,0 Wall_PositiveZ_Floor2: 128,96 128,66 192,66 192,96
+  5,0 Wall_PositiveZ_Middle: 64,42 64,0 128,0 128,48
+  5,0 Wall_PositiveZ_QA: 64,96 64,42 128,48 128,96
+Unequal and slanted, whole width
+  4,0 Wall_PositiveZ_Middle: 128,0 64,0 64,96 128,96
+  4,0 Wall_PositiveZ_QA: 152,0 128,0 128,96 152,96
+  4,0 Wall_PositiveZ_Floor2: 192,0 152,0 152,96 192,96
+  5,0 Wall_PositiveZ_Middle: 120,0 64,0 64,96 128,96
+  5,0 Wall_PositiveZ_QA: 192,0 120,0 128,96 192,96
+Steps, Wall_PositiveZ_QA
+  4,4 Wall_PositiveZ_QA: 128,60 128,0 192,0 192,60
+  4,4 Wall_PositiveZ_Floor2: 128,96 128,60 192,60 192,96
+  5,4 Wall_PositiveZ_QA: 64,60 64,24 128,24 128,60
+  5,4 Wall_PositiveZ_Floor2: 64,96 64,60 128,60 128,96
+Steps, Wall_PositiveZ_QA, own heights
+  4,4 Wall_PositiveZ_QA: 128,60 128,0 192,0 192,60
+  4,4 Wall_PositiveZ_Floor2: 128,96 128,60 192,60 192,96
+  5,4 Wall_PositiveZ_QA: 64,48 64,0 128,0 128,48
+  5,4 Wall_PositiveZ_Floor2: 64,96 64,48 128,48 128,96
+Steps, Wall_PositiveZ_WS
+  4,4 Wall_PositiveZ_Ceiling2: 128,32 128,0 192,0 192,32
+  4,4 Wall_PositiveZ_WS: 128,96 128,32 192,32 192,96
+  5,4 Wall_PositiveZ_Ceiling2: 64,32 64,0 128,0 128,32
+  5,4 Wall_PositiveZ_WS: 64,80 64,32 128,32 128,80
+Steps, Wall_PositiveZ_WS, own heights
+  4,4 Wall_PositiveZ_Ceiling2: 128,32 128,0 192,0 192,32
+  4,4 Wall_PositiveZ_WS: 128,96 128,32 192,32 192,96
+  5,4 Wall_PositiveZ_Ceiling2: 64,38.4 64,0 128,0 128,38.4
+  5,4 Wall_PositiveZ_WS: 64,96 64,38.4 128,38.4 128,96
+Diagonal steps
+  4,4 Wall_Diagonal_QA: 64,60 64,0 192,0 192,60
+  4,4 Wall_Diagonal_Floor2: 64,96 64,60 192,60 192,96
+  5,5 Wall_Diagonal_QA: 64,48 64,0 192,0 192,48
+  5,5 Wall_Diagonal_Floor2: 64,96 64,48 192,48 192,96

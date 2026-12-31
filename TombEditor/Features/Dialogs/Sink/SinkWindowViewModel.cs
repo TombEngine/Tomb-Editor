@@ -1,0 +1,34 @@
+#nullable enable
+
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.WPF.Dialogs;
+
+namespace TombEditor.Features.Dialogs.Sink;
+
+public partial class SinkWindowViewModel : DialogViewModel
+{
+    private readonly SinkInstance _sink;
+
+    [ObservableProperty] private short _strength;
+
+    public SinkWindowViewModel(SinkInstance sink)
+    {
+        _sink = sink;
+
+        // Strength is stored as 0..31 internally but shown as 1..32.
+        _strength = (short)MathC.Clamp(sink.Strength + 1, 1, 32);
+    }
+
+    [RelayCommand]
+    private void Confirm()
+    {
+        _sink.Strength = (short)(Strength - 1);
+        RequestClose(true);
+    }
+
+    [RelayCommand]
+    private void Cancel() => RequestClose(false);
+}

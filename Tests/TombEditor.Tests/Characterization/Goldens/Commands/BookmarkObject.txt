@@ -1,0 +1,16 @@
+command: BookmarkObject
+friendly name: Bookmark object
+type: Objects
+case: (primary)
+selection: object-Door: fixture=TombEngine mode=Geometry rooms=[] sectors=none object=Door texture=Normal
+
+outcome: completed
+level: unchanged
+messages: 
+  [Info] Object bookmarked: (10) HARPOON_ANIM (Hall), Ocb = 5, Lua name = door_main
+events: 
+  BookmarkedObjectChanged
+  MessageEvent
+configuration changes: none
+editor before: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0
+editor after: mode=Geometry room=0 rooms=[0] sectors=none object=MoveableInstance(room 0, obj 0) action=none highlightedSplit=0 bookmark=MoveableInstance(room 0, obj 0) flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=0

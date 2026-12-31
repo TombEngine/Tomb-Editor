@@ -1,0 +1,15 @@
+command: AddItem
+friendly name: Add item
+type: Objects
+case: flipped-room
+selection: flipped-room-item: fixture=TombEngine mode=Geometry rooms=[3] sectors=none object=none chosenItem=moveable#10 texture=Normal
+
+outcome: completed
+level: unchanged
+messages: 
+  [Info] You can't add moveables to a flipped room.
+events: 
+  MessageEvent
+configuration changes: none
+editor before: mode=Geometry room=3 rooms=[3] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=1
+editor after: mode=Geometry room=3 rooms=[3] sectors=none object=none action=none highlightedSplit=0 bookmark=none flyMode=False cameraPreview=None unsavedChanges=False undo=False redo=False tool=Selection texture=Normal/single/(32,32)(96,32)(96,96)(32,96) chosenItems=1

@@ -1,0 +1,91 @@
+<UserControl
+    x:Class="TombEditor.Features.DockableViews.ItemBrowser.ItemBrowserView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="clr-namespace:TombEditor"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:preview="clr-namespace:TombEditor.Features.DockableViews.ResourcePreview"
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    MinWidth="200"
+    MinHeight="130"
+    d:DesignHeight="250"
+    d:DesignWidth="285"
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d">
+
+    <spaced:SpacedGrid Margin="{StaticResource Metric_SmallThickness}" RowSpacing="{StaticResource Metric_SmallThicknessWidth}" RowDefinitions="Auto,*,Auto">
+        <spaced:SpacedGrid ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}" ColumnDefinitions="*,Auto">
+            <controls:SearchableComboBox
+                x:Name="ItemsCombo"
+                DisplayMemberPath="DisplayName"
+                ItemsSource="{Binding Items}"
+                SelectedItem="{Binding SelectedItem, Mode=TwoWay}" />
+
+            <Button
+                Grid.Column="1"
+                Command="{Binding AddCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
+                ToolTip="{editor:CommandToolTip AddItem, Key=AddItemTooltip}">
+                <Image Source="{tomb:Icon General/plus_math}" />
+            </Button>
+        </spaced:SpacedGrid>
+
+        <preview:ResourcePreviewView x:Name="PreviewView" Grid.Row="1" DataContext="{Binding Preview}" />
+
+        <spaced:SpacedGrid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+            <Border
+                BorderBrush="{DynamicResource Brush_Border}"
+                BorderThickness="{StaticResource Metric_BorderThickness}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowFromWad}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding FromWadText}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Label
+                    Foreground="{DynamicResource Brush_Text}"
+                    Style="{DynamicResource ExtraHorizontalMarginLabel}"
+                    ToolTip="{Binding FromWadTooltip}">
+                    <TextBlock Text="{Binding FromWadText}" TextTrimming="CharacterEllipsis" />
+                </Label>
+            </Border>
+
+            <Button
+                Grid.Column="1"
+                Command="{Binding LocateCommand}"
+                Style="{DynamicResource ButtonWithIconAndText}"
+                ToolTip="{editor:CommandToolTip LocateItem, Key=LocateItem}">
+                <StackPanel Orientation="Horizontal">
+                    <Image Source="{tomb:Icon General/target}" />
+                    <TextBlock Text="{tombLib:Localize LocateItem}" />
+                </StackPanel>
+            </Button>
+
+            <Button
+                Grid.Column="2"
+                Command="{Binding PreviousCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
+                ToolTip="Previous item">
+                <Image Source="{tomb:Icon General/ArrowUp}" />
+            </Button>
+
+            <Button
+                Grid.Column="3"
+                Command="{Binding NextCommand}"
+                Style="{DynamicResource ButtonWithIconOnly}"
+                ToolTip="Next item">
+                <Image Source="{tomb:Icon General/ArrowDown}" />
+            </Button>
+        </spaced:SpacedGrid>
+    </spaced:SpacedGrid>
+</UserControl>

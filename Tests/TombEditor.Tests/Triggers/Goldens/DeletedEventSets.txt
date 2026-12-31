@@ -1,0 +1,26 @@
+== of volumes, undo True
+  HasUnsavedChangesChanged
+  ObjectChanged Change BoxVolumeInstance in Room 1
+  ObjectChanged Change SphereVolumeInstance in Room 3
+  UndoStackChanged
+  returns none, Other, none; Other
+  undo steps 1, newest 'Change level settings'
+  selected rooms [Room 1] object nothing sectors none action none
+== global, undo True
+  UndoStackChanged
+  returns 0
+  undo steps 1, newest 'Change level settings'
+  selected rooms [Room 1] object nothing sectors none action none
+== of volumes, undo False
+  HasUnsavedChangesChanged
+  ObjectChanged Change BoxVolumeInstance in Room 1
+  ObjectChanged Change SphereVolumeInstance in Room 3
+  returns none, Other, none; Other
+  selected rooms [Room 1] object nothing sectors none action none
+== global, undo False
+  returns 0
+  selected rooms [Room 1] object nothing sectors none action none
+== that the level does not have
+  selected rooms [Room 1] object nothing sectors none action none
+== nothing
+  selected rooms [Room 1] object nothing sectors none action none

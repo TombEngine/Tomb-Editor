@@ -1,0 +1,329 @@
+{
+	"$schema": "vscode://schemas/color-theme",
+	"name": "Tomorrow Night",
+	"type": "dark",
+	"darkui": { "base": "darkui.dark" },
+	"colors": {
+		"editor.background": "#1D1F21",
+		"editor.foreground": "#C5C8C6",
+		"descriptionForeground": "#969896",
+		"editorHoverWidget.foreground": "#C5C8C6",
+		"editorHoverWidget.highlightForeground": "#81A2BE"
+	},
+	"semanticHighlighting": true,
+	"semanticTokenColors": {
+		"function": "#81A2BE",
+		"method": "#81A2BE",
+		"variable": "#CC6666",
+		"parameter": "#CC6666",
+		"property": "#CC6666",
+		"type": "#F0C674",
+		"class": "#F0C674",
+		"keyword": "#B294BB",
+		"variable.readonly": "#DE935F",
+		"enumMember": "#DE935F",
+		"namespace": "#F0C674",
+		"enum": "#F0C674",
+		"interface": "#F0C674",
+		"struct": "#F0C674",
+		"typeParameter": "#F0C674",
+		"event": "#CC6666",
+		"decorator": "#B294BB",
+		"macro": "#B294BB",
+		"variable.global": "#CC6666",
+		"variable.defaultLibrary": "#F0C674",
+		"function.defaultLibrary": "#F0C674",
+		"method.defaultLibrary": "#F0C674",
+		"function.declaration": { "fontStyle": "bold" },
+		"method.declaration": { "fontStyle": "bold" },
+		"*.deprecated": { "fontStyle": "strikethrough" }
+	},
+	"tokenColors": [
+		{
+			"name": "IrisScript Sections",
+			"scope": [
+				"entity.name.tag.section.irisscript"
+			],
+			"settings": {
+				"foreground": "#B294BB",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "IrisScript StandardCommands",
+			"scope": [
+				"support.function.command.irisscript"
+			],
+			"settings": {
+				"foreground": "#81A2BE"
+			}
+		},
+		{
+			"name": "IrisScript NewCommands",
+			"scope": [
+				"entity.other.attribute-name.command.irisscript"
+			],
+			"settings": {
+				"foreground": "#8ABEB7"
+			}
+		},
+		{
+			"name": "IrisScript References",
+			"scope": [
+				"constant.language.mnemonic.irisscript",
+				"constant.numeric.hex.irisscript",
+				"keyword.control.directive.irisscript"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"name": "IrisScript Values",
+			"scope": [
+				"string.unquoted.value.irisscript",
+				"string.quoted.double.irisscript"
+			],
+			"settings": {
+				"foreground": "#B5BD68"
+			}
+		},
+		{
+			"name": "IrisScript Comments",
+			"scope": [
+				"comment.line.semicolon.irisscript",
+				"comment.line.double-slash.irisscript"
+			],
+			"settings": {
+				"foreground": "#969896"
+			}
+		},
+		{
+			"name": "IrisScript Assignment",
+			"scope": [
+				"keyword.operator.assignment.irisscript"
+			],
+			"settings": {
+				"foreground": "#C5C8C6"
+			}
+		},
+		{
+			"name": "GameFlowScript Sections",
+			"scope": [
+				"entity.name.tag.section.gameflow"
+			],
+			"settings": {
+				"foreground": "#B294BB",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "GameFlowScript Properties",
+			"scope": [
+				"support.function.property.gameflow"
+			],
+			"settings": {
+				"foreground": "#81A2BE"
+			}
+		},
+		{
+			"name": "GameFlowScript SpecialProperties",
+			"scope": [
+				"entity.other.attribute-name.property.gameflow"
+			],
+			"settings": {
+				"foreground": "#8ABEB7"
+			}
+		},
+		{
+			"name": "GameFlowScript Constants",
+			"scope": [
+				"constant.language.gameflow"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"name": "GameFlowScript Values",
+			"scope": [
+				"string.unquoted.value.gameflow"
+			],
+			"settings": {
+				"foreground": "#B5BD68"
+			}
+		},
+		{
+			"name": "GameFlowScript Comments",
+			"scope": [
+				"comment.line.gameflow",
+				"comment.block.gameflow"
+			],
+			"settings": {
+				"foreground": "#969896"
+			}
+		},
+		{
+			"name": "TRX Collections",
+			"scope": [
+				"entity.other.attribute-name.collection.trx"
+			],
+			"settings": {
+				"foreground": "#8ABEB7",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "TRX Properties",
+			"scope": [
+				"support.type.property-name.trx"
+			],
+			"settings": {
+				"foreground": "#81A2BE"
+			}
+		},
+		{
+			"name": "TRX Constants",
+			"scope": [
+				"constant.language.trx"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"name": "TRX Values",
+			"scope": [
+				"constant.numeric.trx"
+			],
+			"settings": {
+				"foreground": "#B294BB"
+			}
+		},
+		{
+			"name": "TRX Strings",
+			"scope": [
+				"string.quoted.trx",
+				"constant.character.escape.trx"
+			],
+			"settings": {
+				"foreground": "#B5BD68"
+			}
+		},
+		{
+			"name": "TRX Comments",
+			"scope": [
+				"comment.trx"
+			],
+			"settings": {
+				"foreground": "#969896"
+			}
+		},
+		{
+			"scope": [
+				"comment"
+			],
+			"settings": {
+				"foreground": "#969896"
+			}
+		},
+		{
+			"scope": [
+				"string"
+			],
+			"settings": {
+				"foreground": "#B5BD68"
+			}
+		},
+		{
+			"scope": [
+				"constant.numeric"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"scope": [
+				"constant.character.escape"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"scope": [
+				"constant.language"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"scope": [
+				"keyword",
+				"storage"
+			],
+			"settings": {
+				"foreground": "#B294BB"
+			}
+		},
+		{
+			"scope": [
+				"keyword.operator"
+			],
+			"settings": {
+				"foreground": "#8ABEB7"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.function",
+				"support.function",
+				"support.function.library",
+				"support.function.any-method"
+			],
+			"settings": {
+				"foreground": "#81A2BE"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.class",
+				"support.class",
+				"support.type",
+				"storage.type.generic"
+			],
+			"settings": {
+				"foreground": "#F0C674"
+			}
+		},
+		{
+			"scope": [
+				"variable.parameter"
+			],
+			"settings": {
+				"foreground": "#DE935F"
+			}
+		},
+		{
+			"scope": [
+				"entity.other.attribute"
+			],
+			"settings": {
+				"foreground": "#CC6666"
+			}
+		},
+		{
+			"scope": [
+				"variable.language.self",
+				"entity.name.tag",
+				"string.tag",
+				"storage.type.annotation"
+			],
+			"settings": {
+				"foreground": "#CC6666"
+			}
+		}
+	]
+}

@@ -1,30 +1,50 @@
-﻿using DarkUI.Controls;
-using System;
+#nullable enable
+
+using DataFormats = System.Windows.DataFormats;
+using DragDropEffects = TombLib.Input.TransferEffects;
+using DragEventArgs = TombLib.Input.PointerDragEventArgs;
+using Keys = TombLib.Input.EditorKey;
+using MouseButtons = TombLib.Input.PointerButtons;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
-using System.Windows.Forms;
-using TombLib.Forms;
+using TombEditor.LevelFiles;
+using TombEditor.Selection;
+using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.WPF;
+using TombLib.WPF.Input;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
+        private const float RightClickThresholdSquared = 4.0f * 4.0f;
+        private bool _rightClickPending;
+
         private void OnMouseButtonUp(MouseButtons button, Point location)
         {
+            if (_viewport.FlyMode)
+                return;
+
+            _lastMousePosition = location;
+
+            if ((PressedButtons & MouseButtons.Left) != 0)
+                return;
+
             switch (button)
             {
                 case MouseButtons.Left:
                     OnMouseButtonUpLeft(location);
                     break;
 
-                case MouseButtons.Right:
+                case MouseButtons.Right when _rightClickPending:
+                    _rightClickPending = false;
                     OnMouseButtonUpRight(location);
                     break;
             }
@@ -32,54 +52,68 @@ namespace TombEditor.Controls.Panel3D
             // Click outside room
             if (_noSelectionConfirm)
             {
-                _editor.SelectedSectors = SectorSelection.None;
-                _editor.SelectedObject = null;
+                ISelectionService selection = _selection.Value;
+
+                selection.SelectSectors(SectorSelection.None);
+                selection.SelectObject(null);
 
                 // It gets already set on MouseMove, but it's better
                 // to prevent obscure errors and unwanted behavior later on.
 
-                _noSelectionConfirm = false;    
+                _noSelectionConfirm = false;
             }
 
-            _toolHandler.Disengage();
-            _doSectorSelection = false;
-            _gizmoEnabled = false;
-            _dragObjectMoved = false;
-            _dragObjectPicked = false;
-
-            HandleBrushMouseUp();
-
-            if (_gizmo.MouseUp())
-                Invalidate();
-
-            Capture = false;
-            Invalidate();
+            EndGesture();
+            EndTools();
         }
 
-        private void OnMouseButtonDown(MouseButtons button, Point location)
+        protected override void OnPointerCanceled()
         {
-            if (_editor.FlyMode)
-                return;
+            _rightClickPending = false;
+            _noSelectionConfirm = false;
+            _objectPlaced = false;
+            _pressedVolume = null;
+            CancelGesture();
+            AnnounceDraggedGhostBlock(); // The ghost block stays where the drag left it.
+            EndTools();
+        }
 
-            _lastMousePosition = location;
+        private void EndTools()
+        {
+            _gizmoEnabled = false;
+            _brushDirection.Angle = null;
+            _gizmo?.MouseUp();
+            Invalidate();
+        }
+        private void OnMouseButtonDown(MouseButtons button, Point location, int clicks)
+        {
+            if (MovePointer(null))
+                Invalidate();
 
-            // End camera preview on any mouse click
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
             {
-                ToggleCameraPreview(false);
+                CancelPointer();
+
+                if (_viewport.CameraPreview != CameraPreviewType.None)
+                    ToggleCameraPreview(false);
+
                 return;
             }
 
-            _doSectorSelection = false;
-            _objectPlaced = false;
+            _lastMousePosition = location;
+            _rightClickPending = button == MouseButtons.Right && PressedButtons == MouseButtons.Right;
 
-            //https://stackoverflow.com/questions/14191219/receive-mouse-move-even-cursor-is-outside-control
-            Capture = true; // Capture mouse for zoom and panning
+            // Secondary buttons must leave the active selection or placement gesture intact.
+            if (button != MouseButtons.Left && (PressedButtons & MouseButtons.Left) != 0)
+                return;
+
+            _objectPlaced = false;
+            CancelGesture();
 
             switch (button)
             {
                 case MouseButtons.Left:
-                    OnMouseButtonDownLeft(location);
+                    OnMouseButtonDownLeft(location, clicks);
                     break;
 
                 case MouseButtons.Right:
@@ -90,12 +124,18 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseMoved(MouseButtons button, Point location)
         {
-            if (_editor.FlyMode || _editor.CameraPreviewMode != CameraPreviewType.None)
+            _isPointerOver = true;
+
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             // Reset internal bool for deselection
             var distance = new Vector2(_startMousePosition.X, _startMousePosition.Y) - new Vector2(location.X, location.Y);
-            if (distance.Length() > 8.0f)
+
+            if (distance.LengthSquared() >= RightClickThresholdSquared)
+                _rightClickPending = false;
+
+            if (distance.LengthSquared() > 8.0f * 8.0f)
                 _noSelectionConfirm = false;
 
             bool redrawWindow = false;
@@ -119,7 +159,7 @@ namespace TombEditor.Controls.Panel3D
                     break;
             }
 
-            if (!redrawWindow)
+            if (!redrawWindow && _gizmo is not null)
             {
                 // Hover effect on gizmo
                 redrawWindow = CanUseGizmo()
@@ -127,9 +167,16 @@ namespace TombEditor.Controls.Panel3D
                     : _gizmo.GizmoUpdateHoverEffect(null);
             }
 
+            // While a frame with another camera is still to come, the search below sees the old one, and that frame has to search again.
+            bool isPointedObjectOld = _isPointedObjectOld;
+
+            if (MovePointer(button == MouseButtons.None ? location : null))
+                redrawWindow = true;
+
             if (redrawWindow)
             {
                 Invalidate();
+                _isPointedObjectOld = isPointedObjectOld; // The redraw for the move itself needs no other search.
                 Update(); // Magic fix for gizmo stiffness!
             }
 
@@ -154,47 +201,54 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseWheelScroll(int delta, Point location)
         {
-            if (_editor.CameraPreviewMode != CameraPreviewType.None)
+            if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
             if (_movementTimer.Animating)
                 return;
 
-            if (HandleBrushWheelScroll(delta, location))
+            if (HandleBrushWheelScroll(delta, location, ModifierKeys))
                 return;
 
-            Camera.Zoom(-delta * _editor.Configuration.Rendering3D_NavigationSpeedMouseWheelZoom);
+            Camera.Zoom(-delta * _settings.Get(ViewportSettings.NavigationSpeedMouseWheelZoom));
             Invalidate();
         }
 
         private void OnMouseEntered()
         {
-            if (!Focused && Form.ActiveForm == FindForm())
+            // Hover only focuses the viewport while its owner is already active.
+            if (!Focused && GetForegroundWindow() == GetAncestor(Handle, GA_ROOT) && HoverFocus.MayTake(this))
             {
                 Focus(); // Enable keyboard interaction
-                _editor.ToggleHiddenSelection(false); // Restore hidden selection, if any
+                _viewport.HideSelection(false); // Restore hidden selection, if any
             }
         }
 
         private void OnMouseDragAndDrop(DragEventArgs e)
         {
             // Check if we are done with all common file tasks
-            var filesToProcess = EditorActions.DragDropCommonFiles(e, FindForm());
+            var filesToProcess = _droppedFiles.Open(e, this);
 
             if (filesToProcess == 0)
                 return;
 
-            // Now try to put data on pointed sector
             Point loc = PointToClient(new Point(e.X, e.Y));
-            PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _editor.Configuration.Rendering3D_AutoswitchCurrentRoom);
+
+            if (filesToProcess > 0 && DropForExtensions(DroppedFiles.GetFiles(e)!, loc) == filesToProcess)
+                return;
+
+            // Now try to put data on pointed sector
+            PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _settings.Get(ViewportSettings.AutoswitchCurrentRoom));
 
             if (newPicking is PickingResultSector)
             {
                 var newSectorPicking = (PickingResultSector)newPicking;
 
                 // Switch room if needed
-                if (newSectorPicking.Room != _editor.SelectedRoom)
-                    _editor.SelectedRoom = newSectorPicking.Room;
+                SelectRoom(newSectorPicking.Room);
+
+                Room room = _selection.Value.Room!;
+                LevelSettings settings = _document.Value.Level.Settings;
 
                 // Check for a single IWadObject.
                 var obj = e.Data.GetData(e.Data.GetFormats()[0]) as IWadObject;
@@ -209,13 +263,13 @@ namespace TombEditor.Controls.Panel3D
                     if (obj is ImportedGeometry)
                         instance = new ImportedGeometryInstance { Model = (ImportedGeometry)obj };
                     else if (obj is WadMoveable)
-                        instance = ItemInstance.FromItemType(new ItemType(((WadMoveable)obj).Id, _editor?.Level?.Settings));
+                        instance = ItemInstance.FromItemType(new ItemType(((WadMoveable)obj).Id, settings));
                     else if (obj is WadStatic)
-                        instance = ItemInstance.FromItemType(new ItemType(((WadStatic)obj).Id, _editor?.Level?.Settings));
+                        instance = ItemInstance.FromItemType(new ItemType(((WadStatic)obj).Id, settings));
 
                     // Put item from object browser
                     if (instance != null)
-                        EditorActions.PlaceObject(_editor.SelectedRoom, newSectorPicking.Pos, instance);
+                        _edits.Placement.Place(instance, room, newSectorPicking.Pos);
                 }
                 else if (objArray != null && objArray.Length > 0)
                 {
@@ -228,18 +282,18 @@ namespace TombEditor.Controls.Panel3D
                         if (wadObj is ImportedGeometry importedGeo)
                             instance = new ImportedGeometryInstance { Model = importedGeo };
                         else if (wadObj is WadMoveable moveable)
-                            instance = ItemInstance.FromItemType(new ItemType(moveable.Id, _editor?.Level?.Settings));
+                            instance = ItemInstance.FromItemType(new ItemType(moveable.Id, settings));
                         else if (wadObj is WadStatic staticMesh)
-                            instance = ItemInstance.FromItemType(new ItemType(staticMesh.Id, _editor?.Level?.Settings));
+                            instance = ItemInstance.FromItemType(new ItemType(staticMesh.Id, settings));
 
                         if (instance != null)
                             instances.Add(instance);
                     }
 
                     if (instances.Count == 1)
-                        EditorActions.PlaceObject(_editor.SelectedRoom, newSectorPicking.Pos, instances[0]);
+                        _edits.Placement.Place(instances[0], room, newSectorPicking.Pos);
                     else if (instances.Count > 1)
-                        EditorActions.PlaceObject(_editor.SelectedRoom, newSectorPicking.Pos, new ObjectGroup(instances));
+                        _edits.Placement.Place(new ObjectGroup(instances), room, newSectorPicking.Pos);
                 }
                 else if (filesToProcess != -1)
                 {
@@ -253,11 +307,11 @@ namespace TombEditor.Controls.Panel3D
 
                         if (!file.IsANSI())
                         {
-                            MessageBoxes.NonANSIFilePathError(FindForm());
+                            UserDialogs.NonANSIFilePathError(this);
                             continue;
                         }
 
-                        EditorActions.AddAndPlaceImportedGeometry(this, newSectorPicking.Pos, file);
+                        _edits.GeometryFiles.Place(this, newSectorPicking.Pos, file);
                     }
                 }
             }
@@ -269,9 +323,7 @@ namespace TombEditor.Controls.Panel3D
                 e.Effect = DragDropEffects.Copy;
             else if (e.Data.GetData(e.Data.GetFormats()[0]) as IWadObject[] != null)
                 e.Effect = DragDropEffects.Copy;
-            else if (e.Data.GetDataPresent(typeof(DarkFloatingToolboxContainer)))
-                e.Effect = DragDropEffects.Move;
-            else if (EditorActions.DragDropFileSupported(e, true))
+            else if (DroppedFiles.AreSupported(e, true) || (DroppedFiles.GetFiles(e) is { } files && _extensionDrops.TakesAny(files)))
                 e.Effect = DragDropEffects.Copy;
             else
                 e.Effect = DragDropEffects.None;

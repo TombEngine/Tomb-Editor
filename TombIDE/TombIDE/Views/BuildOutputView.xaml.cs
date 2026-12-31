@@ -1,0 +1,15 @@
+using System.Windows.Controls;
+
+namespace TombIDE.Views;
+
+/// <summary>
+/// The Output pane of the build. The view model has the lines and the commands; the auto-scroll behavior of the XAML keeps the last line in sight while lines are added.
+/// </summary>
+public partial class BuildOutputView : UserControl
+{
+	/// <summary>
+	/// Creates the view.
+	/// </summary>
+	public BuildOutputView()
+		=> InitializeComponent();
+}

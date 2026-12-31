@@ -1,0 +1,122 @@
+== color of a static mesh
+  HasUnsavedChangesChanged
+  ObjectChanged Change StaticInstance in Room 1
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <4000, 100, 4000> y0 scale 1 color <0.5, 0.125, 0>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== color of a group with a light, in the lighting mode
+  RoomLightingChanged Room 1
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  ObjectChanged Change LightInstance in Room 1
+  ObjectChanged Change StaticInstance in Room 1
+  selected rooms [Room 1] object ObjectGroup(CameraInstance <3072, 0, 3072> id 7 LightInstance <5120, 512, 5120> y0 x0 color <0.5, 0.125, 0> StaticInstance <4000, 100, 4000> y0 scale 1 color <1, 1, 1>) sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <0.5, 0.125, 0>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <4000, 100, 4000> y0 scale 1 color <1, 1, 1>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== picker for a light in the lighting mode, picked
+  HideSelection
+  RoomLightingChanged Room 1
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  UndoStackChanged
+  RoomLightingChanged Room 1
+  ObjectChanged Change LightInstance in Room 1
+  HideSelection
+  returns told <0.5, 0.125, 0> hidden selection False
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 0.25, 0>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== picker for a static mesh, picked, without an undo step
+  HideSelection
+  HasUnsavedChangesChanged
+  ObjectChanged Change StaticInstance in Room 1
+  ObjectChanged Change StaticInstance in Room 1
+  HideSelection
+  returns told <0.5, 0.125, 0> hidden selection False
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <4000, 100, 4000> y0 scale 1 color <1, 0.25, 0>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== picker for a group, picked
+  HideSelection
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  ObjectChanged Change LightInstance in Room 1
+  ObjectChanged Change StaticInstance in Room 1
+  UndoStackChanged
+  ObjectChanged Change CameraInstance in Room 1
+  ObjectChanged Change LightInstance in Room 1
+  ObjectChanged Change StaticInstance in Room 1
+  HideSelection
+  returns told <0.5, 0.125, 0> hidden selection False
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object ObjectGroup(CameraInstance <3072, 0, 3072> id 7 LightInstance <5120, 512, 5120> y0 x0 color <1, 0.25, 0> StaticInstance <4000, 100, 4000> y0 scale 1 color <0.25, 0.25, 0.25>) sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 0.25, 0>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <4000, 100, 4000> y0 scale 1 color <0.25, 0.25, 0.25>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== picker for a light in the lighting mode, cancelled after a try
+  HideSelection
+  RoomLightingChanged Room 1
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  RoomLightingChanged Room 1
+  ObjectChanged Change LightInstance in Room 1
+  HideSelection
+  returns told <0.5, 0.5, 0.5> hidden selection False
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== picker for a static mesh, cancelled after a try, without an undo step
+  HideSelection
+  HasUnsavedChangesChanged
+  ObjectChanged Change StaticInstance in Room 1
+  ObjectChanged Change StaticInstance in Room 1
+  HideSelection
+  returns told <0.5, 0.5, 0.5> hidden selection False
+  selected rooms [Room 1] object nothing sectors none action none
+== picker for a group, cancelled after a try
+  HideSelection
+  HasUnsavedChangesChanged
+  ObjectChanged Change CameraInstance in Room 1
+  ObjectChanged Change LightInstance in Room 1
+  ObjectChanged Change StaticInstance in Room 1
+  ObjectChanged Change CameraInstance in Room 1
+  ObjectChanged Change LightInstance in Room 1
+  ObjectChanged Change StaticInstance in Room 1
+  HideSelection
+  returns told <0.5, 0.5, 0.5> hidden selection False
+  selected rooms [Room 1] object ObjectGroup(CameraInstance <3072, 0, 3072> id 7 LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> StaticInstance <4000, 100, 4000> y0 scale 1 color <0.25, 0.25, 0.25>) sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      StaticInstance <4000, 100, 4000> y0 scale 1 color <0.25, 0.25, 0.25>
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 

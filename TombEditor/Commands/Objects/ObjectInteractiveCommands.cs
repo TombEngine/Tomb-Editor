@@ -1,0 +1,313 @@
+#nullable enable
+
+using System;
+using System.Linq;
+using System.Numerics;
+using System.Text;
+using TombEditor.LevelResources;
+using TombEditor.Notifications;
+using TombEditor.Objects;
+using TombEditor.Selection;
+using TombEditor.Sessions;
+using TombEditor.Statistics;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.Services;
+using TombLib.Utils;
+using TombLib.Wad;
+using TombLib.Wad.Catalog;
+using TombLib.Workbench.Commands;
+using TombLib.WPF;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
+
+namespace TombEditor.Commands.Objects;
+
+/// <summary>
+/// The interactive commands of the type <see cref="CommandType.Objects"/>: their entries in the command table (<see cref="AddTo"/>), and the bodies of the commands of the Objects group
+/// (<see cref="ObjectsCommandContributor"/>). Every caller of an interactive id (the menu, the keys, the host) runs the body of its entry, so every path runs the same code. A body that reads the current selection and calls a core (<see cref="ObjectEdits"/>, <see cref="ObjectServices"/> and the others) shows a
+/// refusal of the core as a toast (<see cref="CommandRefusedException.ReportOn(INotificationService, Action)"/>). The bodies of the commands that have no core (the dialogs, the
+/// clipboard) are here; those that select, find or stamp objects are in <see cref="ObjectSelectionCommands"/>, those that add them in <see cref="ObjectPlacementCommands"/> and those that delete them in
+/// <see cref="ObjectDeletionCommands"/>.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A command that does nothing for a selection that it cannot take (no object selected, an object that does not turn around that axis, a sector object that has no position) stays silent, as it always was.
+/// </para>
+/// <para>
+/// What opens a window of a feature slice is not here: the command groups do not reference the feature slices, so the table passes it in.
+/// </para>
+/// </remarks>
+/// <param name="session">The session of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+/// <param name="edits">Changes objects.</param>
+/// <param name="properties">Names objects and gives them script ids.</param>
+/// <param name="split">Splits the objects of sectors.</param>
+/// <param name="colors">Colors objects.</param>
+/// <param name="transforms">Moves objects.</param>
+/// <param name="picker">Asks the user for a color.</param>
+internal sealed class ObjectInteractiveCommands(
+    LevelSession session,
+    ISelectionService selection,
+    INotificationService notifications,
+    ObjectEdits edits,
+    ObjectProperties properties,
+    SectorObjectSplit split,
+    ObjectColors colors,
+    ObjectTransforms transforms,
+    IColorPickerService picker)
+{
+    /// <summary>
+    /// Adds the entries of the type <see cref="CommandType.Objects"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show. The four that manage the wads and
+    /// the sound catalogs are in the block too, although the LevelSetup group claims them.
+    /// </summary>
+    /// <param name="commands">The command table.</param>
+    /// <param name="askForTrigger">Lets the user edit a new trigger for an object, or for none, in the window of a feature slice, and puts it on the sectors of the selected room.</param>
+    /// <param name="editObject">The body of the command that edits the selected object, which opens a window of a feature slice.</param>
+    /// <param name="editVolume">Lets the user edit a volume that was added, in the window of a feature slice.</param>
+    /// <param name="makeItemGroup">The body of the item group command, which opens a window of a feature slice.</param>
+    /// <param name="editObjectTransform">The body of the transform command, which opens the transform window of a feature slice.</param>
+    public static void AddTo(
+        InteractiveCommandTable commands,
+        Func<CommandArgs, RectangleInt2, ObjectInstance?, bool> askForTrigger,
+        Action<CommandArgs> editObject,
+        Action<CommandArgs, VolumeInstance> editVolume,
+        Action<CommandArgs> makeItemGroup,
+        Action<CommandArgs> editObjectTransform)
+    {
+        InteractiveCommandTable<ObjectInteractiveCommands> table = commands.For<ObjectInteractiveCommands>();
+
+        table.Add("AddTrigger", "Add trigger...", CommandType.Objects, (ObjectPlacementCommands placement, CommandArgs args) => placement.AddTrigger(usesBookmark: false, (area, target) => askForTrigger(args, area, target)));
+        table.Add("AddTriggerWithBookmark", "Add trigger with bookmarked object", CommandType.Objects, (ObjectPlacementCommands placement, CommandArgs args) => placement.AddTrigger(usesBookmark: true, (area, target) => askForTrigger(args, area, target)));
+        table.Add("RenameObject", "Rename object...", CommandType.Objects, static (objects, args) => objects.RenameSelected(args.Window));
+        table.Add("EditObject", "Edit object properties...", CommandType.Objects, editObject);
+        table.Add("EditObjectColor", "Edit object color", CommandType.Objects, static (objects, _) => objects.EditColor());
+        table.Add("RotateObjectLeft", "Rotate object left", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.Y, -1.0f));
+        table.Add("RotateObjectRight", "Rotate object right", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.Y, 1.0f));
+        table.Add("RotateObjectUp", "Rotate object up", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.X, 1.0f));
+        table.Add("RotateObjectDown", "Rotate object down", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.X, -1.0f));
+        table.Add("MoveObjectLeft", "Move object left (4 clicks)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(-Level.SectorSizeUnit, 0, 0)));
+        table.Add("MoveObjectRight", "Move object right (4 clicks)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(Level.SectorSizeUnit, 0, 0)));
+        table.Add("MoveObjectForward", "Move object forward (4 clicks)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, 0, Level.SectorSizeUnit)));
+        table.Add("MoveObjectBack", "Move object back (4 clicks)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, 0, -Level.SectorSizeUnit)));
+        table.Add("MoveObjectUp", "Move object up", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, Level.SectorSizeUnit, 0)));
+        table.Add("MoveObjectDown", "Move object down", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, -Level.SectorSizeUnit, 0)));
+        table.Add("SelectFloorBelowObject", "Select floor below current object", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.SelectFloorBelowSelected());
+        table.Add("RotateObject5", "Rotate object (5 degrees)", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.Y, 5.0f));
+        table.Add("RotateObject45", "Rotate object (45 degrees)", CommandType.Objects, static (objects, _) => objects.RotateSelected(RotationAxis.Y, 45.0f));
+        table.Add("MoveObjectToCurrentRoom", "Move object to current room", CommandType.Objects, static (objects, _) => objects.MoveToCurrentRoom());
+        table.Add("StampObject", "Stamp object", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.StampSelected());
+        table.Add("BookmarkObject", "Bookmark object", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.BookmarkSelected());
+        table.Add("SelectBookmarkedObject", "Select bookmarked object", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.SelectBookmarked());
+        table.Add("AddWad", "Add wad...", CommandType.Objects, static (LevelWadFiles wads, CommandArgs args) => wads.Add(args.Window).Count > 0);
+        table.Add("RemoveWads", "Remove all wads", CommandType.Objects, static (LevelWadFiles wads, CommandArgs args) => wads.RemoveAll(args.Window));
+        table.Add("ReloadWads", "Reload all wads", CommandType.Objects, static (WadAndCatalogFiles files, CommandArgs args) => files.ReloadWads(new GraphicalDialogHandler(args.Window)));
+        table.Add("ReloadSounds", "Reload all sound catalogs", CommandType.Objects, static (WadAndCatalogFiles files, CommandArgs args) => files.ReloadSoundCatalogs(new GraphicalDialogHandler(args.Window)));
+        table.Add("AddCamera", "Add camera", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.Camera));
+        table.Add("AddSprite", "Add room sprite", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.Sprite));
+        table.Add("AddFlybyCamera", "Add flyby camera", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.FlybyCamera));
+        table.Add("AddSink", "Add sink", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.Sink));
+        table.Add("AddMemo", "Add memo", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.Memo));
+        table.Add("AddGhostBlock", "Add ghost block", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.GhostBlock));
+        table.Add("AddSoundSource", "Add sound source", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.SoundSource));
+        table.Add("AddImportedGeometry", "Add imported geometry", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginImportedGeometryPlacement());
+        table.Add("AddBoxVolumeInSelectedArea", "Add box volume in selected area", CommandType.Objects, (ObjectPlacementCommands placement, CommandArgs args) => placement.AddBoxVolumeInSelectedArea(volume => editVolume(args, volume)));
+        table.Add("AddBoxVolume", "Add box volume", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.BoxVolume));
+        table.Add("AddSphereVolume", "Add sphere volume", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginPlacement(AddableObjectKind.SphereVolume));
+        table.Add("AddItem", "Add item", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.BeginItemPlacement());
+        table.Add("LocateItem", "Locate item", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.LocateItem());
+        table.Add("MoveLara", "Move Lara here", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.MoveLara());
+        table.Add("AssignAndClipboardScriptId", "Assign and copy script ID to clipboard", CommandType.Objects, static (objects, _) => objects.AssignScriptIdAndCopy());
+        table.Add("GenerateObjectNames", "Generate Lua names for unnamed objects", CommandType.Objects, static (objects, _) => objects.GenerateLuaNames());
+        table.Add("SplitSectorObjectOnSelection", "Split sector based object on selection", CommandType.Objects, static (objects, _) => objects.SplitSelectedOnSelection());
+        table.Add("EditObjectTransform", "Edit object transform", CommandType.Objects, editObjectTransform);
+        table.Add("AddGhostBlocksToSelection", "Add ghost blocks to selected area", CommandType.Objects, static (ObjectPlacementCommands placement, CommandArgs _) => placement.AddGhostBlocksToSelection());
+        table.Add("SetStaticMeshesColorToRoomLight", "Set room static meshes color to room color", CommandType.Objects, static (objects, _) => objects.ColorStaticMeshes(null));
+        table.Add("SetStaticMeshesColor", "Set room static meshes color...", CommandType.Objects, static (objects, _) => objects.PickColorOfStaticMeshes());
+        table.Add("MakeQuickItemGroup", "Make quick itemgroup...", CommandType.Objects, makeItemGroup);
+        table.Add("SelectAllObjectsInArea", "Select all objects in selected area", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.SelectInSelectedArea());
+        table.Add("GetObjectStatistics", "Copy object statistics into clipboard", CommandType.Objects, static (objects, _) => objects.CopyStatistics());
+        table.Add("MoveObjectLeftPrecise", "Move object left (8 units)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(-8, 0, 0)));
+        table.Add("MoveObjectRightPrecise", "Move object right (8 units)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(8, 0, 0)));
+        table.Add("MoveObjectForwardPrecise", "Move object forward (8 units)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, 0, 8)));
+        table.Add("MoveObjectBackPrecise", "Move object back (8 units)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, 0, -8)));
+        table.Add("MoveObjectUpPrecise", "Move object up (8 units)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, 8, 0)));
+        table.Add("MoveObjectDownPrecise", "Move object down (8 units)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, -8, 0)));
+    }
+
+    // The user is told nothing, as it always was.
+    private static CommandEnd NoSuitableObject => CommandEnd.NotPossible("No object is selected that the command works with.");
+
+    /// <summary>Opens the color picker for the selected object when it can be colored.</summary>
+    /// <returns>How it ended.</returns>
+    public CommandEnd EditColor()
+        => selection.Object is { } selected && selected.CanBeColored() ? CommandEnd.FromWindow(colors.Pick((IColorable)selected)) : NoSuitableObject;
+
+    /// <summary>Rotates the selected object.</summary>
+    /// <param name="axis">The axis.</param>
+    /// <param name="degrees">The angle to add.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd RotateSelected(RotationAxis axis, float degrees)
+    {
+        // The old command pushed an undo step even when the object did not turn around that axis; it now does nothing.
+        if (selection.Object is not { } selected || !edits.CanRotate(selected, axis))
+            return NoSuitableObject;
+
+        return CommandRefusedException.Run(notifications, () => edits.Rotate(selected, axis, degrees));
+    }
+
+    /// <summary>Moves the selected object, which stays silent for an object that has no position.</summary>
+    /// <param name="delta">The distance in world units.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd MoveSelected(Vector3 delta)
+    {
+        if (selection.Object is not PositionBasedObjectInstance selected)
+            return NoSuitableObject;
+
+        return CommandRefusedException.Run(notifications, () => edits.Move(selected, delta));
+    }
+
+    /// <summary>Asks for the Lua name of the selected object (<see cref="Rename(ObjectInstance?, IWindowOwner?)"/>).</summary>
+    /// <param name="owner">The window that owns the dialogs.</param>
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool RenameSelected(IWindowOwner? owner)
+        => Rename(selection.Object, owner);
+
+    /// <summary>Asks for the Lua name of an object, again for as long as another object has it.</summary>
+    /// <param name="instance">The object; one that has no Lua name in the game version is left alone.</param>
+    /// <param name="owner">The window that owns the dialogs.</param>
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Rename(ObjectInstance? instance, IWindowOwner? owner)
+    {
+        if (instance is null)
+        {
+            notifications.Refuse("Please select an object.", PopupType.Error);
+            return false;
+        }
+
+        if (!InteractiveChecks.IsSupported(notifications, session.Level.Settings.Engine.Objects.HasLuaNames, "Object name"))
+            return false;
+
+        if (instance is not PositionAndScriptBasedObjectInstance named || !named.SupportsLuaName())
+            return false;
+
+        while (InputBox.Show(owner, "Edit object name", "Enter new Lua name for this object:", named.LuaName, allowEmpty: true) is { } name)
+        {
+            if (named.CanSetLuaName(name))
+                return !CommandRefusedException.ReportOn(notifications, () => properties.Rename(named, name));
+
+            UserDialogs.LuaNameAlreadyTakenError(owner);
+        }
+
+        return false;
+    }
+
+    /// <summary>Cuts the selected sector object along the selected sectors.</summary>
+    public void SplitSelectedOnSelection()
+        => SplitOnSelection(selection.Object as SectorBasedObjectInstance);
+
+    /// <summary>Cuts a sector object along the selected sectors.</summary>
+    /// <param name="instance">The object.</param>
+    public void SplitOnSelection(SectorBasedObjectInstance? instance)
+    {
+        if (instance is null || !selection.Sectors.Valid)
+        {
+            notifications.Refuse("Please select a sector object as well as some sectors.", PopupType.Info);
+            return;
+        }
+
+        SectorRegion region = selection.Sectors.Region;
+
+        CommandRefusedException.ReportOn(notifications, () => split.Split(instance, RectangularRegion.Require(region, "Splitting a sector object")));
+    }
+
+    /// <summary>Moves the selected object to the selected room.</summary>
+    /// <returns>How it ended.</returns>
+    public CommandEnd MoveToCurrentRoom()
+        => selection is { Object: PositionBasedObjectInstance instance, Room: { } room } ? CommandRefusedException.Run(notifications, () => edits.MoveToRoom(instance, room)) : NoSuitableObject;
+
+    /// <summary>Moves an object to another room, where it stays at the same place of the level.</summary>
+    /// <param name="instance">The object.</param>
+    /// <param name="room">The room.</param>
+    public void MoveToRoom(PositionBasedObjectInstance instance, Room room)
+        => CommandRefusedException.ReportOn(notifications, () => edits.MoveToRoom(instance, room));
+
+    /// <summary>Moves an object to a sector, also of another room.</summary>
+    /// <param name="instance">The object.</param>
+    /// <param name="room">The room.</param>
+    /// <param name="sector">The sector of the room.</param>
+    public void MoveToSector(PositionBasedObjectInstance instance, Room room, VectorInt2 sector)
+        => CommandRefusedException.ReportOn(notifications, () =>
+        {
+            FlipRoomObjects.Require(room, instance);
+            transforms.MoveToSector(instance, room, sector);
+        });
+
+    /// <summary>Colors the static meshes of the selected rooms.</summary>
+    /// <param name="color">The color, or <see langword="null"/> for the ambient light of each room.</param>
+    public void ColorStaticMeshes(Vector3? color)
+        => edits.ColorStaticMeshes([.. selection.Rooms], color);
+
+    /// <summary>Asks for a color and gives it to the static meshes of the selected rooms.</summary>
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool PickColorOfStaticMeshes()
+    {
+        if (picker.PickColor(Vector3.Zero) is not { } color)
+            return false;
+
+        ColorStaticMeshes(color);
+
+        return true;
+    }
+
+    /// <summary>Gives the selected object a script id and copies it to the clipboard.</summary>
+    public void AssignScriptIdAndCopy()
+    {
+        CommandRefusedException.ReportOn(notifications, () =>
+        {
+            uint scriptId = properties.AssignScriptId(selection.Object);
+
+            if (ClipboardHelper.TryCopyText(notifications, scriptId.ToString()))
+                notifications.NotifyOrClear("Script ID for selected object is " + scriptId + ".\nCopied to clipboard.", PopupType.Info);
+        });
+    }
+
+    /// <summary>Gives every unnamed object that supports a Lua name a generated one and tells the user how many.</summary>
+    public void GenerateLuaNames()
+    {
+        CommandRefusedException.ReportOn(notifications, () =>
+        {
+            int count = properties.GenerateLuaNames();
+
+            if (count > 0)
+                notifications.NotifyOrClear("Generated Lua names for " + count + " unnamed objects in level.", PopupType.Info);
+            else
+                notifications.Refuse("No unnamed objects were found in level. No names were generated.", PopupType.Info);
+        });
+    }
+
+    /// <summary>Copies the count of each moveable and static of the level to the clipboard.</summary>
+    public void CopyStatistics()
+    {
+        TRVersion.Game game = session.Level.Settings.GameVersion;
+        SlotCounts counts = SlotCounts.Of(session.Level);
+
+        var sb = new StringBuilder();
+
+        foreach ((WadMoveableId id, int count) in counts.Moveables)
+            sb.AppendLine(TrCatalog.GetMoveableName(game, id.TypeId) + "\t\t\tx" + count);
+
+        sb.AppendLine("----------------------------------------------------");
+
+        foreach ((WadStaticId id, int count) in counts.Statics)
+            sb.AppendLine(TrCatalog.GetStaticName(game, id.TypeId) + "\t\t\tx" + count);
+
+        sb.AppendLine("----------------------------------------------------");
+        sb.AppendLine("Total Moveables :\t\t\t" + counts.Moveables.Values.Sum());
+        sb.AppendLine("Total Statics :\t\t\t" + counts.Statics.Values.Sum());
+
+        if (ClipboardHelper.TryCopyText(notifications, sb.ToString()))
+            notifications.NotifyOrClear("Object statistics copied into clipboard!", PopupType.Info);
+    }
+}

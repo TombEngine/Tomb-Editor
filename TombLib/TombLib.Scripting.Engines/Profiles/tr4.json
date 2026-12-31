@@ -1,0 +1,20 @@
+{
+	"$schema": "../Schemas/engine-profile.schema.json",
+	"id": "tr4",
+	"languages": [
+		{
+			"language": "irisScript",
+			"rootFolder": ".",
+			"include": [ "**/*.txt" ],
+			"options": { "dialect": "tr4" }
+		}
+	],
+	"builders": [
+		{ "builder": "tr4Script", "triggers": [ "**/*.txt" ] }
+	],
+	"requiredFiles": [ "Script.txt", "English.txt" ],
+	"integration": "tr4",
+	"catalogs": [
+		{ "source": "ngReference", "language": "irisScript" }
+	]
+}

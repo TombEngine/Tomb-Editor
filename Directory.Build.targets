@@ -1,0 +1,21 @@
+<Project>
+
+  <!-- DefaultPaths (SharedSources/GlobalPaths.cs) names the folders next to the running executable. It is one source file that each assembly compiles for itself, because its paths follow the
+       assembly that holds it. A project opts in with LinkGlobalPaths set to true, which compiles the file from this one place. -->
+  <ItemGroup Condition="'$(LinkGlobalPaths)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)SharedSources\GlobalPaths.cs" Link="GlobalPaths.cs" />
+  </ItemGroup>
+
+  <!-- Windows editor builds share an output directory and only ship the native assets for
+       their chosen architecture. Portable builds keep NuGet runtime selection intact. -->
+  <Target Name="DropUnusedNativeRuntimes" AfterTargets="ResolvePackageAssets"
+          Condition="'$(RuntimeIdentifier)' == '' and $(NETCoreSdkRuntimeIdentifier.StartsWith('win-')) and ('$(NormalizedPlatform)' == 'x64' or '$(NormalizedPlatform)' == 'x86')">
+    <PropertyGroup>
+      <KeptRuntimeFolder>runtimes/win-$(NormalizedPlatform)/</KeptRuntimeFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="!$([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.DestinationSubDirectory)').Replace('\', '/').StartsWith('runtimes/win/')) and !$([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.DestinationSubDirectory)').Replace('\', '/').StartsWith('$(KeptRuntimeFolder)'))" />
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -1,0 +1,577 @@
+﻿#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
+
+namespace TombLib.LevelData
+{
+    [Serializable]
+    public class Sector : ICloneable
+    {
+        public enum SlopeCalculationMode
+        {
+            Legacy,
+            TombEngine,
+            FreeAngles
+        }
+
+        public const int MAX_EXTRA_SPLITS = 8;
+        public static Sector Empty { get; } = new Sector();
+
+        // The corners of the two floor triangles of a sector cut along each diagonal, in the order their normals are taken: along X = Z the triangle at the
+        // corner XpZn, then the one at XnZp; along X = -Z the triangle at XpZp, then the one at XnZn.
+        private static readonly SectorEdge[][] s_trianglesAlongXEqualsZ =
+            [[SectorEdge.XpZp, SectorEdge.XpZn, SectorEdge.XnZn], [SectorEdge.XpZp, SectorEdge.XnZn, SectorEdge.XnZp]];
+        private static readonly SectorEdge[][] s_trianglesAlongXEqualsMinusZ =
+            [[SectorEdge.XnZp, SectorEdge.XpZp, SectorEdge.XpZn], [SectorEdge.XnZp, SectorEdge.XpZn, SectorEdge.XnZn]];
+
+        public SectorType Type { get; set; } = SectorType.Floor;
+        public SectorFlags Flags { get; set; } = SectorFlags.None;
+        public bool ForceFloorSolid { get; set; } // If this is set to true, portals are overwritten for this sector.
+        public List<SectorSplit> ExtraFloorSplits { get; } = new();
+        public List<SectorSplit> ExtraCeilingSplits { get; } = new();
+
+        /// <summary>Gets what the faces of the sector show: their textures, and how these are copied, turned and mirrored.</summary>
+        public SectorLooks Looks { get; } = new();
+
+        public SectorSurface Floor;
+        public SectorSurface Ceiling;
+
+        public List<TriggerInstance> Triggers { get; } = new List<TriggerInstance>(); // This array is not supposed to be modified here.
+        public PortalInstance FloorPortal { get; internal set; } = null; // This is not supposed to be modified here.
+        public PortalInstance WallPortal { get; internal set; } = null; // This is not supposed to be modified here.
+        public PortalInstance CeilingPortal { get; internal set; } = null; // This is not supposed to be modified here.
+
+        public GhostBlockInstance GhostBlock { get; internal set; } = null; // If exists, adds invisible geometry to sector.
+
+        private Sector()
+        { }
+
+        public Sector(int floor, int ceiling)
+        {
+            Floor.XnZp = Floor.XpZp = Floor.XpZn = Floor.XnZn = floor;
+            Ceiling.XnZp = Ceiling.XpZp = Ceiling.XpZn = Ceiling.XnZn = ceiling;
+        }
+
+        public Sector Clone()
+        {
+            var result = new Sector();
+
+            result.CopyShapeFrom(this);
+            result.Looks.CopyFrom(Looks);
+
+            return result;
+        }
+
+        object ICloneable.Clone() => Clone();
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool HasFlag(SectorFlags flag)
+        {
+            return (Flags & flag) == flag;
+        }
+
+        public bool IsFullWall => Type == SectorType.BorderWall || (Type == SectorType.Wall && Floor.DiagonalSplit == DiagonalSplit.None);
+        public bool IsAnyWall => Type != SectorType.Floor;
+        public bool IsDiagonalWall => IsAnyWall && !IsFullWall;
+        public bool IsAnyPortal => FloorPortal != null || CeilingPortal != null || WallPortal != null;
+        public bool HasGhostBlock => GhostBlock != null;
+
+        /// <summary>
+        /// Gets whether the collision has a wall in the sector: a drawn one, or the wall that the ghost block has in one half. The diagonal of a wall in one half is that of the collision
+        /// (<see cref="GetCollisionSurface"/>).
+        /// </summary>
+        public bool HasCollisionWall => IsAnyWall || GhostBlock?.ActsAsWallHalf == true;
+
+        /// <summary>
+        /// Gets the floor or the ceiling that the game collides with: the drawn surface, moved by the offsets of the ghost block of the sector and cut along its diagonal when it has one.
+        /// </summary>
+        /// <param name="floor">Whether to get the floor instead of the ceiling.</param>
+        /// <returns>The surface, in world units.</returns>
+        public SectorSurface GetCollisionSurface(bool floor)
+        {
+            SectorSurface surface = floor ? Floor : Ceiling;
+            return HasGhostBlock ? surface.WithOffsets(GhostBlock.GetActingOffsets(floor)) : surface;
+        }
+
+        /// <inheritdoc cref="SectorLooks.SetTexture"/>
+        public bool SetFaceTexture(SectorFace face, TextureArea texture)
+            => Looks.SetTexture(face, texture);
+
+        /// <inheritdoc cref="SectorLooks.GetTexture"/>
+        public TextureArea GetFaceTexture(SectorFace face)
+            => Looks.GetTexture(face);
+
+        /// <inheritdoc cref="SectorLooks.Textures"/>
+        public IReadOnlyDictionary<SectorFace, TextureArea> GetFaceTextures()
+            => Looks.Textures;
+
+        public IEnumerable<SectorVerticalPart> GetVerticals()
+        {
+            yield return SectorVerticalPart.QA;
+            yield return SectorVerticalPart.WS;
+
+            for (int i = 0; i < ExtraFloorSplits.Count; i++)
+                yield return SectorVerticalPartExtensions.GetExtraFloorSplit(i);
+
+            for (int i = 0; i < ExtraCeilingSplits.Count; i++)
+                yield return SectorVerticalPartExtensions.GetExtraCeilingSplit(i);
+        }
+
+        public IEnumerable<PortalInstance> Portals
+        {
+            get
+            {
+                if (WallPortal != null)
+                    yield return WallPortal;
+                if (CeilingPortal != null)
+                    yield return CeilingPortal;
+                if (FloorPortal != null)
+                    yield return FloorPortal;
+            }
+        }
+
+        /// <summary>
+        /// Takes over the shape and the looks of another sector. The sector keeps its portals, triggers and ghost block, a border wall stays one, and a face keeps its texture where the level does
+        /// not have the new one (<see cref="SectorLooks.TakeOver"/>).
+        /// </summary>
+        /// <param name="level">The level of this sector.</param>
+        /// <param name="replacement">The other sector, which can be of another level.</param>
+        public void ReplaceGeometry(Level level, Sector replacement)
+        {
+            bool isBorderWall = Type == SectorType.BorderWall;
+
+            CopyShapeFrom(replacement);
+            Looks.TakeOver(replacement.Looks, level.Settings.Textures);
+
+            if (isBorderWall)
+                Type = SectorType.BorderWall;
+        }
+
+        /// <summary>
+        /// Takes over everything that <see cref="HasSameShape"/> compares, and keeps the textures. The splits are copies too, so a change of one sector does not reach the other.
+        /// </summary>
+        /// <param name="source">The sector to copy.</param>
+        public void CopyShapeFrom(Sector source)
+        {
+            Type = source.Type;
+            Flags = source.Flags;
+            ForceFloorSolid = source.ForceFloorSolid;
+            Floor = source.Floor;
+            Ceiling = source.Ceiling;
+
+            CopySplits(source.ExtraFloorSplits, ExtraFloorSplits);
+            CopySplits(source.ExtraCeilingSplits, ExtraCeilingSplits);
+        }
+
+        private static void CopySplits(List<SectorSplit> source, List<SectorSplit> target)
+        {
+            target.Clear();
+
+            foreach (SectorSplit split in source)
+                target.Add((SectorSplit)split.Clone());
+        }
+
+        /// <summary>
+        /// Tells whether this sector and another one agree in everything that <see cref="ReplaceGeometry"/> takes over: kind, flags, heights, splits and face textures.
+        /// </summary>
+        public bool HasSameGeometry(Sector other)
+        {
+            return HasSameShape(other) && Looks.IsSameAs(other.Looks);
+        }
+
+        /// <summary>
+        /// Tells whether this sector and another one agree in kind, flags, heights and splits. Their textures can differ.
+        /// </summary>
+        public bool HasSameShape(Sector other)
+        {
+            return Type == other.Type && Flags == other.Flags && ForceFloorSolid == other.ForceFloorSolid &&
+                Floor.Equals(other.Floor) && Ceiling.Equals(other.Ceiling) &&
+                HaveSameHeights(ExtraFloorSplits, other.ExtraFloorSplits) && HaveSameHeights(ExtraCeilingSplits, other.ExtraCeilingSplits);
+        }
+
+        private static bool HaveSameHeights(List<SectorSplit> splits, List<SectorSplit> others)
+            => splits.Select(split => (split.XnZp, split.XpZp, split.XpZn, split.XnZn))
+                .SequenceEqual(others.Select(split => (split.XnZp, split.XpZp, split.XpZn, split.XnZn)));
+
+        public int GetHeight(SectorVerticalPart vertical, SectorEdge edge)
+        {
+            switch (vertical)
+            {
+                case SectorVerticalPart.QA:
+                    return Floor.GetHeight(edge);
+                case SectorVerticalPart.WS:
+                    return Ceiling.GetHeight(edge);
+            }
+
+            if (vertical.IsExtraFloorSplit())
+            {
+                int index = vertical.GetExtraSplitIndex();
+                SectorSplit? split = ExtraFloorSplits.ElementAtOrDefault(index);
+
+                if (split is null)
+                    return int.MinValue;
+
+                return split.GetEdge(edge);
+            }
+
+            if (vertical.IsExtraCeilingSplit())
+            {
+                int index = vertical.GetExtraSplitIndex();
+                SectorSplit? split = ExtraCeilingSplits.ElementAtOrDefault(index);
+
+                if (split is null)
+                    return int.MaxValue;
+
+                return split.GetEdge(edge);
+            }
+
+            throw new ArgumentOutOfRangeException();
+        }
+
+        public void SetHeight(SectorVerticalPart vertical, SectorEdge edge, int newValue)
+        {
+            if (newValue is int.MinValue or int.MaxValue)
+                return;
+
+            switch (vertical)
+            {
+                case SectorVerticalPart.QA:
+                    Floor.SetHeight(edge, newValue);
+                    return;
+                case SectorVerticalPart.WS:
+                    Ceiling.SetHeight(edge, newValue);
+                    return;
+            }
+
+            if (vertical.IsExtraFloorSplit())
+            {
+                SectorSplit? existingSplit = ExtraFloorSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
+
+                if (existingSplit is null)
+                {
+                    if (!IsValidNextSplit(vertical))
+                        return;
+
+                    existingSplit = ExtraFloorSplits.AddAndReturn(new SectorSplit(Floor.Min));
+                }
+
+                existingSplit.SetEdge(edge, newValue);
+            }
+            else if (vertical.IsExtraCeilingSplit())
+            {
+                SectorSplit? existingSplit = ExtraCeilingSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex());
+
+                if (existingSplit is null)
+                {
+                    if (!IsValidNextSplit(vertical))
+                        return;
+
+                    existingSplit = ExtraCeilingSplits.AddAndReturn(new SectorSplit(Ceiling.Max));
+                }
+
+                existingSplit.SetEdge(edge, newValue);
+            }
+        }
+
+        public bool IsValidNextSplit(SectorVerticalPart vertical)
+        {
+            if (vertical.IsExtraFloorSplit())
+                return vertical.GetExtraSplitIndex() == ExtraFloorSplits.Count;
+            else if (vertical.IsExtraCeilingSplit())
+                return vertical.GetExtraSplitIndex() == ExtraCeilingSplits.Count;
+            else
+                return false;
+        }
+
+        public bool SplitExists(SectorVerticalPart vertical)
+        {
+            if (vertical.IsExtraFloorSplit())
+                return ExtraFloorSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex()) is not null;
+            else if (vertical.IsExtraCeilingSplit())
+                return ExtraCeilingSplits.ElementAtOrDefault(vertical.GetExtraSplitIndex()) is not null;
+            else
+                return false;
+        }
+
+        // Rotates and mirrors a sector according to a given transformation. The transformation can be combination of rotations and mirrors
+        // but all possible transformation essentially are boiled down to a mirror on the x axis and a rotation afterwards.
+        // Thus all that needs to be handled is mirroring on x and a single counterclockwise rotation (perhaps multiple times in a row).
+        // When mirroring is done, a oldFaceIsTriangle must be provided that can return the previous shape of texture faces.
+        // Set "onlyFloor" to true, to only modify the floor.
+        // Set "onlyFloor" to false, to only modify the ceiling.
+        // The floor or the ceiling can be drawn as triangles although it does not fold, beside a triangular portal. oldFaceCut then gives the diagonal that a face was cut along
+        // (RoomFaces.IsCutAlongXEqualsZ), so that its textures turn as triangles.
+        public void Transform(RectTransformation transformation, bool? onlyFloor = null, Func<SectorFace, FaceShape>? oldFaceIsTriangle = null, Func<SectorFace, bool?>? oldFaceCut = null)
+        {
+            // Rotate sector flags
+            if (transformation.MirrorX)
+                Flags =
+                    (Flags & ~(SectorFlags.ClimbPositiveX | SectorFlags.ClimbNegativeX)) |
+                    ((Flags & SectorFlags.ClimbPositiveX) != SectorFlags.None ? SectorFlags.ClimbNegativeX : SectorFlags.None) |
+                    ((Flags & SectorFlags.ClimbNegativeX) != SectorFlags.None ? SectorFlags.ClimbPositiveX : SectorFlags.None);
+
+            for (int i = 0; i < transformation.QuadrantRotation; ++i)
+                Flags =
+                    (Flags & ~(SectorFlags.ClimbPositiveX | SectorFlags.ClimbPositiveZ | SectorFlags.ClimbNegativeX | SectorFlags.ClimbNegativeZ)) |
+                    ((Flags & SectorFlags.ClimbPositiveX) != SectorFlags.None ? SectorFlags.ClimbPositiveZ : SectorFlags.None) |
+                    ((Flags & SectorFlags.ClimbPositiveZ) != SectorFlags.None ? SectorFlags.ClimbNegativeX : SectorFlags.None) |
+                    ((Flags & SectorFlags.ClimbNegativeX) != SectorFlags.None ? SectorFlags.ClimbNegativeZ : SectorFlags.None) |
+                    ((Flags & SectorFlags.ClimbNegativeZ) != SectorFlags.None ? SectorFlags.ClimbPositiveX : SectorFlags.None);
+
+            // Rotate sector geometry
+            bool? oldFloorCut = Floor.IsQuad
+                ? oldFaceCut?.Invoke(SectorFace.Floor) ?? oldFaceCut?.Invoke(SectorFace.Floor_Triangle2)
+                : Floor.SplitDirectionIsXEqualsZWithDiagonalSplit;
+
+            if (onlyFloor != false)
+            {
+                Floor.Transform(transformation);
+
+                for (int i = 0; i < ExtraFloorSplits.Count; i++)
+                {
+                    SectorSplit? split = ExtraFloorSplits[i];
+                    transformation.TransformValueDiagonalQuad(ref split.XpZp, ref split.XnZp, ref split.XnZn, ref split.XpZn);
+                }
+
+            }
+
+            bool? oldCeilingCut = Ceiling.IsQuad
+                ? oldFaceCut?.Invoke(SectorFace.Ceiling) ?? oldFaceCut?.Invoke(SectorFace.Ceiling_Triangle2)
+                : Ceiling.SplitDirectionIsXEqualsZWithDiagonalSplit;
+
+            if (onlyFloor != true)
+            {
+                Ceiling.Transform(transformation);
+
+                for (int i = 0; i < ExtraCeilingSplits.Count; i++)
+                {
+                    SectorSplit? split = ExtraCeilingSplits[i];
+                    transformation.TransformValueDiagonalQuad(ref split.XpZp, ref split.XnZp, ref split.XnZn, ref split.XpZn);
+                }
+
+            }
+
+            GhostBlock?.TransformOffsets(transformation, onlyFloor);
+
+            // Rotate applied textures
+            if (onlyFloor != false)
+                Looks.TransformSurface(transformation, isFloor: true, ExtraFloorSplits.Count, oldFloorCut, Floor.DiagonalSplit != DiagonalSplit.None, oldFaceIsTriangle);
+
+            if (onlyFloor != true)
+                Looks.TransformSurface(transformation, isFloor: false, ExtraCeilingSplits.Count, oldCeilingCut, Ceiling.DiagonalSplit != DiagonalSplit.None, oldFaceIsTriangle);
+
+            if (onlyFloor == null)
+                Looks.TransformMiddleWalls(transformation, oldFaceIsTriangle);
+        }
+
+        /// <summary>
+        /// Puts the heights of the sector in order: the floor is not above the ceiling, a detached step half is not past its main half at both ends of the diagonal, the extra floor splits go down
+        /// from the floor and the extra ceiling splits go up from the ceiling. The floor gives way to the ceiling. One call is enough: a second one changes nothing.
+        /// </summary>
+        /// <param name="vertical">A part of the floor or of the ceiling to put only that surface and its splits in order, or <see langword="null"/> for both.</param>
+        /// <param name="snapHeight">The step that the heights are rounded to, in world units; zero or less does not round.</param>
+        public void FixHeights(SectorVerticalPart? vertical = null, int snapHeight = 0)
+        {
+            // A diagonal ceiling is compared with the highest corner of the floor, so all of the floor comes first.
+            if (vertical is null || vertical.Value.IsOnFloor())
+            {
+                for (SectorEdge i = 0; i < SectorEdge.Count; i++)
+                    FixFloorHeight(i, snapHeight);
+
+                FixStepHalf(ref Floor, isFloor: true, snapHeight);
+            }
+
+            if (vertical is null || vertical.Value.IsOnCeiling())
+            {
+                for (SectorEdge i = 0; i < SectorEdge.Count; i++)
+                    FixCeilingHeight(i, snapHeight);
+
+                FixStepHalf(ref Ceiling, isFloor: false, snapHeight);
+            }
+        }
+
+        public void FixHeight(SectorEdge edge, SectorVerticalPart? vertical = null, int snapHeight = 0)
+        {
+            if (vertical is null || vertical.Value.IsOnFloor())
+            {
+                FixFloorHeight(edge, snapHeight);
+                FixStepHalf(ref Floor, isFloor: true, snapHeight);
+            }
+
+            if (vertical is null || vertical.Value.IsOnCeiling())
+            {
+                FixCeilingHeight(edge, snapHeight);
+                FixStepHalf(ref Ceiling, isFloor: false, snapHeight);
+            }
+        }
+
+        private void FixFloorHeight(SectorEdge edge, int snapHeight)
+        {
+            int floorHeight = Floor.DiagonalSplit != DiagonalSplit.None
+                ? Math.Min(Floor.GetHeight(edge), Ceiling.Min)
+                : Math.Min(Floor.GetHeight(edge), Ceiling.StepHalfDetached ? Ceiling.GetActualMin(edge) : Ceiling.GetHeight(edge));
+
+            if (snapHeight > 0)
+                floorHeight = (int)Math.Round((double)floorHeight / snapHeight) * snapHeight;
+
+            Floor.SetHeight(edge, floorHeight);
+
+            // The splits go down from the floor, so they come after it.
+            for (int i = 0; i < ExtraFloorSplits.Count; i++)
+            {
+                SectorVerticalPart splitVertical = SectorVerticalPartExtensions.GetExtraFloorSplit(i);
+                SectorVerticalPart lastSectorVertical = i == 0 ? SectorVerticalPart.QA : SectorVerticalPartExtensions.GetExtraFloorSplit(i - 1);
+                int newHeight = Math.Min(GetHeight(splitVertical, edge), GetHeight(lastSectorVertical, edge));
+
+                if (snapHeight > 0)
+                    newHeight = (int)Math.Round((double)newHeight / snapHeight) * snapHeight;
+
+                SetHeight(splitVertical, edge, newHeight);
+            }
+        }
+
+        private void FixCeilingHeight(SectorEdge edge, int snapHeight)
+        {
+            int ceilingHeight = Ceiling.DiagonalSplit != DiagonalSplit.None
+                ? Math.Max(Ceiling.GetHeight(edge), Floor.Max)
+                : Math.Max(Ceiling.GetHeight(edge), Floor.StepHalfDetached ? Floor.GetActualMax(edge) : Floor.GetHeight(edge));
+
+            if (snapHeight > 0)
+                ceilingHeight = (int)Math.Round((double)ceilingHeight / snapHeight) * snapHeight;
+
+            Ceiling.SetHeight(edge, ceilingHeight);
+
+            // The splits go up from the ceiling, so they come after it.
+            for (int i = 0; i < ExtraCeilingSplits.Count; i++)
+            {
+                SectorVerticalPart splitVertical = SectorVerticalPartExtensions.GetExtraCeilingSplit(i);
+                SectorVerticalPart lastSectorVertical = i == 0 ? SectorVerticalPart.WS : SectorVerticalPartExtensions.GetExtraCeilingSplit(i - 1);
+                int newHeight = Math.Max(GetHeight(splitVertical, edge), GetHeight(lastSectorVertical, edge));
+
+                if (snapHeight > 0)
+                    newHeight = (int)Math.Round((double)newHeight / snapHeight) * snapHeight;
+
+                SetHeight(splitVertical, edge, newHeight);
+            }
+        }
+
+        /// <summary>
+        /// Keeps a detached step half where it can be drawn and stood on. On a diagonal step the halves may cross, so the step half may be past the main half (above it on a floor, below it on a
+        /// ceiling) at one end of the diagonal, but not at both: that is the step turned round. The end that is less far past goes back to the main half then. The step half also stays on its
+        /// side of the other surface. On a diagonal wall it is never past the wall's own corners. A flat step half that is past the main half at one end gets heights of its own, so that the wall
+        /// beyond the crossing is drawn (<see cref="SectorSurface.HasReverseWall"/>).
+        /// </summary>
+        private void FixStepHalf(ref SectorSurface surface, bool isFloor, int snapHeight)
+        {
+            if (!surface.StepHalfDetached)
+            {
+                if (IsAnyWall || !surface.IsPastMainHalfAtOneEnd(isFloor))
+                    return;
+
+                surface.DetachStepHalf();
+            }
+
+            (SectorEdge lowXEnd, SectorEdge highXEnd) = surface.DiagonalSplit.GetDiagonalCorners();
+            (int atLowXEnd, int atHighXEnd) = surface.GetStepDiagonal();
+
+            if (!IsAnyWall)
+            {
+                atLowXEnd = isFloor ? Math.Min(atLowXEnd, Ceiling.Min) : Math.Max(atLowXEnd, Floor.Max);
+                atHighXEnd = isFloor ? Math.Min(atHighXEnd, Ceiling.Min) : Math.Max(atHighXEnd, Floor.Max);
+                surface.SetStepDiagonal(atLowXEnd, atHighXEnd);
+            }
+
+            (int depthAtLowXEnd, int depthAtHighXEnd) = surface.GetStepDepth(isFloor);
+            bool isTurnedRound = depthAtLowXEnd < 0 && depthAtHighXEnd < 0;
+
+            if (depthAtLowXEnd < 0 && (IsAnyWall || (isTurnedRound && depthAtLowXEnd >= depthAtHighXEnd)))
+                atLowXEnd = surface.GetHeight(lowXEnd);
+
+            if (depthAtHighXEnd < 0 && (IsAnyWall || (isTurnedRound && depthAtHighXEnd >= depthAtLowXEnd)))
+                atHighXEnd = surface.GetHeight(highXEnd);
+
+            // The main half is already snapped, so rounding cannot move an end past it that is not.
+            if (snapHeight > 0)
+            {
+                atLowXEnd = (int)Math.Round((double)atLowXEnd / snapHeight) * snapHeight;
+                atHighXEnd = (int)Math.Round((double)atHighXEnd / snapHeight) * snapHeight;
+            }
+
+            surface.SetStepDiagonal(atLowXEnd, atHighXEnd);
+        }
+
+        /// <summary>
+        /// Gets the normals of the two triangles of the floor, in the order of <see cref="GetFloorTriangles"/>. The triangles are made of the stored corners;
+        /// a detached step half is a plane of its own, so its triangle takes the step half's heights.
+        /// </summary>
+        public Vector3[] GetFloorTriangleNormals()
+        {
+            SectorEdge[][] triangles = GetFloorTriangles();
+            var normals = new Vector3[2];
+
+            for (int triangle = 0; triangle < 2; triangle++)
+            {
+                SectorEdge[] corners = triangles[triangle];
+
+                normals[triangle] = Plane.CreateFromVertices(
+                    GetFloorTrianglePoint(corners, 0), GetFloorTrianglePoint(corners, 1), GetFloorTrianglePoint(corners, 2)).Normal;
+            }
+
+            return normals;
+        }
+
+        /// <summary>
+        /// Gets the lowest point of a triangle of the floor (<see cref="GetFloorTriangles"/>), or <c>0</c> for a triangle index other than 0 and 1.
+        /// </summary>
+        public int GetTriangleMinimumFloorPoint(int triangle)
+        {
+            if (triangle != 0 && triangle != 1)
+                return 0;
+
+            SectorEdge[] corners = GetFloorTriangles()[triangle];
+            return Math.Min(Math.Min(GetFloorTriangleHeight(corners, 0), GetFloorTriangleHeight(corners, 1)), GetFloorTriangleHeight(corners, 2));
+        }
+
+        /// <summary>
+        /// Gets the corners of the two triangles of the floor, each in the order its normal is taken. The triangles are cut along the diagonal of
+        /// <see cref="SectorSurface.SplitDirectionIsXEqualsZWithDiagonalSplit"/>. With a diagonal along X = Z, the first triangle has the corner at positive X and negative Z; otherwise it has the corner at positive X and positive Z.
+        /// </summary>
+        private SectorEdge[][] GetFloorTriangles()
+        {
+            return Floor.SplitDirectionIsXEqualsZWithDiagonalSplit ? s_trianglesAlongXEqualsZ : s_trianglesAlongXEqualsMinusZ;
+        }
+
+        /// <summary>
+        /// Gets the height of a corner of a floor triangle: the stored corner, or, when the step half is detached and the triangle is the step half, the
+        /// step half's height there.
+        /// </summary>
+        private int GetFloorTriangleHeight(SectorEdge[] corners, int index)
+        {
+            if (!Floor.StepHalfDetached)
+                return Floor.GetHeight(corners[index]);
+
+            SurfaceHalf half = Array.IndexOf(corners, Floor.DiagonalSplit.GetApex()) >= 0 ? SurfaceHalf.Step : SurfaceHalf.Main;
+            return Floor.GetHeight(corners[index], half);
+        }
+
+        /// <summary>
+        /// Gets a corner of a floor triangle as a point of a sector with X across and Z down from the corner at negative X and positive Z, one sector
+        /// being 1024 units.
+        /// </summary>
+        private Vector3 GetFloorTrianglePoint(SectorEdge[] corners, int index)
+        {
+            float x = corners[index] is SectorEdge.XpZp or SectorEdge.XpZn ? 1024 : 0;
+            float z = corners[index] is SectorEdge.XpZn or SectorEdge.XnZn ? -1024 : 0;
+
+            return new Vector3(x, GetFloorTriangleHeight(corners, index), z);
+        }
+    }
+}

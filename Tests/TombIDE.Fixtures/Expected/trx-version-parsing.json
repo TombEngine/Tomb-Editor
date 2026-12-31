@@ -1,0 +1,65 @@
+[
+  {
+    "input": "TRX 1.12.3",
+    "legacyPrefix": null,
+    "expected": "1.12.3"
+  },
+  {
+    "input": "TRX 1.12.3",
+    "legacyPrefix": "TR1X ",
+    "expected": "1.12.3"
+  },
+  {
+    "input": "TRX 1.12",
+    "legacyPrefix": null,
+    "expected": "1.12"
+  },
+  {
+    "input": "TR1X 4.8.0.0",
+    "legacyPrefix": "TR1X ",
+    "expected": "0.4.8.0"
+  },
+  {
+    "input": "TR1X 4.8.1",
+    "legacyPrefix": "TR1X ",
+    "expected": "0.4.8.1"
+  },
+  {
+    "input": "TR1X 4.8",
+    "legacyPrefix": "TR1X ",
+    "expected": "0.4.8"
+  },
+  {
+    "input": "2.3.0",
+    "legacyPrefix": null,
+    "expected": "0.2.3.0"
+  },
+  {
+    "input": "2.3.0.1",
+    "legacyPrefix": null,
+    "expected": "0.2.3.0"
+  },
+  {
+    "input": "2.3",
+    "legacyPrefix": null,
+    "expected": "0.2.3"
+  },
+  {
+    "input": "TRX ",
+    "legacyPrefix": null,
+    "expected": null,
+    "error": "FormatException"
+  },
+  {
+    "input": "TR1X ",
+    "legacyPrefix": "TR1X ",
+    "expected": null,
+    "error": "FormatException"
+  },
+  {
+    "input": "TR1X 4.8.0.0",
+    "legacyPrefix": null,
+    "expected": null,
+    "error": "FormatException"
+  }
+]

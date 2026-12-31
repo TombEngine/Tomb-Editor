@@ -1,0 +1,1402 @@
+== TR1, padding 8 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 0
+animated textures:
+  Bumped: 36 37
+object textures as written: 1084 bytes
+  36000000010000007f007f007f3f7f007f3f7f3f7f007f3f0000000000080008
+  004800080048004800080048010000007f007f007f3f7f007f3f7f3f7f007f3f
+  0100000000080008004800080048004800080048010000007f007f007f3f7f00
+  7f3f7f3f7f007f3f010000000008000800480008004800480008004801000000
+  7f007f007f3f7f007f3f7f3f7f007f3f01000000000800080048000800480048
+  00080048010000007f007f007f3f7f007f3f7f3f7f007f3f0100000000080008
+  004800080048004800080048010000007f007f007f3f7f007f3f7f3f7f007f3f
+  0100000000080008004800080048004800080048010000007f007f007f3f7f00
+  7f3f7f3f7f007f3f010000000008000800480008004800480008004801000000
+  7f007f007f3f7f007f3f7f3f7f007f3f01000000000800080048000800480048
+  00080048010000007f007f007f3f7f007f3f7f3f7f007f3f0100000000080008
+  004800080048004800080048010000007f007f007f3f7f007f3f7f3f7f007f3f
+  0100000000080008004800080048004800080048010000007f007f007f3f7f00
+  7f3f7f3f7f007f3f010000000008000800480008004800480008004801000000
+  7f407f007f7f7f007f7f7f3f7f407f3f010000007f407f007f7f7f007f7f7f3f
+  7f407f3f010000007f607f207f7f7f207f7f7f3f7f607f3f010000007f807f00
+  7fbf7f007fbf7f3f7f807f3f0100000000580008009800080098004800580048
+  010000007f007f407f3f7f407f3f7f7f7f007f7f010000007f007f407f3f7f40
+  7f3f7f7f000000000000000000a8000800e8000800e8004800a8004801000000
+  7f407f407f7f7f407f7f7f7f7f407f7f010000007f407f407f7f7f407f7f7f7f
+  000000000000000000080058004800580048009800080098010000007f807f40
+  7fbf7f407fbf7f7f7f807f7f010000007f807f407fbf7f407fbf7f7f00000000
+  00000000000800a8004800a8004800e8000800e80000010000a8005800e80058
+  00e8009800a8009800000100005800a8009800a8009800e8005800e801000000
+  7fc07f007fff7f007fff7f3f00000000010000007fff7f007fc07f007fff7f3f
+  00000000010000007fff7f407fff7f7f7fc07f7f00000000010000007fff7f40
+  7fc07f7f7fff7f7f00000000010000007fc07f007fff7f3f7fc07f3f00000000
+  010000007fc07f007fc07f3f7fff7f3f00000000010000007fc07f407fff7f40
+  7fc07f7f00000000010000007fff7f407fc07f407fc07f7f0000000001000000
+  7fff7f807fc07f807fc07fbf7fff7fbf010000007f007f007fff7f007fff7fff
+  7f007fff00000100000800080048000800480048000800480000010000580008
+  0098000800980048005800480000010000a8000800e8000800e8004800a80048
+  000001000008005800480058004800980008009800000100000800a8004800a8
+  004800e8000800e80000010000580058009800580098009800580098
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=7ee43863fcb06e7d
+object pages: 256x256 fnv=64c9ef27b86991f1
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TR1X, padding 8 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 0
+animated textures:
+  Bumped: 36 37
+object textures as written: 1084 bytes
+  36000000010000007f007f007f3f7f007f3f7f3f7f007f3f0000000000080008
+  004800080048004800080048010000007f007f007f3f7f007f3f7f3f7f007f3f
+  0100000000080008004800080048004800080048020000007f007f007f3f7f00
+  7f3f7f3f7f007f3f020000000008000800480008004800480008004802000000
+  7f007f007f3f7f007f3f7f3f7f007f3f02000000000800080048000800480048
+  00080048020000007f007f007f3f7f007f3f7f3f7f007f3f0200000000080008
+  004800080048004800080048020000007f007f007f3f7f007f3f7f3f7f007f3f
+  0200000000080008004800080048004800080048020000007f007f007f3f7f00
+  7f3f7f3f7f007f3f020000000008000800480008004800480008004802000000
+  7f007f007f3f7f007f3f7f3f7f007f3f02000000000800080048000800480048
+  00080048020000007f007f007f3f7f007f3f7f3f7f007f3f0200000000080008
+  004800080048004800080048020000007f007f007f3f7f007f3f7f3f7f007f3f
+  0200000000080008004800080048004800080048020000007f007f007f3f7f00
+  7f3f7f3f7f007f3f020000000008000800480008004800480008004801000000
+  7f407f007f7f7f007f7f7f3f7f407f3f020000007f407f007f7f7f007f7f7f3f
+  7f407f3f010000007f607f207f7f7f207f7f7f3f7f607f3f010000007f807f00
+  7fbf7f007fbf7f3f7f807f3f0100000000580008009800080098004800580048
+  010000007f007f407f3f7f407f3f7f7f7f007f7f010000007f007f407f3f7f40
+  7f3f7f7f000000000000000000a8000800e8000800e8004800a8004801000000
+  7f407f407f7f7f407f7f7f7f7f407f7f010000007f407f407f7f7f407f7f7f7f
+  000000000000000000080058004800580048009800080098010000007f807f40
+  7fbf7f407fbf7f7f7f807f7f010000007f807f407fbf7f407fbf7f7f00000000
+  00000000000800a8004800a8004800e8000800e80000010000a8005800e80058
+  00e8009800a8009800000100005800a8009800a8009800e8005800e801000000
+  7fc07f007fff7f007fff7f3f00000000010000007fff7f007fc07f007fff7f3f
+  00000000010000007fff7f407fff7f7f7fc07f7f00000000010000007fff7f40
+  7fc07f7f7fff7f7f00000000010000007fc07f007fff7f3f7fc07f3f00000000
+  010000007fc07f007fc07f3f7fff7f3f00000000010000007fc07f407fff7f40
+  7fc07f7f00000000010000007fff7f407fc07f407fc07f7f0000000001000000
+  7fff7f807fc07f807fc07fbf7fff7fbf010000007f007f007fff7f007fff7fff
+  7f007fff00000100000800080048000800480048000800480000010000580008
+  0098000800980048005800480000010000a8000800e8000800e8004800a80048
+  000001000008005800480058004800980008009800000100000800a8004800a8
+  004800e8000800e80000010000580058009800580098009800580098
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=7ee43863fcb06e7d
+object pages: 256x256 fnv=64c9ef27b86991f1
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TR2, padding 8 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 0
+animated textures:
+  Bumped: 36 37
+object textures as written: 1084 bytes
+  36000000010000007f007f007f3f7f007f3f7f3f7f007f3f0000000000080008
+  004800080048004800080048010000007f007f007f3f7f007f3f7f3f7f007f3f
+  0100000000080008004800080048004800080048010000007f007f007f3f7f00
+  7f3f7f3f7f007f3f010000000008000800480008004800480008004801000000
+  7f007f007f3f7f007f3f7f3f7f007f3f01000000000800080048000800480048
+  00080048010000007f007f007f3f7f007f3f7f3f7f007f3f0100000000080008
+  004800080048004800080048010000007f007f007f3f7f007f3f7f3f7f007f3f
+  0100000000080008004800080048004800080048010000007f007f007f3f7f00
+  7f3f7f3f7f007f3f010000000008000800480008004800480008004801000000
+  7f007f007f3f7f007f3f7f3f7f007f3f01000000000800080048000800480048
+  00080048010000007f007f007f3f7f007f3f7f3f7f007f3f0100000000080008
+  004800080048004800080048010000007f007f007f3f7f007f3f7f3f7f007f3f
+  0100000000080008004800080048004800080048010000007f007f007f3f7f00
+  7f3f7f3f7f007f3f010000000008000800480008004800480008004801000000
+  7f407f007f7f7f007f7f7f3f7f407f3f010000007f407f007f7f7f007f7f7f3f
+  7f407f3f010000007f607f207f7f7f207f7f7f3f7f607f3f010000007f807f00
+  7fbf7f007fbf7f3f7f807f3f0100000000580008009800080098004800580048
+  010000007f007f407f3f7f407f3f7f7f7f007f7f010000007f007f407f3f7f40
+  7f3f7f7f000000000000000000a8000800e8000800e8004800a8004801000000
+  7f407f407f7f7f407f7f7f7f7f407f7f010000007f407f407f7f7f407f7f7f7f
+  000000000000000000080058004800580048009800080098010000007f807f40
+  7fbf7f407fbf7f7f7f807f7f010000007f807f407fbf7f407fbf7f7f00000000
+  00000000000800a8004800a8004800e8000800e80000010000a8005800e80058
+  00e8009800a8009800000100005800a8009800a8009800e8005800e801000000
+  7fc07f007fff7f007fff7f3f00000000010000007fff7f007fc07f007fff7f3f
+  00000000010000007fff7f407fff7f7f7fc07f7f00000000010000007fff7f40
+  7fc07f7f7fff7f7f00000000010000007fc07f007fff7f3f7fc07f3f00000000
+  010000007fc07f007fc07f3f7fff7f3f00000000010000007fc07f407fff7f40
+  7fc07f7f00000000010000007fff7f407fc07f407fc07f7f0000000001000000
+  7fff7f807fc07f807fc07fbf7fff7fbf010000007f007f007fff7f007fff7fff
+  7f007fff00000100000800080048000800480048000800480000010000580008
+  0098000800980048005800480000010000a8000800e8000800e8004800a80048
+  000001000008005800480058004800980008009800000100000800a8004800a8
+  004800e8000800e80000010000580058009800580098009800580098
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=7ee43863fcb06e7d
+object pages: 256x256 fnv=64c9ef27b86991f1
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TR2X, padding 8 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 0
+animated textures:
+  Bumped: 36 37
+object textures as written: 1084 bytes
+  36000000010000007f007f007f3f7f007f3f7f3f7f007f3f0000000000080008
+  004800080048004800080048010000007f007f007f3f7f007f3f7f3f7f007f3f
+  0100000000080008004800080048004800080048020000007f007f007f3f7f00
+  7f3f7f3f7f007f3f020000000008000800480008004800480008004802000000
+  7f007f007f3f7f007f3f7f3f7f007f3f02000000000800080048000800480048
+  00080048020000007f007f007f3f7f007f3f7f3f7f007f3f0200000000080008
+  004800080048004800080048020000007f007f007f3f7f007f3f7f3f7f007f3f
+  0200000000080008004800080048004800080048020000007f007f007f3f7f00
+  7f3f7f3f7f007f3f020000000008000800480008004800480008004802000000
+  7f007f007f3f7f007f3f7f3f7f007f3f02000000000800080048000800480048
+  00080048020000007f007f007f3f7f007f3f7f3f7f007f3f0200000000080008
+  004800080048004800080048020000007f007f007f3f7f007f3f7f3f7f007f3f
+  0200000000080008004800080048004800080048020000007f007f007f3f7f00
+  7f3f7f3f7f007f3f020000000008000800480008004800480008004801000000
+  7f407f007f7f7f007f7f7f3f7f407f3f020000007f407f007f7f7f007f7f7f3f
+  7f407f3f010000007f607f207f7f7f207f7f7f3f7f607f3f010000007f807f00
+  7fbf7f007fbf7f3f7f807f3f0100000000580008009800080098004800580048
+  010000007f007f407f3f7f407f3f7f7f7f007f7f010000007f007f407f3f7f40
+  7f3f7f7f000000000000000000a8000800e8000800e8004800a8004801000000
+  7f407f407f7f7f407f7f7f7f7f407f7f010000007f407f407f7f7f407f7f7f7f
+  000000000000000000080058004800580048009800080098010000007f807f40
+  7fbf7f407fbf7f7f7f807f7f010000007f807f407fbf7f407fbf7f7f00000000
+  00000000000800a8004800a8004800e8000800e80000010000a8005800e80058
+  00e8009800a8009800000100005800a8009800a8009800e8005800e801000000
+  7fc07f007fff7f007fff7f3f00000000010000007fff7f007fc07f007fff7f3f
+  00000000010000007fff7f407fff7f7f7fc07f7f00000000010000007fff7f40
+  7fc07f7f7fff7f7f00000000010000007fc07f007fff7f3f7fc07f3f00000000
+  010000007fc07f007fc07f3f7fff7f3f00000000010000007fc07f407fff7f40
+  7fc07f7f00000000010000007fff7f407fc07f407fc07f7f0000000001000000
+  7fff7f807fc07f807fc07fbf7fff7fbf010000007f007f007fff7f007fff7fff
+  7f007fff00000100000800080048000800480048000800480000010000580008
+  0098000800980048005800480000010000a8000800e8000800e8004800a80048
+  000001000008005800480058004800980008009800000100000800a8004800a8
+  004800e8000800e80000010000580058009800580098009800580098
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=7ee43863fcb06e7d
+object pages: 256x256 fnv=64c9ef27b86991f1
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TR3, padding 8 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 0
+animated textures:
+  Bumped: 36 37
+object textures as written: 1084 bytes
+  3600000001000000000000007f3f00007f3f7f3f00007f3f000000007f077f07
+  7f477f077f477f477f077f4701000000000000007f3f00007f3f7f3f00007f3f
+  010000007f077f077f477f077f477f477f077f4702000000000000007f3f0000
+  7f3f7f3f00007f3f020000007f077f077f477f077f477f477f077f4702000000
+  000000007f3f00007f3f7f3f00007f3f020000007f077f077f477f077f477f47
+  7f077f4702000000000000007f3f00007f3f7f3f00007f3f020000007f077f07
+  7f477f077f477f477f077f4702000000000000007f3f00007f3f7f3f00007f3f
+  020000007f077f077f477f077f477f477f077f4702000000000000007f3f0000
+  7f3f7f3f00007f3f020000007f077f077f477f077f477f477f077f4702000000
+  000000007f3f00007f3f7f3f00007f3f020000007f077f077f477f077f477f47
+  7f077f4702000000000000007f3f00007f3f7f3f00007f3f020000007f077f07
+  7f477f077f477f477f077f4702000000000000007f3f00007f3f7f3f00007f3f
+  020000007f077f077f477f077f477f477f077f4702000000000000007f3f0000
+  7f3f7f3f00007f3f020000007f077f077f477f077f477f477f077f4701000000
+  7f3f00007f7f00007f7f7f3f7f3f7f3f020000007f3f00007f7f00007f7f7f3f
+  7f3f7f3f010000007f5f7f1f7f7f7f1f7f7f7f3f7f5f7f3f010000007f7f0000
+  7fbf00007fbf7f3f7f7f7f3f010000007f577f077f977f077f977f477f577f47
+  0100000000007f3f7f3f7f3f7f3f7f7f00007f7f0100000000007f3f7f3f7f3f
+  7f3f7f7f00000000000000007fa77f077fe77f077fe77f477fa77f4701000000
+  7f3f7f3f7f7f7f3f7f7f7f7f7f3f7f7f010000007f3f7f3f7f7f7f3f7f7f7f7f
+  00000000000000007f077f577f477f577f477f977f077f97010000007f7f7f3f
+  7fbf7f3f7fbf7f7f7f7f7f7f010000007f7f7f3f7fbf7f3f7fbf7f7f00000000
+  000000007f077fa77f477fa77f477fe77f077fe7000001007fa77f577fe77f57
+  7fe77f977fa77f97000001007f577fa77f977fa77f977fe77f577fe701000000
+  7fbf00007fff00007fff7f3f00000000010000007fff00007fbf00007fff7f3f
+  00000000010000007fff7f3f7fff7f7f7fbf7f7f00000000010000007fff7f3f
+  7fbf7f7f7fff7f7f00000000010000007fbf00007fff7f3f7fbf7f3f00000000
+  010000007fbf00007fbf7f3f7fff7f3f00000000010000007fbf7f3f7fff7f3f
+  7fbf7f7f00000000010000007fff7f3f7fbf7f3f7fbf7f7f0000000001000000
+  7fff7f7f7fbf7f7f7fbf7fbf7fff7fbf01000000000000007fff00007fff7fff
+  00007fff000001007f077f077f477f077f477f477f077f47000001007f577f07
+  7f977f077f977f477f577f47000001007fa77f077fe77f077fe77f477fa77f47
+  000001007f077f577f477f577f477f977f077f97000001007f077fa77f477fa7
+  7f477fe77f077fe7000001007f577f577f977f577f977f977f577f97
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=7ee43863fcb06e7d
+object pages: 256x256 fnv=64c9ef27b86991f1
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TR3X, padding 8 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 0
+animated textures:
+  Bumped: 36 37
+object textures as written: 1084 bytes
+  3600000001000000000000007f3f00007f3f7f3f00007f3f000000007f077f07
+  7f477f077f477f477f077f4701000000000000007f3f00007f3f7f3f00007f3f
+  010000007f077f077f477f077f477f477f077f4702000000000000007f3f0000
+  7f3f7f3f00007f3f020000007f077f077f477f077f477f477f077f4702000000
+  000000007f3f00007f3f7f3f00007f3f020000007f077f077f477f077f477f47
+  7f077f4702000000000000007f3f00007f3f7f3f00007f3f020000007f077f07
+  7f477f077f477f477f077f4702000000000000007f3f00007f3f7f3f00007f3f
+  020000007f077f077f477f077f477f477f077f4702000000000000007f3f0000
+  7f3f7f3f00007f3f020000007f077f077f477f077f477f477f077f4702000000
+  000000007f3f00007f3f7f3f00007f3f020000007f077f077f477f077f477f47
+  7f077f4702000000000000007f3f00007f3f7f3f00007f3f020000007f077f07
+  7f477f077f477f477f077f4702000000000000007f3f00007f3f7f3f00007f3f
+  020000007f077f077f477f077f477f477f077f4702000000000000007f3f0000
+  7f3f7f3f00007f3f020000007f077f077f477f077f477f477f077f4701000000
+  7f3f00007f7f00007f7f7f3f7f3f7f3f020000007f3f00007f7f00007f7f7f3f
+  7f3f7f3f010000007f5f7f1f7f7f7f1f7f7f7f3f7f5f7f3f010000007f7f0000
+  7fbf00007fbf7f3f7f7f7f3f010000007f577f077f977f077f977f477f577f47
+  0100000000007f3f7f3f7f3f7f3f7f7f00007f7f0100000000007f3f7f3f7f3f
+  7f3f7f7f00000000000000007fa77f077fe77f077fe77f477fa77f4701000000
+  7f3f7f3f7f7f7f3f7f7f7f7f7f3f7f7f010000007f3f7f3f7f7f7f3f7f7f7f7f
+  00000000000000007f077f577f477f577f477f977f077f97010000007f7f7f3f
+  7fbf7f3f7fbf7f7f7f7f7f7f010000007f7f7f3f7fbf7f3f7fbf7f7f00000000
+  000000007f077fa77f477fa77f477fe77f077fe7000001007fa77f577fe77f57
+  7fe77f977fa77f97000001007f577fa77f977fa77f977fe77f577fe701000000
+  7fbf00007fff00007fff7f3f00000000010000007fff00007fbf00007fff7f3f
+  00000000010000007fff7f3f7fff7f7f7fbf7f7f00000000010000007fff7f3f
+  7fbf7f7f7fff7f7f00000000010000007fbf00007fff7f3f7fbf7f3f00000000
+  010000007fbf00007fbf7f3f7fff7f3f00000000010000007fbf7f3f7fff7f3f
+  7fbf7f7f00000000010000007fff7f3f7fbf7f3f7fbf7f7f0000000001000000
+  7fff7f7f7fbf7f7f7fbf7fbf7fff7fbf01000000000000007fff00007fff7fff
+  00007fff000001007f077f077f477f077f477f477f077f47000001007f577f07
+  7f977f077f977f477f577f47000001007fa77f077fe77f077fe77f477fa77f47
+  000001007f077f577f477f577f477f977f077f97000001007f077fa77f477fa7
+  7f477fe77f077fe7000001007f577f577f977f577f977f977f577f97
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=7ee43863fcb06e7d
+object pages: 256x256 fnv=64c9ef27b86991f1
+bump pages: 256x0 fnv=cbf29ce484222325
+
+== TR4, padding 8 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 1
+animated textures:
+  Bumped: 36 37
+object textures as written: 2056 bytes
+  3600000001000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f460000000000007f077f077f487f077f487f487f077f48
+  000000000000000000fe814600fe814601000000008000000000004000000040
+  004000000040000000000000000000fc7f4600fc7f460100000000007f077f07
+  7f487f077f487f487f077f48000000000000000000fe814600fe814602000000
+  008000000000004000000040004000000040000000000000000000fc7f4600fc
+  7f460200000000007f077f077f487f077f487f487f077f480000000000000000
+  00fe814600fe8146030000000080000000000040000000400040000000400000
+  00000000000000fc7f4600fc7f460300000000007f077f077f487f077f487f48
+  7f077f48000000000000000000fe814600fe8146040000000080000000000040
+  00000040004000000040000000000000000000fc7f4600fc7f46040000000000
+  7f077f077f487f077f487f487f077f48000000000000000000fe814600fe8146
+  05000000008000000000004000000040004000000040000000000000000000fc
+  7f4600fc7f460500000000007f077f077f487f077f487f487f077f4800000000
+  0000000000fe814600fe81460600000000800000000000400000004000400000
+  0040000000000000000000fc7f4600fc7f460600000000007f077f077f487f07
+  7f487f487f077f48000000000000000000fe814600fe81460800000000800000
+  0000004000000040004000000040000000000000000000fc7f4600fc7f460800
+  000000007f077f077f487f077f487f487f077f48000000000000000000fe8146
+  00fe814609000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f460900000000007f077f077f487f077f487f487f077f48
+  000000000000000000fe814600fe81460a000000008000000000004000000040
+  004000000040000000000000000000fc7f4600fc7f460a00000000007f077f07
+  7f487f077f487f487f077f48000000000000000000fe814600fe81460b000000
+  008000000000004000000040004000000040000000000000000000fc7f4600fc
+  7f460b00000000007f077f077f487f077f487f487f077f480000000000000000
+  00fe814600fe8146010000000080004000000080000000800040004000400000
+  00000000000000fc7f4600fc7f46020000000080004000000080000000800040
+  00400040000000000000000000fc7f4600fc7f46010000000080006000200080
+  00200080004000600040000000000000000000f8ff4500f8ff45010000000080
+  0080000000c0000000c0004000800040000000000000000000fc7f4600fc7f46
+  0100000000007f577f077f987f077f987f487f577f48000000000000000000fe
+  814600fe81460100000000800000004000400040004000800000008000000000
+  0000000000fc7f4600fc7f460100008001800001004000400041003f007f0000
+  0000000000000000000000fc7b4600fc7b460000000000027fa77f077fe87f07
+  7fe87f487fa77f48000000000000000000fe814600fe81460100000000800040
+  0040008000400080008000400080000000000000000000fc7f4600fc7f460100
+  008001800041004000800041007f007f00000000000000000000000000fc7b46
+  00fc7b460000000000047f077f577f487f577f487f987f077f98000000000000
+  000000fe814600fe81460100000000800080004000c0004000c0008000800080
+  000000000000000000fc7f4600fc7f460100008001800081004000c0004100bf
+  007f00000000000000000000000000fc7b4600fc7b460000000000067f077fa7
+  7f487fa77f487fe87f077fe8000000000000000000fe814600fe814600000100
+  00807f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  81460000000000847fa77f577fe87f577fe87f987fa77f980000000000000000
+  00fe814600fe814601000080018000c10000feff000100ff003f000000000000
+  00000000000000f47b4600fc7b46010000800480feff000000c00000feff0040
+  00000000000000000000000000f47f4600fc7f46010000800280feff004100ff
+  008000c1007f00000000000000000000000000f47b4600fc7b46010000800780
+  feff004100c1007f00ff008000000000000000000000000000f47b4600fc7b46
+  01000080038000c0000100ff003f00c1004000000000000000000000000000fc
+  7b4600fc7b4601000080068000c0000100c1004000ff003f0000000000000000
+  0000000000fc7b4600fc7b4601000080008000c00040feff004000c000800000
+  0000000000000000000000f47f4600fc7f4601000080058000ff004000c00041
+  00c1007f00000000000000000000000000fc7b4600fc7b46010000000180feff
+  008000c0008000c000c0feff00c0000000000000000000f47f4600fc7f460100
+  0000008000000000feff0000fefffeff0000feff000000000000000000fd7f47
+  00fd7f470000000000827f077f077f487f077f487f487f077f48000000000000
+  000000fe814600fe81460000000000827f577f077f987f077f987f487f577f48
+  000000000000000000fe814600fe81460000000000827fa77f077fe87f077fe8
+  7f487fa77f48000000000000000000fe814600fe81460000000000827f077f57
+  7f487f577f487f987f077f98000000000000000000fe814600fe814600000000
+  00827f077fa77f487fa77f487fe87f077fe8000000000000000000fe814600fe
+  81460000000000827f577f577f987f577f987f987f577f980000000000000000
+  00fe814600fe8146
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=fbb4a0a5101c5186
+object pages: 256x256 fnv=64c9ef27b86991f1
+bump pages: 256x512 fnv=186c2ea91aaf4131
+
+== TRNG, padding 8 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 1
+animated textures:
+  Bumped: 36 37
+object textures as written: 2056 bytes
+  3600000001000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f460000000000007f077f077f487f077f487f487f077f48
+  000000000000000000fe814600fe814601000000008000000000004000000040
+  004000000040000000000000000000fc7f4600fc7f460100000000007f077f07
+  7f487f077f487f487f077f48000000000000000000fe814600fe814602000000
+  008000000000004000000040004000000040000000000000000000fc7f4600fc
+  7f460200000000007f077f077f487f077f487f487f077f480000000000000000
+  00fe814600fe8146030000000080000000000040000000400040000000400000
+  00000000000000fc7f4600fc7f460300000000007f077f077f487f077f487f48
+  7f077f48000000000000000000fe814600fe8146040000000080000000000040
+  00000040004000000040000000000000000000fc7f4600fc7f46040000000000
+  7f077f077f487f077f487f487f077f48000000000000000000fe814600fe8146
+  05000000008000000000004000000040004000000040000000000000000000fc
+  7f4600fc7f460500000000007f077f077f487f077f487f487f077f4800000000
+  0000000000fe814600fe81460600000000800000000000400000004000400000
+  0040000000000000000000fc7f4600fc7f460600000000007f077f077f487f07
+  7f487f487f077f48000000000000000000fe814600fe81460800000000800000
+  0000004000000040004000000040000000000000000000fc7f4600fc7f460800
+  000000007f077f077f487f077f487f487f077f48000000000000000000fe8146
+  00fe814609000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f460900000000007f077f077f487f077f487f487f077f48
+  000000000000000000fe814600fe81460a000000008000000000004000000040
+  004000000040000000000000000000fc7f4600fc7f460a00000000007f077f07
+  7f487f077f487f487f077f48000000000000000000fe814600fe81460b000000
+  008000000000004000000040004000000040000000000000000000fc7f4600fc
+  7f460b00000000007f077f077f487f077f487f487f077f480000000000000000
+  00fe814600fe8146010000000080004000000080000000800040004000400000
+  00000000000000fc7f4600fc7f46020000000080004000000080000000800040
+  00400040000000000000000000fc7f4600fc7f46010000000080006000200080
+  00200080004000600040000000000000000000f8ff4500f8ff45010000000080
+  0080000000c0000000c0004000800040000000000000000000fc7f4600fc7f46
+  0100000000007f577f077f987f077f987f487f577f48000000000000000000fe
+  814600fe81460100000000800000004000400040004000800000008000000000
+  0000000000fc7f4600fc7f460100008001800001004000400041003f007f0000
+  0000000000000000000000fc7b4600fc7b460000000000027fa77f077fe87f07
+  7fe87f487fa77f48000000000000000000fe814600fe81460100000000800040
+  0040008000400080008000400080000000000000000000fc7f4600fc7f460100
+  008001800041004000800041007f007f00000000000000000000000000fc7b46
+  00fc7b460000000000047f077f577f487f577f487f987f077f98000000000000
+  000000fe814600fe81460100000000800080004000c0004000c0008000800080
+  000000000000000000fc7f4600fc7f460100008001800081004000c0004100bf
+  007f00000000000000000000000000fc7b4600fc7b460000000000067f077fa7
+  7f487fa77f487fe87f077fe8000000000000000000fe814600fe814600000100
+  00807f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  81460000000000847fa77f577fe87f577fe87f987fa77f980000000000000000
+  00fe814600fe814601000080018000c10000feff000100ff003f000000000000
+  00000000000000f47b4600fc7b46010000800480feff000000c00000feff0040
+  00000000000000000000000000f47f4600fc7f46010000800280feff004100ff
+  008000c1007f00000000000000000000000000f47b4600fc7b46010000800780
+  feff004100c1007f00ff008000000000000000000000000000f47b4600fc7b46
+  01000080038000c0000100ff003f00c1004000000000000000000000000000fc
+  7b4600fc7b4601000080068000c0000100c1004000ff003f0000000000000000
+  0000000000fc7b4600fc7b4601000080008000c00040feff004000c000800000
+  0000000000000000000000f47f4600fc7f4601000080058000ff004000c00041
+  00c1007f00000000000000000000000000fc7b4600fc7b46010000000180feff
+  008000c0008000c000c0feff00c0000000000000000000f47f4600fc7f460100
+  0000008000000000feff0000fefffeff0000feff000000000000000000fd7f47
+  00fd7f470000000000827f077f077f487f077f487f487f077f48000000000000
+  000000fe814600fe81460000000000827f577f077f987f077f987f487f577f48
+  000000000000000000fe814600fe81460000000000827fa77f077fe87f077fe8
+  7f487fa77f48000000000000000000fe814600fe81460000000000827f077f57
+  7f487f577f487f987f077f98000000000000000000fe814600fe814600000000
+  00827f077fa77f487fa77f487fe87f077fe8000000000000000000fe814600fe
+  81460000000000827f577f577f987f577f987f987f577f980000000000000000
+  00fe814600fe8146
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=fbb4a0a5101c5186
+object pages: 256x256 fnv=64c9ef27b86991f1
+bump pages: 256x512 fnv=186c2ea91aaf4131
+
+== TR5, padding 8 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 1
+animated textures:
+  Bumped: 36 37
+object textures as written: 2164 bytes
+  3600000001000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f4600000000000000007f077f077f487f077f487f487f07
+  7f48000000000000000000fe814600fe81460000010000000080000000000040
+  00000040004000000040000000000000000000fc7f4600fc7f46000001000000
+  00007f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  8146000002000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f4600000200000000007f077f077f487f077f487f487f07
+  7f48000000000000000000fe814600fe81460000020000000080000000000040
+  00000040004000000040000000000000000000fc7f4600fc7f46000002000000
+  00007f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  8146000002000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f4600000200000000007f077f077f487f077f487f487f07
+  7f48000000000000000000fe814600fe81460000020000000080000000000040
+  00000040004000000040000000000000000000fc7f4600fc7f46000002000000
+  00007f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  8146000002000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f4600000200000000007f077f077f487f077f487f487f07
+  7f48000000000000000000fe814600fe81460000020000000080000000000040
+  00000040004000000040000000000000000000fc7f4600fc7f46000002000000
+  00007f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  8146000002000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f4600000200000000007f077f077f487f077f487f487f07
+  7f48000000000000000000fe814600fe81460000020000000080000000000040
+  00000040004000000040000000000000000000fc7f4600fc7f46000002000000
+  00007f077f077f487f077f487f487f077f48000000000000000000fe814600fe
+  8146000002000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f4600000200000000007f077f077f487f077f487f487f07
+  7f48000000000000000000fe814600fe81460000010000000080004000000080
+  00000080004000400040000000000000000000fc7f4600fc7f46000002000000
+  008000400000008000000080004000400040000000000000000000fc7f4600fc
+  7f46000001000000008000600020008000200080004000600040000000000000
+  000000f8ff4500f8ff4500000100000000800080000000c0000000c000400080
+  0040000000000000000000fc7f4600fc7f4600000100000000007f577f077f98
+  7f077f987f487f577f48000000000000000000fe814600fe8146000001000000
+  008000000040004000400040008000000080000000000000000000fc7f4600fc
+  7f4600000100008001800001004000400041003f007f00000000000000000000
+  000000fc7b4600fc7b4600000000000000027fa77f077fe87f077fe87f487fa7
+  7f48000000000000000000fe814600fe81460000010000000080004000400080
+  00400080008000400080000000000000000000fc7f4600fc7f46000001000080
+  01800041004000800041007f007f00000000000000000000000000fc7b4600fc
+  7b4600000000000000047f077f577f487f577f487f987f077f98000000000000
+  000000fe814600fe814600000100000000800080004000c0004000c000800080
+  0080000000000000000000fc7f4600fc7f4600000100008001800081004000c0
+  004100bf007f00000000000000000000000000fc7b4600fc7b46000000000000
+  00067f077fa77f487fa77f487fe87f077fe8000000000000000000fe814600fe
+  814600000000010000807f077f077f487f077f487f487f077f48000000000000
+  000000fe814600fe814600000000000000847fa77f577fe87f577fe87f987fa7
+  7f98000000000000000000fe814600fe8146000001000080018000c10000feff
+  000100ff003f00000000000000000000000000f47b4600fc7b46000001000080
+  0480feff000000c00000feff004000000000000000000000000000f47f4600fc
+  7f460000010000800280feff004100ff008000c1007f00000000000000000000
+  000000f47b4600fc7b460000010000800780feff004100c1007f00ff00800000
+  0000000000000000000000f47b4600fc7b46000001000080038000c0000100ff
+  003f00c1004000000000000000000000000000fc7b4600fc7b46000001000080
+  068000c0000100c1004000ff003f00000000000000000000000000fc7b4600fc
+  7b46000001000080008000c00040feff004000c0008000000000000000000000
+  000000f47f4600fc7f46000001000080058000ff004000c0004100c1007f0000
+  0000000000000000000000fc7b4600fc7b460000010000000180feff008000c0
+  008000c000c0feff00c0000000000000000000f47f4600fc7f46000001000000
+  008000000000feff0000fefffeff0000feff000000000000000000fd7f4700fd
+  7f4700000000000000827f077f077f487f077f487f487f077f48000000000000
+  000000fe814600fe814600000000000000827f577f077f987f077f987f487f57
+  7f48000000000000000000fe814600fe814600000000000000827fa77f077fe8
+  7f077fe87f487fa77f48000000000000000000fe814600fe8146000000000000
+  00827f077f577f487f577f487f987f077f98000000000000000000fe814600fe
+  814600000000000000827f077fa77f487fa77f487fe87f077fe8000000000000
+  000000fe814600fe814600000000000000827f577f577f987f577f987f987f57
+  7f98000000000000000000fe814600fe81460000
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=fbb4a0a5101c5186
+object pages: 256x256 fnv=64c9ef27b86991f1
+bump pages: 256x512 fnv=186c2ea91aaf4131
+
+== TombEngine, padding 8 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0 animated
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+animated textures:
+  Bumped: 36 37
+animated textures as written: 86 bytes
+  010000000000000006000000000000000000020000000000003d0000003d0000
+  903e0000003d0000903e0000903e0000003d0000903e0000b03e0000003d0000
+  183f0000003d0000183f0000903e0000b03e0000903e
+object textures:
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable Normal bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable AlphaTest bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive Additive bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable Additive bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive Distortion bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable Distortion bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive NoZTest bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable NoZTest bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive Subtract bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable Subtract bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive Wireframe bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable Wireframe bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive Exclude bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable Exclude bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive Screen bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable Screen bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive Lighten bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable Lighten bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Moveable AlphaBlend bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (18432,2048) (34816,2048) (34816,18432) (18432,18432) uv (0.140625,0.015625) (0.265625,0.015625) (0.265625,0.140625) (0.140625,0.140625)
+  RoomOrAggressive Additive bump None atlas 0 of (512,512) corners (18432,2048) (34816,2048) (34816,18432) (18432,18432) uv (0.140625,0.015625) (0.265625,0.015625) (0.265625,0.140625) (0.140625,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (26624,10240) (34816,10240) (34816,18432) (26624,18432) uv (0.203125,0.078125) (0.265625,0.078125) (0.265625,0.140625) (0.203125,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (34816,2048) (51200,2048) (51200,18432) (34816,18432) uv (0.265625,0.015625) (0.390625,0.015625) (0.390625,0.140625) (0.265625,0.140625)
+  Moveable AlphaBlend bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (2048,18432) (18432,18432) (18432,34816) (2048,34816) uv (0.015625,0.140625) (0.140625,0.140625) (0.140625,0.265625) (0.015625,0.265625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (2048,18432) (18432,18432) (18432,34816) uv (0.015625,0.140625) (0.140625,0.140625) (0.140625,0.265625)
+  Moveable Normal bump Level1 atlas 0 of (512,512) corners (22528,2048) (38912,2048) (38912,18432) (22528,18432) uv (0.171875,0.015625) (0.296875,0.015625) (0.296875,0.140625) (0.171875,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (18432,18432) (34816,18432) (34816,34816) (18432,34816) uv (0.140625,0.140625) (0.265625,0.140625) (0.265625,0.265625) (0.140625,0.265625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (18432,18432) (34816,18432) (34816,34816) uv (0.140625,0.140625) (0.265625,0.140625) (0.265625,0.265625)
+  Moveable Normal bump Level2 atlas 0 of (512,512) corners (43008,2048) (59392,2048) (59392,18432) (43008,18432) uv (0.328125,0.015625) (0.453125,0.015625) (0.453125,0.140625) (0.328125,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (34816,18432) (51200,18432) (51200,34816) (34816,34816) uv (0.265625,0.140625) (0.390625,0.140625) (0.390625,0.265625) (0.265625,0.265625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (34816,18432) (51200,18432) (51200,34816) uv (0.265625,0.140625) (0.390625,0.140625) (0.390625,0.265625)
+  Moveable Normal bump Level3 atlas 0 of (512,512) corners (63488,2048) (79872,2048) (79872,18432) (63488,18432) uv (0.484375,0.015625) (0.609375,0.015625) (0.609375,0.140625) (0.484375,0.140625)
+  RoomOrAggressive Normal bump None atlas 0 of (256,256) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.03125,0.03125) (0.28125,0.03125) (0.28125,0.28125) (0.03125,0.28125)
+  RoomOrAggressive Normal bump Level2 atlas 0 of (256,256) corners (22528,2048) (38912,2048) (38912,18432) (22528,18432) uv (0.34375,0.03125) (0.59375,0.03125) (0.59375,0.28125) (0.34375,0.28125)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (51200,2048) (67584,2048) (67584,18432) uv (0.390625,0.015625) (0.515625,0.015625) (0.515625,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (67584,2048) (51200,2048) (67584,18432) uv (0.515625,0.015625) (0.390625,0.015625) (0.515625,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (67584,18432) (67584,34816) (51200,34816) uv (0.515625,0.140625) (0.515625,0.265625) (0.390625,0.265625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (67584,18432) (51200,34816) (67584,34816) uv (0.515625,0.140625) (0.390625,0.265625) (0.515625,0.265625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (51200,2048) (67584,18432) (51200,18432) uv (0.390625,0.015625) (0.515625,0.140625) (0.390625,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (51200,2048) (51200,18432) (67584,18432) uv (0.390625,0.015625) (0.390625,0.140625) (0.515625,0.140625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (51200,18432) (67584,18432) (51200,34816) uv (0.390625,0.140625) (0.515625,0.140625) (0.390625,0.265625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (67584,18432) (51200,18432) (51200,34816) uv (0.515625,0.140625) (0.390625,0.140625) (0.390625,0.265625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (67584,34816) (51200,34816) (51200,51200) (67584,51200) uv (0.515625,0.265625) (0.390625,0.265625) (0.390625,0.390625) (0.515625,0.390625)
+  RoomOrAggressive AlphaBlend bump None atlas 0 of (512,512) corners (2048,2048) (67584,2048) (67584,67584) (2048,67584) uv (0.015625,0.015625) (0.515625,0.015625) (0.515625,0.515625) (0.015625,0.515625)
+  RoomOrAggressive Normal bump Level1 atlas 0 of (512,512) corners (71680,2048) (88064,2048) (88064,18432) (71680,18432) uv (0.546875,0.015625) (0.671875,0.015625) (0.671875,0.140625) (0.546875,0.140625)
+  RoomOrAggressive Normal bump Level1 atlas 0 of (512,512) corners (92160,2048) (108544,2048) (108544,18432) (92160,18432) uv (0.703125,0.015625) (0.828125,0.015625) (0.828125,0.140625) (0.703125,0.140625)
+  RoomOrAggressive Normal bump Level1 atlas 0 of (512,512) corners (112640,2048) (129024,2048) (129024,18432) (112640,18432) uv (0.859375,0.015625) (0.984375,0.015625) (0.984375,0.140625) (0.859375,0.140625)
+  RoomOrAggressive Normal bump Level1 atlas 0 of (512,512) corners (71680,22528) (88064,22528) (88064,38912) (71680,38912) uv (0.546875,0.171875) (0.671875,0.171875) (0.671875,0.296875) (0.546875,0.296875)
+  RoomOrAggressive Normal bump Level1 atlas 0 of (512,512) corners (71680,43008) (88064,43008) (88064,59392) (71680,59392) uv (0.546875,0.328125) (0.671875,0.328125) (0.671875,0.453125) (0.546875,0.453125)
+  RoomOrAggressive Normal bump Level1 atlas 0 of (512,512) corners (92160,22528) (108544,22528) (108544,38912) (92160,38912) uv (0.703125,0.171875) (0.828125,0.171875) (0.828125,0.296875) (0.703125,0.296875)
+room atlases: 1
+  color 512x512 fnv=3dec459ee81232da
+  normal 512x512 fnv=3a1605bf1745c90f
+moveable atlases: 1
+  color 512x512 fnv=a64c5b97b20ab579
+  normal 512x512 fnv=f75db9ab3a24d879
+static atlases: 0
+animated atlases: 1
+  color 256x256 fnv=6139355616970d9e
+  normal 256x256 fnv=1fa826364fa9a11e
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has a custom bump map with a different size and was ignored.
+  Custom bump map not found: <folder>/missing.png
+
+== TR4, padding 0 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 1
+animated textures:
+  Bumped: 36 37
+object textures as written: 2056 bytes
+  3600000001000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f460000000000007f007f007f417f007f417f417f007f41
+  000000000000000000fe814600fe814601000000008000000000004000000040
+  004000000040000000000000000000fc7f4600fc7f460100000000007f007f00
+  7f417f007f417f417f007f41000000000000000000fe814600fe814602000000
+  008000000000004000000040004000000040000000000000000000fc7f4600fc
+  7f460200000000007f007f007f417f007f417f417f007f410000000000000000
+  00fe814600fe8146030000000080000000000040000000400040000000400000
+  00000000000000fc7f4600fc7f460300000000007f007f007f417f007f417f41
+  7f007f41000000000000000000fe814600fe8146040000000080000000000040
+  00000040004000000040000000000000000000fc7f4600fc7f46040000000000
+  7f007f007f417f007f417f417f007f41000000000000000000fe814600fe8146
+  05000000008000000000004000000040004000000040000000000000000000fc
+  7f4600fc7f460500000000007f007f007f417f007f417f417f007f4100000000
+  0000000000fe814600fe81460600000000800000000000400000004000400000
+  0040000000000000000000fc7f4600fc7f460600000000007f007f007f417f00
+  7f417f417f007f41000000000000000000fe814600fe81460800000000800000
+  0000004000000040004000000040000000000000000000fc7f4600fc7f460800
+  000000007f007f007f417f007f417f417f007f41000000000000000000fe8146
+  00fe814609000000008000000000004000000040004000000040000000000000
+  000000fc7f4600fc7f460900000000007f007f007f417f007f417f417f007f41
+  000000000000000000fe814600fe81460a000000008000000000004000000040
+  004000000040000000000000000000fc7f4600fc7f460a00000000007f007f00
+  7f417f007f417f417f007f41000000000000000000fe814600fe81460b000000
+  008000000000004000000040004000000040000000000000000000fc7f4600fc
+  7f460b00000000007f007f007f417f007f417f417f007f410000000000000000
+  00fe814600fe8146010000000080004000000080000000800040004000400000
+  00000000000000fc7f4600fc7f46020000000080004000000080000000800040
+  00400040000000000000000000fc7f4600fc7f46010000000080006000200080
+  00200080004000600040000000000000000000f8ff4500f8ff45010000000080
+  0080000000c0000000c0004000800040000000000000000000fc7f4600fc7f46
+  0100000000007f427f007f837f007f837f417f427f41000000000000000000fe
+  814600fe81460100000000800000004000400040004000800000008000000000
+  0000000000fc7f4600fc7f460100008001800001004000400041003f007f0000
+  0000000000000000000000fc7b4600fc7b460000000000027f847f007fc57f00
+  7fc57f417f847f41000000000000000000fe814600fe81460100000000800040
+  0040008000400080008000400080000000000000000000fc7f4600fc7f460100
+  008001800041004000800041007f007f00000000000000000000000000fc7b46
+  00fc7b460000000000047f007f427f417f427f417f837f007f83000000000000
+  000000fe814600fe81460100000000800080004000c0004000c0008000800080
+  000000000000000000fc7f4600fc7f460100008001800081004000c0004100bf
+  007f00000000000000000000000000fc7b4600fc7b460000000000067f007f84
+  7f417f847f417fc57f007fc5000000000000000000fe814600fe814600000100
+  008000000000004000000040004000000040000000000000000000fc7f4600fc
+  7f46000000000084000000c0004000c00040feff0000feff0000000000000000
+  00fc7f4600f47f4601000080018000c10000feff000100ff003f000000000000
+  00000000000000f47b4600fc7b46010000800480feff000000c00000feff0040
+  00000000000000000000000000f47f4600fc7f46010000800280feff004100ff
+  008000c1007f00000000000000000000000000f47b4600fc7b46010000800780
+  feff004100c1007f00ff008000000000000000000000000000f47b4600fc7b46
+  01000080038000c0000100ff003f00c1004000000000000000000000000000fc
+  7b4600fc7b4601000080068000c0000100c1004000ff003f0000000000000000
+  0000000000fc7b4600fc7b4601000080008000c00040feff004000c000800000
+  0000000000000000000000f47f4600fc7f4601000080058000ff004000c00041
+  00c1007f00000000000000000000000000fc7b4600fc7b46010000000180feff
+  008000c0008000c000c0feff00c0000000000000000000f47f4600fc7f460100
+  0000008000000000feff0000fefffeff0000feff000000000000000000fd7f47
+  00fd7f4700000000008200000000004000000040004000000040000000000000
+  000000fc7f4600fc7f4600000000008200400000008000000080004000400040
+  000000000000000000fc7f4600fc7f460000000000820080000000c0000000c0
+  004000800040000000000000000000fc7f4600fc7f4600000000008200c00000
+  feff0000feff004000c00040000000000000000000f47f4600fc7f4600000000
+  008200000040004000400040008000000080000000000000000000fc7f4600fc
+  7f460000000000820000008000400080004000c0000000c00000000000000000
+  00fc7f4600fc7f46
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=9263a7ad706fbf56
+object pages: 256x256 fnv=ef86e871fd128769
+bump pages: 256x512 fnv=601fd24956336e81
+
+== TR3, padding 0 ==
+faces:
+  tile Normal -> 0 turned 0
+  moveable Normal -> 1 turned 0
+  tile AlphaTest -> 2 turned 0
+  moveable AlphaTest -> 3 turned 0
+  tile Additive -> 4 turned 0
+  moveable Additive -> 5 turned 0
+  tile Distortion -> 6 turned 0
+  moveable Distortion -> 7 turned 0
+  tile NoZTest -> 8 turned 0
+  moveable NoZTest -> 9 turned 0
+  tile Subtract -> 10 turned 0
+  moveable Subtract -> 11 turned 0
+  tile Wireframe -> 12 turned 0
+  moveable Wireframe -> 13 turned 0
+  tile Exclude -> 14 turned 0
+  moveable Exclude -> 15 turned 0
+  tile Screen -> 16 turned 0
+  moveable Screen -> 17 turned 0
+  tile Lighten -> 18 turned 0
+  moveable Lighten -> 19 turned 0
+  tile AlphaBlend -> 20 turned 0
+  moveable AlphaBlend -> 21 turned 0
+  tile with a hole -> 22 turned 0
+  additive tile with a hole -> 23 turned 0
+  whole part of the tile with a hole -> 24 turned 0
+  half transparent tile -> 25 turned 0
+  moveable with a half transparent tile -> 26 turned 0
+  tile with bump level 1 -> 27 turned 0
+  half with bump level 1 -> 28 turned 0
+  moveable with bump level 1 -> 29 turned 0
+  tile with bump level 2 -> 30 turned 0
+  half with bump level 2 -> 31 turned 0
+  moveable with bump level 2 -> 32 turned 0
+  tile with bump level 3 -> 33 turned 0
+  half with bump level 3 -> 34 turned 0
+  moveable with bump level 3 -> 35 turned 0
+  animation with a bumped frame -> 36 turned 0
+  triangle 0 -> 38 turned 0
+  mirrored triangle 0 -> 39 turned 2
+  triangle 1 -> 40 turned 0
+  mirrored triangle 1 -> 41 turned 1
+  triangle 2 -> 42 turned 1
+  mirrored triangle 2 -> 43 turned 0
+  triangle 3 -> 44 turned 2
+  mirrored triangle 3 -> 45 turned 0
+  mirrored quad -> 46 turned 2
+  tile of a full page -> 47 turned 0
+  custom bump map bump -> 48 turned 0
+  custom bump map bump again -> 49 turned 0
+  custom bump map small -> 50 turned 0
+  custom bump map small again -> 51 turned 0
+  custom bump map missing -> 52 turned 0
+  custom bump map missing again -> 53 turned 0
+texture infos: 54
+uv rotate sets: 0
+pages: rooms 2 objects 1 bump 0
+animated textures:
+  Bumped: 36 37
+object textures as written: 1084 bytes
+  3600000001000000000000007f3f00007f3f7f3f00007f3f000000007f007f00
+  7f407f007f407f407f007f4001000000000000007f3f00007f3f7f3f00007f3f
+  010000007f007f007f407f007f407f407f007f4002000000000000007f3f0000
+  7f3f7f3f00007f3f020000007f007f007f407f007f407f407f007f4002000000
+  000000007f3f00007f3f7f3f00007f3f020000007f007f007f407f007f407f40
+  7f007f4002000000000000007f3f00007f3f7f3f00007f3f020000007f007f00
+  7f407f007f407f407f007f4002000000000000007f3f00007f3f7f3f00007f3f
+  020000007f007f007f407f007f407f407f007f4002000000000000007f3f0000
+  7f3f7f3f00007f3f020000007f007f007f407f007f407f407f007f4002000000
+  000000007f3f00007f3f7f3f00007f3f020000007f007f007f407f007f407f40
+  7f007f4002000000000000007f3f00007f3f7f3f00007f3f020000007f007f00
+  7f407f007f407f407f007f4002000000000000007f3f00007f3f7f3f00007f3f
+  020000007f007f007f407f007f407f407f007f4002000000000000007f3f0000
+  7f3f7f3f00007f3f020000007f007f007f407f007f407f407f007f4001000000
+  7f3f00007f7f00007f7f7f3f7f3f7f3f020000007f3f00007f7f00007f7f7f3f
+  7f3f7f3f010000007f5f7f1f7f7f7f1f7f7f7f3f7f5f7f3f010000007f7f0000
+  7fbf00007fbf7f3f7f7f7f3f010000007f427f007f827f007f827f407f427f40
+  0100000000007f3f7f3f7f3f7f3f7f7f00007f7f0100000000007f3f7f3f7f3f
+  7f3f7f7f00000000000000007f847f007fc47f007fc47f407f847f4001000000
+  7f3f7f3f7f7f7f3f7f7f7f7f7f3f7f7f010000007f3f7f3f7f7f7f3f7f7f7f7f
+  00000000000000007f007f427f407f427f407f827f007f82010000007f7f7f3f
+  7fbf7f3f7fbf7f7f7f7f7f7f010000007f7f7f3f7fbf7f3f7fbf7f7f00000000
+  000000007f007f847f407f847f407fc47f007fc40000010000007fbf7f3f7fbf
+  7f3f7fff00007fff000001007f3f7f3f7f7f7f3f7f7f7f7f7f3f7f7f01000000
+  7fbf00007fff00007fff7f3f00000000010000007fff00007fbf00007fff7f3f
+  00000000010000007fff7f3f7fff7f7f7fbf7f7f00000000010000007fff7f3f
+  7fbf7f7f7fff7f7f00000000010000007fbf00007fff7f3f7fbf7f3f00000000
+  010000007fbf00007fbf7f3f7fff7f3f00000000010000007fbf7f3f7fff7f3f
+  7fbf7f7f00000000010000007fff7f3f7fbf7f3f7fbf7f7f0000000001000000
+  7fff7f7f7fbf7f7f7fbf7fbf7fff7fbf01000000000000007fff00007fff7fff
+  00007fff00000100000000007f3f00007f3f7f3f00007f3f000001007f3f0000
+  7f7f00007f7f7f3f7f3f7f3f000001007f7f00007fbf00007fbf7f3f7f7f7f3f
+  000001007fbf00007fff00007fff7f3f7fbf7f3f0000010000007f3f7f3f7f3f
+  7f3f7f7f00007f7f0000010000007f7f7f3f7f7f7f3f7fbf00007fbf
+animated textures as written: 12 bytes
+  040000000100010024002500
+warnings: 2
+  Texture file 'smalled (at smalled.png)' has external bumpmap assigned which has different size and was ignored.
+  External bumpmap file <folder>/missing.png was not found!
+room pages: 256x512 fnv=7479ef49345b781d
+object pages: 256x256 fnv=ef86e871fd128769
+bump pages: 256x0 fnv=cbf29ce484222325

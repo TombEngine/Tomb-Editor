@@ -1,0 +1,43 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents;
+using Nickelony.Toolkit.EditorGroups;
+using Nickelony.Toolkit.LocalPaths;
+using System.IO;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+
+namespace TombIDE.ScriptingStudio.Tests.Documents;
+
+/// <summary>
+/// The second try of a file that an edit created: the file must still be the empty file that the edit made, checked in the
+/// code of the session that passes the precondition and not only in the helper that loops. A file that another process wrote into while the store was held is never overwritten.
+/// </summary>
+[TestClass]
+public class CreatedFileRetryTests
+{
+	[TestMethod]
+	public void AFileThatGotContentWhileTheStoreWasBusy_IsNotSavedOver() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StudioHarness.StartAsync();
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.ScriptFolder, "Created.txt");
+		var uri = DocumentUri.FromLocalPath(path);
+
+		File.WriteAllText(path, string.Empty);
+
+		EditorTab tab = (await documents.OpenAsync(path))!;
+
+		Assert.IsNotNull(tab);
+		Assert.IsTrue(documents.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot));
+
+		// The first save found the store held by a file operation; before the retry the other process writes into the file.
+		var first = new DocumentSaveResult(DocumentSaveOutcome.OperationInProgress, snapshot.Identity, snapshot, null, null);
+		Task<bool> again = documents.SaveCreatedFileAgainAsync(uri, first);
+
+		File.WriteAllText(path, "written by another process");
+
+		Assert.IsFalse(await again, "The file is no longer the empty one that the edit created.");
+		Assert.AreEqual("written by another process", File.ReadAllText(path), "What another process wrote is still there.");
+	});
+}

@@ -1,0 +1,599 @@
+What the code answers for each engine. Written by a test from the answers of the code, never by hand.
+A letter stands for the longer answer below its question; a message stands there after the engines that give it, and {engine} in it is the name of each of them.
+
+== Rooms ==                                                               | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+room types that the room panel offers                                     | a         | a         | b         | a         | a         | b         | b         | b         | c         | c         | b
+    a = RoomTypeNormal, RoomTypeWater
+    b = RoomTypeNormal, RoomTypeWater, RoomTypeQuicksand
+    c = RoomTypeNormal, RoomTypeWater, RoomTypeQuicksand, RoomTypeRain(1), RoomTypeRain(2), RoomTypeRain(3), RoomTypeRain(4), RoomTypeSnow(1), RoomTypeSnow(2), RoomTypeSnow(3), RoomTypeSnow(4)
+skybox: enabled in the room panel                                         | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+outside: enabled in the room panel                                        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+cold: enabled in the room panel                                           | no        | no        | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes
+damage: enabled in the room panel                                         | no        | no        | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes
+no lens flare: enabled in the room panel                                  | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+no caustics: enabled in the room panel                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+light effect: enabled in the room panel                                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
+light effect: tooltip in the room panel                                   | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | a
+    a = EffectTooltip
+    b = EffectIgnoredTooltip(TR5)
+room type: tooltip in the room panel                                      | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
+    a = none
+    b = WeatherNeedsScriptTooltip
+reverb: tooltip in the room panel                                         | a         | a         | b         | c         | d         | a         | a         | a         | e         | f         | a
+    a = none
+    b = ReverbNotInOriginalTooltip(TR3)
+    c = ReverbNotInOriginalTooltip(TR4)
+    d = ReverbNotInOriginalTooltip(TR5)
+    e = ReverbNeedsPatchTooltip(TRNG)
+    f = ReverbNeedsPatchTooltip(TRNG Community Edition)
+strength of the light effect: enabled in the room panel                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
+names of the light effects in the room panel                              | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | a
+    a = EffectNone, EffectDefault, EffectReflection, EffectGlow, EffectMove, EffectGlowAndMove, EffectMist
+    b = EffectNone, EffectDefault, EffectReflection, EffectGlow, EffectFlicker, EffectSunset, EffectMist
+portal shades that the room panel offers                                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = PortalShadeDefault, PortalShadeSmooth, PortalShadeSharp
+reverb: enabled in the room panel                                         | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+reverbs in the room panel                                                 | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5
+names of the reverbs in the room panel                                    | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | a
+    a = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipe
+    b = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipeAsLarge
+reverbs in the room panel, with the extra reverb presets on               | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
+highest flip map group in the room panel                                  | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
+highest flip map group in the room panel, with alternate groups of TRX on | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
+what the room panel shows and says for a quicksand room                   | a         | a         | b         | a         | a         | b         | b         | b         | b         | b         | b
+    a = nothing
+    b = RoomTypeQuicksand
+    TR1 TR2 TR4 TR5: UnsupportedRoomTypeMessage
+what the room panel shows and says for a rain room                        | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
+    a = nothing
+    b = RoomTypeRain(1)
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: UnsupportedRoomTypeMessage
+what the room panel shows and says for a snow room                        | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
+    a = nothing
+    b = RoomTypeSnow(1)
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: UnsupportedRoomTypeMessage
+outside: the menu item                                                    | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Outside flag is not supported in current game version.
+skybox: the menu item                                                     | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Skybox flag is not supported in current game version.
+no lens flare: the menu item                                              | says      | says      | says      | done      | done      | says      | says      | says      | done      | done      | done
+    TR1 TR2 TR3 TR1X TR2X TR3X: NL flag is not supported in current game version.
+cold: the menu item                                                       | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
+    TR1 TR2 TR3 TR4 TR5: Cold flag is not supported in current game version.
+no caustics: the menu item                                                | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: No caustics is not supported in current game version.
+damage: the menu item                                                     | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
+    TR1 TR2 TR3 TR4 TR5: Damage flag is not supported in current game version.
+
+== Sectors and geometry ==                                  | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+climbing: enabled in the sector panel                       | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+monkey swing: enabled in the sector panel                   | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+beetle: enabled in the sector panel                         | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+trigger triggerer: enabled in the sector panel              | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+picture of the beetle button in the sector panel            | a         | a         | a         | b         | b         | a         | a         | a         | b         | b         | b
+    a = Sectortype/MinecartRight
+    b = Sectortype/Beetle
+picture of the trigger triggerer button in the sector panel | a         | a         | a         | b         | b         | a         | a         | a         | b         | b         | b
+    a = Sectortype/MinecartLeft
+    b = Sectortype/TriggerTriggerer
+climb north: the menu item                                  | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Climbing is not supported in current game version.
+monkey swing: the menu item                                 | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: Monkeyswing is not supported in current game version.
+beetle: the menu item                                       | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: This flag is not supported in current game version.
+trigger triggerer: the menu item                            | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: This flag is not supported in current game version.
+
+== Objects ==                                                                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+Edit object: moveable                                                                                 | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens MoveableWindow
+Edit object: static mesh                                                                              | says      | says      | says      | says      | says      | says      | says      | says      | opens     | opens     | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: Light mode for this static mesh was set to dynamic. Color can't be edited.
+    TRNG TRNGCE: opens StaticWindow
+    TEN: opens the color picker
+Edit object: camera                                                                                   | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens CameraWindow
+Edit object: flyby camera                                                                             | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens FlybyCameraWindow
+Edit object: sink                                                                                     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens SinkWindow
+Edit object: sound source                                                                             | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens SoundSourceWindow
+Edit object: room sprite                                                                              | opens     | opens     | opens     | says      | says      | opens     | opens     | opens     | says      | says      | says
+    TR1 TR2 TR3 TR1X TR2X TR3X: opens SpriteWindow
+    TR4 TR5 TRNG TRNGCE TEN: Room sprite is not supported in current game version.
+Edit object: imported geometry                                                                        | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens ImportedGeometryWindow
+Edit object: light                                                                                    | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens the color picker
+Edit object: fog bulb                                                                                 | says      | says      | says      | says      | opens     | says      | says      | says      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR1X TR2X TR3X TRNG TRNGCE: To edit fog bulb intensity, use 'Intensity' field.
+    TR5 TEN: opens the color picker
+Edit object: box volume                                                                               | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Trigger volume is not supported in current game version.
+    TEN: opens EventSetEditorWindow
+Edit object: sphere volume                                                                            | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Trigger volume is not supported in current game version.
+    TEN: opens EventSetEditorWindow
+Edit object: memo                                                                                     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    all: opens MemoWindow
+Edit object: static mesh with baked vertex colors                                                     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens     | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: opens the color picker
+    TRNG TRNGCE: opens StaticWindow
+Edit object: portal                                                                                   | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Portal properties is not supported in current game version.
+    TEN: opens PortalWindow
+script id or Lua name of a new object: moveable                                                       | nothing   | nothing   | nothing   | nothing   | nothing   | name      | name      | name      | id        | id        | name
+Rename object: moveable                                                                               | says      | says      | says      | says      | says      | opens     | opens     | opens     | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X TEN: opens InputBoxWindow
+script id or Lua name of a new object: static mesh                                                    | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: static mesh                                                                            | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+script id or Lua name of a new object: camera                                                         | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: camera                                                                                 | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+script id or Lua name of a new object: flyby camera                                                   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | nothing
+Rename object: flyby camera                                                                           | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+script id or Lua name of a new object: sink                                                           | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: sink                                                                                   | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+script id or Lua name of a new object: sound source                                                   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: sound source                                                                           | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+script id or Lua name of a new object: box volume                                                     | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: box volume                                                                             | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+script id or Lua name of a new object: sphere volume                                                  | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+Rename object: sphere volume                                                                          | says      | says      | says      | says      | says      | done      | done      | done      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TEN: opens InputBoxWindow
+script id or Lua name in a copied room: moveable                                                      | nothing   | nothing   | nothing   | nothing   | nothing   | name      | name      | name      | id        | id        | name
+script id or Lua name in a copied room: static mesh                                                   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | id        | id        | name
+OCB: enabled in the moveable window                                                                   | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+label of the clear body flag in the moveable window                                                   | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = ClearBody
+    b = NoReflection
+axes that the transform window can turn a moveable of slot 10 around                                  | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y
+axes that the transform window can turn a moveable of slot 341, the teeth spikes of TombEngine around | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | YXZ
+scale enabled in the transform window: static mesh                                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+scale enabled in the transform window: flyby camera                                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+scale enabled in the transform window: imported geometry                                              | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+scale enabled in the transform window: sphere volume                                                  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+replace window: a static mesh can be searched and replaced by its OCB                                 | no, no    | no, no    | no, no    | no, no    | no, no    | no, no    | no, no    | no, no    | yes, yes  | yes, yes  | no, no
+replace window: the source text of a static mesh                                                      | a         | a         | a         | b         | a         | a         | a         | a         | c         | c         | a
+    a = Static #3
+    b = PLANT3
+    c = PLANT3 (OCB: 6)
+content browser: static mesh 3 is shatterable, with the flag of the wad off                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+content browser: static mesh 3 is shatterable, with the flag of the wad on                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+content browser: static mesh 50 is shatterable, with the flag of the wad off                          | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+content browser: static mesh 50 is shatterable, with the flag of the wad on                           | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+can be colored: moveable                                                                              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can be colored: static mesh                                                                           | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can be colored: camera                                                                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: flyby camera                                                                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: sink                                                                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: sound source                                                                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: room sprite                                                                           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can be colored: imported geometry                                                                     | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can be colored: light                                                                                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can be colored: fog bulb                                                                              | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | yes
+can be colored: box volume                                                                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: sphere volume                                                                         | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: memo                                                                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+can be colored: moveable with a mesh lit by Normals                                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can be colored: static mesh lit by Normals                                                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+can be colored: moveable with a mesh lit by VertexColors                                              | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can be colored: static mesh lit by VertexColors                                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+can be colored: moveable of the pickup slot 108                                                       | yes       | no        | no        | no        | no        | yes       | no        | no        | no        | no        | yes
+can be colored: moveable of the pickup slot 171                                                       | no        | yes       | no        | no        | no        | no        | yes       | no        | no        | no        | yes
+
+== Menus, toolbars and context menus ==                                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+shown: Add box volume                                                        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+enabled in the toolbar: Add box volume                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Add sphere volume                                                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+enabled in the toolbar: Add sphere volume                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Add room sprite                                                       | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
+enabled in the toolbar: Add room sprite                                      | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
+shown: Decrease step height                                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+enabled in the menu: Draw volumes                                            | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Edit global event sets...                                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Edit volume event sets...                                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Generate Lua names for unnamed objects                                | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes
+shown: Increase step height                                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: Make quick itemgroup...                                               | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+enabled in the menu: Show distance fog                                       | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+enabled in the toolbar: Show distance fog                                    | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+enabled in the menu: Show fog bulbs                                          | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+enabled in the toolbar: Show fog bulbs                                       | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+enabled in the toolbar: Toggle classic portal mirror effect                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+shown: the step height items, with step heights allowed in every engine      | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+runs: Add box volume (AddBoxVolume)                                          | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volume is not supported in current game version.
+runs: Add box volume in selected area (AddBoxVolumeInSelectedArea)           | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volume is not supported in current game version.
+    TEN: opens EventSetEditorWindow
+runs: Add sphere volume (AddSphereVolume)                                    | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Volume is not supported in current game version.
+runs: Add room sprite (AddSprite)                                            | done      | done      | done      | says      | says      | done      | done      | done      | says      | says      | says
+    TR4 TR5 TRNG TRNGCE TEN: Room sprite is not supported in current game version.
+runs: Bookmark object (BookmarkObject)                                       | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | says
+    TR1 TR1X: Object bookmarked: (10) Crocodile (on land) (Hall), Ocb = 0
+    TR2 TR2X: Object bookmarked: (10) Lara and the snowmobile (Hall), Ocb = 0
+    TR3 TR3X: Object bookmarked: (10) Lara flare animation (Hall), Ocb = 0
+    TR4 TRNG TRNGCE: Object bookmarked: (10) LARA_SCREAM (Hall), Ocb = 0
+    TR5: Object bookmarked: (10) Lara scream (Hall), Ocb = 0
+    TEN: Object bookmarked: (10) HARPOON_ANIM (Hall), Ocb = 0
+runs: Edit object color (EditObjectColor)                                    | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | opens
+    TEN: opens the color picker
+runs: Generate Lua names for unnamed objects (GenerateObjectNames)           | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | says
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object naming is not supported in current game version.
+    TR1X TR2X TR3X: Generated Lua names for 2 unnamed objects in level.
+    TEN: Generated Lua names for 11 unnamed objects in level.
+runs: Make quick itemgroup... (MakeQuickItemGroup)                           | says      | says      | says      | says      | says      | says      | says      | says      | opens     | opens     | says
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: Item grouping is not supported in current game version.
+    TRNG TRNGCE: opens QuickItemGroupWindow
+runs: Rename object... (RenameObject)                                        | says      | says      | says      | says      | says      | opens     | opens     | opens     | says      | says      | opens
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Object name is not supported in current game version.
+    TR1X TR2X TR3X TEN: opens InputBoxWindow
+runs: Set beetle checkpoint / minecart right (TR3/TRX) (SetBeetleCheckpoint) | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: This flag is not supported in current game version.
+runs: Climb on West sector side (SetClimbNegativeX)                          | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Climbing is not supported in current game version.
+runs: Climb on South sector side (SetClimbNegativeZ)                         | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Climbing is not supported in current game version.
+runs: Climb on East sector side (SetClimbPositiveX)                          | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Climbing is not supported in current game version.
+runs: Climb on North sector side (SetClimbPositiveZ)                         | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Climbing is not supported in current game version.
+runs: Set monkeyswing sector property (SetMonkeyswing)                       | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: Monkeyswing is not supported in current game version.
+runs: Set room to cold (SetRoomCold)                                         | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
+    TR1 TR2 TR3 TR4 TR5: Cold flag is not supported in current game version.
+runs: Set room to damage (SetRoomDamage)                                     | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
+    TR1 TR2 TR3 TR4 TR5: Damage flag is not supported in current game version.
+runs: Disable caustics in water rooms (SetRoomNoCaustics)                    | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: No caustics is not supported in current game version.
+runs: Disable global lensflare (SetRoomNoLensflare)                          | says      | says      | says      | done      | done      | says      | says      | says      | done      | done      | done
+    TR1 TR2 TR3 TR1X TR2X TR3X: NL flag is not supported in current game version.
+runs: Set to outside (SetRoomOutside)                                        | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Outside flag is not supported in current game version.
+runs: Set skybox (SetRoomSkybox)                                             | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Skybox flag is not supported in current game version.
+runs: Set trigger triggerer / minecart left (TR3/TRX) (SetTriggerTriggerer)  | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1 TR2: This flag is not supported in current game version.
+runs: Toggle classic portal mirror effect (ToggleClassicPortalMirror)        | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | says
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Classic mirror effect is not supported in current game version.
+    TEN: No portal selected.
+runs on a portal: Toggle classic portal mirror effect                        | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Classic mirror effect is not supported in current game version.
+runs on a portal: Textured and solid ('Toggle Opacity 1')                    | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+runs on a portal: Textured and traversable ('Toggle Opacity 2')              | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+context menu: items that a sector adds                                       | a         | a         | a         | b         | b         | a         | a         | a         | b         | b         | c
+    a = Add camera, Add room sprite, Add flyby camera, Add sink, Add sound source, Add ghost block, Add imported geometry, Add memo
+    b = Add camera, Add flyby camera, Add sink, Add sound source, Add ghost block, Add imported geometry, Add memo
+    c = Add camera, Add flyby camera, Add sink, Add sound source, Add ghost block, Add imported geometry, Add memo, Add box volume, Add sphere volume
+context menu: moveable                                                       | a         | a         | a         | a         | a         | b         | b         | b         | c         | c         | b
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    b = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard, Reset rotation (all axes)
+    c = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+context menu: static mesh                                                    | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Merge into room geometry, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    b = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Merge into room geometry, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    c = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Merge into room geometry, Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard, Reset rotation (all axes)
+context menu: camera                                                         | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Preview camera, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard
+    b = Assign and copy script ID to clipboard, Edit object, Preview camera, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard
+    c = Rename object, Edit object, Preview camera, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard
+context menu: flyby camera                                                   | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Preview flyby sequence, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    b = Assign and copy script ID to clipboard, Edit object, Preview flyby sequence, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    c = Rename object, Edit object, Preview flyby sequence, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard, Reset rotation (all axes)
+context menu: sink                                                           | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard
+    b = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard
+    c = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard
+context menu: sound source                                                   | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard
+    b = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard
+    c = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard
+context menu: room sprite                                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard
+context menu: imported geometry                                              | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Replace object..., Hide in editor, Reload imported geometry, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+context menu: light                                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+context menu: fog bulb                                                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Copy, Clone, Delete, Bookmark object, Replace object..., Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+context menu: box volume                                                     | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    b = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Reset rotation (all axes)
+    c = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard, Reset rotation (all axes)
+context menu: sphere volume                                                  | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | c
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard
+    b = Assign and copy script ID to clipboard, Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard
+    c = Rename object, Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard, Copy Lua name to clipboard
+context menu: memo                                                           | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Edit object, Copy, Clone, Delete, Bookmark object, Select floor below current object, Edit object transform, Copy position to clipboard
+
+== Imported geometry, palette, gizmo and properties ==                                           | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+imported geometry window: the alpha test is shown                                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+imported geometry window: the alpha test of an object that has it                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+imported geometry window: the alpha test of an object that has it, after OK                      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+palette: the color that the picker starts with for a selected moveable of color 0.5 0.25 0.75    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 0.5 0.5 0.5
+    b = 0.25 0.13 0.38
+palette: the color that the picker starts with for a selected static mesh of color 0.5 0.25 0.75 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = 0.25 0.13 0.38
+palette: the color that the picker starts with for a selected light of color 0.5 0.25 0.75       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = 0.25 0.13 0.38
+gizmo on a moveable of slot 10: the axes that it turns around                                    | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y
+gizmo on a moveable of slot 10: scales it                                                        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+gizmo on a moveable of slot 341: the axes that it turns around                                   | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | YXZ
+gizmo on a moveable of slot 341: scales it                                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+gizmo on a static mesh: the axes that it turns around                                            | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y         | Y
+gizmo on a static mesh: scales it                                                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+item properties panel: what it says about a moveable                                             | a         | a         | a         | a         | a         | b         | b         | b         | a         | a         | b
+    a = Not supported for this engine target.
+    b = No properties defined for this moveable type.
+
+== Lights ==                                                                       | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+lighting panel, Point: dynamic shadows enabled                                     | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+lighting panel, Point: use for imported geometry enabled                           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+lighting panel, Shadow: dynamic shadows enabled                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+lighting panel, Shadow: use for imported geometry enabled                          | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+lighting panel, Spot: dynamic shadows enabled                                      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+lighting panel, Spot: use for imported geometry enabled                            | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+lighting panel, Effect: dynamic shadows enabled                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+lighting panel, Effect: use for imported geometry enabled                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+lighting panel, Sun: dynamic shadows enabled                                       | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+lighting panel, Sun: use for imported geometry enabled                             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+lighting panel, FogBulb: dynamic shadows enabled                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+lighting panel, FogBulb: use for imported geometry enabled                         | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+menu: Add fog bulb                                                                 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = places a LightInstance
+color of a new light with a palette color of 128, 64, 32: Point                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = 1 0.5 0.25
+color of a new light with a palette color of 128, 64, 32: FogBulb                  | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | b
+    a = 1 1 1
+    b = 1 0.5 0.25
+ambient light of the room picked as red in the color picker                        | says+open | says+open | opens     | opens     | opens     | says+open | says+open | opens     | opens     | opens     | opens
+    TR1 TR2 TR1X TR2X: Only grayscale lighting is possible for this game version.; opens the color picker
+    TR3 TR4 TR5 TR3X TRNG TRNGCE TEN: opens the color picker
+ambient light of the room picked as red in the color picker: the light of the room | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
+    a = 0.71 0.71 0.71
+    b = 1.5 0.5 0.5
+
+== Textures ==                                                           | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+texture panel: blend modes, with the extra modes off                     | a         | a         | b         | b         | b         | b         | b         | b         | b         | b         | c
+    a = Normal
+    b = Normal, Additive
+    c = Normal, Additive, Subtract, Exclude, Screen, Lighten, Alpha Test, Distortion
+texture panel: blend modes, with the extra modes on                      | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | c
+    a = Normal, Additive
+    b = Normal, Additive, Subtract, Exclude, Screen, Lighten
+    c = Normal, Additive, Subtract, Exclude, Screen, Lighten, Alpha Test, Distortion
+texture panel: the button of the footstep sounds is enabled              | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+texture panel: the button of the bump maps is enabled                    | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
+texture panel: the materials are shown                                   | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+window of the footstep sounds: the sounds                                | a         | a         | b         | b         | a         | a         | a         | a         | a         | a         | c
+    a = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal, Custom 1, Custom 2
+    b = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal
+    c = Mud, Snow, Sand, Gravel, Ice, Water, Stone, Wood, Metal, Marble, Grass, Concrete, Old Wood, Old Metal, Custom 1, Custom 2, Custom 3, Custom 4, Custom 5, Custom 6, Custom 7, Custom 8
+window of the bump maps: the levels                                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = None, Level1, Level2, Level3
+search for broken textures finds a face of 256 texels                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+search for broken textures finds a face of 300 texels                    | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+search for broken textures finds a face of 1100 texels                   | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+animated textures window: the types                                      | a         | a         | a         | b         | b         | a         | a         | a         | c         | c         | d
+    a = Frames
+    b = Frames, UVRotate
+    c = Frames, UVRotate, PFrames
+    d = Frames, Video, UVRotate
+animated textures window: the choice of the UV rotation of TRNG is shown | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+
+== Cameras and flybys ==                                                       | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+camera window: the modes                                                       | a         | a         | a         | b         | c         | b         | b         | b         | b         | b         | b
+    a = Default
+    b = Default, Locked
+    c = Default, Locked, Sniper
+camera window: the glide out is enabled                                        | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+flyby window: the flags are shown, with the conversion to cinematic frames off | no        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+flyby window: the flags are shown, with the conversion to cinematic frames on  | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+menu: Add flyby camera                                                         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = places a FlybyCameraInstance
+flyby window: the depth of field is shown                                      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+flyby window: the texts of the flags                                           | a         | a         | a         | b         | c         | d         | d         | d         | b         | b         | e
+    a = Bit0, Bit1, Bit2, Bit3, Bit4, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12, Bit13, Bit14, Bit15
+    b = Bit0, Bit1, Bit2, Bit3, Bit4, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12, Bit13, Bit14, Bit15TR4
+    c = Bit0, Bit1TR5, Bit2, Bit3, Bit4TR5, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12TR5, Bit13TR5, Bit14, Bit15First
+    d = Bit0, Bit1, Bit2, Bit3, Bit4, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12, Bit13, Bit14, Bit15Last
+    e = Bit0, Bit1TEN, Bit2, Bit3, Bit4TR5, Bit5, Bit6, Bit7, Bit8, Bit9, Bit10, Bit11, Bit12TR5, Bit13TR5, Bit14, Bit15First
+flyby preview: a pause is smooth                                               | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+depth of field is drawn for the selected flyby camera                          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+
+== Triggers ==                                                     | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+trigger window: the title                                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Title
+    b = ClassicTitle
+trigger window: the plugin and the script export of TRNG are shown | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+trigger list: the title                                            | Triggers  | Triggers  | Triggers  | Triggers  | Triggers  | Triggers  | Triggers  | Triggers  | Triggers  | Triggers  | Triggers
+trigger list: the title after a level of the engine was opened     | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Triggers
+    b = Classic Triggers
+trigger window gives a target without a script id one              | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+new trigger for the selected object: moveable                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Trigger, Object, the object
+new trigger for the selected object: static mesh                   | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
+    a = Trigger, FlipEffect, no target
+    b = Trigger, FlipEffect, 160
+new trigger for the selected object: camera                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Trigger, Camera, the object
+new trigger for the selected object: flyby camera                  | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Trigger, FlyByCamera, the object
+new trigger for the selected object: sink                          | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = Trigger, Sink, the object
+new trigger for the selected object: box volume                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Trigger, FlipEffect, no target
+    b = Trigger, VolumeEvent, Trap events
+new trigger for the selected object: sphere volume                 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Trigger, FlipEffect, no target
+    b = Trigger, VolumeEvent, Trap events
+
+== Level settings ==                                                                                 | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+level settings window: the engines to choose from                                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = TR1, TR2, TR3, TR4, TR5, TR1X, TR2X, TR3X, TRNG, TRNGCE, TombEngine
+level settings window: the plugins and the 32-bit lighting of TRNG                                   | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+level settings window: the Lua script and the compression of textures                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+level settings window: the packing of textures, the remap and the order of the rooms                 | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+level settings window: quick start, extra blending modes and extra reverbs                           | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+level settings window: the outfit of Lara and the weather of TR5                                     | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
+level settings window: dithering of textures                                                         | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+level settings window: texture of the font                                                           | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | no
+level settings window: texture of the sky                                                            | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+level settings window: the page of TRX                                                               | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
+level settings window: the samples come from MAIN.SFX                                                | no        | yes       | yes       | no        | no        | no        | no        | no        | no        | no        | no
+level settings window: the folders of the samples                                                    | yes       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+level settings window: the text above the sound catalogs                                             | a         | b         | b         | a         | a         | a         | a         | a         | a         | a         | a
+    a = CatalogsPromptBase CatalogsPromptNew
+    b = CatalogsPromptBase CatalogsPromptMainSfx
+level settings window: the text above the samples                                                    | a         | b         | b         | a         | a         | a         | a         | a         | a         | a         | a
+    a = SamplesPromptNew
+    b = SamplesPromptMainSfx
+level settings window: the crawl height of Lara                                                      | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
+level settings window: the file of the level after a change to the engine                            | a         | b         | b         | c         | d         | a         | b         | b         | c         | c         | e
+    a = $(GameDirectory)\data\$(LevelName).phd
+    b = $(GameDirectory)\data\$(LevelName).tr2
+    c = $(GameDirectory)\data\$(LevelName).tr4
+    d = $(GameDirectory)\data\$(LevelName).trc
+    e = $(GameDirectory)\data\$(LevelName).ten
+level settings window: Select all but shatter merges static mesh 3, 50, with the flag of the wad off | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, yes  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, no   | yes, yes
+level settings window: Select all but shatter merges static mesh 3, 50, with the flag of the wad on  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, yes  | yes, yes  | yes, yes  | yes, yes  | yes, no   | yes, no   | no, no
+
+== Wads of a level ==                                                                 | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+a wad of TR1 added by the user, with TR4 for new levels: the engine afterwards        | TR1       | TR1       | TR1       | TR1       | TR1       | TR1X      | TR1       | TR1       | TR1       | TR1       | TR1
+level settings window: the state of a wad of TR1                                      | a         | b         | b         | b         | b         | a         | b         | b         | b         | b         | b
+    a = Successfully loaded
+    b = Game version mismatch
+a wad of TR2 added by the user, with TR4 for new levels: the engine afterwards        | TR2       | TR2       | TR2       | TR2       | TR2       | TR2       | TR2X      | TR2       | TR2       | TR2       | TR2
+level settings window: the state of a wad of TR2                                      | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | a
+    a = Game version mismatch
+    b = Successfully loaded
+a wad of TR3 added by the user, with TR4 for new levels: the engine afterwards        | TR3       | TR3       | TR3       | TR3       | TR3       | TR3       | TR3       | TR3X      | TR3       | TR3       | TR3
+level settings window: the state of a wad of TR3                                      | a         | a         | b         | a         | a         | a         | a         | b         | a         | a         | a
+    a = Game version mismatch
+    b = Successfully loaded
+a wad of TR4 added by the user, with TR4 for new levels: the engine afterwards        | TR4       | TR4       | TR4       | TR4       | TR4       | TR4       | TR4       | TR4       | TRNG      | TRNGCE    | TR4
+a wad of TR4 added by the user, with TRNG for new levels: the engine afterwards       | TRNG      | TRNG      | TRNG      | TR4       | TRNG      | TRNG      | TRNG      | TRNG      | TRNG      | TRNGCE    | TRNG
+a wad of TR4 added by the user, with TRNGCE for new levels: the engine afterwards     | TRNGCE    | TRNGCE    | TRNGCE    | TR4       | TRNGCE    | TRNGCE    | TRNGCE    | TRNGCE    | TRNG      | TRNGCE    | TRNGCE
+level settings window: the state of a wad of TR4                                      | a         | a         | a         | b         | a         | a         | a         | a         | b         | b         | a
+    a = Game version mismatch
+    b = Successfully loaded
+a wad of TR5 added by the user, with TR4 for new levels: the engine afterwards        | TR5       | TR5       | TR5       | TR5       | TR5       | TR5       | TR5       | TR5       | TR5       | TR5       | TR5
+level settings window: the state of a wad of TR5                                      | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | a
+    a = Game version mismatch
+    b = Successfully loaded
+a wad of TombEngine added by the user, with TR4 for new levels: the engine afterwards | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
+    a = TombEngine
+level settings window: the state of a wad of TombEngine                               | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Game version mismatch
+    b = Successfully loaded
+a wad of TR3 and one of TR4 added by the user                                         | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | says
+    all: Loaded wads have different game version. Remove wrong wads or use WadTool to fix the problem.
+
+== Sounds and the start of the game ==                                                                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+level settings window: the areas of the sounds 100, 400, 510, 550, 700, 1000, 1300, 1700                                       | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
+    a = -, -, -, -, -, -, -, -
+    b = TR4, NGReserved, CustEnv, CustAnims, TR1, TR2, TR3, TR5
+level settings window: the numbers in the areas of the sounds 100, 400, 510, 550, 700, 1000, 1300, 1700                        | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
+    a = 100, 400, 510, 550, 700, 1000, 1300, 1700
+    b = 100, 30, 10, 25, 98, 142, 72, 102
+level settings window: the sounds that the engine always needs                                                                 | a         | a         | a         | b         | c         | a         | a         | a         | b         | b         | a
+    a = nothing
+    b = 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 17, 18, 20, 23, 30, 31, 33, 36, 37, 38, 43, 44, 45, 48, 49, 50, 60, 63, 65, 66, 67, 70, 78, 79, 97, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 120, 121, 122, 131, 133, 149, 150, 153, 155, 182, 183, 184, 194, 197, 198, 213, 235, 238, 251, 255, 262, 280, 281, 285, 288, 290, 291, 292, 293, 294, 301, 306, 307, 308, 309, 310, 325, 340, 343, 344, 347, 348, 349, 351, 355, 358, 362, 363, 366, 367, 368
+    c = 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 17, 18, 20, 30, 31, 33, 36, 37, 43, 44, 45, 49, 60, 63, 65, 66, 67, 68, 69, 70, 79, 87, 88, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 121, 128, 129, 134, 148, 149, 150, 156, 157, 163, 167, 168, 170, 172, 182, 186, 193, 197, 209, 218, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 234, 235, 238, 239, 244, 246, 247, 248, 250, 251, 255, 256, 257, 258, 259, 260, 271, 272, 276, 277, 278, 279, 280, 281, 288, 289, 290, 291, 292, 293, 294, 313, 323, 325, 335, 340, 344, 348, 349, 351, 352, 361, 368, 385, 387, 392, 393, 394, 395, 397, 398, 399, 400, 401, 402, 403, 410
+level settings window: the detected sounds of a level with a flood flip effect                                                 | a         | a         | a         | b         | c         | a         | a         | a         | b         | b         | a
+    a = 12
+    b = 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 17, 18, 20, 23, 30, 31, 33, 36, 37, 38, 43, 44, 45, 48, 49, 50, 60, 63, 65, 66, 67, 70, 78, 79, 97, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 120, 121, 122, 131, 133, 149, 150, 153, 155, 182, 183, 184, 194, 197, 198, 213, 235, 238, 251, 255, 262, 280, 281, 285, 288, 290, 291, 292, 293, 294, 301, 306, 307, 308, 309, 310, 325, 340, 343, 344, 347, 348, 349, 351, 355, 358, 362, 363, 366, 367, 368
+    c = 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 17, 18, 20, 30, 31, 33, 36, 37, 43, 44, 45, 49, 60, 63, 65, 66, 67, 68, 69, 70, 79, 87, 88, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 121, 128, 129, 134, 148, 149, 150, 156, 157, 163, 167, 168, 170, 172, 182, 186, 193, 197, 209, 218, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 234, 235, 238, 239, 244, 246, 247, 248, 250, 251, 255, 256, 257, 258, 259, 260, 271, 272, 276, 277, 278, 279, 280, 281, 288, 289, 290, 291, 292, 293, 294, 313, 323, 325, 335, 340, 344, 348, 349, 351, 352, 361, 368, 385, 387, 392, 393, 394, 395, 397, 398, 399, 400, 401, 402, 403, 410
+level settings window: the detected sounds of a TR4 level with a flood flip effect, after a change to the engine in the window | a         | a         | a         | b         | c         | a         | a         | a         | b         | b         | a
+    a = 12
+    b = 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 17, 18, 20, 23, 30, 31, 33, 36, 37, 38, 43, 44, 45, 48, 49, 50, 60, 63, 65, 66, 67, 70, 78, 79, 97, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 120, 121, 122, 131, 133, 149, 150, 153, 155, 182, 183, 184, 194, 197, 198, 213, 235, 238, 251, 255, 262, 280, 281, 285, 288, 290, 291, 292, 293, 294, 301, 306, 307, 308, 309, 310, 325, 340, 343, 344, 347, 348, 349, 351, 355, 358, 362, 363, 366, 367, 368
+    c = 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 17, 18, 20, 30, 31, 33, 36, 37, 43, 44, 45, 49, 60, 63, 65, 66, 67, 68, 69, 70, 79, 87, 88, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 121, 128, 129, 134, 148, 149, 150, 156, 157, 163, 167, 168, 170, 172, 182, 186, 193, 197, 209, 218, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 234, 235, 238, 239, 244, 246, 247, 248, 250, 251, 255, 256, 257, 258, 259, 260, 271, 272, 276, 277, 278, 279, 280, 281, 288, 289, 290, 291, 292, 293, 294, 313, 323, 325, 335, 340, 344, 348, 349, 351, 352, 361, 368, 385, 387, 392, 393, 394, 395, 397, 398, 399, 400, 401, 402, 403, 410
+the folder of the stock samples that a level without samples gets                                                              | TR1       | none      | none      | TR4       | TR5       | TR1       | none      | none      | TR4       | TR4       | none
+the arguments that the game is started with                                                                                    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = []
+    b = [/debug /level data\level.dat /hash (computer)]
+
+== Room sizes ==                                                                | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+resize window: the recommended size                                             | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 32
+    b = 2147483647
+resize window: the most sectors that a side grows by                            | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = 22
+    b = 2147483637
+resize window: the most sectors that a side grows by, with larger rooms allowed | 245       | 245       | 245       | 245       | 245       | 245       | 245       | 245       | 245       | 245       | 245
+resize window: the text of the check box for larger rooms                       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = AllowOversizedRooms(30)
+    b = AllowOversizedRooms(2147483645)
+resize window: warns about a room of 31 sectors, with larger rooms allowed      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+resize window: warns about a room of 32 sectors, with larger rooms allowed      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
+resize window: warns about a room of 33 sectors, with larger rooms allowed      | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+merge into a room of 31 sectors: the limit that the editor asks about           | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
+merge into a room of 32 sectors: the limit that the editor asks about           | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing   | nothing
+merge into a room of 33 sectors: the limit that the editor asks about           | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | 32        | nothing
+
+== Limits that the statistics bar marks ==                                         | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+the lowest number of objects of the level that is marked                           | 257       | 257       | 257       | 257       | 257       | 10241     | 10241     | 10241     | 257       | 257       | none
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X: Maximum object count is exceeded.
+    TRNG TRNGCE: Safe object count is exceeded.
+the lowest number of dynamic lights of a room that is marked                       | 21        | 21        | 21        | 21        | 21        | 32768     | 32768     | 32768     | 21        | 21        | none
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Maximum light count in current room is exceeded.
+the lowest number of vertices of a room that is marked                             | 1501      | 1501      | 1501      | 8193      | 65537     | 32768     | 32768     | 32768     | 8193      | 8193      | none
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room vertex count is exceeded.
+the lowest number of faces of a room that is marked                                | 2801      | 2801      | 2801      | 2801      | 2801      | 32768     | 32768     | 32768     | 2801      | 2801      | none
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Room face count is exceeded.
+the lowest number of boxes that is marked                                          | 32768     | 32768     | 2048      | 2048      | 2048      | 32768     | 32768     | 2048      | 2048      | 2048      | none
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: Box count is exceeded. Reduce level complexity.
+the lowest number of overlaps that is marked                                       | 16382     | 16382     | 16382     | 16382     | 16382     | none      | none      | none      | 16382     | 16382     | none
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Overlap count is exceeded. Reduce level complexity.
+the lowest number of texture infos that is marked                                  | 1801      | 2001      | 4001      | 16385     | 16385     | 32769     | 32769     | 32769     | 16385     | 16385     | none
+    TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: TexInfo count is exceeded. Simplify level texturing.
+the lowest number of rooms that is marked                                          | none      | 1024      | 1024      | 1024      | 1024      | none      | none      | none      | 513       | 513       | none
+    TR2 TR3 TR4 TR5 TRNG TRNGCE: Maximum room count is exceeded.
+the lowest number of rooms with portals in the floor or the ceiling that is marked | 256       | 256       | 256       | 256       | 256       | none      | none      | none      | 256       | 256       | none
+    TR1 TR2 TR3 TR4 TR5 TRNG TRNGCE: Vertically connected room count is exceeded.
+
+== Heights ==                                                                    | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+statistics bar: the step height is shown, with step heights for every engine off | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+statistics bar: the step height is shown, with step heights for every engine on  | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+
+== Level settings window: the controls that a user can reach == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+AgressiveFloordataPacking                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+AgressiveTexturePacking                                         | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+CanCrawl                                                        | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+CompressTextures                                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+Dither16BitTextures                                             | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+GameEnableExtraBlendingModes                                    | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+GameEnableExtraReverbPresets                                    | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+GameEnableQuickStartFeature                                     | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | no
+RearrangeVerticalRooms                                          | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+RemapAnimatedTextures                                           | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
+Room32BitLighting                                               | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+ScriptDirectory                                                 | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+SelectedSample                                                  | yes       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+SelectedTrxDepth                                                | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
+TenLuaScriptFile                                                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
+Tr5LaraType                                                     | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
+Tr5WeatherType                                                  | no        | no        | no        | no        | yes       | no        | no        | no        | no        | no        | no
+TrxConvertFlybysToCinematicFrames                               | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no
+TrxUseAlternateGroups                                           | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | no

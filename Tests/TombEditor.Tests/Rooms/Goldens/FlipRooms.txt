@@ -1,0 +1,71 @@
+== made
+  HasUnsavedChangesChanged
+  RoomListChanged
+  RoomPropertiesChanged Room 1
+  RoomPropertiesChanged Room 1 (Flipped)
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip 'Room 1 (Flipped)' base '' group 3 locked True Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #4 made 'Room 1 (Flipped)' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base 'Room 1' group 3 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== made in the lighting mode
+  HasUnsavedChangesChanged
+  RoomListChanged
+  RoomPropertiesChanged Room 1
+  RoomPropertiesChanged Room 1 (Flipped)
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip 'Room 1 (Flipped)' base '' group 3 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #4 made 'Room 1 (Flipped)' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base 'Room 1' group 3 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== deleted
+  RoomListChanged
+  RoomPropertiesChanged Room 1
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #4 removed
+== deleted while it is selected and triggers point at it
+  SelectedRoomChanged Room 1
+  RoomPropertiesChanged Room 3
+  RoomSectorPropertiesChanged Room 3
+  RoomListChanged
+  RoomPropertiesChanged Room 1
+  UndoStackChanged
+  undo steps 1, newest 'Change rooms'
+  selected rooms [Room 1] object nothing sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+  #3 changed 'Room 3' at <0, 0, 40> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4320
+      Trigger <3, 3> to <3, 3> Trigger Camera CameraInstance 
+  #4 removed
+== of a room that has none
+  selected rooms [Room 1] object nothing sectors none action none

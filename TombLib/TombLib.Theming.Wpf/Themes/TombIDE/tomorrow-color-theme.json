@@ -1,0 +1,329 @@
+{
+	"$schema": "vscode://schemas/color-theme",
+	"name": "Tomorrow",
+	"type": "light",
+	"darkui": { "base": "darkui.light" },
+	"colors": {
+		"editor.background": "#FFFFFF",
+		"editor.foreground": "#4D4D4C",
+		"descriptionForeground": "#8E908C",
+		"editorHoverWidget.foreground": "#4D4D4C",
+		"editorHoverWidget.highlightForeground": "#4271AE"
+	},
+	"semanticHighlighting": true,
+	"semanticTokenColors": {
+		"function": "#4271AE",
+		"method": "#4271AE",
+		"variable": "#C82829",
+		"parameter": "#C82829",
+		"property": "#C82829",
+		"type": "#C99E00",
+		"class": "#C99E00",
+		"keyword": "#8959A8",
+		"variable.readonly": "#F5871F",
+		"enumMember": "#F5871F",
+		"namespace": "#C99E00",
+		"enum": "#C99E00",
+		"interface": "#C99E00",
+		"struct": "#C99E00",
+		"typeParameter": "#C99E00",
+		"event": "#C82829",
+		"decorator": "#8959A8",
+		"macro": "#8959A8",
+		"variable.global": "#C82829",
+		"variable.defaultLibrary": "#C99E00",
+		"function.defaultLibrary": "#C99E00",
+		"method.defaultLibrary": "#C99E00",
+		"function.declaration": { "fontStyle": "bold" },
+		"method.declaration": { "fontStyle": "bold" },
+		"*.deprecated": { "fontStyle": "strikethrough" }
+	},
+	"tokenColors": [
+		{
+			"name": "IrisScript Sections",
+			"scope": [
+				"entity.name.tag.section.irisscript"
+			],
+			"settings": {
+				"foreground": "#8959A8",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "IrisScript StandardCommands",
+			"scope": [
+				"support.function.command.irisscript"
+			],
+			"settings": {
+				"foreground": "#4271AE"
+			}
+		},
+		{
+			"name": "IrisScript NewCommands",
+			"scope": [
+				"entity.other.attribute-name.command.irisscript"
+			],
+			"settings": {
+				"foreground": "#3E999F"
+			}
+		},
+		{
+			"name": "IrisScript References",
+			"scope": [
+				"constant.language.mnemonic.irisscript",
+				"constant.numeric.hex.irisscript",
+				"keyword.control.directive.irisscript"
+			],
+			"settings": {
+				"foreground": "#F5871F"
+			}
+		},
+		{
+			"name": "IrisScript Values",
+			"scope": [
+				"string.unquoted.value.irisscript",
+				"string.quoted.double.irisscript"
+			],
+			"settings": {
+				"foreground": "#718C00"
+			}
+		},
+		{
+			"name": "IrisScript Comments",
+			"scope": [
+				"comment.line.semicolon.irisscript",
+				"comment.line.double-slash.irisscript"
+			],
+			"settings": {
+				"foreground": "#8E908C"
+			}
+		},
+		{
+			"name": "IrisScript Assignment",
+			"scope": [
+				"keyword.operator.assignment.irisscript"
+			],
+			"settings": {
+				"foreground": "#4D4D4C"
+			}
+		},
+		{
+			"name": "GameFlowScript Sections",
+			"scope": [
+				"entity.name.tag.section.gameflow"
+			],
+			"settings": {
+				"foreground": "#8959A8",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "GameFlowScript Properties",
+			"scope": [
+				"support.function.property.gameflow"
+			],
+			"settings": {
+				"foreground": "#4271AE"
+			}
+		},
+		{
+			"name": "GameFlowScript SpecialProperties",
+			"scope": [
+				"entity.other.attribute-name.property.gameflow"
+			],
+			"settings": {
+				"foreground": "#3E999F"
+			}
+		},
+		{
+			"name": "GameFlowScript Constants",
+			"scope": [
+				"constant.language.gameflow"
+			],
+			"settings": {
+				"foreground": "#F5871F"
+			}
+		},
+		{
+			"name": "GameFlowScript Values",
+			"scope": [
+				"string.unquoted.value.gameflow"
+			],
+			"settings": {
+				"foreground": "#718C00"
+			}
+		},
+		{
+			"name": "GameFlowScript Comments",
+			"scope": [
+				"comment.line.gameflow",
+				"comment.block.gameflow"
+			],
+			"settings": {
+				"foreground": "#8E908C"
+			}
+		},
+		{
+			"name": "TRX Collections",
+			"scope": [
+				"entity.other.attribute-name.collection.trx"
+			],
+			"settings": {
+				"foreground": "#3E999F",
+				"fontStyle": "bold"
+			}
+		},
+		{
+			"name": "TRX Properties",
+			"scope": [
+				"support.type.property-name.trx"
+			],
+			"settings": {
+				"foreground": "#4271AE"
+			}
+		},
+		{
+			"name": "TRX Constants",
+			"scope": [
+				"constant.language.trx"
+			],
+			"settings": {
+				"foreground": "#F5871F"
+			}
+		},
+		{
+			"name": "TRX Values",
+			"scope": [
+				"constant.numeric.trx"
+			],
+			"settings": {
+				"foreground": "#8959A8"
+			}
+		},
+		{
+			"name": "TRX Strings",
+			"scope": [
+				"string.quoted.trx",
+				"constant.character.escape.trx"
+			],
+			"settings": {
+				"foreground": "#718C00"
+			}
+		},
+		{
+			"name": "TRX Comments",
+			"scope": [
+				"comment.trx"
+			],
+			"settings": {
+				"foreground": "#8E908C"
+			}
+		},
+		{
+			"scope": [
+				"comment"
+			],
+			"settings": {
+				"foreground": "#8E908C"
+			}
+		},
+		{
+			"scope": [
+				"string"
+			],
+			"settings": {
+				"foreground": "#718C00"
+			}
+		},
+		{
+			"scope": [
+				"constant.numeric"
+			],
+			"settings": {
+				"foreground": "#F5871F"
+			}
+		},
+		{
+			"scope": [
+				"constant.character.escape"
+			],
+			"settings": {
+				"foreground": "#F5871F"
+			}
+		},
+		{
+			"scope": [
+				"constant.language"
+			],
+			"settings": {
+				"foreground": "#F5871F"
+			}
+		},
+		{
+			"scope": [
+				"keyword",
+				"storage"
+			],
+			"settings": {
+				"foreground": "#8959A8"
+			}
+		},
+		{
+			"scope": [
+				"keyword.operator"
+			],
+			"settings": {
+				"foreground": "#3E999F"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.function",
+				"support.function",
+				"support.function.library",
+				"support.function.any-method"
+			],
+			"settings": {
+				"foreground": "#4271AE"
+			}
+		},
+		{
+			"scope": [
+				"entity.name.class",
+				"support.class",
+				"support.type",
+				"storage.type.generic"
+			],
+			"settings": {
+				"foreground": "#C99E00"
+			}
+		},
+		{
+			"scope": [
+				"variable.parameter"
+			],
+			"settings": {
+				"foreground": "#F5871F"
+			}
+		},
+		{
+			"scope": [
+				"entity.other.attribute"
+			],
+			"settings": {
+				"foreground": "#C82829"
+			}
+		},
+		{
+			"scope": [
+				"variable.language.self",
+				"entity.name.tag",
+				"string.tag",
+				"storage.type.annotation"
+			],
+			"settings": {
+				"foreground": "#C82829"
+			}
+		}
+	]
+}

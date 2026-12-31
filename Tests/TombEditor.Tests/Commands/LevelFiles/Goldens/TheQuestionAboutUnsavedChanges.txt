@@ -1,0 +1,172 @@
+== NewLevel without changes
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Room 0
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  level '' TRNG to '$(LevelName).tr4' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== NewLevel with a read-only level that was changed
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Room 0
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  level '' TRNG to '$(LevelName).tr4' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== NewLevel: Yes
+  box 'New level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Yes
+  HasUnsavedChangesChanged
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Room 0
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  level '' TRNG to '$(LevelName).tr4' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  file level.prj2 changed
+== NewLevel: No
+  box 'New level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> No
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Room 0
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  level '' TRNG to '$(LevelName).tr4' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== NewLevel: Cancel
+  box 'New level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Cancel
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== NewLevel: X
+  box 'New level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> X
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== NewLevel: Yes, but the level cannot be written
+  box 'New level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Yes
+  Message Error: There was an error while saving project file.|Exception: The process cannot access the file because it is being used by another process.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== OpenLevel without changes
+  operation 'Open level'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged other
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\other.prj2' TR4 to '$(LevelName).tr4' first room 'other' unsaved False undo steps 0
+  recent files [<folder>\other.prj2]
+  file other.prj2 made
+== OpenLevel with a read-only level that was changed
+  operation 'Open level'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged other
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\other.prj2' TR4 to '$(LevelName).tr4' first room 'other' unsaved False undo steps 0
+  recent files [<folder>\other.prj2]
+  file other.prj2 made
+== OpenLevel: Yes
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Yes
+  HasUnsavedChangesChanged
+  operation 'Open level'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged other
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\other.prj2' TR4 to '$(LevelName).tr4' first room 'other' unsaved False undo steps 0
+  recent files [<folder>\other.prj2]
+  file level.prj2 changed
+  file other.prj2 made
+== OpenLevel: No
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> No
+  operation 'Open level'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged other
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\other.prj2' TR4 to '$(LevelName).tr4' first room 'other' unsaved False undo steps 0
+  recent files [<folder>\other.prj2]
+  file other.prj2 made
+== OpenLevel: Cancel
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Cancel
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+  file other.prj2 made
+== OpenLevel: X
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> X
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+  file other.prj2 made
+== OpenLevel: Yes, but the level cannot be written
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Yes
+  Message Error: There was an error while saving project file.|Exception: The process cannot access the file because it is being used by another process.
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+  file other.prj2 made

@@ -1,0 +1,100 @@
+<dialogs:DialogView
+    x:Class="TombEditor.Features.Dialogs.SoundSource.SoundSourceWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:dialogs="clr-namespace:TombLib.WPF.Dialogs;assembly=TombLib.WPF"
+    xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:behaviors="clr-namespace:DarkUI.WPF.Behaviors;assembly=DarkUI.WPF"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:vm="clr-namespace:TombEditor.Features.Dialogs.SoundSource"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+
+    xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+    xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+    d:DataContext="{d:DesignInstance Type=vm:SoundSourceWindowViewModel}"
+    Background="{DynamicResource Brush_Surface}"
+    mc:Ignorable="d"
+    WindowWidth="500"
+    WindowHeight="609">
+
+    <spaced:SpacedGrid
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}"
+        RowDefinitions="*,Auto">
+        <GroupBox Header="{tombLib:Localize SoundToPlay}">
+            <spaced:SpacedGrid
+                ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
+                RowSpacing="{StaticResource Metric_SmallThicknessWidth}"
+                RowDefinitions="Auto,*,Auto">
+                <controls:SearchBox
+                    x:Name="searchBox"
+                    Grid.Row="0"
+                    AutomationProperties.Name="{tombLib:Localize Search}"
+                    ClearButtonToolTip="{tombLib:Localize ~Common.ClearSearch}"
+                    FilteredList="{Binding ElementName=soundList}"
+                    SearchText="{Binding SearchText}"
+                    Watermark="{tombLib:Localize ~Common.SearchWatermark}">
+                    <b:Interaction.Behaviors>
+                        <behaviors:FocusOnLoadBehavior />
+                    </b:Interaction.Behaviors>
+                </controls:SearchBox>
+
+                <ListBox
+                    x:Name="soundList"
+                    Grid.Row="1"
+                    DisplayMemberPath="DisplayName"
+                    IsSynchronizedWithCurrentItem="False"
+                    ItemsSource="{Binding ShownSounds.Items}"
+                    SelectedItem="{Binding ShownSounds.SelectedItem, Mode=TwoWay}"
+                    tombLib:RowDoubleClick.Command="{Binding ConfirmCommand}" />
+
+                <spaced:SpacedGrid
+                    Grid.Row="2"
+                    ColumnDefinitions="Auto,*,Auto"
+                    ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                    <Label
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        Content="{tombLib:Localize PlayMode}"
+                        Target="{Binding ElementName=playModeComboBox}" />
+                    <ComboBox
+                        x:Name="playModeComboBox"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        DisplayMemberPath="DisplayName"
+                        ItemsSource="{Binding PlayModes}"
+                        SelectedItem="{Binding SelectedPlayMode, Mode=TwoWay}" />
+                    <Button
+                        Grid.Column="2"
+                        Width="100"
+                        VerticalAlignment="Center"
+                        Command="{Binding PlayCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <Image Width="16" Height="16" Source="{tomb:Icon Actions/play}" />
+                            <TextBlock Margin="6,0,0,0" Text="{tombLib:Localize PlaySound}" />
+                        </StackPanel>
+                    </Button>
+                </spaced:SpacedGrid>
+            </spaced:SpacedGrid>
+        </GroupBox>
+
+        <spaced:SpacedStackPanel
+            Grid.Row="1"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="{StaticResource Metric_MediumThicknessWidth}">
+            <Button
+                Width="80"
+                Command="{Binding ConfirmCommand}"
+                Content="{tombLib:Localize ~Common.OK}"
+                IsDefault="True" />
+            <Button
+                Width="80"
+                Command="{Binding CancelCommand}"
+                Content="{tombLib:Localize ~Common.Cancel}"
+                IsCancel="True" />
+        </spaced:SpacedStackPanel>
+    </spaced:SpacedGrid>
+</dialogs:DialogView>

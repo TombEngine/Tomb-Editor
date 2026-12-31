@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\TombLib\TombLib.Compilers\TombLib.Compilers.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Data\TombLib.Data.csproj" />
+  </ItemGroup>
+  <!-- The builders of the test levels, which the generated levels are made with. -->
+  <ItemGroup>
+    <Compile Include="..\..\Tests\Shared\Characterization\CatalogSetup.cs" Link="Shared\CatalogSetup.cs" />
+    <Compile Include="..\..\Tests\Shared\Characterization\LevelBuilder.cs" Link="Shared\LevelBuilder.cs" />
+    <Compile Include="..\..\Tests\Shared\Characterization\RoomBuilder.cs" Link="Shared\RoomBuilder.cs" />
+    <Compile Include="..\..\Tests\Shared\Characterization\WadFixture.cs" Link="Shared\WadFixture.cs" />
+    <Compile Include="..\..\Tests\Shared\TexturePictures.cs" Link="Shared\TexturePictures.cs" />
+  </ItemGroup>
+</Project>

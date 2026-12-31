@@ -1,0 +1,32 @@
+== TombEngine ==
+room Low: vertices n=113 fnv=0f911db8952e63d4, polygons n=115 fnv=97dccac837abb529
+room Upper: vertices n=83 fnv=fd6d9a786947221e, polygons n=71 fnv=9ee2a270bdc95107
+room Side: vertices n=56 fnv=2ee891a8b56487a3, polygons n=55 fnv=5523b24d30c32068
+room Balcony: vertices n=56 fnv=c83948fefeb857c7, polygons n=59 fnv=c043fc3781bc7d07
+room Center: vertices n=98 fnv=d86a9104c35293cf, polygons n=102 fnv=730136cc5acaf41e
+room Right: vertices n=56 fnv=cbcc0c900a4b55e1, polygons n=57 fnv=9f4a669ef0b3f67b
+room Behind: vertices n=56 fnv=07905ac28cea267b, polygons n=59 fnv=1230f0e7e839cf3e
+room Quicksand: vertices n=18 fnv=e4e1b857ee677b8f, polygons n=17 fnv=a8b1825c87dcd48d
+room Rain: vertices n=18 fnv=558578effb34e831, polygons n=17 fnv=a8b1825c87dcd48d
+room Snow: vertices n=18 fnv=558578effb34e831, polygons n=17 fnv=a8b1825c87dcd48d
+room Skyscraper: vertices n=21 fnv=6eab5dc1948b0993, polygons n=19 fnv=bc8a8da0644b5a30
+room Steep: vertices n=35 fnv=dd82e3ec0555b0a8, polygons n=40 fnv=5cb44671d3c8993e
+room Long: vertices n=132 fnv=9605dc4eb5b85d0d, polygons n=147 fnv=2f5f77e92a5c915f
+room Outside: vertices n=18 fnv=558578effb34e831, polygons n=17 fnv=a8b1825c87dcd48d
+room Triggers: vertices n=42 fnv=b4540b920fa59bc9, polygons n=45 fnv=d0ee9dfb9037b76b
+== TR5 ==
+room Low: vertices n=113 fnv=1f364f53cc48ad5e
+room Upper: vertices n=83 fnv=e7f88a4eeb02954c
+room Side: vertices n=56 fnv=35ef31bfca629f2b
+room Balcony: vertices n=56 fnv=9dadd7a25f20a3e5
+room Center: vertices n=98 fnv=4fe5a30e65309726
+room Right: vertices n=56 fnv=5394721c6394d4e7
+room Behind: vertices n=56 fnv=28bcbae7aead23e3
+room Quicksand: vertices n=18 fnv=342b3856586a9e6a
+room Rain: vertices n=18 fnv=909650eeea476f22
+room Snow: vertices n=18 fnv=909650eeea476f22
+room Skyscraper: vertices n=21 fnv=a8e1e4c86627c4b2
+room Steep: vertices n=35 fnv=c7ee010a86078013
+room Long: vertices n=132 fnv=f2cf115af645e1bd
+room Outside: vertices n=18 fnv=909650eeea476f22
+room Triggers: vertices n=42 fnv=9ce5f18f74bbbbba

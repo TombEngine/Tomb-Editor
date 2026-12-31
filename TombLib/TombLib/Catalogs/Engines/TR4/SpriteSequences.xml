@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <sprite_sequences>
-    <sprite_sequence id="460" name="Sky graphics" />
+    <sprite_sequence id="460" name="Sky graphics" ten="SKY_GRAPHICS" />
     <sprite_sequence id="463" name="Default sprites" ten="DEFAULT_SPRITES" />
     <sprite_sequence id="464" name="Misc sprites" ten="MISC_SPRITES" />
     <sprite_sequence id="470" name="NG Font Graphics" />
-    <sprite_sequence id="494" name="NG custom sprites" />
+    <sprite_sequence id="494" name="NG custom sprites" ten="CUSTOM_SPRITES" />
 </sprite_sequences>

@@ -1,0 +1,31 @@
+<UserControl
+	x:Class="TombIDE.Views.GameNotesSectionView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:game="clr-namespace:TombIDE.Presentation.Game;assembly=TombIDE.Presentation"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:views="clr-namespace:TombIDE.Views"
+	xmlns:workbench="clr-namespace:TombLib.Workbench.Wpf.Controls;assembly=TombLib.Workbench.Wpf"
+	d:DataContext="{d:DesignInstance Type=game:AgentNotesSectionViewModel}"
+	Focusable="False"
+	TextElement.Foreground="{DynamicResource Brush_Text}"
+	mc:Ignorable="d">
+
+	<spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
+		<views:GameSectionHeader />
+		<ContentControl
+			Content="{Binding Notice}"
+			Focusable="False"
+			IsTabStop="False" />
+		<!--  The heading of the section says what the notes are for. The box grows with the text, and a longer text scrolls in it, so that the box and its heading fit in a window of the usual height.  -->
+		<workbench:AgentNotesBox
+			MinHeight="280"
+			MaxHeight="560"
+			Document="{Binding Document}"
+			EditorFontFamily="{Binding Session.EditorFont.Family}"
+			EditorFontSize="{Binding Session.EditorFont.Size}"
+			HasIntro="False" />
+	</spaced:SpacedStackPanel>
+</UserControl>

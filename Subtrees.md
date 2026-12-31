@@ -1,16 +1,6 @@
-Some libraries are included in this repository using a so called git subtree.
-A git subtree is essentially just a copy another repository that is saved in this Tomb Editor repository.
-General information about git subtrees: https://www.atlassian.com/blog/git/alternatives-to-git-submodule-git-subtree
+# DarkUI
 
-## Subtree https://github.com/Lwmte/DarkUI
-
-### Pull
-        git subtree pull --prefix DarkUI https://github.com/Lwmte/DarkUI.git master --squash
-
-### Push
-        git subtree push --prefix DarkUI https://github.com/Lwmte/DarkUI.git master
-
-### Push with remote
-        git remote add UpstreamDarkUI https://github.com/Lwmte/DarkUI.git
-        git fetch UpstreamDarkUI
-        git subtree push --prefix DarkUI UpstreamDarkUI master
+The `DarkUI/` folder once held a fork of https://github.com/Lwmte/DarkUI (originally https://github.com/ActuallyaDeviloper/DarkUI), the WinForms
+control library. It was added as a git subtree; the last subtree squash is from 2019, and the fork has been maintained in this repository since. The
+WinForms fork has been removed from the repository (git history keeps it), and the folder now holds DarkUI.WPF, which started as a port of it. Nothing is
+pulled from or pushed to an upstream repository, and `DarkUI/LICENSE` holds the license of the original.

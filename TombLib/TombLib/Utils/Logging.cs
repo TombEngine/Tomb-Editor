@@ -1,4 +1,6 @@
-﻿using NLog;
+﻿#nullable enable
+
+using NLog;
 using NLog.Config;
 using NLog.Targets;
 using System;
@@ -17,6 +19,9 @@ namespace TombLib.Utils
     {
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
+        /// <summary>How many logs of earlier starts are kept, so that a user who starts the program again after a crash still has the log of the crash.</summary>
+        public const int DefaultArchiveCount = 3;
+
         private const string _layout =
             "[${date:format=HH\\:mm\\:ss.fff} ${pad:padding=5:inner=${level:uppercase=true}}] ${logger} | ${message} | " +
             "${exception:innerFormat=Type,Message,StackTrace:maxInnerExceptionLevel=32:" +
@@ -28,15 +33,22 @@ namespace TombLib.Utils
             LogManager.Flush();
         }
 
-        public Logging(LogLevel minLogLevel, bool writeToFile, int archiveFileCount, IEnumerable<LogEventInfo> initialEvents)
+        /// <summary>
+        /// The count of old logs that a setting of an earlier version means. Those versions kept none by default and wrote the 0 into their file, so a 0 is no choice of the user.
+        /// </summary>
+        public static int ArchiveCountFromEarlierVersion(int count)
+            => count == 0 ? DefaultArchiveCount : count;
+
+        /// <param name="fileName">The name of the log file, or <see langword="null"/> for the usual log of the program (<see cref="LogFileName"/>). A run that is no start of the user takes a file of its own.</param>
+        public Logging(LogLevel minLogLevel, bool writeToFile, int archiveFileCount, IEnumerable<LogEventInfo> initialEvents, string? fileName = null)
         {
             // Set culture
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("en-US");
 
             // Get assembly information
             var entryAssembly = Assembly.GetEntryAssembly();
-            var assemblyProductAttribute = entryAssembly.GetCustomAttribute(typeof(AssemblyProductAttribute)) as AssemblyProductAttribute;
-            var assemblyVersionAttribute = entryAssembly.GetCustomAttribute(typeof(AssemblyFileVersionAttribute)) as AssemblyFileVersionAttribute;
+            var assemblyProductAttribute = entryAssembly?.GetCustomAttribute<AssemblyProductAttribute>();
+            var assemblyVersionAttribute = entryAssembly?.GetCustomAttribute<AssemblyFileVersionAttribute>();
 
             // Setup logging targets
             var config = new LoggingConfiguration();
@@ -46,18 +58,19 @@ namespace TombLib.Utils
                 AddTargetAndRule(config, minLogLevel, new FileTarget("File")
                 {
                     Layout = _layout,
-                    FileName = LogFileName,
+                    FileName = fileName is null ? LogFileName : Path.Combine(Path.GetDirectoryName(LogFileName) ?? string.Empty, fileName),
                     KeepFileOpen = true,
                     DeleteOldFileOnStartup = true,
 
                     MaxArchiveFiles = archiveFileCount,
-                    ArchiveNumbering = ArchiveNumberingMode.DateAndSequence,
+                    // One number per start. With a date in the name, the logs of one day can end up in one file.
+                    ArchiveNumbering = ArchiveNumberingMode.Sequence,
                     ArchiveOldFileOnStartup = archiveFileCount > 0
                 });
             LogManager.Configuration = config;
 
             // Setup application exception handler to use nlog
-            AppDomain.CurrentDomain.UnhandledException += (sender, e) => HandleException(e.ExceptionObject as Exception);
+            AppDomain.CurrentDomain.UnhandledException += (sender, e) => HandleException(e.ExceptionObject as Exception ?? new Exception(e.ExceptionObject.ToString()));
 
             // Give startup information about the application in the log
             logger.Info((assemblyProductAttribute?.Product ?? "TombLib") + " version " + (assemblyVersionAttribute?.Version ?? "?") + " is starting");
@@ -72,7 +85,7 @@ namespace TombLib.Utils
 
         public void Dispose()
         {
-            var assemblyProductAttribute = Assembly.GetEntryAssembly().GetCustomAttribute(typeof(AssemblyProductAttribute)) as AssemblyProductAttribute;
+            var assemblyProductAttribute = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyProductAttribute>();
             logger.Info((assemblyProductAttribute?.Product ?? "TombLib") + " has exited cleanly.");
         }
 
@@ -87,11 +100,11 @@ namespace TombLib.Utils
         {
             get
             {
-                var entryAssembly = Assembly.GetEntryAssembly();
-                var assemblyProductAttribute = entryAssembly.GetCustomAttribute(typeof(AssemblyProductAttribute)) as AssemblyProductAttribute;
+                var assemblyProductAttribute = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyProductAttribute>();
                 string fileName = assemblyProductAttribute?.Product ?? "TombLib";
                 fileName = fileName.Replace(" ", "") + "Log.txt";
-                return Path.Combine(PathC.GetDirectoryNameTry(Assembly.GetExecutingAssembly().Location), fileName);
+                // The log is user data: it lives in the folder of the tool below the user data of the suite, never in the install folder.
+                return Path.Combine(SuiteUserData.GetToolFolder(SuiteUserData.GetToolOfEntryAssembly()), fileName);
             }
         }
 
@@ -99,7 +112,7 @@ namespace TombLib.Utils
         {
             get
             {
-                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("version"))
+                using (Stream? stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("version"))
                 {
                     if (stream == null)
                         return "<Information missing>";
@@ -115,7 +128,7 @@ namespace TombLib.Utils
             {
                 var result = Assembly.GetExecutingAssembly()
                                .GetCustomAttributes(false).OfType<TargetFrameworkAttribute>()
-                               .FirstOrDefault().FrameworkName;
+                               .FirstOrDefault()?.FrameworkName ?? string.Empty;
 
                 return result.Substring(result.LastIndexOf("=v") + 2);
             }

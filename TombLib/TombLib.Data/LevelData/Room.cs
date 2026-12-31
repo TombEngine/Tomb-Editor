@@ -1,0 +1,935 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+using TombLib.LevelData.AddedFaces;
+using TombLib.LevelData.Lighting;
+using TombLib.LevelData.RoomEditing;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
+
+namespace TombLib.LevelData
+{
+    public enum RoomType : byte
+    {
+        Normal, Rain, Snow, Water, Quicksand
+    }
+
+    public enum RoomLightEffect : byte
+    {
+        // Movement and GlowAndMovement are respectively remapped to Flicker and Sunset exclusively for TR2 and TR2X.
+        None, Default, Reflection, Glow, Movement, GlowAndMovement, Mist, Flicker = Movement, Sunset = GlowAndMovement
+    }
+
+    public enum RoomLightInterpolationMode : byte
+    {
+        Default, Interpolate, NoInterpolate
+    }
+
+    public class RoomProperties : ICloneable
+    {
+        [DisplayName("Ambient light")]
+        public Vector3 AmbientLight { get; set; } = new Vector3(0.25f, 0.25f, 0.25f); // Normalized float. (1.0 meaning normal brightness, 2.0 is the maximal brightness supported by tomb4.exe)
+        [DisplayName("Room type")]
+        public RoomType Type { get; set; } = RoomType.Normal;
+        [DisplayName("Room type")]
+        public byte TypeStrength { get; set; } = 0; // Internal legacy value for TRNG rain/snow strengths
+        [DisplayName("Effect")]
+        public RoomLightEffect LightEffect { get; set; } = RoomLightEffect.Default;
+        [DisplayName("Effect strength")]
+        public byte LightEffectStrength { get; set; } = 1;
+        [DisplayName("Portal shade")]
+        public RoomLightInterpolationMode LightInterpolationMode { get; set; } = RoomLightInterpolationMode.Default;
+
+        // Flags
+        [DisplayName("Damage")]
+        public bool FlagDamage { get; set; }
+        [DisplayName("Cold")]
+        public bool FlagCold { get; set; }
+        [DisplayName("Skybox")]
+        public bool FlagHorizon { get; set; }
+        [DisplayName("Wind")]
+        public bool FlagOutside { get; set; }
+        [DisplayName("No pathfinding")]
+        public bool FlagExcludeFromPathFinding { get; set; }
+        [DisplayName("No lensflare")]
+        public bool FlagNoLensflare { get; set; }
+        [DisplayName("No caustics")]
+        public bool FlagNoCaustics { get; set; }
+        [DisplayName("Reverb type")]
+        public byte Reverberation { get; set; }
+        [DisplayName("Locked")]
+        public bool Locked { get; set; }
+        [DisplayName("Hidden")]
+        public bool Hidden { get; set; }
+
+        // Tags
+        [DisplayName("Tags")]
+        public List<string> Tags { get; set; } = new List<string>();
+
+        object ICloneable.Clone() => Clone();
+
+        public RoomProperties Clone()
+        {
+            var result = (RoomProperties)MemberwiseClone();
+            result.Tags = new List<string>(Tags);
+            return result;
+        }
+
+        /// <summary>Takes over all values of other properties. The tags are a list of its own.</summary>
+        /// <param name="source">The properties to copy.</param>
+        public void CopyFrom(RoomProperties source)
+        {
+            AmbientLight = source.AmbientLight;
+            Type = source.Type;
+            TypeStrength = source.TypeStrength;
+            LightEffect = source.LightEffect;
+            LightEffectStrength = source.LightEffectStrength;
+            LightInterpolationMode = source.LightInterpolationMode;
+            FlagDamage = source.FlagDamage;
+            FlagCold = source.FlagCold;
+            FlagHorizon = source.FlagHorizon;
+            FlagOutside = source.FlagOutside;
+            FlagExcludeFromPathFinding = source.FlagExcludeFromPathFinding;
+            FlagNoLensflare = source.FlagNoLensflare;
+            FlagNoCaustics = source.FlagNoCaustics;
+            Reverberation = source.Reverberation;
+            Locked = source.Locked;
+            Hidden = source.Hidden;
+            Tags = new List<string>(source.Tags);
+        }
+    }
+
+    public enum RoundingMethod
+    {
+        Default,
+        ToFloor,
+        ToCeiling,
+        Integer
+    }
+
+    public static class Clicks
+    {
+        /// <summary>
+        /// Converts world units (256) to clicks (1).
+        /// </summary>
+        public static int FromWorld(int worldUnits)
+            => (int)Math.Round(worldUnits / (float)Level.FullClickHeight);
+
+        /// <inheritdoc/>
+        public static int FromWorld(int worldUnits, RoundingMethod roundingMethod) => roundingMethod switch
+        {
+            RoundingMethod.ToFloor => (int)Math.Floor(worldUnits / (float)Level.FullClickHeight),
+            RoundingMethod.ToCeiling => (int)Math.Ceiling(worldUnits / (float)Level.FullClickHeight),
+            RoundingMethod.Integer => worldUnits / Level.FullClickHeight,
+            _ => (int)Math.Round(worldUnits / (float)Level.FullClickHeight)
+        };
+
+        /// <summary>
+        /// Converts clicks (1) to world units (256).
+        /// </summary>
+        public static int ToWorld(int clicks)
+            => clicks * Level.FullClickHeight;
+    }
+
+    public class Room : ITriggerParameter
+    {
+        public delegate void RemovedFromRoomDelegate(Room instance);
+        public event RemovedFromRoomDelegate DeletedEvent;
+
+        public const int DefaultHeight = 12 * Level.FullClickHeight;
+        public const short DefaultRoomDimensions = 20;
+
+        public Level Level { get; set; }
+
+        public string Name { get; set; }
+        public RoomProperties Properties { get; set; }
+        public VectorInt3 Position { get; set; }
+        public Sector[,] Sectors { get; internal set; }
+
+        private List<PositionBasedObjectInstance> _objects = new List<PositionBasedObjectInstance>();
+
+        public Room AlternateBaseRoom { get; set; }
+        public Room AlternateRoom { get; set; }
+        public short AlternateGroup { get; set; } = -1;
+
+        /// <summary>Gets or sets the messages of the level checks that are ignored in this room, with the note of each (<see cref="Analysis.Checks.IgnoredFindings"/>).</summary>
+        public ImmutableSortedDictionary<string, string> IgnoredFindings { get; set; } = Analysis.Checks.IgnoredFindings.None;
+
+        // Internal data structures
+        /// <summary>
+        /// Gets the faces that the sectors give. Code about heights, portals, slopes and the 2D map reads them.
+        /// </summary>
+        public RoomFaces Plain { get; } = new();
+
+        /// <summary>
+        /// Gets the faces that are seen. Code that shows, picks, textures, lights, exports, counts or compiles faces reads them. They are those of <see cref="Plain"/>.
+        /// </summary>
+        public RoomFaces Drawn => Plain;
+
+        /// <summary>
+        /// Gets the faces that extensions added to the sectors, or <see langword="null"/> when no sector has any. They are drawn too, some of them instead of a face of <see cref="Drawn"/>
+        /// (<see cref="AddedRoomFaces.Covers"/>), and never collide.
+        /// </summary>
+        public AddedRoomFaces? Added { get; private set; }
+
+        /// <summary>
+        /// Gets what bakes the lights of the room into the colors of <see cref="Drawn"/>.
+        /// </summary>
+        public RoomLight RoomLight { get; }
+
+        /// <summary>
+        /// Gets what finds the face of <see cref="Drawn"/> that a ray hits.
+        /// </summary>
+        public RoomPicker RoomPicker { get; }
+
+        public bool PendingRelight { get; private set; } = true;
+
+        private IEnumerable<PortalInstance> _portalsCache;
+
+		public Room(Level level, int numXSectors, int numZSectors, Vector3 ambientLight, string name = "Unnamed", int ceiling = DefaultHeight)
+        {
+            Name = name;
+            Level = level;
+            RoomLight = new RoomLight(Drawn);
+            RoomPicker = new RoomPicker(Drawn);
+            Properties = new RoomProperties() { AmbientLight = ambientLight };
+            RoomArea.Resize(this, null, new RectangleInt2(0, 0, numXSectors - 1, numZSectors - 1), 0, ceiling, true);
+            Rebuild(relight: true, highQualityLighting: true);
+        }
+
+        public Room(Level level, VectorInt2 sectorSize, Vector3 ambientLight, string name = "Unnamed", int ceiling = DefaultHeight)
+            : this(level, sectorSize.X, sectorSize.Y, ambientLight, name, ceiling)
+        { }
+
+        /// <summary>
+        /// Makes a room that is part of no level and has no faces, for a calculation on a copy of the sectors.
+        /// </summary>
+        /// <param name="sectors">The sectors, which can be filled in later.</param>
+        internal Room(Sector[,] sectors)
+        {
+            Name = string.Empty;
+            RoomLight = new RoomLight(Drawn);
+            RoomPicker = new RoomPicker(Drawn);
+            Properties = new RoomProperties();
+            Sectors = sectors;
+        }
+
+        /// <summary>
+        /// This methode should be invoked after the object was added to a room and the object will go out of scope.
+        /// </summary>
+        public List<Room> Delete(Level level)
+        {
+            List<Room> result = new List<Room>();
+
+            // Remove all objects in the room
+            var objectsToRemove = AnyObjects.ToList();
+            foreach (var instance in objectsToRemove)
+            {
+                if (AlternateBaseRoom != null)
+                    RemoveObjectAndSingularPortal(level, instance);
+                else
+                    RemoveObject(level, instance);
+
+                // Collect affected rooms in case
+                result = result.Concat(level.DeleteTriggersForObject(instance)).ToList();
+            }
+
+            // Triggers of other rooms that point at this room through their target, timer or extra.
+            result = result.Concat(level.DeleteTriggersForRoom(this)).ToList();
+
+            // Inform of room removal
+            DeletedEvent?.Invoke(this);
+
+            return result;
+        }
+
+        public List<Room> AndAdjoiningRooms => new List<Room>(Portals.ToList()
+                                                                     .GroupBy(item => item.AdjoiningRoom)
+                                                                     .Select(group => group.First())
+                                                                     .Select(item => item.AdjoiningRoom)
+                                                                     .ToList()) { this };
+
+        public bool ExistsInLevel => Level != null && Array.IndexOf(Level.Rooms, this) != -1;
+        public bool Alternated => AlternateRoom != null || AlternateBaseRoom != null;
+        public bool IsAlternate => AlternateRoom == null && AlternateBaseRoom != null;
+        public Room AlternateOpposite => AlternateRoom ?? AlternateBaseRoom;
+        public VectorInt2 SectorSize => new VectorInt2(NumXSectors, NumZSectors);
+        public RectangleInt2 WorldArea => new RectangleInt2(Position.X, Position.Z, Position.X + NumXSectors - 1, Position.Z + NumZSectors - 1);
+        public BoundingBox WorldBoundingBox => new BoundingBox(new Vector3(Position.X, Position.Y + GetLowestCorner(), Position.Z) * new Vector3(Level.SectorSizeUnit, 1, Level.SectorSizeUnit),
+                                                               new Vector3(Position.X + NumXSectors - 1, Position.Y + GetHighestCorner(), Position.Z + NumZSectors - 1) * new Vector3(Level.SectorSizeUnit, 1, Level.SectorSizeUnit));
+        public RectangleInt2 LocalArea => new RectangleInt2(0, 0, NumXSectors - 1, NumZSectors - 1);
+
+        public bool CoordinateInvalid(int x, int z) => x < 0 || z < 0 || x >= NumXSectors || z >= NumZSectors;
+        public bool CoordinateInvalid(VectorInt2 coord) => CoordinateInvalid(coord.X, coord.Y);
+
+        public IEnumerable<Room> Versions
+        {
+            get
+            {
+                yield return this;
+                Room alternateVersion = AlternateOpposite;
+                if (alternateVersion != null)
+                    yield return alternateVersion;
+            }
+        }
+
+        public VectorInt2 SectorPos
+        {
+            get { return new VectorInt2(Position.X, Position.Z); }
+            set { Position = new VectorInt3(value.X, Position.Y, value.Y); }
+        }
+
+        public IEnumerable<PortalInstance> Portals
+        {
+            get
+            {   // No LINQ because it is really slow.
+                var portals = new HashSet<PortalInstance>();
+                foreach (var sector in Sectors)
+                    foreach (var portal in sector.Portals)
+                        portals.Add(portal);
+                return portals;
+            }
+        }
+
+        public IEnumerable<PortalInstance> RebuildPortalsCache()
+        {
+            _portalsCache = Portals;
+            return _portalsCache;
+        }
+
+        public IEnumerable<PortalInstance> PortalsCache
+        {
+            get => _portalsCache;
+        }
+
+        public IEnumerable<TriggerInstance> Triggers
+        {
+            get
+            { // No LINQ because it is really slow.
+                var triggers = new HashSet<TriggerInstance>();
+                foreach (var sector in Sectors)
+                    foreach (var trigger in sector.Triggers)
+                        triggers.Add(trigger);
+                return triggers;
+            }
+        }
+
+        public IEnumerable<GhostBlockInstance> GhostBlocks
+        {
+            get
+            { // No LINQ because it is really slow.
+                var ghosts = new HashSet<GhostBlockInstance>();
+                foreach (var sector in Sectors)
+                    if (sector.HasGhostBlock)
+                        ghosts.Add(sector.GhostBlock);
+                return ghosts;
+            }
+        }
+
+        public IEnumerable<SectorBasedObjectInstance> SectorObjects
+        {
+            get
+            {
+                foreach (var instance in Portals)
+                    yield return instance;
+                foreach (var instance in Triggers)
+                    yield return instance;
+                foreach (var instance in GhostBlocks)
+                    yield return instance;
+            }
+        }
+
+        public IReadOnlyList<PositionBasedObjectInstance> Objects => _objects;
+
+#nullable enable
+        /// <summary>
+        /// Moves an object of the room to the given index of <see cref="Objects"/>. An index past the end moves it to the end.
+        /// </summary>
+        public void MoveObjectToIndex(PositionBasedObjectInstance instance, int index)
+        {
+            int current = _objects.IndexOf(instance);
+
+            if (current < 0)
+                throw new ArgumentException("The object '" + instance + "' is not part of room '" + this + "'.", nameof(instance));
+
+            _objects.RemoveAt(current);
+            _objects.Insert(Math.Clamp(index, 0, _objects.Count), instance);
+        }
+#nullable restore
+
+        public IEnumerable<VolumeInstance> Volumes => _objects.OfType<VolumeInstance>();
+
+        public IEnumerable<ObjectInstance> AnyObjects
+        {
+            get
+            {
+                foreach (var instance in Portals)
+                    yield return instance;
+                foreach (var instance in Triggers)
+                    yield return instance;
+                foreach (var instance in GhostBlocks)
+                    yield return instance;
+                foreach (var instance in _objects)
+                    yield return instance;
+            }
+        }
+
+        public Sector GetSector(VectorInt2 pos)
+        {
+            return Sectors[pos.X, pos.Y];
+        }
+
+        public void SetSector(VectorInt2 pos, Sector sector)
+        {
+            Sectors[pos.X, pos.Y] = sector;
+        }
+
+        public Sector GetSectorTry(int x, int z)
+        {
+            if (Sectors == null)
+                return null;
+            if (x >= 0 && z >= 0 && x < NumXSectors && z < NumZSectors)
+                return Sectors[x, z];
+            return null;
+        }
+
+        public bool GetSectorTry(int x, int z, [NotNullWhen(true)] out Sector sector)
+        {
+            sector = null;
+
+            if (Sectors is null)
+                return false;
+
+            if (x >= 0 && z >= 0 && x < NumXSectors && z < NumZSectors)
+            {
+                sector = Sectors[x, z];
+                return true;
+            }
+
+            return false;
+        }
+
+        public Sector GetSectorTry(VectorInt2 pos)
+        {
+            return GetSectorTry(pos.X, pos.Y);
+        }
+
+        ///<param name="x">The X-coordinate. The point at room.Position is it at (0, 0)</param>
+        ///<param name="z">The Z-coordinate. The point at room.Position is it at (0, 0)</param>
+        public List<int> GetHeightsAtPoint(int x, int z, SectorVerticalPart vertical)
+        {
+            List<int> values = new List<int>();
+            for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
+            {
+                Sector sector = GetSectorTry(x - edge.DirectionX(), z - edge.DirectionZ());
+                if (sector != null && !sector.IsAnyWall)
+                    values.Add(sector.GetHeight(vertical, edge));
+            }
+            return values;
+        }
+
+        public RoomSectorPair ProbeLowestSector(VectorInt2 pos, bool doProbe, out VectorInt2 adjoiningCoordinate)
+        {
+            adjoiningCoordinate = pos; // Set to source coordinate by default
+
+            Sector sector = GetSectorTry(pos);
+            if (sector == null)
+                return new RoomSectorPair();
+            else if (!doProbe || sector.WallPortal != null)
+                return new RoomSectorPair { Room = this, Sector = sector, SectorPosition = pos };
+
+            RoomSectorPair result = GetSectorTryThroughPortal(pos);
+            if (result.Sector?.FloorPortal == null)
+                return result;
+            // We must also check if floor portal is solid or not
+            if (!result.Sector.FloorPortal.IsTraversable || PortalConnections.OfFloor(this, pos, true).TraversableType != RoomConnectionType.FullPortal)
+                return result;
+
+            Room adjoiningRoom = result.Sector.FloorPortal.AdjoiningRoom;
+            adjoiningCoordinate = pos + (SectorPos - adjoiningRoom.SectorPos);
+            return adjoiningRoom.ProbeLowestSector(adjoiningCoordinate, true, out adjoiningCoordinate);
+        }
+        public RoomSectorPair ProbeLowestSector(int x, int z, bool doProbe = true) { VectorInt2 temp; return ProbeLowestSector(new VectorInt2(x, z), doProbe, out temp); }
+
+        public RoomSectorPair GetSectorTryThroughPortal(VectorInt2 pos)
+        {
+            Sector sector = GetSectorTry(pos);
+            if (sector == null)
+                return new RoomSectorPair();
+
+            if (sector.WallPortal == null)
+                return new RoomSectorPair { Room = this, Sector = sector, SectorPosition = pos };
+
+            Room adjoiningRoom = sector.WallPortal.AdjoiningRoom;
+
+            if (IsAlternate && adjoiningRoom.AlternateRoom != null)
+                adjoiningRoom = adjoiningRoom.AlternateRoom;
+
+            VectorInt2 adjoiningSectorCoordinate = pos + (SectorPos - adjoiningRoom.SectorPos);
+            Sector sector2 = adjoiningRoom.GetSectorTry(adjoiningSectorCoordinate);
+            return new RoomSectorPair { Room = adjoiningRoom, Sector = sector2, SectorPosition = adjoiningSectorCoordinate };
+        }
+        public RoomSectorPair GetSectorTryThroughPortal(int x, int z) => GetSectorTryThroughPortal(new VectorInt2(x, z));
+
+        public bool IsAnyPortal(PortalDirection direction, RectangleInt2 area)
+        {
+            for (int x = area.X0; x <= area.X1; x++)
+                for (int z = area.Y0; z <= area.Y1; z++)
+                {
+                    switch(direction)
+                    {
+                        case PortalDirection.Floor:
+                            if (Sectors[x, z].FloorPortal != null)
+                                return true;
+                            continue;
+                        case PortalDirection.Ceiling:
+                            if (Sectors[x, z].CeilingPortal != null)
+                                return true;
+                            continue;
+                        default:
+                            if (Sectors[x, z].WallPortal != null)
+                                return true;
+                            continue;
+                    }
+                }
+            return false;
+        }
+
+        public bool CornerSelected(RectangleInt2 area)
+        {
+            // Check if one of the four corner is selected
+            var cornerSelected = false;
+            if (area.X0 == 0 && area.Y0 == 0 || area.X1 == 0 && area.Y1 == 0)
+                cornerSelected = true;
+            if (area.X0 == 0 && area.Y0 == NumZSectors - 1 || area.X1 == 0 && area.Y1 == NumZSectors - 1)
+                cornerSelected = true;
+            if (area.X0 == NumXSectors - 1 && area.Y0 == 0 || area.X1 == NumXSectors - 1 && area.Y1 == 0)
+                cornerSelected = true;
+            if (area.X0 == NumXSectors - 1 && area.Y0 == NumZSectors - 1 || area.X1 == NumXSectors - 1 && area.Y1 == NumZSectors - 1)
+                cornerSelected = true;
+            return cornerSelected;
+        }
+
+        public bool IsFaceDefined(int x, int z, SectorFace face)
+        {
+            return Plain.Contains(new FaceId(x, z, face));
+        }
+
+        public float GetFaceHighestPoint(int x, int z, SectorFace face)
+        {
+            Plain.TryGet(new FaceId(x, z, face), out RoomFace found);
+            float max = float.NegativeInfinity;
+            for (int i = 0; i < found.VertexCount; ++i)
+                max = Math.Max(Plain.Positions[i + found.FirstVertex].Y, max);
+            return max;
+        }
+
+        public float GetFaceLowestPoint(int x, int z, SectorFace face)
+        {
+            Plain.TryGet(new FaceId(x, z, face), out RoomFace found);
+            float max = float.PositiveInfinity;
+            for (int i = 0; i < found.VertexCount; ++i)
+                max = Math.Min(Plain.Positions[i + found.FirstVertex].Y, max);
+            return max;
+        }
+
+        public FaceShape GetFaceShape(int x, int z, SectorFace face)
+        {
+            return Plain.TryGet(new FaceId(x, z, face), out RoomFace found) ? found.Shape : FaceShape.Unknown;
+        }
+
+        /// <summary>
+        /// Builds the faces after a change of the sectors or the portals. Faces without a texture get the default texture of the level (<see cref="DefaultTextures"/>), which changes the sectors.
+        /// </summary>
+        /// <param name="relight">Whether to light the faces now. Otherwise the light waits (<see cref="PendingRelight"/>).</param>
+        /// <param name="highQualityLighting">Whether that light is one of high quality.</param>
+        public void Rebuild(bool relight, bool highQualityLighting = false)
+        {
+            new RoomFaceBuilder(Plain).Build(this);
+            DefaultTextures.Fill(this);
+            BuildAddedFaces();
+            InvalidateLighting();
+
+            if (relight)
+                RebuildLighting(highQualityLighting);
+        }
+
+        /// <summary>Builds the faces and leaves the level as it is, so that faces without a texture stay so. <see cref="Rebuild"/> is the way after an edit.</summary>
+        /// <param name="useLegacyCode">Whether the walls get the faces that the first editors gave them, for the import of their projects.</param>
+        public void BuildGeometry(bool useLegacyCode = false)
+        {
+            new RoomFaceBuilder(Plain).Build(this, useLegacyCode);
+            BuildAddedFaces();
+            InvalidateLighting();
+        }
+
+        public void RebuildLighting(bool highQualityLighting)
+        {
+            RoomLight.Relight(this, highQualityLighting);
+
+            if (Added is not null)
+                AddedFaceLight.Relight(this, Added, highQualityLighting);
+
+            PendingRelight = false;
+        }
+
+        private void BuildAddedFaces()
+            => Added = AddedRoomFaceBuilder.Build(this, Added);
+
+        public void InvalidateLighting()
+        {
+            PendingRelight = true;
+            RoomLight.ForgetWaitingColors();
+        }
+
+        public Matrix4x4 Transform => Matrix4x4.CreateTranslation(WorldPos);
+
+		[MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
+		public int GetHighestCorner(RectangleInt2 area)
+        {
+            area = area.Intersect(LocalArea);
+
+            int max = int.MinValue;
+            for (int x = area.X0; x <= area.X1; x++)
+                for (int z = area.Y0; z <= area.Y1; z++)
+                    if (!Sectors[x, z].IsAnyWall)
+                        max = Math.Max(max, Sectors[x, z].Ceiling.Max);
+
+            return max == int.MinValue ? DefaultHeight : max;
+        }
+
+		[MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
+		public int GetHighestCorner()
+        {
+            return GetHighestCorner(new RectangleInt2(1, 1, NumXSectors - 2, NumZSectors - 2));
+        }
+
+		[MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
+		public int GetLowestCorner(RectangleInt2 area)
+        {
+            area = area.Intersect(LocalArea);
+
+            int min = int.MaxValue;
+            for (int x = area.X0; x <= area.X1; x++)
+                for (int z = area.Y0; z <= area.Y1; z++)
+                    if (!Sectors[x, z].IsAnyWall)
+                        min = Math.Min(min, Sectors[x, z].Floor.Min);
+
+            return min == int.MaxValue ? 0 : min;
+        }
+
+		[MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
+		public int GetLowestCorner()
+        {
+            return GetLowestCorner(new RectangleInt2(1, 1, NumXSectors - 2, NumZSectors - 2));
+        }
+
+        public VectorInt3 WorldPos
+        {
+            get { return new VectorInt3(Position.X * (int)Level.SectorSizeUnit, Position.Y, Position.Z * (int)Level.SectorSizeUnit); }
+            set { Position = new VectorInt3(value.X / (int)Level.SectorSizeUnit, value.Y, value.Z / (int)Level.SectorSizeUnit); }
+        }
+
+        public Vector3 GetLocalCenter()
+        {
+            float ceilingHeight = GetHighestCorner();
+            float floorHeight = GetLowestCorner();
+            return new Vector3(
+                NumXSectors * (0.5f * Level.SectorSizeUnit),
+                (floorHeight + ceilingHeight) * 0.5f,
+                NumZSectors * (0.5f * Level.SectorSizeUnit));
+        }
+
+        public Vector3 GetFloorMidpointPosition(float sectorX, float sectorZ)
+        {
+            var sector = GetSectorTry(new VectorInt2((int)sectorX, (int)sectorZ));
+            int y = sector == null ? 0 : (sector.Floor.XnZp + sector.Floor.XpZp + sector.Floor.XpZn + sector.Floor.XnZn) / 4;
+            return new Vector3(sectorX * Level.SectorSizeUnit + Level.HalfSectorSizeUnit, y, sectorZ * Level.SectorSizeUnit + Level.HalfSectorSizeUnit);
+        }
+
+        public int NumXSectors
+        {
+            get { return Sectors.GetLength(0); }
+        }
+
+        public int NumZSectors
+        {
+            get { return Sectors.GetLength(1); }
+        }
+
+        public override string ToString()
+        {
+            return Name;
+        }
+
+        /// <summary>Transforms the coordinates of QAFaces in such a way that the lowest one falls on Y = 0</summary>
+        public void NormalizeRoomY()
+        {
+            // Exclusive case: all sectors are walls
+            bool allSectorsAreWalls = true;
+            foreach (var sector in Sectors)
+                if (!sector.IsAnyWall)
+                {
+                    allSectorsAreWalls = false;
+                    break;
+                }
+
+            // Determine lowest QAFace
+            int lowest = int.MaxValue;
+            for (int z = 0; z < NumZSectors; z++)
+                for (int x = 0; x < NumXSectors; x++)
+                {
+                    var b = Sectors[x, z];
+                    if (allSectorsAreWalls || !b.IsAnyWall)
+                        for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
+                            lowest = Math.Min(lowest, b.Floor.GetHeight(edge));
+                }
+
+            // Move room to new position
+            Position += new VectorInt3(0, lowest, 0);
+
+            // Transform room content in such a way, their world position is identical to before even though the room position changed
+            for (int z = 0; z < NumZSectors; z++)
+                for (int x = 0; x < NumXSectors; x++)
+                {
+                    var b = Sectors[x, z];
+                    foreach (SectorVerticalPart vertical in b.GetVerticals())
+                        for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
+                            b.SetHeight(vertical, edge, b.GetHeight(vertical, edge) - lowest);
+                }
+
+            foreach (var instance in _objects)
+                instance.Position -= new Vector3(0, lowest, 0);
+        }
+
+        public ObjectInstance AddObjectAndSingularPortal(Level level, ObjectInstance instance)
+        {
+            if (instance is PositionBasedObjectInstance)
+                _objects.Add((PositionBasedObjectInstance)instance);
+            else if (instance is GhostBlockInstance)
+            {
+                var ghost = instance as GhostBlockInstance;
+                if (!CoordinateInvalid(ghost.SectorPosition))
+                    Sectors[ghost.SectorPosition.X, ghost.SectorPosition.Y].GhostBlock = ghost;
+            }
+
+            try
+            {
+                instance.AddToRoom(level, this);
+            }
+            catch
+            { // If we fail, remove the object from the list
+                if (instance is PositionBasedObjectInstance)
+                {
+                    _objects.Remove((PositionBasedObjectInstance)instance);
+                }
+                else if (instance is GhostBlockInstance)
+                {
+                    var ghost = instance as GhostBlockInstance;
+                    if (!CoordinateInvalid(ghost.SectorPosition))
+                        Sectors[ghost.SectorPosition.X, ghost.SectorPosition.Y].GhostBlock = null;
+                }
+                throw;
+            }
+
+            if (instance is LightInstance)
+                InvalidateLighting();
+
+            return instance;
+        }
+
+        public ObjectInstance RemoveObjectAndSingularPortalAndKeepAlive(Level level, ObjectInstance instance)
+        {
+            instance.RemoveFromRoom(level, this);
+            if (instance is PositionBasedObjectInstance)
+            {
+                _objects.Remove((PositionBasedObjectInstance)instance);
+            }
+            else if (instance is GhostBlockInstance)
+            {
+                var ghost = instance as GhostBlockInstance;
+                if (!CoordinateInvalid(ghost.SectorPosition))
+                    Sectors[ghost.SectorPosition.X, ghost.SectorPosition.Y].GhostBlock = null;
+            }
+
+            if (instance is LightInstance)
+                InvalidateLighting();
+
+            return instance;
+        }
+
+        public ObjectInstance RemoveObjectAndSingularPortal(Level level, ObjectInstance instance)
+        {
+            instance = RemoveObjectAndSingularPortalAndKeepAlive(level, instance);
+            instance.Delete();
+            return instance;
+        }
+
+        public IEnumerable<ObjectInstance> AddObject(Level level, ObjectInstance instance)
+        {
+            // Add portals and opposite portals
+            if (instance is PortalInstance portal)
+                return AddPortals(level, portal, new PortalInstance(portal.Area, PortalInstance.GetOppositeDirection(portal.Direction), this));
+
+            // Add normal object
+            AddObjectAndSingularPortal(level, instance);
+            return new[] { instance };
+        }
+
+        /// <summary>
+        /// Adds a portal with the one on its other side, and copies of both to the flip rooms of the two rooms. When one of them has no place, none is added.
+        /// </summary>
+        /// <param name="level">The level of the room.</param>
+        /// <param name="portal">The portal of this room, with its sectors.</param>
+        /// <param name="oppositePortal">The portal of the room behind it, which gets its sectors here.</param>
+        /// <returns>The portals that were added.</returns>
+        public IReadOnlyList<ObjectInstance> AddPortals(Level level, PortalInstance portal, PortalInstance oppositePortal)
+        {
+            Room adjoiningRoom = portal.AdjoiningRoom;
+
+            oppositePortal.Area = PortalInstance.GetOppositePortalArea(portal.Direction, portal.Area) + (SectorPos - adjoiningRoom.SectorPos);
+
+            var addedObjects = new List<ObjectInstance>();
+            try
+            {
+                addedObjects.Add(AddObjectAndSingularPortal(level, portal));
+                if (AlternateOpposite != null)
+                    addedObjects.Add(AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)portal.Clone()));
+
+                addedObjects.Add(adjoiningRoom.AddObjectAndSingularPortal(level, oppositePortal));
+                if (adjoiningRoom.AlternateOpposite != null)
+                    addedObjects.Add(adjoiningRoom.AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)oppositePortal.Clone()));
+            }
+            catch
+            {
+                foreach (ObjectInstance instanceToRemove in addedObjects)
+                    instanceToRemove.Room.RemoveObjectAndSingularPortal(level, instanceToRemove);
+                throw;
+            }
+
+            return addedObjects;
+        }
+
+        public IEnumerable<ObjectInstance> RemoveObjectAndKeepAlive(Level level, ObjectInstance instance)
+        {
+            var result = new List<ObjectInstance>();
+            result.Add(RemoveObjectAndSingularPortalAndKeepAlive(level, instance));
+
+            // Delete the corresponding other portals if necessary.
+            var portal = instance as PortalInstance;
+            if (portal != null)
+            {
+                var alternatePortal = portal.FindAlternatePortal(this.AlternateOpposite);
+                if (alternatePortal != null)
+                    result.Add(AlternateOpposite.RemoveObjectAndSingularPortal(level, alternatePortal));
+
+                var oppositePortal = portal.FindOppositePortal(this);
+                if (oppositePortal != null)
+                    result.Add(portal.AdjoiningRoom.RemoveObjectAndSingularPortal(level, oppositePortal));
+
+                var oppositeAlternatePortal = oppositePortal?.FindAlternatePortal(portal.AdjoiningRoom?.AlternateOpposite);
+                if (oppositeAlternatePortal != null)
+                    result.Add(oppositeAlternatePortal.Room.RemoveObjectAndSingularPortal(level, oppositeAlternatePortal));
+            }
+
+            return result;
+        }
+
+        public IEnumerable<ObjectInstance> RemoveObject(Level level, ObjectInstance instance)
+        {
+            IEnumerable<ObjectInstance> result = RemoveObjectAndKeepAlive(level, instance);
+            foreach (ObjectInstance resultInstance in result)
+                resultInstance.Delete();
+            return result;
+        }
+
+        public void MoveObjectFrom(Level level, Room from, PositionBasedObjectInstance instance)
+        {
+            from.RemoveObject(level, instance);
+            instance.Position += from.WorldPos - WorldPos;
+            AddObject(level, instance);
+        }
+
+        /// <summary>
+        /// Builds the geometry of this room and of the rooms that a change of its sectors reaches (<see cref="GetRoomsReachedFrom"/>).
+        /// </summary>
+        /// <param name="area">The bounds of the sectors that changed.</param>
+        /// <param name="relight">Whether to light the rooms now.</param>
+        /// <param name="highQualityLighting">Whether that light is one of high quality.</param>
+        public void SmartBuildGeometry(RectangleInt2 area, bool relight, bool highQualityLighting = false)
+            => Parallel.ForEach(GetRoomsReachedFrom(area), room => room.Rebuild(relight, highQualityLighting));
+
+        /// <summary>
+        /// Gets the rooms whose geometry a change of sectors reaches: this one, those behind the portals in and beside the sectors, and the flip rooms of both.
+        /// </summary>
+        /// <param name="area">The bounds of the sectors that changed.</param>
+        /// <returns>The rooms, each once and this one first.</returns>
+        public IReadOnlyList<Room> GetRoomsReachedFrom(RectangleInt2 area)
+        {
+            area = area.Inflate(1); // The walls of the sectors beside them change too.
+
+            List<Room> rooms = [this];
+
+            foreach (PortalInstance portal in Portals)
+            {
+                if (!portal.Area.Intersects(area))
+                    continue;
+
+                foreach (KeyValuePair<Room, Room> pair in PortalConnections.GetPossibleAlternateRoomPairs(this, portal.AdjoiningRoom))
+                {
+                    foreach (Room room in (ReadOnlySpan<Room>)[pair.Key, pair.Value])
+                    {
+                        if (!rooms.Contains(room))
+                            rooms.Add(room);
+                    }
+                }
+            }
+
+            return rooms;
+        }
+
+        public HashSet<Texture> GetTextures()
+        {
+            HashSet<Texture> result = new HashSet<Texture>();
+            for (int z = 0; z < NumZSectors; ++z)
+                for (int x = 0; x < NumXSectors; ++x)
+                {
+                    Sector sector = Sectors[x, z];
+                    foreach (SectorFace face in sector.GetFaceTextures().Keys)
+                        result.Add(sector.GetFaceTexture(face).Texture);
+                }
+            return result;
+        }
+
+        bool IEquatable<ITriggerParameter>.Equals(ITriggerParameter other) => this == other;
+
+        public HashSet<Room> GetAdjoiningRoomsFromArea(RectangleInt2 area)
+        {
+            var adjoiningRooms = new HashSet<Room>();
+
+            for (int x = area.X0; x <= area.X1; x++)
+            {
+                for (int z = area.Y0; z <= area.Y1; z++)
+                {
+                    Sector sector = GetSectorTry(x, z);
+
+                    if (sector is null)
+                        continue;
+
+                    if (sector.WallPortal is not null)
+                        adjoiningRooms.Add(sector.WallPortal.AdjoiningRoom);
+                }
+            }
+
+            return adjoiningRooms;
+        }
+    }
+}

@@ -1,0 +1,3 @@
+room pages: 256x4352 fnv=f478577dcc6de263
+object pages: 256x256 fnv=e4b9a2078274f741
+bump pages: 256x512 fnv=3708df55f4ac6ca7

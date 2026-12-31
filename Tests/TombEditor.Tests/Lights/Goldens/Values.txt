@@ -1,0 +1,140 @@
+== type, mode Geometry
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns Spot
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== quality, mode Geometry
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns High
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== value, mode Geometry, relights True, undo True
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns 1.5
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== value, mode Geometry, relights True, undo False
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns 1.5
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== value, mode Geometry, relights False, undo True
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns 1.5
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+== value, mode Geometry, relights False, undo False
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns 1.5
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+== type, mode Lighting
+  UndoStackChanged
+  RoomLightingChanged Room 1
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns Spot
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== quality, mode Lighting
+  UndoStackChanged
+  RoomLightingChanged Room 1
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns High
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== value, mode Lighting, relights True, undo True
+  UndoStackChanged
+  RoomLightingChanged Room 1
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns 1.5
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== value, mode Lighting, relights True, undo False
+  RoomLightingChanged Room 1
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns 1.5
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== value, mode Lighting, relights False, undo True
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns 1.5
+  undo steps 1, newest 'Change objects'
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+== value, mode Lighting, relights False, undo False
+  HasUnsavedChangesChanged
+  ObjectChanged Change LightInstance in Room 1
+  returns 1.5
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+== the type that the light has
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+== the quality that the light has
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+== the value that the light has
+  returns 0.5
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+== no value
+  returns 0.5
+  selected rooms [Room 1] object LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1> sectors none action none
+== a camera is selected
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none

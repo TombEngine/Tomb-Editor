@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+	<Log_MinLevel>Loud</Log_MinLevel>
+	<Editor_UndoDepth>many</Editor_UndoDepth>
+	<Editor_ReloadFilesAutomaticallyWhenChanged>yes</Editor_ReloadFilesAutomaticallyWhenChanged>
+	<Editor_OpenLastProjectOnStartup>1</Editor_OpenLastProjectOnStartup>
+	<Editor_DefaultProjectGameVersion>TR9</Editor_DefaultProjectGameVersion>
+	<Editor_DefaultNewRoomSize> 12 </Editor_DefaultNewRoomSize>
+	<Editor_StepHeight>99999</Editor_StepHeight>
+	<Rendering3D_FieldOfView>wide</Rendering3D_FieldOfView>
+	<Rendering3D_LineWidth>2.5e0</Rendering3D_LineWidth>
+	<Rendering3D_FontName></Rendering3D_FontName>
+	<AutoSave_NameSeparator> </AutoSave_NameSeparator>
+	<UI_ColorScheme>
+		<ColorSelection>
+			<X>red</X>
+			<Y>0</Y>
+			<Z>0</Z>
+			<W>1</W>
+		</ColorSelection>
+		<ColorPortal>
+			<X>0</X>
+			<Y>1</Y>
+		</ColorPortal>
+		<ColorFloor>
+			<X>0.2</X>
+			<Y>0.4</Y>
+			<Z>0.6</Z>
+			<W>1</W>
+		</ColorFloor>
+	</UI_ColorScheme>
+	<UI_LastGeometryTool>
+		<Tool>Hammer</Tool>
+		<TextureUVFixer>false</TextureUVFixer>
+	</UI_LastGeometryTool>
+	<Window_FormMain_Position>
+		<X>40</X>
+	</Window_FormMain_Position>
+	<Window_FormMain_Size>
+		<Width>wide</Width>
+		<Height>500</Height>
+	</Window_FormMain_Size>
+	<Window_FormSearch_Maximized>maybe</Window_FormSearch_Maximized>
+	<Window_Layout>
+		<Name>Broken</Name>
+		<ToolboxPosition>
+			<X>x</X>
+			<Y>2</Y>
+		</ToolboxPosition>
+	</Window_Layout>
+	<GeometryIO_LastUsedGeometryImportPresetName xsi:nil="true" />
+	<Unknown_FutureSetting>42</Unknown_FutureSetting>
+</Configuration>

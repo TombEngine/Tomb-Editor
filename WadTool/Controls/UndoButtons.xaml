@@ -1,0 +1,28 @@
+<UserControl
+	x:Class="WadTool.Controls.UndoButtons"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:editors="clr-namespace:WadTool.Editors"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	d:DataContext="{d:DesignInstance Type=editors:EditorHistory}"
+	mc:Ignorable="d">
+
+	<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+		<Button
+			Command="{Binding UndoCommand}"
+			Style="{DynamicResource ButtonWithIconOnly}"
+			ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.UndoCtrlZ}">
+			<Image Source="{tomb:Icon General/undo}" />
+		</Button>
+		<Button
+			Command="{Binding RedoCommand}"
+			Style="{DynamicResource ButtonWithIconOnly}"
+			ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.RedoCtrlY}">
+			<Image Source="{tomb:Icon General/redo}" />
+		</Button>
+	</spaced:SpacedStackPanel>
+</UserControl>

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of the WPF editor host (TombLib.Scripting.Wpf). They need WPF and an STA thread with a dispatcher (WpfTest); the logic
+       that needs neither is tested in TombLib.Scripting.Tests. The host never references a language, so the tests use a fake language
+       and, where the shipped language configuration matters, the Lua project. -->
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Moq" Version="$(MoqVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting\TombLib.Scripting.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Wpf\TombLib.Scripting.Wpf.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.IrisScript\TombLib.Scripting.IrisScript.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.GameFlowScript\TombLib.Scripting.GameFlowScript.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.Lua\TombLib.Scripting.Lua.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Scripting.TRX\TombLib.Scripting.TRX.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Fixtures of the language tests, linked instead of copied: a project of scripts for the TRNG language and a language-server provider that answers nothing. -->
+    <Compile Include="..\TombLib.Scripting.Tests\IrisScript\Building\NgProjectFixture.cs" Link="Shared\NgProjectFixture.cs" />
+    <Compile Include="..\TombLib.Scripting.Tests\Lua\FakeLanguageServerFeatureProvider.cs" Link="Shared\FakeLanguageServerFeatureProvider.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The golden values of the theme tests, extracted from the old color scheme files of the legacy editors. -->
+    <None Include="Theming\LegacySchemeGoldens.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+</Project>

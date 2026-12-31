@@ -1,0 +1,112 @@
+# The level Shading as the develop branch of Tomb Editor compiles it, recorded with its compiled commit 3d178d6fd.
+# Each line: part of the level file | engines whose files share the value | value.
+version | TR2 | bytes=4 fnv=2dbff98dd9b7b788
+version | TR3 | bytes=4 fnv=4da2573cec66a808
+version | TR4 | bytes=4 fnv=6f0b3afab44f012f
+palette | TR2 TR3 | bytes=768
+16-bit palette | TR2 TR3 | bytes=1024 fnv=51d88627df287325
+number of texture pages | TR2 TR3 | bytes=4 fnv=ed202287f403d086
+8-bit textures | TR2 TR3 | bytes=196608
+16-bit textures | TR2 TR3 TR4 | bytes=393216 fnv=5976100a66aa0d3f
+filler | TR2 TR3 TR4 | bytes=4 fnv=4d25767f9dce13f5
+number of rooms | TR2 TR3 TR4 | bytes=2 fnv=0824f007b4dfe349
+room 0 (Hall) | TR2 | bytes=2854 fnv=d3470829a1390da7
+room 0 (Hall) | TR3 | bytes=2735 fnv=8d72e391579e48c3
+room 0 (Hall) | TR4 | bytes=2803 fnv=50751e87bda2fbb7
+room 1 (Side) | TR2 | bytes=2830 fnv=6c7d86cbe205c86a
+room 1 (Side) | TR3 | bytes=2735 fnv=2ed977a36be15896
+room 1 (Side) | TR4 | bytes=2803 fnv=65cbcb7be67a882b
+room 2 (Pool) | TR2 | bytes=1510 fnv=2e397a1214a81daf
+room 2 (Pool) | TR3 | bytes=1441 fnv=ecf4adb32571f229
+room 2 (Pool) | TR4 | bytes=1463 fnv=a8e237db4158fa95
+room 3 (Glow) | TR2 | bytes=982 fnv=f3e1138eb788f4dd
+room 3 (Glow) | TR3 | bytes=933 fnv=0249ca568951da4b
+room 3 (Glow) | TR4 | bytes=933 fnv=a1e152cd19d31e78
+floor data | TR2 TR3 TR4 | bytes=94 fnv=75eec7b79758aac0
+floor data | TombEngine | bytes=0 fnv=cbf29ce484222325
+meshes | TR2 TR3 | bytes=984 fnv=4e8cf363918c74ab
+meshes | TR4 | bytes=1016 fnv=0f9547be292759bd
+mesh pointers | TR2 TR3 | bytes=36 fnv=84258810ef7c730f
+mesh pointers | TR4 | bytes=36 fnv=dfebf14f432875af
+animations | TR2 TR3 | bytes=132 fnv=ce53eb7b31dfa196
+animations | TR4 | bytes=164 fnv=31bac803de6111b5
+state changes | TR2 TR3 TR4 | bytes=16 fnv=ccde0e0781f1e534
+animation dispatches | TR2 TR3 TR4 | bytes=28 fnv=efc6914286d5d5fb
+animation commands | TR2 TR3 TR4 | bytes=32 fnv=1d15d4b587189566
+mesh trees | TR2 TR3 TR4 | bytes=68 fnv=ea2b4099f3c5255c
+frames | TR2 TR3 TR4 | bytes=524 fnv=7bb72c51643b8a4c
+moveables | TR2 TR3 TR4 | bytes=40 fnv=8850c3197922afe0
+static meshes | TR2 TR3 | bytes=68 fnv=c114cfaf6ef0eb17
+static meshes | TR4 | bytes=68 fnv=3cb66d7ec3c75cf7
+texture infos | TR2 | bytes=824 fnv=4cb1b2dc1f333619
+texture infos | TR3 | bytes=824 fnv=a4e874dc83b2f96f
+texture infos | TR4 | bytes=1562 fnv=6ecc1248f24d40df
+sprite textures | TR2 TR3 | bytes=36 fnv=135ad49a0054076f
+sprite textures | TR4 | bytes=36 fnv=fb8f3ebfd5a98c67
+sprite sequences | TR2 TR3 TR4 | bytes=12 fnv=e1a8fb5b2eed10a7
+cameras and sinks | TR2 TR3 TR4 | bytes=4 fnv=4d25767f9dce13f5
+sound sources | TR2 TR3 TR4 | bytes=4 fnv=4d25767f9dce13f5
+boxes | TR2 TR3 TR4 | bytes=52 fnv=d1320395efac6fd8
+overlaps | TR2 TR3 TR4 | bytes=24 fnv=0e0bdfe9ac1070c5
+zones | TR2 TR3 TR4 | bytes=120 fnv=f5386425b0844db5
+animated textures | TR2 | bytes=48 fnv=6808c94bcf9fa474
+animated textures | TR3 TR4 | bytes=48 fnv=0bd557d350c96c46
+items | TR2 TR3 | bytes=28 fnv=9af8c90623bb41e0
+items | TR4 | bytes=28 fnv=89802793a31559fa
+light map | TR2 TR3 | bytes=8192
+cinematic frames | TR2 TR3 | bytes=2 fnv=08328807b4eb6fed
+size of the demo data (with TRNG of the sound map) | TR2 TR3 TR4 | bytes=2 fnv=08328807b4eb6fed
+sound map | TR2 TR3 TR4 | bytes=740 fnv=ef29cdbc101ea9f1
+sound details | TR2 TR3 TR4 | bytes=4 fnv=4d25767f9dce13f5
+sample indices | TR2 TR3 TR4 | bytes=4 fnv=4d25767f9dce13f5
+numbers of texture pages | TR4 | bytes=6 fnv=3b43f0d7e8172426
+32-bit textures | TR4 | bytes=786432 fnv=60df74746ee13eb0
+font and sky textures | TR4 | bytes=524288
+mark of the sprites | TR4 | bytes=3 fnv=97fc8b19fa5d354c
+flyby cameras | TR4 | bytes=4 fnv=4d25767f9dce13f5
+number of scrolling textures and mark of the texture infos | TR4 | bytes=4 fnv=766cf47e02703b8c
+AI objects | TR4 | bytes=4 fnv=4d25767f9dce13f5
+end of the geometry | TR4 | bytes=6 fnv=d7e4fcfa299d713d
+number of samples | TR4 | bytes=4 fnv=4d25767f9dce13f5
+textures of rooms | TombEngine | n=2 fnv=802b16958974c5a7
+textures of moveables | TombEngine | n=1 fnv=b75bc94db7231a1f
+textures of statics | TombEngine | n=1 fnv=b75bc94db7231a1f
+textures of animated | TombEngine | n=6 fnv=da37b77e2babe46d
+sprite pages | TombEngine | n=1 fnv=feec81caf9546ea1
+sky | TombEngine | 256x256
+sounds | TombEngine | bytes=8202 fnv=de446499a17b2e5d
+room 0 (Hall) place | TombEngine | bytes=16 fnv=5c819cbcaf0120bf
+room 0 (Hall) vertices | TombEngine | bytes=1200 fnv=fbca29b6c7d8570f
+room 0 (Hall) colors | TombEngine | n=300 fnv=5b8e3f72e78c0ed2
+room 0 (Hall) effects | TombEngine | bytes=1200 fnv=324c4a42f1aebe08
+room 0 (Hall) faces | TombEngine | bytes=22476 fnv=856fd164ad022645
+room 0 (Hall) portals | TombEngine | bytes=62 fnv=bfd0c46d724ad014
+room 0 (Hall) sectors | TombEngine | bytes=6400 fnv=bc5237c591ae0c8a
+room 0 (Hall) lights | TombEngine | n=2 fnv=d028a24567469162
+room 1 (Side) place | TombEngine | bytes=16 fnv=9a14f87bea5b4f97
+room 1 (Side) vertices | TombEngine | bytes=1200 fnv=7d5bfd02af7ac1ff
+room 1 (Side) colors | TombEngine | n=300 fnv=f8126584c8d1a56a
+room 1 (Side) effects | TombEngine | bytes=1200 fnv=9f7df9e807ea2685
+room 1 (Side) faces | TombEngine | bytes=22490 fnv=a1cf7eec1e0a0a52
+room 1 (Side) portals | TombEngine | bytes=62 fnv=bfd53917c5abb898
+room 1 (Side) sectors | TombEngine | bytes=6400 fnv=51f176601dcb9c8a
+room 1 (Side) lights | TombEngine | n=2 fnv=af91eb673f0661bb
+room 2 (Pool) place | TombEngine | bytes=16 fnv=b70af1ba326d9ce7
+room 2 (Pool) vertices | TombEngine | bytes=600 fnv=42fc400fa4f86bd2
+room 2 (Pool) colors | TombEngine | n=150 fnv=ae3f06886e7acd13
+room 2 (Pool) effects | TombEngine | bytes=600 fnv=f8d349946532bde8
+room 2 (Pool) faces | TombEngine | bytes=11940 fnv=1d3a5f43af09a43d
+room 2 (Pool) portals | TombEngine | bytes=0 fnv=cbf29ce484222325
+room 2 (Pool) sectors | TombEngine | bytes=3600 fnv=f948bfc3bc0ac33c
+room 2 (Pool) lights | TombEngine | n=1 fnv=b22f77219d7f4dfe
+room 3 (Glow) place | TombEngine | bytes=16 fnv=dc42ae970757e52f
+room 3 (Glow) vertices | TombEngine | bytes=384 fnv=2db6fd040620b545
+room 3 (Glow) colors | TombEngine | n=96 fnv=9471e62ad9de0625
+room 3 (Glow) effects | TombEngine | bytes=384 fnv=11d0f33d1e221225
+room 3 (Glow) faces | TombEngine | bytes=7620 fnv=ab86bfb2ac043982
+room 3 (Glow) portals | TombEngine | bytes=0 fnv=cbf29ce484222325
+room 3 (Glow) sectors | TombEngine | bytes=2500 fnv=c85aff4be9c47bbb
+room 3 (Glow) lights | TombEngine | n=0 fnv=cbf29ce484222325
+objects, pathfinding and materials | TombEngine | bytes=15193 fnv=ba261ab314707de8
+objects of the rooms and items | TombEngine | bytes=323 fnv=74eb70140637fa2b
+script | TombEngine | n=17 fnv=39e021e68d25a2d7

@@ -1,4 +1,6 @@
-﻿namespace TombLib.WPF.Services.Abstract;
+﻿using System;
+
+namespace TombLib.WPF.Services.Abstract;
 
 /// <summary>
 /// Provides methods for displaying various types of messages to the user.
@@ -26,7 +28,7 @@ public interface IMessageService
 	/// <param name="caption">The caption/title of the confirmation dialog.</param>
 	/// <param name="defaultValue">The default value to highlight/select. If <see langword="null" />, no default is set.</param>
 	/// <param name="isRisky">Indicates whether the action is risky, which may affect the visual presentation of the dialog.</param>
-	/// <returns><see langword="true" /> if the user confirms the action; otherwise, <see langword="false" />.</returns>
+	/// <returns><see langword="true" /> if the user confirms the action; otherwise, also when the box closes without a choice, <see langword="false" />.</returns>
 	bool ShowConfirmation(string message, string caption = "Are you sure?", bool? defaultValue = null, bool isRisky = false);
 
 	/// <summary>
@@ -40,7 +42,7 @@ public interface IMessageService
 	/// <param name="cancelValue">The value to return when the user selects "Cancel". If <see langword="null" />, no Cancel option is shown.</param>
 	/// <param name="defaultValue">The default value to highlight/select. If <see langword="null" />, no default is set.</param>
 	/// <param name="isRisky">Indicates whether the action is risky, which may affect the visual presentation of the dialog.</param>
-	/// <returns>The value corresponding to the user's choice (yesValue, noValue, or cancelValue).</returns>
+	/// <returns>The value corresponding to the user's choice (yesValue, noValue, or cancelValue); a box that closes without a choice gives cancelValue, or noValue when there is no Cancel option.</returns>
 	T ShowConfirmation<T>(
 		string message,
 		string caption,
@@ -50,4 +52,11 @@ public interface IMessageService
 		T? defaultValue = null,
 		bool isRisky = false
 	) where T : struct;
+
+	/// <summary>
+	/// Refuses a call with two flags that have no names: the compiler would take them as the values for "Yes" and "No", and not as the default value and the risk.
+	/// </summary>
+	[Obsolete("Name the arguments: defaultValue and isRisky, or yesValue and noValue.", error: true)]
+	bool ShowConfirmation(string message, string caption, bool yesValue, bool noValue)
+		=> throw new NotSupportedException();
 }

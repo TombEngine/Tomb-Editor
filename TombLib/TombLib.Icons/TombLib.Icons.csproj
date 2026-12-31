@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <!-- The package also ships a GDI renderer that depends on Windows Forms. Only the WPF implementation is used. -->
+    <PackageDownload Include="SharpVectors.Reloaded" Version="[$(SharpVectorsVersion)]" />
+    <Reference Include="SharpVectors.Converters.Wpf">
+      <HintPath>$(NuGetPackageRoot)sharpvectors.reloaded/$(SharpVectorsVersion)/lib/net6.0-windows7.0/SharpVectors.Converters.Wpf.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpVectors.Core">
+      <HintPath>$(NuGetPackageRoot)sharpvectors.reloaded/$(SharpVectorsVersion)/lib/net6.0-windows7.0/SharpVectors.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpVectors.Css">
+      <HintPath>$(NuGetPackageRoot)sharpvectors.reloaded/$(SharpVectorsVersion)/lib/net6.0-windows7.0/SharpVectors.Css.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpVectors.Dom">
+      <HintPath>$(NuGetPackageRoot)sharpvectors.reloaded/$(SharpVectorsVersion)/lib/net6.0-windows7.0/SharpVectors.Dom.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpVectors.Model">
+      <HintPath>$(NuGetPackageRoot)sharpvectors.reloaded/$(SharpVectorsVersion)/lib/net6.0-windows7.0/SharpVectors.Model.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpVectors.Rendering.Wpf">
+      <HintPath>$(NuGetPackageRoot)sharpvectors.reloaded/$(SharpVectorsVersion)/lib/net6.0-windows7.0/SharpVectors.Rendering.Wpf.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpVectors.Runtime.Wpf">
+      <HintPath>$(NuGetPackageRoot)sharpvectors.reloaded/$(SharpVectorsVersion)/lib/net6.0-windows7.0/SharpVectors.Runtime.Wpf.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NLog" Version="$(NLogVersion)" />
+    <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Tools\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Svg\**\*.svg" />
+  </ItemGroup>
+
+</Project>

@@ -1,112 +1,113 @@
-﻿using System.Drawing;
+#nullable enable
+
+using Keys = TombLib.Input.EditorKey;
+using System.Drawing;
 using System.Numerics;
-using System.Windows.Forms;
+using TombEditor.Controls.Panel3D.Gestures;
+using TombEditor.Documents;
+using TombEditor.Selection;
+using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering;
-using TombLib;
-using TombEditor.Controls.ContextMenus;
-using TombLib.Graphics;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private void OnMouseButtonUpLeft(Point location)
         {
-            if (_editor.Mode == EditorMode.Geometry && !_gizmoEnabled && !_objectPlaced)
+            ISelectionService selection = _selection.Value;
+            EditorToolType tool = _modes.Tool.Tool;
+
+            if (_modes.Mode == EditorMode.Geometry && _modes.Tool.ExtensionTool is null && !_gizmoEnabled && !_objectPlaced && _pressedVolume is null)
             {
                 var newSectorPicking = DoPicking(GetRay(location.X, location.Y)) as PickingResultSector;
-                if (newSectorPicking != null && !_toolHandler.Dragged)
+                if (newSectorPicking != null && _gesture is not SteppedDragGesture { HasMoved: true })
                 {
                     var pos = newSectorPicking.Pos;
-                    var zone = _editor.SelectedSectors.Empty ? new RectangleInt2(pos, pos) : _editor.SelectedSectors.Area;
+                    Room room = selection.Room!;
+                    SectorSelection sectors = selection.Sectors;
+                    SectorRegion zone = sectors.Empty ? new RectangleInt2(pos, pos) : sectors.Region;
                     bool belongsToFloor = newSectorPicking.BelongsToFloor;
 
-                    if (ModifierKeys.HasFlag(Keys.Alt) && zone.Contains(pos))
+                    // Exactly Alt or Shift: Ctrl+Shift adds sectors to the selection or takes them out.
+                    if (ModifierKeys == Keys.Alt && zone.Contains(pos))
                     {
                         // Split the faces
-                        if (belongsToFloor)
-                            EditorActions.FlipFloorSplit(_editor.SelectedRoom, zone);
-                        else
-                            EditorActions.FlipCeilingSplit(_editor.SelectedRoom, zone);
+                        _edits.Sectors.FlipSplitDirection(room, zone, !belongsToFloor);
                         return;
                     }
-                    else if (ModifierKeys.HasFlag(Keys.Shift) && zone.Contains(pos))
+                    else if (ModifierKeys == Keys.Shift && zone.Contains(pos))
                     {
                         // Rotate sector
-                        EditorActions.RotateSectors(_editor.SelectedRoom, zone, belongsToFloor);
+                        _edits.Gestures.Turn(room, zone, belongsToFloor);
                         return;
                     }
-                    else if (_editor.Tool.Tool == EditorToolType.Selection || 
-                            (_editor.Tool.Tool >= EditorToolType.Drag && _editor.Tool.Tool < EditorToolType.PortalDigger))
+                    else if (tool == EditorToolType.Selection ||
+                            (tool >= EditorToolType.Drag && tool < EditorToolType.PortalDigger))
                     {
-                        if (!_doSectorSelection && _editor.SelectedSectors.Valid && _editor.SelectedSectors.Area.Contains(pos))
+                        if (_gesture is not SectorSelectionGesture && sectors.Valid && sectors.Region.Contains(pos))
                         {
-                            // Rotate the arrows
-                            if (ModifierKeys.HasFlag(Keys.Control))
-                            {
-                                if (_editor.SelectedSectors.Arrow == ArrowType.CornerSW)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EntireFace);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.CornerSE)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerSW);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.CornerNE)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerSE);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.CornerNW)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerNE);
-                                else
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.CornerNW);
-                            }
-                            else
-                            {
-                                if (_editor.SelectedSectors.Arrow == ArrowType.EdgeW)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EntireFace);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.EdgeS)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeW);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.EdgeE)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeS);
-                                else if (_editor.SelectedSectors.Arrow == ArrowType.EdgeN)
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeE);
-                                else
-                                    _editor.SelectedSectors = _editor.SelectedSectors.ChangeArrows(ArrowType.EdgeN);
-                            }
+                            // Step through the arrows of the clicked part: a selected diagonal half has arrows of its own.
+                            SectorPart clicked = sectors.Region.Resolve(room).PartAt(pos);
+                            ArrowType arrow = SelectionArrowCycle.Next(sectors.Arrow, clicked, ModifierKeys.HasFlag(Keys.Control));
+                            selection.SelectSectors(sectors.ChangeArrows(arrow));
                         }
                     }
                 }
             }
 
-            // Handle gizmo manipulation with ghostblock (to update room properties in 2D grid)
-            if (_gizmoEnabled && _editor.SelectedObject is GhostBlockInstance)
-                _editor.RoomSectorPropertiesChange(_editor.SelectedRoom);
+            AnnounceDraggedGhostBlock();
+        }
 
-            // Handle multiple object selection
-            if (_editor.Tool.Tool == EditorToolType.Selection && _toolHandler.Engaged && ModifierKeys.HasFlag(Keys.Control))
-                EditorActions.SelectObjectsInArea(FindForm(), _editor.HighlightedSectors, false);
+        // Handle gizmo manipulation with ghostblock (to update room properties in 2D grid). Its room need not be the selected one.
+        private void AnnounceDraggedGhostBlock()
+        {
+            if (_gizmoEnabled && _selection.Value.Object is GhostBlockInstance { Room: { } ghostRoom })
+                _document.Value.AnnounceRoomSectorPropertiesChange(ghostRoom);
         }
 
         private void OnMouseButtonUpRight(Point location)
         {
             var distance = new Vector2(_startMousePosition.X, _startMousePosition.Y) - new Vector2(location.X, location.Y);
-            if (distance.Length() < 4.0f)
-            {
-                _currentContextMenu?.Dispose();
-                _currentContextMenu = null;
+            if (distance.LengthSquared() >= RightClickThresholdSquared)
+                return;
 
-                PickingResult newPicking = DoPicking(GetRay(location.X, location.Y), true);
-                if (newPicking is PickingResultObject)
-                {
-                    ObjectInstance target = ((PickingResultObject)newPicking).ObjectInstance;
-                    if (target is ISpatial)
-                        _currentContextMenu = new MaterialObjectContextMenu(_editor, this, target);
-                }
-                else if (newPicking is PickingResultSector)
-                {
-                    var pickedSector = newPicking as PickingResultSector;
-                    if (_editor.SelectedSectors.Valid && _editor.SelectedSectors.Area.Contains(pickedSector.Pos))
-                        _currentContextMenu = new SelectedGeometryContextMenu(_editor, this, pickedSector.Room, _editor.SelectedSectors.Area, pickedSector.Pos);
-                    else
-                        _currentContextMenu = new SectorContextMenu(_editor, this, pickedSector.Room, pickedSector.Pos);
-                }
-                _currentContextMenu?.Show(PointToScreen(location));
+            if (_currentWpfContextMenu != null)
+            {
+                _currentWpfContextMenu.IsOpen = false;
+                _currentWpfContextMenu = null;
+            }
+
+            PickingResult? newPicking = PickForClick(location, pickAnyRoom: true);
+
+            // A menu opened while the mouse-up message is still being processed is dismissed
+            // right away by the host window, so it is shown once the message has been handled.
+            System.Windows.Application.Current.Dispatcher.BeginInvoke(
+                new System.Action(() => ShowContextMenu(newPicking)),
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
+        private void ShowContextMenu(PickingResult? picking)
+        {
+            if (picking is PickingResultObject pickedObject)
+            {
+                if (pickedObject.ObjectInstance is ISpatial)
+                    _currentWpfContextMenu = _menus.OfObject.Show(this, pickedObject.ObjectInstance, this);
+            }
+            else if (picking is PickingResultSector pickedSector)
+            {
+                SectorSelection sectors = _selection.Value.Sectors;
+
+                if (sectors.Valid && sectors.Region.Contains(pickedSector.Pos))
+                    _currentWpfContextMenu = _menus.OfSelection.Show(this, pickedSector.Room, sectors.Bounds, pickedSector.Pos, this);
+                else
+                    _currentWpfContextMenu = _menus.OfSector.Show(this, pickedSector.Room, pickedSector.Pos, this);
+            }
+            else if (picking is null)
+            {
+                _currentWpfContextMenu = _menus.ShowOfSpace(this);
             }
         }
     }

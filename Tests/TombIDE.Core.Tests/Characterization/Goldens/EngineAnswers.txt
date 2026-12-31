@@ -1,0 +1,165 @@
+What the code answers for each engine. Written by a test from the answers of the code, never by hand.
+A letter stands for the longer answer below its question; a message stands there after the engines that give it, and {engine} in it is the name of each of them.
+
+== Projects ==                                                        | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+the engine of the project whose levels compile for it                 | a         | b         | c         | d         | a         | e         | f         | g         | h         | i         | j
+    a = no project
+    b = tr2main
+    c = tomb3
+    d = trle
+    e = tr1x
+    f = tr2x
+    g = tr3x
+    h = trng
+    i = trngce
+    j = ten
+the name of the engine                                                | a         | b         | c         | d         | a         | e         | f         | g         | h         | i         | j
+    a = -
+    b = TR2Main
+    c = tomb3
+    d = TRLE
+    e = TR1X
+    f = TR2X
+    g = TR3X
+    h = TRNG
+    i = TRNG Community Edition
+    j = Tomb Engine
+the badge of its levels                                               | a         | b         | c         | d         | a         | e         | b         | c         | f         | g         | h
+    a = -
+    b = TR2_LVL
+    c = TR3_LVL
+    d = TR4_LVL
+    e = TR1_LVL
+    f = TRNG_LVL
+    g = TRNGCE_LVL
+    h = TEN_LVL
+the profile of its scripts                                            | -         | tr2       | tr3       | tr4       | -         | trx       | trx       | trx       | trng      | trngce    | ten
+an old project file with the name of the engine opens as a project of | a         | b         | c         | d         | e         | e         | f         | g         | h         | i         | j
+    a = tr1x
+    b = tr2main
+    c = tomb3
+    d = trle
+    e = UnknownEngine
+    f = tr2x
+    g = tr3x
+    h = trng
+    i = trngce
+    j = ten
+    TR5 TR1X: The project file Old.trproj has the game version '{engine}', which this version does not know. It knows TombEngine, TR4, TRNG, TRNGCE, TR1, TR2X, TR3X, TR2, TR3.
+the levels that fit the project                                       | -         | TR2       | TR3       | TR4       | -         | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+the programs that are the engine                                      | a         | b         | c         | d         | a         | e         | f         | g         | d         | d         | h
+    a = -
+    b = Tomb2.exe
+    c = tomb3.exe
+    d = tomb4.exe
+    e = TRX.exe, TR1X.exe, Tomb1Main.exe
+    f = TRX.exe, TR2X.exe
+    g = TRX.exe
+    h = TombEngine.exe
+the library beside the program that names the engine                  | a         | b         | b         | b         | a         | b         | b         | b         | c         | d         | b
+    a = -
+    b = none
+    c = Tomb_NextGeneration.dll
+    d = TRNGCE.dll
+the engine writes files of its own after an install                   | -         | no        | no        | no        | -         | no        | no        | no        | no        | no        | yes
+
+== New project page ==                             | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+offers the engine                                  | -         | no        | no        | yes       | -         | yes       | yes       | yes       | yes       | yes       | yes
+the place of the engine in the list                | -         | not in it | not in it | 7         | -         | 4         | 5         | 6         | 3         | 2         | 1
+the package is downloaded separately               | -         | no        | no        | no        | -         | no        | no        | no        | no        | yes       | no
+options: the script folder can be chosen           | -         | yes       | yes       | yes       | -         | no        | no        | no        | yes       | yes       | no
+options: the plugins folder can be chosen          | -         | no        | no        | no        | -         | no        | no        | no        | yes       | yes       | no
+options: offers FLEP                               | -         | no        | no        | no        | -         | no        | no        | no        | yes       | no        | no
+options: offers the music pack                     | -         | no        | no        | no        | -         | yes       | yes       | no        | no        | no        | no
+options: asks for the audio of the original game   | -         | yes       | yes       | no        | -         | no        | no        | yes       | no        | no        | no
+a project is made                                  | -         | refused   | refused   | accepted  | -         | accepted  | accepted  | accepted  | accepted  | accepted  | accepted
+    TR2: EngineNotOffered: New projects of TR2Main are not created any more.
+    TR3: EngineNotOffered: New projects of tomb3 are not created any more.
+a project is made with a script folder of its own  | -         | refused   | refused   | accepted  | -         | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR2: EngineNotOffered: New projects of TR2Main are not created any more.
+    TR3: EngineNotOffered: New projects of tomb3 are not created any more.
+    TR1X TR2X TR3X: ScriptFolderNotChangeable: The script folder of {engine} is fixed.
+    TEN: ScriptFolderNotChangeable: The script folder of Tomb Engine is fixed.
+a project is made with a plugins folder of its own | -         | refused   | refused   | refused   | -         | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR2: EngineNotOffered: New projects of TR2Main are not created any more.
+    TR3: EngineNotOffered: New projects of tomb3 are not created any more.
+    TR4: PluginsNotSupported: TRLE has no plugins.
+    TR1X TR2X TR3X: PluginsNotSupported: {engine} has no plugins.
+    TEN: PluginsNotSupported: Tomb Engine has no plugins.
+a project is made with FLEP                        | -         | refused   | refused   | refused   | -         | refused   | refused   | refused   | accepted  | refused   | refused
+    TR2: EngineNotOffered: New projects of TR2Main are not created any more.
+    TR3: EngineNotOffered: New projects of tomb3 are not created any more.
+    TR4: FlepNotAvailable: TRLE has no FLEP component.
+    TR1X TR2X TR3X: FlepNotAvailable: {engine} has no FLEP component.
+    TRNGCE: FlepNotAvailable: TRNG Community Edition has no FLEP component.
+    TEN: FlepNotAvailable: Tomb Engine has no FLEP component.
+
+== Shell ==                                    | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+the modes of the sidebar                       | a         | b         | b         | b         | a         | b         | b         | b         | c         | c         | d
+    a = -
+    b = levels, script, game
+    c = levels, script, plugins, game
+    d = levels, script, vscode, game
+the plugin manager lists the plugins           | -         | refused   | refused   | refused   | -         | refused   | refused   | refused   | accepted  | accepted  | refused
+    TR2: The engine TR2Main has no plugins.
+    TR3: The engine tomb3 has no plugins.
+    TR4: The engine TRLE has no plugins.
+    TR1X TR2X TR3X: The engine {engine} has no plugins.
+    TEN: The engine Tomb Engine has no plugins.
+the status bar shows the version of the engine | -         | yes       | yes       | no        | -         | yes       | yes       | yes       | yes       | yes       | yes
+the engine can be updated, from the version    | -         | never     | never     | never     | -         | 1.12.0    | 1.12.0    | 1.12.0    | never     | never     | 1.0.9
+why an older version is not updated            | a         | b         | b         | b         | a         | c         | c         | c         | b         | b         | d
+    a = -
+    b = none
+    c = BreakingChanges
+    d = VersionTooOld
+game page: the pictures that can be replaced   | a         | b         | b         | c         | a         | d         | d         | d         | c         | c         | e
+    a = -
+    b = nothing
+    c = loading-screen, title-logo
+    d = legal-screen, menu-image
+    e = loading-screen, title-loading-screen, intro-image, title-logo
+
+== Levels ==                               | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+new level page: offers the horizon         | -         | no        | no        | yes       | -         | no        | no        | no        | yes       | yes       | yes
+new level page: the ambient sound at first | -         | 33        | 28        | 110       | -         | 57        | 29        | 34        | 110       | 110       | 110
+new level page: what is generated          | a         | b         | b         | b         | a         | c         | c         | c         | b         | b         | d
+    a = -
+    b = TombIDE.Shell.LevelManager.Script.GenerateClassic(Script.txt)
+    c = TombIDE.Shell.LevelManager.Script.GenerateGameflow(gameflow.json5)
+    d = TombIDE.Shell.LevelManager.Script.GenerateLua
+a renamed level is renamed in              | -         | Script    | Script    | Both      | -         | Script    | Script    | Script    | Both      | Both      | Language
+the audio folder                           | -         | audio     | audio     | audio     | -         | music     | music     | music     | audio     | audio     | audio
+a new level: the engine in its settings    | a         | b         | c         | d         | a         | e         | f         | g         | h         | i         | j
+    a = -
+    b = TR2
+    c = TR3
+    d = TR4
+    e = TR1X
+    f = TR2X
+    g = TR3X
+    h = TRNG
+    i = TRNGCE
+    j = TombEngine
+a new level: aggressive texture packing    | -         | yes       | yes       | no        | -         | yes       | yes       | yes       | no        | no        | no
+a new level: the texture padding           | -         | 1         | 1         | 8         | -         | 1         | 1         | 1         | 8         | 8         | 8
+a new level: the script file of the level  | a         | b         | b         | b         | a         | b         | b         | b         | b         | b         | c
+    a = -
+    b = $(ScriptDirectory)\$(LevelName).lua
+    c = $(ScriptDirectory)\Levels\$(LevelName).lua
+a new level: the compiled level            | a         | b         | b         | c         | a         | d         | b         | b         | c         | c         | e
+    a = -
+    b = tide_pool.tr2
+    c = tide_pool.tr4
+    d = tide_pool.phd
+    e = tide_pool.ten
+
+== Start of the game ==                 | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+start without a compiled script         | a         | b         | b         | b         | a         | c         | c         | c         | b         | b         | c
+    a = -
+    b = NeedsCompiledScript
+    c = Ready
+    TR2 TR3: data/tombpc.dat
+    TR4 TRNG TRNGCE: script.dat
+start with a compiled script            | -         | Ready     | Ready     | Ready     | -         | Ready     | Ready     | Ready     | Ready     | Ready     | Ready
+the arguments that the game starts with | -         | none      | none      | none      | -         | none      | none      | none      | none      | none      | -debug

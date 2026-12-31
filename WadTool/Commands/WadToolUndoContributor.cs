@@ -1,0 +1,105 @@
+#nullable enable
+
+using Nickelony.Toolkit.Commands;
+using Nickelony.Toolkit.KeyBindings;
+using Nickelony.Toolkit.Undo;
+using Nickelony.Toolkit.Undo.Commands;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TombLib.Extensions.Hosting;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Keys;
+using TombLib.WPF.Services.Abstract;
+
+namespace WadTool.Commands;
+
+/// <summary>
+/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, with their keys, and makes every run of a command of WadTool (of the menus and the keys) one undo step.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The host calls <see cref="CreateCommands"/> with itself, which is where the group source is added: a group opens for every run of a command that may change the wad. The step is
+/// named by the title of the command. The commands of the extensions open none: one of them can go on for long while the user works and undoes, so its changes find their step themselves
+/// (<see cref="History.WadHistory.RunWhole"/>).
+/// </para>
+/// <para>
+/// The keys work wherever the focus is in the main window but not in a text input (<see cref="KeyScope.OutsideText"/>), so a text box keeps its Ctrl+Z. The animation editor and the mesh
+/// editor have an undo of their own, which works in their own windows. The keys are Ctrl+Z for Undo, and Ctrl+Y and Ctrl+Shift+Z for Redo.
+/// </para>
+/// </remarks>
+public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingContributor
+{
+    private readonly UndoCommandSet _undo;
+    private readonly UndoTracker _tracker;
+    private readonly ILocalizationService _text;
+
+    /// <summary>Initializes a new instance of the <see cref="WadToolUndoContributor"/> class.</summary>
+    /// <param name="undo">The undo and redo commands over the history of the destination wad.</param>
+    /// <param name="tracker">The tracker whose active history the commands follow, which names the next step in their titles.</param>
+    /// <param name="text">The texts of the titles.</param>
+    public WadToolUndoContributor(UndoCommandSet undo, UndoTracker tracker, ILocalizationService text)
+    {
+        _undo = undo;
+        _tracker = tracker;
+        _text = text;
+    }
+
+    /// <inheritdoc />
+    public string Contributor => "undo";
+
+    /// <inheritdoc />
+    /// <exception cref="InvalidOperationException">The notifier is not the command host, which owns the runners that the undo groups open on.</exception>
+    public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
+    {
+        if (state is not CommandHost host)
+            throw new InvalidOperationException("The undo commands are registered by the command host, which opens the undo groups of the runs.");
+
+        host.AddUndoGroupSource(BeginGroup);
+        _undo.Attach(host.Runner);
+
+        return [.. _undo.Commands.Select(Localize)];
+    }
+
+    /// <inheritdoc />
+    public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
+    {
+        yield return WorkbenchKeyBinding.Create(UndoCommandSet.UndoCommandId, KeyScope.OutsideText, primary.Stroke(KeyCode.Z));
+        yield return WorkbenchKeyBinding.Create(
+            UndoCommandSet.RedoCommandId,
+            KeyScope.OutsideText,
+            primary.Stroke(KeyCode.Y),
+            primary.Stroke(KeyCode.Z, KeyModifiers.Shift));
+    }
+
+    // The group of a run is named by the title of the command; the two undo commands and the commands of the extensions open none.
+    private IDisposable? BeginGroup(CommandDescriptor descriptor)
+    {
+        if (descriptor.Id == UndoCommandSet.UndoCommandId || descriptor.Id == UndoCommandSet.RedoCommandId || ExtensionCommands.IsExtensionCommand(descriptor.Id))
+            return null;
+
+        string title = (string.IsNullOrWhiteSpace(descriptor.Title) ? descriptor.Id : descriptor.Title).TrimEnd('.');
+
+        return _tracker.BeginGroup(title);
+    }
+
+    // The title, the category and the title with the next step ("Undo Delete selected objects") speak the language of the program; the Toolkit makes the last one in English.
+    private CommandDescriptor Localize(CommandDescriptor descriptor)
+    {
+        bool isUndo = descriptor.Id == UndoCommandSet.UndoCommandId;
+
+        return descriptor
+            .WithTitle(_text["~WadToolCommands." + (isUndo ? "EditUndo" : "EditRedo")])
+            .WithCategory(_text["~WadToolCommands.CategoryEdit"])
+            .WithDescription(_text["~WadToolCommands." + (isUndo ? "EditUndoDescription" : "EditRedoDescription")])
+            .WithContextTitle(() => GetNextTitle(isUndo));
+    }
+
+    private string? GetNextTitle(bool isUndo)
+    {
+        var history = _tracker.ActiveHistory;
+        string? next = isUndo ? history?.NextUndoDescription : history?.NextRedoDescription;
+
+        return next is null ? null : _text.Format("~WadToolCommands." + (isUndo ? "EditUndoNext" : "EditRedoNext"), next);
+    }
+}

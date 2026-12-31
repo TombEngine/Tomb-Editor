@@ -1,0 +1,82 @@
+{
+  "name": "TRX",
+  "scopeName": "source.trx",
+  "comment": "TextMate grammar of the TRX GameFlow file (JSON5: comments, single and double quoted strings, unquoted keys). The keyword lists are derived from Resources/TRX/gameflow.schema.json the way TRXGameFlowSchemaService does; TrxGrammarTests fails when they drift apart. Scopes follow the token scope table of the editor themes (Themes/README.md).",
+  "patterns": [
+    {
+      "include": "#blockComment"
+    },
+    {
+      "include": "#lineComment"
+    },
+    {
+      "include": "#collection"
+    },
+    {
+      "include": "#property"
+    },
+    {
+      "include": "#constant"
+    },
+    {
+      "include": "#doubleQuotedString"
+    },
+    {
+      "include": "#singleQuotedString"
+    },
+    {
+      "include": "#value"
+    }
+  ],
+  "repository": {
+    "blockComment": {
+      "name": "comment.trx",
+      "begin": "/\\*",
+      "end": "\\*/"
+    },
+    "lineComment": {
+      "name": "comment.trx",
+      "match": "//.*$"
+    },
+    "collection": {
+      "name": "entity.other.attribute-name.collection.trx",
+      "match": "(?i)([\"']?)\\b(?:ambient_tracks|cutscenes|demos|fmvs|globe_select_entries|hidden_config|injections|item_drops|levels|object_ids|prereq_zones|rot|sequence)\\b\\1(?=\\s*:)"
+    },
+    "property": {
+      "name": "support.type.property-name.trx",
+      "match": "(?i)([\"']?)\\b(?:action|anchor_room|anim|background_path|color|color_add|completion_level_ordinal|convert_dropped_guns|credit|cutscene_id|death_tile|display_time|enable_tr2_item_drops|enemy_num|enforced_config|engine|extends|fade_in_time|fade_out_time|fmv_id|fog_bulbs|fog_color|fog_end|fog_gradient|fog_start|height|image|inherit_injections|intro|lara_outfit|layer|legal|main_menu_picture|main_script|mesh_idx|music_track|name|object_id|param|path|quantity|savegame_file_fmt|script|sfx_path|speed|start_level_ordinal|title|type|unobtainable_ally_kills|unobtainable_kills|unobtainable_pickups|unobtainable_secrets|water_color|water_particles|weather_type|x|y|z)\\b\\1(?=\\s*:)"
+    },
+    "constant": {
+      "name": "constant.language.trx",
+      "match": "(?i)([\"'])(?:add_secret_reward|disable_floor|display_picture|electric|enable_lightning|enable_sunset|exit_to_title|give_item|globe_select|lava|level_complete|level_stats|loading_screen|loop_game|play_cutscene|play_fmv|play_music|rain|rapids|remove_ammo|remove_binoculars|remove_flares|remove_medipacks|remove_scions|remove_weapons|set_lara_start_anim|setup_bacon_lara|setup_horizon|setup_lens_flare|setup_uv_rotate|snow|total_stats)\\1"
+    },
+    "doubleQuotedString": {
+      "name": "string.quoted.trx",
+      "begin": "\"",
+      "end": "\"|(?=$)",
+      "patterns": [
+        {
+          "include": "#escape"
+        }
+      ]
+    },
+    "singleQuotedString": {
+      "name": "string.quoted.trx",
+      "begin": "'",
+      "end": "'|(?=$)",
+      "patterns": [
+        {
+          "include": "#escape"
+        }
+      ]
+    },
+    "escape": {
+      "name": "constant.character.escape.trx",
+      "match": "\\\\(?:x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|[^xu\\r\\n])"
+    },
+    "value": {
+      "name": "constant.numeric.trx",
+      "match": "(?i)\\b(?:true|false|null|infinity|nan)\\b|(?<![\\w.$])[+-]?(?:0x[0-9a-f]+|(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?)(?![\\w.$])"
+    }
+  }
+}

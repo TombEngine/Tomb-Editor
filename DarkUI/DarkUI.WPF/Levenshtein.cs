@@ -2,6 +2,7 @@
 
 namespace DarkUI.WPF;
 
+// Same algorithm as TombLib.Utils.Levenshtein. DarkUI.WPF cannot reference TombLib, so the library keeps its own copy.
 public static class Levenshtein
 {
 	public static int DistanceSubstring(string searched, string find, out int endIndex)

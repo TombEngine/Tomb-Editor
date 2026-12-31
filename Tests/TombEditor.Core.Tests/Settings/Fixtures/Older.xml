@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Configuration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+	<Log_MinLevel>Info</Log_MinLevel>
+	<Log_WriteToFile>true</Log_WriteToFile>
+	<Log_ArchiveN>0</Log_ArchiveN>
+	<Editor_UndoDepth>50</Editor_UndoDepth>
+	<Editor_ReloadFilesAutomaticallyWhenChanged>true</Editor_ReloadFilesAutomaticallyWhenChanged>
+	<Rendering3D_ShowFPS>true</Rendering3D_ShowFPS>
+	<Rendering3D_FieldOfView>70</Rendering3D_FieldOfView>
+	<UI_FormColor_Brightness>60</UI_FormColor_Brightness>
+	<UI_ColorScheme>
+		<ColorSelection>
+			<X>0</X>
+			<Y>1</Y>
+			<Z>0</Z>
+			<W>1</W>
+		</ColorSelection>
+	</UI_ColorScheme>
+	<UI_Hotkeys>
+		<HotkeySet CommandName="Copy" Hotkeys="Ctrl+C" />
+	</UI_Hotkeys>
+	<Window_FormMain_Position>
+		<X>-8</X>
+		<Y>-8</Y>
+	</Window_FormMain_Position>
+	<Window_FormMain_Size>
+		<Width>1936</Width>
+		<Height>1056</Height>
+	</Window_FormMain_Size>
+	<Window_FormMain_Maximized>true</Window_FormMain_Maximized>
+	<Window_Layout>
+		<Name>Default</Name>
+		<State>
+			<DockPanel FormatVersion="1.0">
+				<Contents Count="1">
+					<Content ID="0" PersistString="TombEditor.ToolWindows.SectorOptions" />
+				</Contents>
+			</DockPanel>
+		</State>
+		<ToolboxPosition>
+			<X>20</X>
+			<Y>30</Y>
+		</ToolboxPosition>
+	</Window_Layout>
+</Configuration>

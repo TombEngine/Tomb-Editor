@@ -1,0 +1,50 @@
+== BuildAndPlay without Lara
+  Message Error: No Lara found. Place Lara to play level.
+  returns fast mode True, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  SoundCatalog '<folder>\sounds.xml' loaded
+== BuildAndPlay of a level that is refused
+  Message Error: Specified folder for level file does not exist.|Please specify different folder in level settings.
+  returns fast mode False, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  SoundCatalog '<folder>\sounds.xml' loaded
+== BuildAndPlay without the game
+  operation 'Build level'
+  LevelCompilationCompleted
+  Message Error: Unable to find '<folder>\game.exe'.|Go to Tools -> Level Settings -> Game Paths to set a valid executable path.
+  returns fast mode False, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  SoundCatalog '<folder>\sounds.xml' loaded
+  file Scripts\Engine\NodeCatalogs\* made
+  file level.ten made
+== BuildAndPlayPreview without Lara
+  Message Error: No Lara found. Place Lara to play level.
+  returns fast mode True, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  SoundCatalog '<folder>\sounds.xml' loaded
+== BuildAndPlayPreview of a level that is refused
+  Message Error: Specified folder for level file does not exist.|Please specify different folder in level settings.
+  returns fast mode False, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  SoundCatalog '<folder>\sounds.xml' loaded
+== BuildAndPlayPreview without the game
+  operation 'Build level'
+  LevelCompilationCompleted
+  Message Error: Unable to find '<folder>\game.exe'.|Go to Tools -> Level Settings -> Game Paths to set a valid executable path.
+  returns fast mode False, sounds True
+  level '' TombEngine to 'level.ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  Wad '<repository>\TombEditor\Resources\assets\Wads\TombEngine.wad2' loaded
+  SoundCatalog '<folder>\sounds.xml' loaded
+  file Scripts\Engine\NodeCatalogs\* made
+  file level.ten made

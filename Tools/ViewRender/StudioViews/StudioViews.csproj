@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The studio scenes of ViewRender: the Scripting Studio composed as the studio tests compose it (StudioHarness), and the views of its panes and dialogs made from it, so that the
+       tool can draw the views that need the services of a running studio. The assembly is named like the test assembly of the studio because the studio shows its internals to that
+       name only (InternalsVisibleTo), and the views and their view models are internal. Nothing here runs a test. -->
+  <!-- The compare script copies the ViewRender folder, this project included, into a worktree of an older commit, which has no Tools/Directory.Build.props, so the output folder and the implicit usings are set here as well. -->
+  <PropertyGroup>
+    <AssemblyName>TombIDE.ScriptingStudio.Tests</AssemblyName>
+    <RootNamespace>ViewRender.StudioViews</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseSharedOutputPath>false</UseSharedOutputPath>
+    <OutputPath>$(MSBuildProjectDirectory)\bin\$(Platform)\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\..\..\TombLib\TombLib.WPF\TombLib.WPF.csproj" />
+    <ProjectReference Include="..\..\..\TombLib\TombLib.Workbench.Wpf\TombLib.Workbench.Wpf.csproj" />
+    <ProjectReference Include="..\..\..\TombIDE\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
+  </ItemGroup>
+
+</Project>

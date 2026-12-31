@@ -1,0 +1,1538 @@
+== TR1 ==
+warnings: 71
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <2, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <2, 4>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <2, 6>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <2, 6>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <2, 8>: the game writes one slope for the whole ceiling, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <4, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <4, 4>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <4, 6>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <4, 6>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <4, 8>: the game writes one slope for the whole ceiling, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <6, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <6, 4>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <6, 6>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <6, 6>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <6, 8>: the game writes one slope for the whole ceiling, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <8, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <8, 4>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <8, 6>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <8, 6>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <8, 8>: the game writes one slope for the whole ceiling, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <2, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <2, 4>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'ShapedGhosts' at <2, 4>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <2, 6>: the game writes one slope for the whole floor, so the two halves are approximated.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <2, 8>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <2, 10>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <4, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <4, 4>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'ShapedGhosts' at <4, 4>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <4, 6>: the game writes one slope for the whole floor, so the two halves are approximated.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <4, 8>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <4, 10>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <6, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <6, 4>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'ShapedGhosts' at <6, 4>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <6, 6>: the game writes one slope for the whole floor, so the two halves are approximated.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <6, 8>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <6, 10>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <8, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <8, 4>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'ShapedGhosts' at <8, 4>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <8, 6>: the game writes one slope for the whole floor, so the two halves are approximated.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <8, 8>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <8, 10>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'Bank' at <2, 1>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'Bank' at <2, 3>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'Bank' at <2, 3>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal floor step of the ghost block in room 'Bank' at <4, 1>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'Bank' at <4, 3>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'Bank' at <4, 3>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal floor step of the ghost block in room 'Bank' at <6, 1>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'Bank' at <6, 3>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'Bank' at <6, 3>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal floor step of the ghost block in room 'Bank' at <8, 1>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'Bank' at <8, 3>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'Bank' at <8, 3>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 4
+  0 FlatGhosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=162 fnv=486149bff53b83ee
+    Quads: n=180 fnv=d68bcc23d81c19a4
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 10
+    NumXSectors: 10
+    Sectors: n=100 fnv=d5db762ff2018bb7
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 ShapedGhosts:
+    Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=242 fnv=c552d14471a88e46
+    Quads: n=241 fnv=e38ac648b39c630f
+    Triangles: n=54 fnv=80ce603cade0542f
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 12
+    NumXSectors: 10
+    Sectors: n=120 fnv=06a65a33a64c11d1
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Bank:
+    Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=69 fnv=34c8e03ffb057183
+    Quads: n=64 fnv=25b63222a7437038
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=675098fd62a8e7ad
+      {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=6574c67efab2248e
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Pit:
+    Info: {X=0 Z=14336 YBottom=2048 YTop=0}
+    NumDataWords: 0
+    Vertices: n=69 fnv=71f2f1c4e42e9094
+    Quads: n=64 fnv=15c284a7f2635abe
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=377d7c9a45711687
+      {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=e17b4b52690996d5
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 129 words
+  0000: 0000 8002 00fe 8002 fffd 0002 0000 8003 0000 8003 0002 8002 0000 8002 0100 0002
+  0010: 0000 8003 0000 8003 0000 8002 0002 8002 ff01 0002 0000 8003 0000 8003 00fe 8002
+  0020: 0000 8002 0100 0002 0000 8003 0000 8003 0000 8002 0000 0002 0001 8003 0000 8002
+  0030: 00ff 8002 0201 8002 00ff 8002 0001 0002 0001 8003 0000 8002 0002 8002 fe00 8002
+  0040: 0000 8002 0002 0002 0001 8003 0000 8002 feff 8002 0001 8002 0001 8002 0001 0002
+  0050: 0001 8003 0000 8002 0200 8002 00fe 8002 0000 8002 00ff 0002 0000 8003 0000 8002
+  0060: 0000 0002 0000 8003 0000 8002 0001 0002 0000 8003 0000 8002 0000 0002 0000 8003
+  0070: 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003
+  0080: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=924 fnv=478be304b535ce7b
+animated textures: bytes=48 fnv=80e6b6575f458496
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=2328f2b73af5ebe3
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=276 fnv=28b5aaaca1fef351
+moveables: n=2 fnv=40be8952b8f12701
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=48 fnv=d0ed0236f320173e
+overlaps: n=272 fnv=c3f672bb5c5fe7fe
+zones: n=48 fnv=6522c68843ab9057
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 256 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TR2 ==
+warnings: 70
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <2, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <2, 4>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <2, 6>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <2, 6>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <2, 8>: the game writes one slope for the whole ceiling, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <4, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <4, 4>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <4, 6>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <4, 6>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <4, 8>: the game writes one slope for the whole ceiling, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <6, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <6, 4>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <6, 6>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <6, 6>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <6, 8>: the game writes one slope for the whole ceiling, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <8, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <8, 4>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'FlatGhosts' at <8, 6>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <8, 6>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'FlatGhosts' at <8, 8>: the game writes one slope for the whole ceiling, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <2, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <2, 4>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'ShapedGhosts' at <2, 4>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <2, 6>: the game writes one slope for the whole floor, so the two halves are approximated.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <2, 8>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <2, 10>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <4, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <4, 4>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'ShapedGhosts' at <4, 4>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <4, 6>: the game writes one slope for the whole floor, so the two halves are approximated.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <4, 8>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <4, 10>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <6, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <6, 4>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'ShapedGhosts' at <6, 4>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <6, 6>: the game writes one slope for the whole floor, so the two halves are approximated.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <6, 8>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <6, 10>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <8, 2>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <8, 4>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'ShapedGhosts' at <8, 4>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <8, 6>: the game writes one slope for the whole floor, so the two halves are approximated.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <8, 8>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'ShapedGhosts' at <8, 10>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'Bank' at <2, 1>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'Bank' at <2, 3>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'Bank' at <2, 3>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal floor step of the ghost block in room 'Bank' at <4, 1>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'Bank' at <4, 3>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'Bank' at <4, 3>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal floor step of the ghost block in room 'Bank' at <6, 1>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'Bank' at <6, 3>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'Bank' at <6, 3>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+  Diagonal floor step of the ghost block in room 'Bank' at <8, 1>: the game writes one slope for the whole floor, so the two halves are approximated.
+  Diagonal floor step of the ghost block in room 'Bank' at <8, 3>: the game writes one slope for the whole floor, so the two halves are approximated and the wall half is not solid.
+  Diagonal ceiling step of the ghost block in room 'Bank' at <8, 3>: the game writes one slope for the whole ceiling, so the two halves are approximated and the wall half is not solid.
+rooms: 4
+  0 FlatGhosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=162 fnv=4447bacf2dd603ba
+    Quads: n=180 fnv=d68bcc23d81c19a4
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 10
+    NumXSectors: 10
+    Sectors: n=100 fnv=d5db762ff2018bb7
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 ShapedGhosts:
+    Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=242 fnv=6de9946fa678122c
+    Quads: n=241 fnv=e38ac648b39c630f
+    Triangles: n=54 fnv=80ce603cade0542f
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 12
+    NumXSectors: 10
+    Sectors: n=120 fnv=06a65a33a64c11d1
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Bank:
+    Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=69 fnv=a8548e6142d64978
+    Quads: n=64 fnv=25b63222a7437038
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=675098fd62a8e7ad
+      {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=6574c67efab2248e
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Pit:
+    Info: {X=0 Z=14336 YBottom=2048 YTop=0}
+    NumDataWords: 0
+    Vertices: n=69 fnv=12cb27acd30524c7
+    Quads: n=64 fnv=15c284a7f2635abe
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=377d7c9a45711687
+      {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=e17b4b52690996d5
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 129 words
+  0000: 0000 8002 00fe 8002 fffd 0002 0000 8003 0000 8003 0002 8002 0000 8002 0100 0002
+  0010: 0000 8003 0000 8003 0000 8002 0002 8002 ff01 0002 0000 8003 0000 8003 00fe 8002
+  0020: 0000 8002 0100 0002 0000 8003 0000 8003 0000 8002 0000 0002 0001 8003 0000 8002
+  0030: 00ff 8002 0201 8002 00ff 8002 0001 0002 0001 8003 0000 8002 0002 8002 fe00 8002
+  0040: 0000 8002 0002 0002 0001 8003 0000 8002 feff 8002 0001 8002 0001 8002 0001 0002
+  0050: 0001 8003 0000 8002 0200 8002 00fe 8002 0000 8002 00ff 0002 0000 8003 0000 8002
+  0060: 0000 0002 0000 8003 0000 8002 0001 0002 0000 8003 0000 8002 0000 0002 0000 8003
+  0070: 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003
+  0080: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=924 fnv=478be304b535ce7b
+animated textures: bytes=48 fnv=80e6b6575f458496
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=48 fnv=d0ed0236f320173e
+overlaps: n=272 fnv=c3f672bb5c5fe7fe
+zones: n=48 fnv=6522c68843ab9057
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TR3 ==
+warnings: 14
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+rooms: 4
+  0 FlatGhosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=162 fnv=396e7d504fcee936
+    Quads: n=160 fnv=8c112756d2aedf29
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 10
+    NumXSectors: 10
+    Sectors: n=100 fnv=685a6c96873a6175
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 ShapedGhosts:
+    Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=242 fnv=1c80b89b15dc243e
+    Quads: n=212 fnv=9ea73ade84956d47
+    Triangles: n=48 fnv=4773e2c99c63c0cb
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 12
+    NumXSectors: 10
+    Sectors: n=120 fnv=bb482ba86821fe7f
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Bank:
+    Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=69 fnv=4453095cdc97f8d7
+    Quads: n=56 fnv=5c3d86a88a339dee
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=675098fd62a8e7ad
+      {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=1bdff80540488b00
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Pit:
+    Info: {X=0 Z=14336 YBottom=2048 YTop=0}
+    NumDataWords: 0
+    Vertices: n=69 fnv=e69761c502f83a70
+    Quads: n=56 fnv=ed6809319d019dbb
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=377d7c9a45711687
+      {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=ba0e3c2aa4009542
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 129 words
+  0000: 0000 8048 0000 8048 0010 6408 0000 9c0a 0000 83ca 0000 83c7 0000 83c7 0100 0327
+  0010: 0000 80e9 0000 8049 0000 83c8 0000 83c8 0010 0328 0000 80ea 0000 804a 0000 8047
+  0020: 0000 8047 0100 6407 0000 9c09 0000 83c9 0000 8028 1001 6808 1001 980a 0000 8028
+  0030: 2000 8028 2202 8028 0000 83e7 1001 0347 1001 80c9 0000 83e7 0002 83e7 2022 83e7
+  0040: 0000 83e8 1001 0348 1001 80ca 0000 83e8 0020 83e8 0222 83e8 0000 8027 1001 6807
+  0050: 1001 9809 0000 8027 0200 8027 2220 8027 0000 802e 0000 640e 0000 9c0a 0000 83eb
+  0060: 0000 032b 0000 80e9 0000 83ed 0000 032d 0000 80ea 0000 802c 0000 640c 0000 9c09
+  0070: 0000 8012 0000 8012 0000 800f 0000 800f 0000 8011 0000 8011 0000 8010 0000 8010
+  0080: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=904 fnv=bebf26b44f7fa999
+animated textures: bytes=48 fnv=b562a0fe5f99dfa4
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=48 fnv=d0ed0236f320173e
+overlaps: n=272 fnv=c3f672bb5c5fe7fe
+zones: n=48 fnv=6522c68843ab9057
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TR4 ==
+warnings: 15
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 4
+  0 FlatGhosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=162 fnv=396e7d504fcee936
+    Quads: n=160 fnv=8c112756d2aedf29
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 10
+    NumXSectors: 10
+    Sectors: n=100 fnv=685a6c96873a6175
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 ShapedGhosts:
+    Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=242 fnv=1c80b89b15dc243e
+    Quads: n=212 fnv=9ea73ade84956d47
+    Triangles: n=48 fnv=4773e2c99c63c0cb
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 12
+    NumXSectors: 10
+    Sectors: n=120 fnv=bb482ba86821fe7f
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Bank:
+    Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=69 fnv=4453095cdc97f8d7
+    Quads: n=56 fnv=5c3d86a88a339dee
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=675098fd62a8e7ad
+      {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=1bdff80540488b00
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Pit:
+    Info: {X=0 Z=14336 YBottom=2048 YTop=0}
+    NumDataWords: 0
+    Vertices: n=69 fnv=e69761c502f83a70
+    Quads: n=56 fnv=ed6809319d019dbb
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=377d7c9a45711687
+      {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=ba0e3c2aa4009542
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 129 words
+  0000: 0000 8048 0000 8048 0010 6408 0000 9c0a 0000 83ca 0000 83c7 0000 83c7 0100 0327
+  0010: 0000 80e9 0000 8049 0000 83c8 0000 83c8 0010 0328 0000 80ea 0000 804a 0000 8047
+  0020: 0000 8047 0100 6407 0000 9c09 0000 83c9 0000 8028 1001 6808 1001 980a 0000 8028
+  0030: 2000 8028 2202 8028 0000 83e7 1001 0347 1001 80c9 0000 83e7 0002 83e7 2022 83e7
+  0040: 0000 83e8 1001 0348 1001 80ca 0000 83e8 0020 83e8 0222 83e8 0000 8027 1001 6807
+  0050: 1001 9809 0000 8027 0200 8027 2220 8027 0000 802e 0000 640e 0000 9c0a 0000 83eb
+  0060: 0000 032b 0000 80e9 0000 83ed 0000 032d 0000 80ea 0000 802c 0000 640c 0000 9c09
+  0070: 0000 8012 0000 8012 0000 800f 0000 800f 0000 8011 0000 8011 0000 8010 0000 8010
+  0080: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=1714 fnv=4454e2b7cdf4ec51
+animated textures: bytes=48 fnv=b562a0fe5f99dfa4
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=48 fnv=52f6c553ba8543cc
+overlaps: n=284 fnv=7e8d9722f48dc42b
+zones: n=48 fnv=b1f73bf7acdcead7
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TR5 ==
+warnings: 15
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 4
+  0 FlatGhosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=162 fnv=4160340cd671d2aa
+    Quads: n=160 fnv=8c112756d2aedf29
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 10
+    NumXSectors: 10
+    Sectors: n=100 fnv=685a6c96873a6175
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 ShapedGhosts:
+    Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=242 fnv=d0c32896be7edc09
+    Quads: n=212 fnv=9ea73ade84956d47
+    Triangles: n=48 fnv=4773e2c99c63c0cb
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 12
+    NumXSectors: 10
+    Sectors: n=120 fnv=bb482ba86821fe7f
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Bank:
+    Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=69 fnv=323bf83dc1c33e4f
+    Quads: n=56 fnv=5c3d86a88a339dee
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=675098fd62a8e7ad
+      {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=1bdff80540488b00
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Pit:
+    Info: {X=0 Z=14336 YBottom=2048 YTop=0}
+    NumDataWords: 0
+    Vertices: n=69 fnv=a22864f1baf71ae8
+    Quads: n=56 fnv=ed6809319d019dbb
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=377d7c9a45711687
+      {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=ba0e3c2aa4009542
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 129 words
+  0000: 0000 8048 0000 8048 0010 6408 0000 9c0a 0000 83ca 0000 83c7 0000 83c7 0100 0327
+  0010: 0000 80e9 0000 8049 0000 83c8 0000 83c8 0010 0328 0000 80ea 0000 804a 0000 8047
+  0020: 0000 8047 0100 6407 0000 9c09 0000 83c9 0000 8028 1001 6808 1001 980a 0000 8028
+  0030: 2000 8028 2202 8028 0000 83e7 1001 0347 1001 80c9 0000 83e7 0002 83e7 2022 83e7
+  0040: 0000 83e8 1001 0348 1001 80ca 0000 83e8 0020 83e8 0222 83e8 0000 8027 1001 6807
+  0050: 1001 9809 0000 8027 0200 8027 2220 8027 0000 802e 0000 640e 0000 9c0a 0000 83eb
+  0060: 0000 032b 0000 80e9 0000 83ed 0000 032d 0000 80ea 0000 802c 0000 640c 0000 9c09
+  0070: 0000 8012 0000 8012 0000 800f 0000 800f 0000 8011 0000 8011 0000 8010 0000 8010
+  0080: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=1804 fnv=0257a43882dfc759
+animated textures: bytes=48 fnv=b562a0fe5f99dfa4
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=4 fnv=04474f4f968efa18
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=48 fnv=52f6c553ba8543cc
+overlaps: n=284 fnv=7e8d9722f48dc42b
+zones: n=48 fnv=b1f73bf7acdcead7
+items: n=3 fnv=4e066bb83b8f33cb
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 450 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TR1X ==
+warnings: 23
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+rooms: 4
+  0 FlatGhosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=162 fnv=486149bff53b83ee
+    Quads: n=180 fnv=d68bcc23d81c19a4
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 10
+    NumXSectors: 10
+    Sectors: n=100 fnv=d5db762ff2018bb7
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 ShapedGhosts:
+    Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=242 fnv=c552d14471a88e46
+    Quads: n=241 fnv=e38ac648b39c630f
+    Triangles: n=54 fnv=80ce603cade0542f
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 12
+    NumXSectors: 10
+    Sectors: n=120 fnv=06a65a33a64c11d1
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Bank:
+    Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=69 fnv=34c8e03ffb057183
+    Quads: n=64 fnv=25b63222a7437038
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=675098fd62a8e7ad
+      {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=6574c67efab2248e
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Pit:
+    Info: {X=0 Z=14336 YBottom=2048 YTop=0}
+    NumDataWords: 0
+    Vertices: n=69 fnv=71f2f1c4e42e9094
+    Quads: n=64 fnv=15c284a7f2635abe
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=377d7c9a45711687
+      {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=e17b4b52690996d5
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 129 words
+  0000: 0000 8002 00fe 8002 fffd 0002 0000 8003 0000 8003 0002 8002 0000 8002 0100 0002
+  0010: 0000 8003 0000 8003 0000 8002 0002 8002 ff01 0002 0000 8003 0000 8003 00fe 8002
+  0020: 0000 8002 0100 0002 0000 8003 0000 8003 0000 8002 0000 0002 0001 8003 0000 8002
+  0030: 00ff 8002 0201 8002 00ff 8002 0001 0002 0001 8003 0000 8002 0002 8002 fe00 8002
+  0040: 0000 8002 0002 0002 0001 8003 0000 8002 feff 8002 0001 8002 0001 8002 0001 0002
+  0050: 0001 8003 0000 8002 0200 8002 00fe 8002 0000 8002 00ff 0002 0000 8003 0000 8002
+  0060: 0000 0002 0000 8003 0000 8002 0001 0002 0000 8003 0000 8002 0000 0002 0000 8003
+  0070: 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003
+  0080: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=924 fnv=ec51b2595af71d08
+animated textures: bytes=48 fnv=80e6b6575f458496
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=2328f2b73af5ebe3
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=276 fnv=28b5aaaca1fef351
+moveables: n=2 fnv=40be8952b8f12701
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=48 fnv=d0ed0236f320173e
+overlaps: n=272 fnv=c3f672bb5c5fe7fe
+zones: n=48 fnv=6522c68843ab9057
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 256 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+trx flyby cameras: n=0 fnv=cbf29ce484222325
+trx sector edits: n=52 fnv=7d5bcac5f27e307e
+trx texture pages: n=0 fnv=cbf29ce484222325
+trx sound effects: n=0 fnv=cbf29ce484222325
+trx item names: n=0 fnv=cbf29ce484222325
+trx moveable properties: n=0 fnv=cbf29ce484222325
+trx instance properties: n=0 fnv=cbf29ce484222325
+trx overlap indices: n=0 fnv=cbf29ce484222325
+
+== TR2X ==
+warnings: 23
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+rooms: 4
+  0 FlatGhosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=162 fnv=4447bacf2dd603ba
+    Quads: n=180 fnv=d68bcc23d81c19a4
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 10
+    NumXSectors: 10
+    Sectors: n=100 fnv=d5db762ff2018bb7
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 ShapedGhosts:
+    Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=242 fnv=6de9946fa678122c
+    Quads: n=241 fnv=e38ac648b39c630f
+    Triangles: n=54 fnv=80ce603cade0542f
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 12
+    NumXSectors: 10
+    Sectors: n=120 fnv=06a65a33a64c11d1
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Bank:
+    Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=69 fnv=a8548e6142d64978
+    Quads: n=64 fnv=25b63222a7437038
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=675098fd62a8e7ad
+      {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=6574c67efab2248e
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Pit:
+    Info: {X=0 Z=14336 YBottom=2048 YTop=0}
+    NumDataWords: 0
+    Vertices: n=69 fnv=12cb27acd30524c7
+    Quads: n=64 fnv=15c284a7f2635abe
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=377d7c9a45711687
+      {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=e17b4b52690996d5
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 129 words
+  0000: 0000 8002 00fe 8002 fffd 0002 0000 8003 0000 8003 0002 8002 0000 8002 0100 0002
+  0010: 0000 8003 0000 8003 0000 8002 0002 8002 ff01 0002 0000 8003 0000 8003 00fe 8002
+  0020: 0000 8002 0100 0002 0000 8003 0000 8003 0000 8002 0000 0002 0001 8003 0000 8002
+  0030: 00ff 8002 0201 8002 00ff 8002 0001 0002 0001 8003 0000 8002 0002 8002 fe00 8002
+  0040: 0000 8002 0002 0002 0001 8003 0000 8002 feff 8002 0001 8002 0001 8002 0001 0002
+  0050: 0001 8003 0000 8002 0200 8002 00fe 8002 0000 8002 00ff 0002 0000 8003 0000 8002
+  0060: 0000 0002 0000 8003 0000 8002 0001 0002 0000 8003 0000 8002 0000 0002 0000 8003
+  0070: 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003 0000 8003
+  0080: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=924 fnv=ec51b2595af71d08
+animated textures: bytes=48 fnv=80e6b6575f458496
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=48 fnv=d0ed0236f320173e
+overlaps: n=272 fnv=c3f672bb5c5fe7fe
+zones: n=48 fnv=6522c68843ab9057
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+trx flyby cameras: n=0 fnv=cbf29ce484222325
+trx sector edits: n=52 fnv=7d5bcac5f27e307e
+trx texture pages: n=0 fnv=cbf29ce484222325
+trx sound effects: n=0 fnv=cbf29ce484222325
+trx item names: n=0 fnv=cbf29ce484222325
+trx moveable properties: n=0 fnv=cbf29ce484222325
+trx instance properties: n=0 fnv=cbf29ce484222325
+trx overlap indices: n=0 fnv=cbf29ce484222325
+
+== TR3X ==
+warnings: 15
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
+  Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 1. Ignoring data.
+  Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 4
+  0 FlatGhosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=162 fnv=396e7d504fcee936
+    Quads: n=160 fnv=8c112756d2aedf29
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 10
+    NumXSectors: 10
+    Sectors: n=100 fnv=685a6c96873a6175
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 ShapedGhosts:
+    Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=242 fnv=1c80b89b15dc243e
+    Quads: n=212 fnv=9ea73ade84956d47
+    Triangles: n=48 fnv=4773e2c99c63c0cb
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 12
+    NumXSectors: 10
+    Sectors: n=120 fnv=bb482ba86821fe7f
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Bank:
+    Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=69 fnv=4453095cdc97f8d7
+    Quads: n=56 fnv=5c3d86a88a339dee
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=675098fd62a8e7ad
+      {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=1bdff80540488b00
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Pit:
+    Info: {X=0 Z=14336 YBottom=2048 YTop=0}
+    NumDataWords: 0
+    Vertices: n=69 fnv=e69761c502f83a70
+    Quads: n=56 fnv=ed6809319d019dbb
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=377d7c9a45711687
+      {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=ba0e3c2aa4009542
+    AmbientIntensity: 7136
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 129 words
+  0000: 0000 8048 0000 8048 0010 6408 0000 9c0a 0000 83ca 0000 83c7 0000 83c7 0100 0327
+  0010: 0000 80e9 0000 8049 0000 83c8 0000 83c8 0010 0328 0000 80ea 0000 804a 0000 8047
+  0020: 0000 8047 0100 6407 0000 9c09 0000 83c9 0000 8028 1001 6808 1001 980a 0000 8028
+  0030: 2000 8028 2202 8028 0000 83e7 1001 0347 1001 80c9 0000 83e7 0002 83e7 2022 83e7
+  0040: 0000 83e8 1001 0348 1001 80ca 0000 83e8 0020 83e8 0222 83e8 0000 8027 1001 6807
+  0050: 1001 9809 0000 8027 0200 8027 2220 8027 0000 802e 0000 640e 0000 9c0a 0000 83eb
+  0060: 0000 032b 0000 80e9 0000 83ed 0000 032d 0000 80ea 0000 802c 0000 640c 0000 9c09
+  0070: 0000 8012 0000 8012 0000 800f 0000 800f 0000 8011 0000 8011 0000 8010 0000 8010
+  0080: 0000
+plugin floor data: bytes=0 fnv=cbf29ce484222325
+object textures: bytes=904 fnv=bebf26b44f7fa999
+animated textures: bytes=48 fnv=b562a0fe5f99dfa4
+uv rotate sets: 0
+meshes: n=8 fnv=52ec1eca4db0b167
+mesh pointers: n=8 fnv=e771dea15a9f7a17
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=132d7c513c1de497
+sprite textures: n=2 fnv=6c684c3919a3d35b
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=48 fnv=d0ed0236f320173e
+overlaps: n=272 fnv=c3f672bb5c5fe7fe
+zones: n=48 fnv=6522c68843ab9057
+items: n=1 fnv=78dfc4666eb1aed4
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 370 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+trx flyby cameras: n=0 fnv=cbf29ce484222325
+trx sector edits: n=0 fnv=cbf29ce484222325
+trx texture pages: n=0 fnv=cbf29ce484222325
+trx sound effects: n=0 fnv=cbf29ce484222325
+trx item names: n=0 fnv=cbf29ce484222325
+trx moveable properties: n=0 fnv=cbf29ce484222325
+trx instance properties: n=0 fnv=cbf29ce484222325
+trx overlap indices: n=0 fnv=cbf29ce484222325
+
+== TRNG ==
+warnings: 16
+  Tomb_NextGeneration.dll wasn't found in game directory. Probably you're using TRNG target on vanilla TR4/TRLE?
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 4
+  0 FlatGhosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=162 fnv=396e7d504fcee936
+    Quads: n=160 fnv=8c112756d2aedf29
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 10
+    NumXSectors: 10
+    Sectors: n=100 fnv=685a6c96873a6175
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 ShapedGhosts:
+    Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=242 fnv=1c80b89b15dc243e
+    Quads: n=212 fnv=9ea73ade84956d47
+    Triangles: n=48 fnv=4773e2c99c63c0cb
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 12
+    NumXSectors: 10
+    Sectors: n=120 fnv=bb482ba86821fe7f
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Bank:
+    Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=69 fnv=4453095cdc97f8d7
+    Quads: n=56 fnv=5c3d86a88a339dee
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=675098fd62a8e7ad
+      {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=1bdff80540488b00
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Pit:
+    Info: {X=0 Z=14336 YBottom=2048 YTop=0}
+    NumDataWords: 0
+    Vertices: n=69 fnv=e69761c502f83a70
+    Quads: n=56 fnv=ed6809319d019dbb
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=377d7c9a45711687
+      {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=ba0e3c2aa4009542
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 129 words
+  0000: 0000 8048 0000 8048 0010 6408 0000 9c0a 0000 83ca 0000 83c7 0000 83c7 0100 0327
+  0010: 0000 80e9 0000 8049 0000 83c8 0000 83c8 0010 0328 0000 80ea 0000 804a 0000 8047
+  0020: 0000 8047 0100 6407 0000 9c09 0000 83c9 0000 8028 1001 6808 1001 980a 0000 8028
+  0030: 2000 8028 2202 8028 0000 83e7 1001 0347 1001 80c9 0000 83e7 0002 83e7 2022 83e7
+  0040: 0000 83e8 1001 0348 1001 80ca 0000 83e8 0020 83e8 0222 83e8 0000 8027 1001 6807
+  0050: 1001 9809 0000 8027 0200 8027 2220 8027 0000 802e 0000 640e 0000 9c0a 0000 83eb
+  0060: 0000 032b 0000 80e9 0000 83ed 0000 032d 0000 80ea 0000 802c 0000 640c 0000 9c09
+  0070: 0000 8012 0000 8012 0000 800f 0000 800f 0000 8011 0000 8011 0000 8010 0000 8010
+  0080: 0000
+plugin floor data: bytes=129 fnv=0227ee4e5846f5df
+object textures: bytes=1714 fnv=4454e2b7cdf4ec51
+animated textures: bytes=48 fnv=b562a0fe5f99dfa4
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=48 fnv=52f6c553ba8543cc
+overlaps: n=284 fnv=7e8d9722f48dc42b
+zones: n=48 fnv=b1f73bf7acdcead7
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 2048 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
+
+== TRNGCE ==
+warnings: 15
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 1. Ignoring data.
+  Stray shiny effect found on Moveable LARA, face 2. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 1. Ignoring data.
+  Stray shiny effect found on Static PLANT0, face 2. Ignoring data.
+  The ghost block in room 'ShapedGhosts' at <2, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <2, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <4, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <6, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 6> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  The ghost block in room 'ShapedGhosts' at <8, 8> cuts the floor along the other diagonal than the drawn one. The collision has one diagonal, which is the one of the ghost block, so the drawn fold or step is not in it.
+  All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
+rooms: 4
+  0 FlatGhosts:
+    Info: {X=0 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=162 fnv=396e7d504fcee936
+    Quads: n=160 fnv=8c112756d2aedf29
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 10
+    NumXSectors: 10
+    Sectors: n=100 fnv=685a6c96873a6175
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  1 ShapedGhosts:
+    Info: {X=13312 Z=0 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=242 fnv=1c80b89b15dc243e
+    Quads: n=212 fnv=9ea73ade84956d47
+    Triangles: n=48 fnv=4773e2c99c63c0cb
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=0 fnv=cbf29ce484222325
+    NumZSectors: 12
+    NumXSectors: 10
+    Sectors: n=120 fnv=bb482ba86821fe7f
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  2 Bank:
+    Info: {X=0 Z=14336 YBottom=0 YTop=-3072}
+    NumDataWords: 0
+    Vertices: n=69 fnv=4453095cdc97f8d7
+    Quads: n=56 fnv=5c3d86a88a339dee
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=675098fd62a8e7ad
+      {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=9216 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}, {X=1024 Y=0 Z=1024}, {X=9216 Y=0 Z=1024}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=1bdff80540488b00
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+  3 Pit:
+    Info: {X=0 Z=14336 YBottom=2048 YTop=0}
+    NumDataWords: 0
+    Vertices: n=69 fnv=e69761c502f83a70
+    Quads: n=56 fnv=ed6809319d019dbb
+    Triangles: n=0 fnv=cbf29ce484222325
+    Sprites: n=0 fnv=cbf29ce484222325
+    Portals: n=1 fnv=377d7c9a45711687
+      {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=9216 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=9216 Y=-1 Z=5120}]}
+    NumZSectors: 6
+    NumXSectors: 10
+    Sectors: n=60 fnv=ba0e3c2aa4009542
+    AmbientIntensity: 2105376
+    LightMode: 0
+    Lights: n=0 fnv=cbf29ce484222325
+    StaticMeshes: n=0 fnv=cbf29ce484222325
+    AlternateRoom: -1
+    Flags: 64
+    WaterScheme: 5
+    ReverbInfo: 0
+    AlternateGroup: 0
+floor data: 129 words
+  0000: 0000 8048 0000 8048 0010 6408 0000 9c0a 0000 83ca 0000 83c7 0000 83c7 0100 0327
+  0010: 0000 80e9 0000 8049 0000 83c8 0000 83c8 0010 0328 0000 80ea 0000 804a 0000 8047
+  0020: 0000 8047 0100 6407 0000 9c09 0000 83c9 0000 8028 1001 6808 1001 980a 0000 8028
+  0030: 2000 8028 2202 8028 0000 83e7 1001 0347 1001 80c9 0000 83e7 0002 83e7 2022 83e7
+  0040: 0000 83e8 1001 0348 1001 80ca 0000 83e8 0020 83e8 0222 83e8 0000 8027 1001 6807
+  0050: 1001 9809 0000 8027 0200 8027 2220 8027 0000 802e 0000 640e 0000 9c0a 0000 83eb
+  0060: 0000 032b 0000 80e9 0000 83ed 0000 032d 0000 80ea 0000 802c 0000 640c 0000 9c09
+  0070: 0000 8012 0000 8012 0000 800f 0000 800f 0000 8011 0000 8011 0000 8010 0000 8010
+  0080: 0000
+plugin floor data: bytes=129 fnv=0227ee4e5846f5df
+object textures: bytes=1714 fnv=4454e2b7cdf4ec51
+animated textures: bytes=48 fnv=b562a0fe5f99dfa4
+uv rotate sets: 0
+meshes: n=8 fnv=2ee847692a985dcc
+mesh pointers: n=8 fnv=78420052f4944188
+animations: n=4 fnv=a451cdcdbf4d0ff2
+state changes: n=2 fnv=de1c1f0f4e741490
+anim dispatches: n=3 fnv=a4e5ef3b5810ad4f
+anim commands: n=14 fnv=0b032085d09fc739
+mesh trees: n=16 fnv=7de875b5e757c3ab
+frames: n=260 fnv=2b18dc00e6a5cb27
+moveables: n=2 fnv=af58a71c00c2d10d
+static meshes: n=2 fnv=0e3a0b25f21352e7
+sprite textures: n=2 fnv=e802a4a1f3f07608
+sprite sequences: n=1 fnv=78e9140efe6c63d4
+cameras: n=0 fnv=cbf29ce484222325
+flyby cameras: n=0 fnv=cbf29ce484222325
+sound sources: n=0 fnv=cbf29ce484222325
+boxes: n=48 fnv=52f6c553ba8543cc
+overlaps: n=284 fnv=7e8d9722f48dc42b
+zones: n=48 fnv=b1f73bf7acdcead7
+items: n=1 fnv=9c5d6bc794a3371c
+ai items: n=0 fnv=cbf29ce484222325
+sound map: 2048 entries, used: 
+sound infos: 
+samples: 
+texture pages: 3 bytes=786432 fnv=60df74746ee13eb0

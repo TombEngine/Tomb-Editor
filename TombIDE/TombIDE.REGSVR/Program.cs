@@ -39,7 +39,7 @@ namespace TombIDE.REGSVR
 
 			RegisterCom(MSCOMCTL);
 
-			// The code below is soo fake but people wanted it like that
+			// regsvr32 runs silently (/s) and is not waited for, so these messages report that each registration was started, not that it succeeded.
 
 			Console.WriteLine("Finished installing the MSCOMCTL.OCX library.");
 			Thread.Sleep(10);

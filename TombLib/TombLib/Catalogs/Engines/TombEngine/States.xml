@@ -58,6 +58,12 @@
     <state item="0" id="189" name="REMOVE_PUZZLE" />
     <state item="0" id="190" name="PUSHABLE_EDGE_SLIP" />
     <state item="0" id="191" name="SPRINT_SLIDE" />
+    <state item="0" id="192" name="TREAD_WATER_VAULT_1_STEP_DOWN_TO_STAND" />
+    <state item="0" id="193" name="TREAD_WATER_VAULT_0_STEPS_TO_STAND" />
+    <state item="0" id="194" name="TREAD_WATER_VAULT_1_STEP_UP_TO_STAND" />
+    <state item="0" id="195" name="TREAD_WATER_VAULT_1_STEP_DOWN_TO_CROUCH" />
+    <state item="0" id="196" name="TREAD_WATER_VAULT_0_STEPS_TO_CROUCH" />
+    <state item="0" id="197" name="TREAD_WATER_VAULT_1_STEP_UP_TO_CROUCH" />
 	<state item="0" id="198" name="PULLEY_UNGRAB" />
 
 	<!-- APE -->
@@ -78,6 +84,21 @@
     <state item="113" id="1" name="RUN" />
     <state item="113" id="2" name="JUMP_ATTACK" />
     <state item="113" id="3" name="ATTACK" />
+
+    <!-- Huskie -->
+    <state item="130" id="0" name="EMPTY" />
+    <state item="130" id="1" name="STOP" />
+    <state item="130" id="2" name="WALK" />
+    <state item="130" id="3" name="RUN" />
+    <state item="130" id="4" name="JUMP" />
+    <state item="130" id="5" name="STALK" />
+    <state item="130" id="6" name="RUN_ATTACK" />
+    <state item="130" id="7" name="HOWL" />
+    <state item="130" id="8" name="SLEEP" />
+    <state item="130" id="9" name="CROUCH" />
+    <state item="130" id="10" name="TURN" />
+    <state item="130" id="11" name="DEATH" />
+    <state item="130" id="12" name="CROUCH_ATTACK" />
 
     <!-- SCUBA_DIVER -->
     <state item="151" id="0" name="EMPTY" />

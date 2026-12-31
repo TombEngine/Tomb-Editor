@@ -5,6 +5,10 @@
 	xmlns:converters="clr-namespace:DarkUI.WPF.Converters"
 	xmlns:local="clr-namespace:DarkUI.WPF">
 
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="/DarkUI.WPF;component/Dictionaries/Metrics.xaml" />
+	</ResourceDictionary.MergedDictionaries>
+
 	<converters:IndentToMarginConverter x:Key="IndentToMarginConverter" />
 
 	<Style TargetType="{x:Type TreeView}">
@@ -12,8 +16,8 @@
 		<Setter Property="AlternationCount" Value="2" />
 
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="Transparent" />
@@ -21,7 +25,7 @@
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
 
 		<!--  Thicknesses  -->
-		<Setter Property="BorderThickness" Value="{x:Static local:Defaults.BorderThickness}" />
+		<Setter Property="BorderThickness" Value="{StaticResource Metric_BorderThickness}" />
 		<Setter Property="Padding" Value="0" />
 
 		<!--  ScrollViewer  -->
@@ -52,7 +56,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsEnabled" Value="False">
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Background_Disabled}" />
+							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Control_Background_Disabled}" />
 						</Trigger>
 
 						<Trigger Property="VirtualizingPanel.IsVirtualizing" Value="True">
@@ -81,8 +85,8 @@
 		<Setter Property="Focusable" Value="False" />
 
 		<!--  Layout  -->
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Background" Value="{DynamicResource Brush_Text}" />
@@ -93,30 +97,43 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ToggleButton}">
 					<Border
-						Width="{x:Static local:Defaults.Path_MaxIconWidth}"
-						Height="{x:Static local:Defaults.Path_MaxIconHeight}"
+						Width="{StaticResource Metric_Path_MaxIconWidth}"
+						Height="{StaticResource Metric_Path_MaxIconHeight}"
 						Background="Transparent"
 						SnapsToDevicePixels="False"
 						UseLayoutRounding="False">
+						<!--  The chevron of the section headers: it points right, and turns down when the node is open  -->
 						<Path
 							x:Name="expandPath"
-							Margin="{x:Static local:Defaults.TreeView_ExpanderIconNormalMargin}"
-							Data="{DynamicResource TreeArrow}"
-							Stretch="Uniform"
-							Stroke="{DynamicResource Brush_Text}" />
+							Width="8"
+							Height="8"
+							Data="{DynamicResource ChevronRight}"
+							Opacity="0.7"
+							RenderTransformOrigin="0.5,0.5"
+							SnapsToDevicePixels="False"
+							Stroke="{DynamicResource Brush_Text}"
+							StrokeEndLineCap="Round"
+							StrokeLineJoin="Round"
+							StrokeStartLineCap="Round"
+							StrokeThickness="1.4"
+							UseLayoutRounding="False">
+							<Path.RenderTransform>
+								<RotateTransform Angle="0" />
+							</Path.RenderTransform>
+						</Path>
 					</Border>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsChecked" Value="True">
-							<Setter TargetName="expandPath" Property="Data" Value="{DynamicResource TreeArrowChecked}" />
-							<Setter TargetName="expandPath" Property="Margin" Value="{x:Static local:Defaults.TreeView_ExpanderIconCheckedMargin}" />
-							<Setter TargetName="expandPath" Property="Fill" Value="{DynamicResource Brush_Text}" />
-							<Setter TargetName="expandPath" Property="Stroke" Value="{DynamicResource Brush_Text}" />
+							<Setter TargetName="expandPath" Property="RenderTransform">
+								<Setter.Value>
+									<RotateTransform Angle="90" />
+								</Setter.Value>
+							</Setter>
 						</Trigger>
 
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="expandPath" Property="Fill" Value="{DynamicResource Brush_Text}" />
-							<Setter TargetName="expandPath" Property="Stroke" Value="{DynamicResource Brush_Text}" />
+							<Setter TargetName="expandPath" Property="Opacity" Value="1" />
 						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
@@ -125,14 +142,17 @@
 	</Style>
 
 	<Style TargetType="{x:Type controls:AlternatingTreeViewItem}">
+		<!--  Muted text below the item follows its foreground while it is selected (TextBlockForeground.InSelectedItem); a nested item decides for itself  -->
+		<Setter Property="local:TextBlockForeground.InSelectedItem" Value="False" />
+
 		<!--  Control properties  -->
 		<Setter Property="AlternationCount" Value="{Binding AlternationCount, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
 
 		<!--  Layout  -->
 		<Setter Property="HorizontalContentAlignment" Value="{Binding HorizontalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
 		<Setter Property="VerticalContentAlignment" Value="{Binding VerticalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
-		<Setter Property="SnapsToDevicePixels" Value="{x:Static local:Defaults.SnapsToDevicePixels}" />
-		<Setter Property="UseLayoutRounding" Value="{x:Static local:Defaults.UseLayoutRounding}" />
+		<Setter Property="SnapsToDevicePixels" Value="{StaticResource Metric_SnapsToDevicePixels}" />
+		<Setter Property="UseLayoutRounding" Value="{StaticResource Metric_UseLayoutRounding}" />
 
 		<!--  Brushes  -->
 		<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
@@ -140,7 +160,7 @@
 		<!--  Thicknesses  -->
 		<Setter Property="Padding">
 			<Setter.Value>
-				<Thickness Bottom="{x:Static local:Defaults.TinyThicknessWidth}" Top="{x:Static local:Defaults.TinyThicknessWidth}" />
+				<StaticResource ResourceKey="Metric_TinyThickness_TopBottom" />
 			</Setter.Value>
 		</Setter>
 
@@ -150,11 +170,17 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type controls:AlternatingTreeViewItem}">
 					<StackPanel>
-						<Border
-							x:Name="border"
+						<!--
+							One element draws the row background (selection, alternation), the hover fill and, above the content, the outline. The item has no focus visual, so the outline is its
+							keyboard focus signal. The row is the chrome only: the hover of the item itself would also be true over its child rows.
+						-->
+						<controls:ControlChrome
+							x:Name="Chrome"
 							Background="{TemplateBinding Background}"
 							BorderBrush="{TemplateBinding BorderBrush}"
 							BorderThickness="{TemplateBinding BorderThickness}"
+							CornerRadius="{StaticResource Metric_CornerRadius_ListItem}"
+							OutlineThickness="{StaticResource Metric_OutlineThickness}"
 							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 							UseLayoutRounding="{TemplateBinding UseLayoutRounding}">
 							<Grid x:Name="contentRoot">
@@ -164,7 +190,7 @@
 									</Style>
 								</Grid.Style>
 								<Grid.ColumnDefinitions>
-									<ColumnDefinition Width="{x:Static local:Defaults.TreeView_Indentation}" />
+									<ColumnDefinition Width="{StaticResource Metric_TreeView_Indentation}" />
 									<ColumnDefinition />
 								</Grid.ColumnDefinitions>
 
@@ -181,7 +207,7 @@
 									ContentSource="Header"
 									SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
 							</Grid>
-						</Border>
+						</controls:ControlChrome>
 
 						<ItemsPresenter x:Name="ItemsHost" />
 					</StackPanel>
@@ -191,9 +217,14 @@
 							<Setter TargetName="contentRoot" Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
 						</Trigger>
 
-						<Trigger Property="ItemsControl.AlternationIndex" Value="1">
-							<Setter Property="Background" Value="{DynamicResource Brush_Background_Alternative}" />
-						</Trigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="ItemsControl.AlternationIndex" Value="1" />
+								<Condition Property="IsEnabled" Value="True" />
+							</MultiTrigger.Conditions>
+
+							<Setter Property="Background" Value="{DynamicResource Brush_List_Background_Alternate}" />
+						</MultiTrigger>
 
 						<Trigger Property="HasItems" Value="False">
 							<Setter TargetName="expander" Property="Visibility" Value="Hidden" />
@@ -204,8 +235,10 @@
 						</Trigger>
 
 						<Trigger Property="IsSelected" Value="True">
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection}" />
-							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Selection}" />
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Selection_Text}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Selection}" />
+							<Setter TargetName="PART_Header" Property="local:TextBlockForeground.Inherit" Value="True" />
 						</Trigger>
 
 						<MultiTrigger>
@@ -213,15 +246,44 @@
 								<Condition Property="IsSelected" Value="True" />
 								<Condition Property="IsSelectionActive" Value="False" />
 							</MultiTrigger.Conditions>
-							<Setter TargetName="border" Property="Background" Value="{DynamicResource Brush_Selection_LostFocus}" />
-							<Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource Brush_Selection_LostFocus}" />
+
+							<Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
+							<Setter TargetName="Chrome" Property="Background" Value="{DynamicResource Brush_Selection_Inactive}" />
+							<Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Brush_Selection_Inactive}" />
 						</MultiTrigger>
+
+						<!--  Hover fill: not on a selected row, which keeps its selection color  -->
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition SourceName="Chrome" Property="IsMouseOver" Value="True" />
+								<Condition Property="IsSelected" Value="False" />
+							</MultiTrigger.Conditions>
+
+							<Setter TargetName="Chrome" Property="OverlayBrush" Value="{DynamicResource Brush_List_Overlay_Hover}" />
+						</MultiTrigger>
+
+						<!--  Outlines, weakest first: hovered, then keyboard focused, then selected  -->
+						<Trigger SourceName="Chrome" Property="IsMouseOver" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Hover}" />
+						</Trigger>
+
+						<Trigger Property="IsKeyboardFocused" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Focus}" />
+						</Trigger>
+
+						<Trigger Property="IsSelected" Value="True">
+							<Setter TargetName="Chrome" Property="OutlineBrush" Value="{DynamicResource Brush_Outline_Active}" />
+						</Trigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
 
 		<Style.Triggers>
+			<Trigger Property="IsSelected" Value="True">
+				<Setter Property="local:TextBlockForeground.InSelectedItem" Value="True" />
+			</Trigger>
+
 			<Trigger Property="VirtualizingPanel.IsVirtualizing" Value="True">
 				<Setter Property="ItemsPanel">
 					<Setter.Value>

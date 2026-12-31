@@ -1,0 +1,205 @@
+== open
+  list (0) Stand, (1) Walk, (2) Jump | shown 0 current 0 selected 0 | filter ''
+  title 'Animation editor - (35) SKELETON' | save False undo False redo False
+  timeline 0 of 0-3 animation 0 selection -1--1 editor 0 selection 0-0 | Frame: 0 / 6   Keyframe: 0 / 3
+  parameters 'Stand' state '0' 'State ID = 0' rate 2 end 6 next 1:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 90 30 position 0 0 0 box -100 -200 -100 100 0 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (-143.08 -221.95 -125.41) 0 0.05
+  data 0   animation[0] name="Stand" frameRate=2 state=0 endFrame=6 next=1:0
+  data velocity start=0.0000 end=0.0000 lateralStart=0.0000 lateralEnd=0.0000
+  data blend frames=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000) rootMotion=None
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=bc6417bf1d556874
+  data
+  data 1   animation[0] name="Walk" frameRate=1 state=1 endFrame=5 next=2:1
+  data velocity start=12.5000 end=20.0000 lateralStart=1.5000 lateralEnd=2.5000
+  data blend frames=4 curve=(0.0000,0.0000)(0.2500,0.0000)(0.7500,1.0000)(1.0000,1.0000) rootMotion=TranslationX, RotationY
+  data stateChange[0] state=2 dispatches=2
+  data dispatch[0] in=1 out=3 next=2:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data dispatch[1] in=4 out=5 next=0:1-2 blend=3 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data stateChange[1] state=0 dispatches=1
+  data dispatch[0] in=0 out=2 next=0:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data command[0] SetPosition 10,-20,30
+  data command[1] PlaySound 3,5,1
+  data command[2] FlipEffect 2,7,1
+  data command[3] EmptyHands 0,0,0
+  data keyFrames=6 anglesPerFrame=4 n=6 fnv=89cbe988eef2a923
+  data 2   animation[0] name="Jump" frameRate=3 state=2 endFrame=6 next=0:0
+  data command[0] SetJumpDistance 40,50,0
+  data keyFrames=3 anglesPerFrame=4 n=3 fnv=1a7178da3b674f56
+== paste nothing
+  popup Warning: No animation to paste!
+== replace with nothing
+  popup Warning: No animation to replace!
+== add
+  > UndoStackChanged True False | shown 0 current 0 of 4 name 'Stand' end 6 timeline 0 box -100 undo True save True playing False
+  > CurrentAnimationChanged 0 to 3 | shown 3 current 3 of 4 name 'New Animation 3' end 0 timeline 0 box 0 undo True save True playing False
+  list (0) Stand, (1) Walk, (2) Jump, (3) New Animation 3 | shown 3 current 3 selected 3 | filter ''
+  title 'Animation editor - (35) SKELETON*' | save True undo True redo False
+  timeline 0 of 0-0 animation 3 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 0   Keyframe: 0 / 0
+  parameters 'New Animation 3' state '0' 'State ID = 0' rate 1 end 0 next 0:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 0 0 position 0 0 0 box 0 0 0 0 0 0
+  panels AnimationListPanel 4 rows, selected 3 | BoundingBoxPanel 0 0 0 0 0 0 0 0 0 | CurrentAnimationPanel 'New Animation 3' #-1 off '0' 'State ID = 0' 1 0 0 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 0 0 0 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (128 -320 0) 1 0
+  data 3   animation[0] name="New Animation 3" frameRate=1 state=0 endFrame=0 next=0:0
+  data keyFrames=1 anglesPerFrame=4 n=1 fnv=ad97f7889484f930
+== name it
+  > UndoStackChanged True False | shown 3 current 3 of 4 name ' Fourth ' end 0 timeline 0 box 0 undo True save True playing False
+  list (0) Stand, (1) Walk, (2) Jump, (3) Fourth | shown 3 current 3 selected 3 | filter ''
+  parameters ' Fourth ' state '0' 'State ID = 0' rate 1 end 0 next 0:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  panels AnimationListPanel 4 rows, selected 3 | BoundingBoxPanel 0 0 0 0 0 0 0 0 0 | CurrentAnimationPanel ' Fourth ' #-1 off '0' 'State ID = 0' 1 0 0 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 0 0 0 0 0 0 #0 off
+  data 3   animation[0] name="Fourth" frameRate=1 state=0 endFrame=0 next=0:0
+== no name
+  parameters '  ' state '0' 'State ID = 0' rate 1 end 0 next 0:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  panels AnimationListPanel 4 rows, selected 3 | BoundingBoxPanel 0 0 0 0 0 0 0 0 0 | CurrentAnimationPanel '  ' #-1 off '0' 'State ID = 0' 1 0 0 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 0 0 0 0 0 0 #0 off
+  > CurrentAnimationChanged 3 to 1 | shown 1 current 1 of 4 name 'Walk' end 5 timeline 0 box -100 undo True save True playing False
+== copy
+  list (0) Stand, (1) Walk, (2) Jump, (3) Fourth | shown 1 current 1 selected 1 | filter ''
+  timeline 0 of 0-5 animation 1 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 5   Keyframe: 0 / 5
+  parameters 'Walk' state '1' 'State ID = 1' rate 1 end 5 next 2:1 velocity 12.5 20 1.5 2.5 blend 4 preset -1 root 100010
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 90 30 position 0 0 0 box -100 -200 -100 100 0 100
+  panels AnimationListPanel 4 rows, selected 1 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Walk' #-1 off '1' 'State ID = 1' 1 5 2 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (-143.08 -221.95 -125.41) 0 0.05
+== paste
+  > UndoStackChanged True False | shown 1 current 1 of 5 name 'Walk' end 5 timeline 0 box -100 undo True save True playing False
+  > CurrentAnimationChanged 1 to 1 | shown 1 current 1 of 5 name 'Walk' end 5 timeline 0 box -100 undo True save True playing False
+  > CurrentAnimationChanged 1 to 4 | shown 4 current 4 of 5 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  list (0) Stand, (1) Walk, (2) Jump, (3) Fourth, (4) Walk - Copy | shown 4 current 4 selected 4 | filter ''
+  timeline 0 of 0-5 animation 4 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 5   Keyframe: 0 / 5
+  parameters 'Walk - Copy' state '1' 'State ID = 1' rate 1 end 5 next 2:1 velocity 12.5 20 1.5 2.5 blend 4 preset -1 root 100010
+  panels AnimationListPanel 5 rows, selected 4 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Walk - Copy' #-1 off '1' 'State ID = 1' 1 5 2 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  data 4   animation[0] name="Walk - Copy" frameRate=1 state=1 endFrame=5 next=2:1
+  > CurrentAnimationChanged 4 to 0 | shown 0 current 0 of 5 name 'Stand' end 6 timeline 0 box -100 undo True save True playing False
+== replace
+  > UndoStackChanged True False | shown 0 current 0 of 5 name 'Stand' end 6 timeline 0 box -100 undo True save True playing False
+  > CurrentAnimationChanged 0 to 0 | shown 0 current 0 of 5 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  list (0) Walk - Copy, (1) Walk, (2) Jump, (3) Fourth, (4) Walk - Copy | shown 0 current 0 selected 0 | filter ''
+  timeline 0 of 0-5 animation 0 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 5   Keyframe: 0 / 5
+  panels AnimationListPanel 5 rows, selected 0 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Walk - Copy' #-1 off '1' 'State ID = 1' 1 5 2 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  data 0   animation[0] name="Walk - Copy" frameRate=1 state=1 endFrame=5 next=2:1
+== say no
+== delete
+  > UndoStackChanged True False | shown 0 current 0 of 4 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  > CurrentAnimationChanged 0 to 0 | shown 0 current 0 of 4 name 'Walk' end 5 timeline 0 box -100 undo True save True playing False
+  list (0) Walk, (1) Jump, (2) Fourth, (3) Walk - Copy | shown 0 current 0 selected 0 | filter ''
+  parameters 'Walk' state '1' 'State ID = 1' rate 1 end 5 next 1:1 velocity 12.5 20 1.5 2.5 blend 4 preset -1 root 100010
+  panels AnimationListPanel 4 rows, selected 0 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Walk' #-1 off '1' 'State ID = 1' 1 5 1 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  data 0   animation[0] name="Walk" frameRate=1 state=1 endFrame=5 next=1:1
+  data dispatch[0] in=1 out=3 next=1:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data 1   animation[0] name="Jump" frameRate=3 state=2 endFrame=6 next=0:0
+  data 2   animation[0] name="Fourth" frameRate=1 state=0 endFrame=0 next=0:0
+  data 3   animation[0] name="Walk - Copy" frameRate=1 state=1 endFrame=5 next=1:1
+  > CurrentAnimationChanged 0 to 2 | shown 2 current 2 of 4 name 'Fourth' end 0 timeline 0 box 0 undo True save True playing False
+== cut
+  > UndoStackChanged True False | shown 2 current 2 of 3 name 'Fourth' end 0 timeline 0 box 0 undo True save True playing False
+  > CurrentAnimationChanged 2 to 2 | shown 2 current 2 of 3 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  list (0) Walk, (1) Jump, (2) Walk - Copy | shown 2 current 2 selected 2 | filter ''
+  timeline 0 of 0-5 animation 2 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 5   Keyframe: 0 / 5
+  parameters 'Walk - Copy' state '1' 'State ID = 1' rate 1 end 5 next 1:1 velocity 12.5 20 1.5 2.5 blend 4 preset -1 root 100010
+  panels AnimationListPanel 3 rows, selected 2 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Walk - Copy' #-1 off '1' 'State ID = 1' 1 5 1 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  data 2   animation[0] name="Walk - Copy" frameRate=1 state=1 endFrame=5 next=1:1
+== paste it
+  > UndoStackChanged True False | shown 2 current 2 of 4 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  > CurrentAnimationChanged 2 to 2 | shown 2 current 2 of 4 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  > CurrentAnimationChanged 2 to 3 | shown 3 current 3 of 4 name 'Fourth - Copy' end 0 timeline 0 box 0 undo True save True playing False
+  list (0) Walk, (1) Jump, (2) Walk - Copy, (3) Fourth - Copy | shown 3 current 3 selected 3 | filter ''
+  timeline 0 of 0-0 animation 3 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 0   Keyframe: 0 / 0
+  parameters 'Fourth - Copy' state '0' 'State ID = 0' rate 1 end 0 next 0:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 0 0 position 0 0 0 box 0 0 0 0 0 0
+  panels AnimationListPanel 4 rows, selected 3 | BoundingBoxPanel 0 0 0 0 0 0 0 0 0 | CurrentAnimationPanel 'Fourth - Copy' #-1 off '0' 'State ID = 0' 1 0 0 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 0 0 0 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (128 -320 0) 1 0
+  data 3   animation[0] name="Fourth - Copy" frameRate=1 state=0 endFrame=0 next=0:0
+  data keyFrames=1 anglesPerFrame=4 n=1 fnv=ad97f7889484f930
+== undo 1
+  > CurrentAnimationChanged 3 to 2 | shown 2 current 2 of 3 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  > AnimationListChanged 2 selected 2 | shown 2 current 2 of 3 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  > UndoStackChanged True True | shown 2 current 2 of 3 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  list (0) Walk, (1) Jump, (2) Walk - Copy | shown 2 current 2 selected 2 | filter ''
+  title 'Animation editor - (35) SKELETON*' | save True undo True redo True
+  timeline 0 of 0-5 animation 2 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 5   Keyframe: 0 / 5
+  parameters 'Walk - Copy' state '1' 'State ID = 1' rate 1 end 5 next 1:1 velocity 12.5 20 1.5 2.5 blend 4 preset -1 root 100010
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 90 30 position 0 0 0 box -100 -200 -100 100 0 100
+  panels AnimationListPanel 3 rows, selected 2 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Walk - Copy' #-1 off '1' 'State ID = 1' 1 5 1 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (-143.08 -221.95 -125.41) 0 0.05
+== undo 2
+  > CurrentAnimationChanged 3 to 2 | shown 2 current 2 of 4 name 'Fourth' end 0 timeline 0 box 0 undo True save True playing False
+  > AnimationListChanged 2 selected 2 | shown 2 current 2 of 4 name 'Fourth' end 0 timeline 0 box 0 undo True save True playing False
+  > UndoStackChanged True True | shown 2 current 2 of 4 name 'Fourth' end 0 timeline 0 box 0 undo True save True playing False
+  list (0) Walk, (1) Jump, (2) Fourth, (3) Walk - Copy | shown 2 current 2 selected 2 | filter ''
+  timeline 0 of 0-0 animation 2 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 0   Keyframe: 0 / 0
+  parameters 'Fourth' state '0' 'State ID = 0' rate 1 end 0 next 0:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 0 0 position 0 0 0 box 0 0 0 0 0 0
+  panels AnimationListPanel 4 rows, selected 2 | BoundingBoxPanel 0 0 0 0 0 0 0 0 0 | CurrentAnimationPanel 'Fourth' #-1 off '0' 'State ID = 0' 1 0 0 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 0 0 0 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (128 -320 0) 1 0
+  data 2   animation[0] name="Fourth" frameRate=1 state=0 endFrame=0 next=0:0
+  data keyFrames=1 anglesPerFrame=4 n=1 fnv=ad97f7889484f930
+  data 3   animation[0] name="Walk - Copy" frameRate=1 state=1 endFrame=5 next=1:1
+== undo 3
+  > CurrentAnimationChanged 3 to 0 | shown 0 current 0 of 5 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  > AnimationListChanged 0 selected 0 | shown 0 current 0 of 5 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  > UndoStackChanged True True | shown 0 current 0 of 5 name 'Walk - Copy' end 5 timeline 0 box -100 undo True save True playing False
+  list (0) Walk - Copy, (1) Walk, (2) Jump, (3) Fourth, (4) Walk - Copy | shown 0 current 0 selected 0 | filter ''
+  timeline 0 of 0-5 animation 0 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 5   Keyframe: 0 / 5
+  parameters 'Walk - Copy' state '1' 'State ID = 1' rate 1 end 5 next 2:1 velocity 12.5 20 1.5 2.5 blend 4 preset -1 root 100010
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 90 30 position 0 0 0 box -100 -200 -100 100 0 100
+  panels AnimationListPanel 5 rows, selected 0 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Walk - Copy' #-1 off '1' 'State ID = 1' 1 5 2 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (-143.08 -221.95 -125.41) 0 0.05
+  data 0   animation[0] name="Walk - Copy" frameRate=1 state=1 endFrame=5 next=2:1
+  data dispatch[0] in=1 out=3 next=2:0-0 blend=0 curve=(0.0000,0.0000)(0.0000,0.0000)(1.0000,1.0000)(1.0000,1.0000)
+  data 1   animation[0] name="Walk" frameRate=1 state=1 endFrame=5 next=2:1
+  data 2   animation[0] name="Jump" frameRate=3 state=2 endFrame=6 next=0:0
+  data 3   animation[0] name="Fourth" frameRate=1 state=0 endFrame=0 next=0:0
+  data 4   animation[0] name="Walk - Copy" frameRate=1 state=1 endFrame=5 next=2:1
+== undo 4
+  > CurrentAnimationChanged 0 to 0 | shown 0 current 0 of 5 name 'Stand' end 6 timeline 0 box -100 undo True save True playing False
+  > AnimationChanged 0 focus True | shown 0 current 0 of 5 name 'Stand' end 6 timeline 0 box -100 undo True save True playing False
+  > UndoStackChanged True True | shown 0 current 0 of 5 name 'Stand' end 6 timeline 0 box -100 undo True save True playing False
+  list (0) Stand, (1) Walk, (2) Jump, (3) Fourth, (4) Walk - Copy | shown 0 current 0 selected 0 | filter ''
+  timeline 0 of 0-3 animation 0 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 6   Keyframe: 0 / 3
+  parameters 'Stand' state '0' 'State ID = 0' rate 2 end 6 next 1:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  panels AnimationListPanel 5 rows, selected 0 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  data 0   animation[0] name="Stand" frameRate=2 state=0 endFrame=6 next=1:0
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=bc6417bf1d556874
+== undo 5
+  > CurrentAnimationChanged 0 to 1 | shown 1 current 1 of 4 name 'Walk' end 5 timeline 0 box -100 undo True save True playing False
+  > AnimationListChanged 1 selected 1 | shown 1 current 1 of 4 name 'Walk' end 5 timeline 0 box -100 undo True save True playing False
+  > UndoStackChanged True True | shown 1 current 1 of 4 name 'Walk' end 5 timeline 0 box -100 undo True save True playing False
+  list (0) Stand, (1) Walk, (2) Jump, (3) Fourth | shown 1 current 1 selected 1 | filter ''
+  timeline 0 of 0-5 animation 1 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 5   Keyframe: 0 / 5
+  parameters 'Walk' state '1' 'State ID = 1' rate 1 end 5 next 2:1 velocity 12.5 20 1.5 2.5 blend 4 preset -1 root 100010
+  panels AnimationListPanel 4 rows, selected 1 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Walk' #-1 off '1' 'State ID = 1' 1 5 2 1 12.5 20 1.5 2.5 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+== undo 6
+  > CurrentAnimationChanged 1 to 3 | shown 3 current 3 of 4 name 'New Animation 3' end 0 timeline 0 box 0 undo True save True playing False
+  > AnimationChanged 3 focus True | shown 3 current 3 of 4 name 'New Animation 3' end 0 timeline 0 box 0 undo True save True playing False
+  > UndoStackChanged True True | shown 3 current 3 of 4 name 'New Animation 3' end 0 timeline 0 box 0 undo True save True playing False
+  list (0) Stand, (1) Walk, (2) Jump, (3) New Animation 3 | shown 3 current 3 selected 3 | filter ''
+  timeline 0 of 0-0 animation 3 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 0   Keyframe: 0 / 0
+  parameters 'New Animation 3' state '0' 'State ID = 0' rate 1 end 0 next 0:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 0 0 position 0 0 0 box 0 0 0 0 0 0
+  panels AnimationListPanel 4 rows, selected 3 | BoundingBoxPanel 0 0 0 0 0 0 0 0 0 | CurrentAnimationPanel 'New Animation 3' #-1 off '0' 'State ID = 0' 1 0 0 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 0 0 0 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (128 -320 0) 1 0
+  data 3   animation[0] name="New Animation 3" frameRate=1 state=0 endFrame=0 next=0:0
+== undo 7
+  > CurrentAnimationChanged 3 to 0 | shown 0 current 0 of 3 name 'Stand' end 6 timeline 0 box -100 undo True save True playing False
+  > AnimationListChanged 0 selected 0 | shown 0 current 0 of 3 name 'Stand' end 6 timeline 0 box -100 undo True save True playing False
+  > UndoStackChanged False True | shown 0 current 0 of 3 name 'Stand' end 6 timeline 0 box -100 undo False save True playing False
+  list (0) Stand, (1) Walk, (2) Jump | shown 0 current 0 selected 0 | filter ''
+  title 'Animation editor - (35) SKELETON*' | save True undo False redo True
+  timeline 0 of 0-3 animation 0 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 6   Keyframe: 0 / 3
+  parameters 'Stand' state '0' 'State ID = 0' rate 2 end 6 next 1:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 90 30 position 0 0 0 box -100 -200 -100 100 0 100
+  panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -100 -200 -100 100 0 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 90 0 30 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (-143.08 -221.95 -125.41) 0 0.05
+== redo
+  > CurrentAnimationChanged 0 to 3 | shown 3 current 3 of 4 name 'New Animation 3' end 0 timeline 0 box 0 undo False save True playing False
+  > AnimationListChanged 3 selected 3 | shown 3 current 3 of 4 name 'New Animation 3' end 0 timeline 0 box 0 undo False save True playing False
+  > UndoStackChanged True True | shown 3 current 3 of 4 name 'New Animation 3' end 0 timeline 0 box 0 undo True save True playing False
+  list (0) Stand, (1) Walk, (2) Jump, (3) New Animation 3 | shown 3 current 3 selected 3 | filter ''
+  title 'Animation editor - (35) SKELETON*' | save True undo True redo True
+  timeline 0 of 0-0 animation 3 selection -1--1 editor 0 selection -1--1 | Frame: 0 / 0   Keyframe: 0 / 0
+  parameters 'New Animation 3' state '0' 'State ID = 0' rate 1 end 0 next 0:0 velocity 0 0 0 0 blend 0 preset -1 root 000000
+  key frame 'Transform (Root)' bone Root mesh 0 mode 0 rotation 0 0 0 position 0 0 0 box 0 0 0 0 0 0
+  panels AnimationListPanel 4 rows, selected 3 | BoundingBoxPanel 0 0 0 0 0 0 0 0 0 | CurrentAnimationPanel 'New Animation 3' #-1 off '0' 'State ID = 0' 1 0 0 0 0 0 0 0 | SkeletonPanel 4 rows, selected 0 on on on on | TimelinePanel off off! | TransformPanel 0 0 0 0 0 0 #0 off
+  view grid (0 0 0) picking True pose (0 0 0) (128 -320 0) 1 0
+  data 3   animation[0] name="New Animation 3" frameRate=1 state=0 endFrame=0 next=0:0
+  data keyFrames=1 anglesPerFrame=4 n=1 fnv=ad97f7889484f930

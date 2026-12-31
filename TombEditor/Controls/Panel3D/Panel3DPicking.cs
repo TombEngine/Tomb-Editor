@@ -1,22 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+#nullable enable
+
+using System;
 using System.Numerics;
-using System.Text;
-using System.Threading.Tasks;
+using TombEditor.Rendering;
+using TombEditor.Selection;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
-using TombLib.Rendering;
-using TombLib.Wad.Catalog;
-using TombLib.Wad;
-using TombLib.Utils;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
+using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private class PickingResultSector : PickingResult
         {
@@ -28,7 +28,7 @@ namespace TombEditor.Controls.Panel3D
             public bool IsFloorHorizontalPlane => Face.IsFloor();
             public bool IsCeilingHorizontalPlane => Face.IsCeiling();
             public bool IsVerticalPlane => !IsFloorHorizontalPlane && !IsCeilingHorizontalPlane;
-            public bool BelongsToFloor => IsFloorHorizontalPlane || Face.IsFloorWall();
+            public bool BelongsToFloor => Face.IsOnFloor();
             public bool BelongsToCeiling => IsCeilingHorizontalPlane || Face.IsCeilingWall();
 
             public PickingResultSector(float distance, float verticalCoord, VectorInt2 pos, Room room, SectorFace face)
@@ -41,9 +41,25 @@ namespace TombEditor.Controls.Panel3D
             }
         }
 
+        // An added face, with the sector and the face that it belongs to.
+        private sealed class PickingResultAddedFace(float distance, float verticalCoord, SectorFaceIdentity plain, Room room, AddedRoomFace added)
+            : PickingResultSector(distance, verticalCoord, plain.Position, room, plain.Face)
+        {
+            public AddedRoomFace Added { get; } = added;
+        }
+
         private class PickingResultObject : PickingResult
         {
             public ObjectInstance ObjectInstance { get; set; }
+            public bool IsServiceIcon { get; init; }
+
+            // An icon, or the cube in its place.
+            public bool IsMarker { get; init; }
+            public bool IsSpritePicture { get; init; }
+
+            // The direction of the triangle that was hit. Moveables, icons and boxes have none.
+            public Vector3? Normal { get; init; }
+
             public PickingResultObject(float distance, ObjectInstance objectPtr)
             {
                 Distance = distance;
@@ -51,191 +67,122 @@ namespace TombEditor.Controls.Panel3D
             }
         }
 
-        private Ray GetRay(float x, float y)
+        internal Ray GetRay(float x, float y)
         {
-            return Ray.GetPickRay(new Vector2(x, y), _viewProjection, ClientSize.Width, ClientSize.Height);
+            var size = ClientSize;
+            return Ray.GetPickRay(new Vector2(x, y), _viewProjection, size.Width, size.Height);
         }
 
-        private float TransformRayDistance(ref Ray sourceRay, ref Matrix4x4 transform, ref Ray destinationRay, float sourceDistance)
+        /// <summary>
+        /// Selects the handle of a ghost block that a ray hits first. The corners that are hidden in a wall have none.
+        /// </summary>
+        /// <param name="ghost">The ghost block.</param>
+        /// <param name="ray">The ray, in the world.</param>
+        /// <param name="nearest">The distance of what the ray hits already; a handle behind it is not hit.</param>
+        /// <param name="selects">Whether the handle is selected, or only looked for.</param>
+        /// <returns>The distance of the handle, or <see langword="null"/> when none was hit and the selected handle stays.</returns>
+        internal static float? PickGhostBlockHandle(GhostBlockInstance ghost, Ray ray, float nearest, bool selects = true)
         {
-            Vector3 sourcePos = sourceRay.Position + sourceDistance * sourceRay.Direction;
-            Vector3 destinationPos = MathC.HomogenousTransform(sourcePos, transform);
-            float destinationDistance = (destinationPos - destinationRay.Position).Length();
-            return destinationDistance;
-        }
+            float? picked = null;
 
-        private void DoMeshPicking<T>(ref PickingResult result, Ray ray, ObjectInstance objectPtr, Mesh<T> mesh, Matrix4x4 objectMatrix) where T : struct, IVertex
-        {
-            // Transform view ray to object space space
-            Matrix4x4 inverseObjectMatrix;
-            if (!Matrix4x4.Invert(objectMatrix, out inverseObjectMatrix))
-                return;
-            Vector3 transformedRayPos = MathC.HomogenousTransform(ray.Position, inverseObjectMatrix);
-            Vector3 transformedRayDestination = MathC.HomogenousTransform(ray.Position + ray.Direction, inverseObjectMatrix);
-            Ray transformedRay = new Ray(transformedRayPos, transformedRayDestination - transformedRayPos);
-            transformedRay.Direction = Vector3.Normalize(transformedRay.Direction);
-
-            // Do a fast bounding box check
-            float minDistance;
+            foreach (bool floor in new[] { true, false })
             {
-                BoundingBox box = mesh.BoundingBox;
-                float distance;
-                if (!Collision.RayIntersectsBox(transformedRay, box, out distance))
-                    return;
-
-                minDistance = result == null ? float.PositiveInfinity : TransformRayDistance(ref ray, ref inverseObjectMatrix, ref transformedRay, result.Distance);
-                if (!(distance < minDistance))
-                    return;
-            }
-
-            // Now do a ray - triangle intersection test
-            bool hit = false;
-            foreach (var submesh in mesh.Submeshes)
-                for (int k = 0; k < submesh.Value.Indices.Count; k += 3)
+                foreach ((SectorEdge corner, SurfaceHalf half) in ghost.GetHandles(floor))
                 {
-                    Vector3 p1 = mesh.Vertices[submesh.Value.Indices[k]].Position;
-                    Vector3 p2 = mesh.Vertices[submesh.Value.Indices[k + 1]].Position;
-                    Vector3 p3 = mesh.Vertices[submesh.Value.Indices[k + 2]].Position;
+                    Vector3 position = ghost.GetHandlePosition(floor, corner, half);
+                    var box = new BoundingBox(position - new Vector3(_littleCubeRadius), position + new Vector3(_littleCubeRadius));
 
-                    float distance;
-                    if (Collision.RayIntersectsTriangle(transformedRay, p1, p2, p3, true, out distance) && distance < minDistance)
+                    if (Collision.RayIntersectsBox(ray, box, out float distance) && distance < nearest)
                     {
-                        minDistance = distance;
-                        hit = true;
+                        if (selects)
+                            ghost.SelectHandle(floor, corner, half);
+
+                        picked = nearest = distance;
                     }
                 }
+            }
 
-            if (hit)
-                result = new PickingResultObject(TransformRayDistance(ref transformedRay, ref objectMatrix, ref ray, minDistance), objectPtr);
+            return picked;
         }
 
-        private PickingResult DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false)
+        // Which added faces are picked. The editor itself works on the faces of the sectors.
+        private enum AddedFacePicking
+        {
+            None,
+
+            // Those that cover a face, which is not picked then.
+            Covering,
+            All
+        }
+
+        // Picking a ghost block also chooses which part of it the gizmo moves. A caller that only looks leaves that as it is, and finds no gizmo.
+        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false, Room[]? rooms = null, AddedFacePicking addedFaces = AddedFacePicking.None)
         {
             // The gizmo has the priority because it always drawn on top
-            PickingResult result = CanUseGizmo() ? _gizmo.DoPicking(ray) : null;
+            PickingResult? result = !onlyLooks && CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
             if (result != null)
                 return result;
 
-            List<Room> rooms = pickAnyRoom ? CollectRoomsToDraw(_editor.SelectedRoom) : new List<Room> { _editor.SelectedRoom };
+            LevelPickCount++;
+            var projection = new BillboardProjection(_viewProjection);
 
-            foreach (var room in rooms)
+            // Asked for once: the loop goes over every object of the visible rooms.
+            ISelectionService selection = _selection.Value;
+            Room? selectedRoom = selection.Room;
+            ObjectInstance? selectedObject = selection.Object;
+            Level level = _document.Value.Level;
+            LevelSettings settings = level.Settings;
+
+            // Usually the ones that the last frame showed.
+            ReadOnlySpan<Room> searched = rooms is null ? _visibility.VisibleRooms : rooms;
+
+            foreach (var room in searched)
             {
+                if (!pickAnyRoom && room != selectedRoom)
+                    continue;
+
                 float distance;
 
                 // First check for all objects in the room
                 if (!skipObjects)
                 foreach (var instance in room.Objects)
-                    if (instance is MoveableInstance)
-                    {
-                        if (ShowMoveables)
-                        {
-                            var modelInfo = (MoveableInstance)instance;
-                            var moveable = _editor?.Level?.Settings?.WadTryGetMoveable(modelInfo.WadObjectId);
-                            if (moveable != null)
-                            {
-                                // TODO Make picking independent of the rendering data.
-                                var model = _wadRenderer.GetMoveable(moveable);
-                                var skin = model;
-                                if (moveable.Id == WadMoveableId.Lara)
-                                {
-                                    var skinId = new WadMoveableId(TrCatalog.GetMoveableSkin(_editor.Level.Settings.GameVersion, moveable.Id.TypeId));
-                                    var moveableSkin = _editor.Level.Settings.WadTryGetMoveable(skinId);
-                                    if (moveableSkin != null && moveableSkin.Meshes.Count == model.Meshes.Count)
-                                        skin = _wadRenderer.GetMoveable(moveableSkin);
-                                }
+                {
+                    float nearest = result?.Distance ?? float.PositiveInfinity;
 
-                                for (int j = 0; j < model.Meshes.Count; j++)
-                                {
-                                    var mesh = skin.Meshes[j];
-                                    DoMeshPicking(ref result, ray, instance, mesh, model.AnimationTransforms[j] * instance.ObjectMatrix);
-                                }
-                            }
-                            else
-                                result = TryPickServiceObject(instance, ray, result, out distance);
-                        }
-                    }
-                    else if (instance is StaticInstance)
+                    switch (TryPickModel(instance, settings, ray, ref nearest, out Vector3? normal))
                     {
-                        if (ShowStatics)
-                        {
-                            StaticInstance modelInfo = (StaticInstance)instance;
-                            WadStatic @static = _editor?.Level?.Settings?.WadTryGetStatic(modelInfo.WadObjectId);
-                            if (@static != null)
-                            {
-                                // TODO Make picking independent of the rendering data.
-                                StaticModel model = _wadRenderer.GetStatic(@static);
-                                var mesh = model.Meshes[0];
-                                DoMeshPicking(ref result, ray, instance, mesh, instance.ObjectMatrix);
-                            }
-                            else
-                                result = TryPickServiceObject(instance, ray, result, out distance);
-                        }
+                        case ModelPick.Hit:
+                            result = new PickingResultObject(nearest, instance) { Normal = normal };
+                            break;
+
+                        case ModelPick.NoModel:
+                            result = TryPickServiceObject(instance, level, ray, result, projection);
+                            break;
                     }
-                    else if (instance is ImportedGeometryInstance)
-                    {
-                        if (ShowImportedGeometry && !DisablePickingForImportedGeometry)
-                        {
-                            var geometry = (ImportedGeometryInstance)instance;
-                            if (geometry.Hidden || !(geometry?.Model?.DirectXModel?.Meshes.Count > 0))
-                                result = TryPickServiceObject(instance, ray, result, out distance);
-                            else
-                                foreach (ImportedGeometryMesh mesh in geometry?.Model?.DirectXModel?.Meshes ?? Enumerable.Empty<ImportedGeometryMesh>())
-                                    DoMeshPicking(ref result, ray, instance, mesh, geometry.ObjectMatrix);
-                        }
-                    }
-                    else if (instance is VolumeInstance)
-                    {
-                        if (ShowVolumes)
-                            result = TryPickServiceObject(instance, ray, result, out distance);
-                    }
-                    else if (ShowOtherObjects)
-                        result = TryPickServiceObject(instance, ray, result, out distance);
+                }
 
                 if (!skipObjects && ShowGhostBlocks)
-                    foreach (var ghost in room.GhostBlocks)
+                    foreach (var ghost in _levelRenderer is null ? [.. room.GhostBlocks] : _levelRenderer.GetGhostBlocks(room))
                     {
-                        if (_editor.SelectedObject == ghost)
+                        if (!onlyLooks && selectedObject == ghost && ghost.Editable)
                         {
-                            for (int f = 0; f < 2; f++)
-                            {
-                                bool floor = f == 0;
-                                var pos = ghost.ControlPositions(floor);
-
-                                for (int i = 0; i < 4; i++)
-                                {
-                                    BoundingBox nodeBox = new BoundingBox(
-                                        pos[i] - new Vector3(_littleCubeRadius),
-                                        pos[i] + new Vector3(_littleCubeRadius));
-
-                                    if (Collision.RayIntersectsBox(ray, nodeBox, out distance) && (result == null || distance < result.Distance))
-                                    {
-                                        ghost.SelectedFloor = floor;
-                                        switch (i)
-                                        {
-                                            case 0: ghost.SelectedCorner = SectorEdge.XnZp; break;
-                                            case 1: ghost.SelectedCorner = SectorEdge.XpZp; break;
-                                            case 2: ghost.SelectedCorner = SectorEdge.XpZn; break;
-                                            case 3: ghost.SelectedCorner = SectorEdge.XnZn; break;
-                                        }
-
-                                        result = new PickingResultObject(distance, ghost);
-                                    }
-                                }
-                            }
+                            if (PickGhostBlockHandle(ghost, ray, result?.Distance ?? float.PositiveInfinity) is { } handleDistance)
+                                result = new PickingResultObject(handleDistance, ghost) { IsMarker = true };
                         }
-                        else
+                        else if (_viewport.CameraPreview == CameraPreviewType.None)
                         {
-                            // FIXME: For now, ghost blocks don't differentiate sprite mode and 3D mode picking.
-                            // It may need a huge refactoring. Until now, there could be misfiring on higher FOVs.
+                            var center = ghost.Center(true);
+                            var radius = new Vector3(_littleCubeRadius);
+                            bool hit = View.UseSpritesForServiceObjects
+                                ? projection.TryPickMarker(ray, _displayedCameraPosition, center, out distance, out _)
+                                : Collision.RayIntersectsBox(ray, new BoundingBox(center - radius, center + radius), out distance);
 
-                            BoundingBox box = new BoundingBox(
-                                ghost.Center(true) - new Vector3(_littleCubeRadius),
-                                ghost.Center(true) + new Vector3(_littleCubeRadius));
-
-                            if (Collision.RayIntersectsBox(ray, box, out distance) && (result == null || distance < result.Distance))
+                            if (hit && (result is null || distance < result.Distance))
                             {
-                                result = new PickingResultObject(distance, ghost);
-                                ghost.SelectedCorner = null;
+                                result = new PickingResultObject(distance, ghost) { IsMarker = true };
+
+                                if (!onlyLooks)
+                                    ghost.SelectedCorner = null;
                             }
                         }
                     }
@@ -243,64 +190,173 @@ namespace TombEditor.Controls.Panel3D
                 // Pick hidden rooms only for place action, if they are not selected or if global picking setting is off.
 
                 if (!DisablePickingForHiddenRooms ||
-                    !room.Properties.Hidden || room != _editor.SelectedRoom || _editor.Action is IEditorActionPlace)
+                    !room.Properties.Hidden || room != selectedRoom || _modes.Action is IEditorActionPlace)
                 {
                     // Check room geometry
-                    var roomIntersectInfo = room.RoomGeometry?.RayIntersectsGeometry(new Ray(ray.Position - room.WorldPos, ray.Direction));
-                    if (roomIntersectInfo != null && (result == null || roomIntersectInfo.Value.Distance < result.Distance))
-                        result = new PickingResultSector(roomIntersectInfo.Value.Distance, roomIntersectInfo.Value.VerticalCoord, roomIntersectInfo.Value.Pos, room, roomIntersectInfo.Value.Face);
+                    var localRay = new Ray(ray.Position - room.WorldPos, ray.Direction);
+                    float limit = result?.Distance ?? float.PositiveInfinity;
+
+                    if (addedFaces != AddedFacePicking.None)
+                    {
+                        // A face of another room can lie at the same place.
+                        float farthest = result is PickingResultSector ? limit + DrawnFacePicker.FlatGap : limit;
+
+                        if (DrawnFacePicker.Pick(room, localRay, farthest, addedFaces == AddedFacePicking.All) is { } drawn && IsHitBefore(drawn, room, result) && drawn.Face.TryGetSector(out SectorFaceIdentity plain))
+                        {
+                            float height = localRay.Position.Y + (localRay.Direction.Y * drawn.Distance);
+
+                            result = drawn.Added is { } added
+                                ? new PickingResultAddedFace(drawn.Distance, height, plain, room, added)
+                                : new PickingResultSector(drawn.Distance, height, plain.Position, room, plain.Face);
+                        }
+
+                        continue;
+                    }
+
+                    var roomIntersectInfo = room.RoomPicker.RayIntersectsGeometry(localRay, limit);
+                    if (roomIntersectInfo is { } hit && (result == null || hit.Distance < result.Distance) && hit.Face.TryGetSector(out SectorFaceIdentity face))
+                        result = new PickingResultSector(hit.Distance, hit.VerticalCoord, face.Position, room, face.Face);
                 }
             }
 
             return result;
         }
 
-        private PickingResult TryPickServiceObject(PositionBasedObjectInstance instance, Ray ray, PickingResult result, out float distance)
+        // At one place an added face lies over the faces of the sectors of all rooms, and of two rooms with added faces always the same one is over the other.
+        private static bool IsHitBefore(in DrawnFaceHit hit, Room room, PickingResult? other) => other switch
         {
-            if (_editor.Configuration.Rendering3D_UseSpritesForServiceObjects || instance is SpriteInstance)
-            {
-                RectangleInt2 bounds;
+            null => true,
+            PickingResultAddedFace added => DrawnFacePicker.IsHitBefore(hit.Distance, added.Distance, hit.Added is not null && Array.IndexOf(room.Level.Rooms, room) > Array.IndexOf(room.Level.Rooms, added.Room)),
+            PickingResultSector sector when hit.Added is not null => DrawnFacePicker.IsHitBefore(hit.Distance, sector.Distance, isOver: true),
+            _ => hit.Distance < other.Distance
+        };
 
-                if (instance is SpriteInstance && _editor.Level.Settings.GameVersion.Native() < TRVersion.Game.TR3)
+        private enum ModelPick
+        {
+            // The object is not shown, or the ray goes past it.
+            Miss,
+            Hit,
+
+            // The object has no model, so it is shown by an icon.
+            NoModel
+        }
+
+        // Finds the place where a ray hits the model of an object before the nearest one so far.
+        private ModelPick TryPickModel(PositionBasedObjectInstance instance, LevelSettings settings, Ray ray, ref float nearest, out Vector3? normal)
+        {
+            normal = null;
+
+            switch (instance)
+            {
+                case MoveableInstance moveableInstance:
                 {
-                    var sprite = instance as SpriteInstance;
-                    var sequence = _editor.Level.Settings.WadGetAllSpriteSequences()
-                        .FirstOrDefault(s => s.Key.TypeId == sprite.Sequence && s.Value.Sprites.Count > sprite.Frame).Value;
-                    if (sequence != null)
-                        bounds = sequence.Sprites[sprite.Frame].Alignment;
-                    else
-                        bounds = ServiceObjectTextures.GetBounds(instance);
+                    if (!ShowMoveables)
+                        return ModelPick.Miss;
+
+                    if (settings.WadTryGetMoveable(moveableInstance.WadObjectId) is not { } moveable)
+                        return ModelPick.NoModel;
+
+                    // Where the last frame left out the model of an emitter, a click takes the box that marks it.
+                    bool isHit = _levelRenderer?.HiddenModels is { } hidden && hidden.Contains(moveableInstance)
+                        ? hidden.TryPick(moveableInstance, settings, ray, ref nearest)
+                        : _wadGeometry.TryPick(moveable, settings, moveableInstance.GameObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter);
+
+                    return isHit ? ModelPick.Hit : ModelPick.Miss;
                 }
-                else
-                    bounds = ServiceObjectTextures.GetBounds(instance);
 
-                var matrix = Matrix4x4.CreateTranslation(ray.Position) * _viewProjection;
-                var rayPos = matrix.TransformPerspectively(new Vector3()).To2();
+                case StaticInstance staticInstance:
+                {
+                    if (!ShowStatics)
+                        return ModelPick.Miss;
 
-                float dist;
-                var rect = instance.GetViewportRect(bounds, Camera.GetPosition(), _viewProjection, ClientSize, out dist);
-                distance = Vector3.Distance(Camera.GetPosition(), instance.Position + instance.Room.WorldPos);
+                    if (settings.WadTryGetStatic(staticInstance.WadObjectId) is not { } model)
+                        return ModelPick.NoModel;
 
-                // dist < 1.0f discards offscreen sprites which may occasionally pop up from other side
-                // due to sign overflow.
+                    if (!_wadGeometry.Picker.TryPick(model.Mesh, instance.ObjectMatrix, ray, ref nearest, out Vector3 ofStatic, HideTransparentFaces, BilinearFilter))
+                        return ModelPick.Miss;
 
-                if (dist < 1.0f && rect.Contains(rayPos) && (result == null || distance < result.Distance))
-                    return new PickingResultObject(distance, instance);
+                    normal = ofStatic;
+                    return ModelPick.Hit;
+                }
+
+                case ImportedGeometryInstance geometry:
+                {
+                    if (!ShowImportedGeometry || DisablePickingForImportedGeometry)
+                        return ModelPick.Miss;
+
+                    if (geometry.Hidden || geometry.Model?.LoadedModel is not { Meshes.Count: > 0 } model)
+                        return ModelPick.NoModel;
+
+                    bool alphaTest = HideTransparentFaces && settings.Engine.Objects.HasAlphaTestOfImportedGeometry &&
+                        geometry.UseAlphaTestInsteadOfAlphaBlend && geometry != _highlightedObjects.SingleSelection;
+
+                    if (!model.TryPick(geometry.ObjectMatrix, ray, ref nearest, out Vector3 ofGeometry, alphaTest, BilinearFilter, HideTransparentFaces))
+                        return ModelPick.Miss;
+
+                    normal = ofGeometry;
+                    return ModelPick.Hit;
+                }
+
+                default:
+                    return ModelPick.NoModel;
             }
-            else if (instance is LightInstance)
-            {
-                BoundingSphere sphere = new BoundingSphere(instance.Room.WorldPos + instance.Position, _littleSphereRadius);
+        }
 
-                if (Collision.RayIntersectsSphere(ray, sphere, out distance) && (result == null || distance < result.Distance))
-                    return new PickingResultObject(distance, instance);
+        private bool TryPickIcon(PositionBasedObjectInstance instance, Level level, in BillboardProjection projection, Ray ray, out float distance)
+        {
+            var center = instance.WorldPosition;
+            float cameraDistance = Vector3.Distance(_displayedCameraPosition, center);
+            float iconDistance = instance is VolumeInstance
+                ? ServiceObjectRenderer.GetIconDistance(instance, _highlightedObjects.Contains(instance), cameraDistance, Height, SelectedVolumeIconSize * RenderingDpi.GetScale(this))
+                : cameraDistance;
+
+            return projection.TryPickMarker(ray, center, iconDistance, out distance, out var uv) &&
+                ServiceObjectRenderer.HasIconCoverage(instance, level, uv, iconDistance, Height);
+        }
+
+        // At equal depth icons follow game sprites, with selected icons in the final overlay.
+        private bool DrawnAbove(PositionBasedObjectInstance icon, PickingResult previous)
+        {
+            if (previous is PickingResultObject { IsSpritePicture: true })
+                return true;
+
+            return previous is PickingResultObject { IsServiceIcon: true } marker &&
+                (!_highlightedObjects.Contains(marker.ObjectInstance) || _highlightedObjects.Contains(icon));
+        }
+
+        private PickingResult? TryPickServiceObject(PositionBasedObjectInstance instance, Level level, Ray ray, PickingResult? result, in BillboardProjection projection)
+        {
+            if (instance is VolumeInstance ? !DrawsVolumes : !ShowOtherObjects)
+                return result;
+
+            float distance;
+
+            if (instance is SpriteInstance sprite && (_levelRenderer is null || _levelRenderer.ShowsPicture(sprite)))
+            {
+                // Equal-depth sprites blend in draw order, so the last visible texel wins.
+                if (_levelRenderer is not null &&
+                    _levelRenderer.TryPickSprite(sprite, projection, ray, _displayedCameraPosition, out distance) &&
+                    (result is null || distance < result.Distance ||
+                     (distance == result.Distance && result is PickingResultObject { IsSpritePicture: true })))
+                {
+                    return new PickingResultObject(distance, sprite) { IsSpritePicture = true };
+                }
             }
-            else
+            else if (_viewport.CameraPreview == CameraPreviewType.None)
             {
-                BoundingBox box = new BoundingBox(instance.Room.WorldPos + instance.Position - new Vector3(_littleCubeRadius),
-                                                  instance.Room.WorldPos + instance.Position + new Vector3(_littleCubeRadius));
+                bool icon = View.UseSpritesForServiceObjects;
+                bool hit = icon
+                    ? TryPickIcon(instance, level, projection, ray, out distance)
+                    : ServiceMarker.TryPick(ray, instance, out distance);
 
-                if (Collision.RayIntersectsBox(ray, box, out distance) && (result == null || distance < result.Distance))
-                    return new PickingResultObject(distance, instance);
+                if (!hit)
+                    return result;
+
+                if (result is null || distance < result.Distance ||
+                    (icon && distance == result.Distance && DrawnAbove(instance, result)))
+                {
+                    return new PickingResultObject(distance, instance) { IsServiceIcon = icon, IsMarker = true };
+                }
             }
 
             return result;

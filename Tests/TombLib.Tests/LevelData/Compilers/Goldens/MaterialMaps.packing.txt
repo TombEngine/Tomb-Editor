@@ -1,0 +1,157 @@
+== TombEngine, padding 8 ==
+faces:
+  tile of <folder>/plain.png -> 0 turned 0
+  second tile of <folder>/plain.png -> 1 turned 0
+  animated tile of <folder>/plain.png -> 2 turned 0
+  tile of <folder>/full.png -> 3 turned 0
+  second tile of <folder>/full.png -> 4 turned 0
+  animated tile of <folder>/full.png -> 5 turned 0 animated
+  tile of <folder>/part.png -> 7 turned 0
+  second tile of <folder>/part.png -> 8 turned 0
+  animated tile of <folder>/part.png -> 9 turned 0 animated
+  tile of <folder>/reflective.png -> 10 turned 0
+  second tile of <folder>/reflective.png -> 11 turned 0
+  animated tile of <folder>/reflective.png -> 12 turned 0
+  tile of <folder>/broken.png -> 13 turned 0
+  second tile of <folder>/broken.png -> 14 turned 0
+  animated tile of <folder>/broken.png -> 15 turned 0
+  static without a file -> 16 turned 0
+  static with a file -> 17 turned 0
+  moveable with a file -> 18 turned 0
+texture infos: 19
+uv rotate sets: 1
+animated textures:
+  Fall: 9
+  Water: 5 6
+animated textures as written: 136 bytes
+  02000000000000000601000000000000803f0100000000000000000000000000
+  803f000000000000803f0000803f000000000000803f01000000060000000000
+  00000000020000000000003d0000003d0000903e0000003d0000903e0000903e
+  0000003d0000903e0000b03e0000003d0000183f0000003d0000183f0000903e
+  0000b03e0000903e
+object textures:
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (2048,63488) (18432,63488) (18432,75776) (2048,75776) uv (0.015625,0.484375) (0.140625,0.484375) (0.140625,0.578125) (0.015625,0.578125)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (22528,2048) (38912,2048) (38912,18432) (22528,18432) uv (0.171875,0.015625) (0.296875,0.015625) (0.296875,0.140625) (0.171875,0.140625)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (43008,2048) (59392,2048) (59392,18432) (43008,18432) uv (0.328125,0.015625) (0.453125,0.015625) (0.453125,0.140625) (0.328125,0.140625)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (2048,79872) (18432,79872) (18432,92160) (2048,92160) uv (0.015625,0.609375) (0.140625,0.609375) (0.140625,0.703125) (0.015625,0.703125)
+  RoomOrAggressive Normal bump None atlas 1 of (256,256) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.03125,0.03125) (0.28125,0.03125) (0.28125,0.28125) (0.03125,0.28125)
+  RoomOrAggressive Normal bump None atlas 1 of (256,256) corners (22528,2048) (38912,2048) (38912,18432) (22528,18432) uv (0.34375,0.03125) (0.59375,0.03125) (0.59375,0.28125) (0.34375,0.28125)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (63488,2048) (79872,2048) (79872,18432) (63488,18432) uv (0.484375,0.015625) (0.609375,0.015625) (0.609375,0.140625) (0.484375,0.140625)
+  RoomOrAggressive Normal bump Level2 atlas 0 of (512,512) corners (2048,96256) (18432,96256) (18432,108544) (2048,108544) uv (0.015625,0.734375) (0.140625,0.734375) (0.140625,0.828125) (0.015625,0.828125)
+  RoomOrAggressive Normal bump None atlas 0 of (64,64) corners (0,0) (16384,0) (16384,16384) (0,16384) uv (0,0) (1,0) (1,1) (0,1)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (83968,2048) (100352,2048) (100352,18432) (83968,18432) uv (0.640625,0.015625) (0.765625,0.015625) (0.765625,0.140625) (0.640625,0.140625)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (2048,112640) (18432,112640) (18432,124928) (2048,124928) uv (0.015625,0.859375) (0.140625,0.859375) (0.140625,0.953125) (0.015625,0.953125)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (104448,2048) (120832,2048) (120832,18432) (104448,18432) uv (0.796875,0.015625) (0.921875,0.015625) (0.921875,0.140625) (0.796875,0.140625)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (2048,22528) (18432,22528) (18432,38912) (2048,38912) uv (0.015625,0.171875) (0.140625,0.171875) (0.140625,0.296875) (0.015625,0.296875)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (22528,22528) (38912,22528) (38912,34816) (22528,34816) uv (0.171875,0.171875) (0.296875,0.171875) (0.296875,0.265625) (0.171875,0.265625)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (2048,43008) (18432,43008) (18432,59392) (2048,59392) uv (0.015625,0.328125) (0.140625,0.328125) (0.140625,0.453125) (0.015625,0.453125)
+  Static Normal bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+  Static Normal bump None atlas 0 of (512,512) corners (22528,2048) (38912,2048) (38912,18432) (22528,18432) uv (0.171875,0.015625) (0.296875,0.015625) (0.296875,0.140625) (0.171875,0.140625)
+  Moveable Normal bump None atlas 0 of (512,512) corners (2048,2048) (18432,2048) (18432,18432) (2048,18432) uv (0.015625,0.015625) (0.140625,0.015625) (0.140625,0.140625) (0.015625,0.140625)
+room atlases: 1
+  color 512x512 fnv=fdc6e642f082da01
+  normal 512x512 fnv=ad2beb788c49a95c
+  roughness, specular and height 512x512 fnv=c246639ac2f4212d
+  emissive 512x512 fnv=16d0762ba5942177
+moveable atlases: 1
+  color 512x512 fnv=6cc0ac5acac90c1e
+  normal 512x512 fnv=4f4122972430528e
+  roughness, specular and height 512x512 fnv=e3010fa906dfdedb
+  emissive 512x512 fnv=09e4f099845cc3a1
+static atlases: 1
+  color 512x512 fnv=03428444bc02d095
+  normal 512x512 fnv=7baa016bb0478364
+  roughness, specular and height 512x512 fnv=a5e8810efd975a7c
+  emissive 512x512 fnv=d1efe45905c86a95
+animated atlases: 2
+  color 64x64 fnv=31ad14a9ab73ceea
+  normal 64x64 fnv=8536d93ba9fa4325
+  roughness, specular and height 64x64 fnv=2d91631fa3cf6ecf
+  color 256x256 fnv=cc3fe08e8298cbd6
+  normal 256x256 fnv=f16eafc704012c42
+  roughness, specular and height 256x256 fnv=8cd859c788c00929
+  emissive 256x256 fnv=519768360de150df
+warnings: 3
+  Height map not found: <folder>/gone.png
+  Texture file 'broken (at <folder>/broken.png)' has a normal map with a different size and was ignored.
+  Error while loading specular map: <folder>/broken_S.png
+
+== TombEngine, padding 0 ==
+faces:
+  tile of <folder>/plain.png -> 0 turned 0
+  second tile of <folder>/plain.png -> 1 turned 0
+  animated tile of <folder>/plain.png -> 2 turned 0
+  tile of <folder>/full.png -> 3 turned 0
+  second tile of <folder>/full.png -> 4 turned 0
+  animated tile of <folder>/full.png -> 5 turned 0 animated
+  tile of <folder>/part.png -> 7 turned 0
+  second tile of <folder>/part.png -> 8 turned 0
+  animated tile of <folder>/part.png -> 9 turned 0 animated
+  tile of <folder>/reflective.png -> 10 turned 0
+  second tile of <folder>/reflective.png -> 11 turned 0
+  animated tile of <folder>/reflective.png -> 12 turned 0
+  tile of <folder>/broken.png -> 13 turned 0
+  second tile of <folder>/broken.png -> 14 turned 0
+  animated tile of <folder>/broken.png -> 15 turned 0
+  static without a file -> 16 turned 0
+  static with a file -> 17 turned 0
+  moveable with a file -> 18 turned 0
+texture infos: 19
+uv rotate sets: 1
+animated textures:
+  Fall: 9
+  Water: 5 6
+animated textures as written: 136 bytes
+  02000000000000000601000000000000803f0100000000000000000000000000
+  803f000000000000803f0000803f000000000000803f01000000060000000000
+  00000000020000000000803b0000803b0000823e0000803b0000823e0000823e
+  0000803b0000823e0000863e0000803b0000033f0000803b0000033f0000823e
+  0000863e0000823e
+object textures:
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (256,256) (16640,256) (16640,16640) (256,16640) uv (0.001953125,0.001953125) (0.12695312,0.001953125) (0.12695312,0.12695312) (0.001953125,0.12695312)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (256,34048) (16640,34048) (16640,46336) (256,46336) uv (0.001953125,0.25976562) (0.12695312,0.25976562) (0.12695312,0.35351562) (0.001953125,0.35351562)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (17152,256) (33536,256) (33536,16640) (17152,16640) uv (0.13085938,0.001953125) (0.25585938,0.001953125) (0.25585938,0.12695312) (0.13085938,0.12695312)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (34048,256) (50432,256) (50432,16640) (34048,16640) uv (0.25976562,0.001953125) (0.38476562,0.001953125) (0.38476562,0.12695312) (0.25976562,0.12695312)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (256,46848) (16640,46848) (16640,59136) (256,59136) uv (0.001953125,0.35742188) (0.12695312,0.35742188) (0.12695312,0.45117188) (0.001953125,0.45117188)
+  RoomOrAggressive Normal bump None atlas 1 of (256,256) corners (256,256) (16640,256) (16640,16640) (256,16640) uv (0.00390625,0.00390625) (0.25390625,0.00390625) (0.25390625,0.25390625) (0.00390625,0.25390625)
+  RoomOrAggressive Normal bump None atlas 1 of (256,256) corners (17152,256) (33536,256) (33536,16640) (17152,16640) uv (0.26171875,0.00390625) (0.51171875,0.00390625) (0.51171875,0.25390625) (0.26171875,0.25390625)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (50944,256) (67328,256) (67328,16640) (50944,16640) uv (0.38867188,0.001953125) (0.5136719,0.001953125) (0.5136719,0.12695312) (0.38867188,0.12695312)
+  RoomOrAggressive Normal bump Level2 atlas 0 of (512,512) corners (256,59648) (16640,59648) (16640,71936) (256,71936) uv (0.001953125,0.45507812) (0.12695312,0.45507812) (0.12695312,0.5488281) (0.001953125,0.5488281)
+  RoomOrAggressive Normal bump None atlas 0 of (64,64) corners (0,0) (16384,0) (16384,16384) (0,16384) uv (0,0) (1,0) (1,1) (0,1)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (67840,256) (84224,256) (84224,16640) (67840,16640) uv (0.5175781,0.001953125) (0.6425781,0.001953125) (0.6425781,0.12695312) (0.5175781,0.12695312)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (256,72448) (16640,72448) (16640,84736) (256,84736) uv (0.001953125,0.5527344) (0.12695312,0.5527344) (0.12695312,0.6464844) (0.001953125,0.6464844)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (84736,256) (101120,256) (101120,16640) (84736,16640) uv (0.6464844,0.001953125) (0.7714844,0.001953125) (0.7714844,0.12695312) (0.6464844,0.12695312)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (101632,256) (118016,256) (118016,16640) (101632,16640) uv (0.7753906,0.001953125) (0.9003906,0.001953125) (0.9003906,0.12695312) (0.7753906,0.12695312)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (256,85248) (16640,85248) (16640,97536) (256,97536) uv (0.001953125,0.6503906) (0.12695312,0.6503906) (0.12695312,0.7441406) (0.001953125,0.7441406)
+  RoomOrAggressive Normal bump None atlas 0 of (512,512) corners (256,17152) (16640,17152) (16640,33536) (256,33536) uv (0.001953125,0.13085938) (0.12695312,0.13085938) (0.12695312,0.25585938) (0.001953125,0.25585938)
+  Static Normal bump None atlas 0 of (512,512) corners (256,256) (16640,256) (16640,16640) (256,16640) uv (0.001953125,0.001953125) (0.12695312,0.001953125) (0.12695312,0.12695312) (0.001953125,0.12695312)
+  Static Normal bump None atlas 0 of (512,512) corners (17152,256) (33536,256) (33536,16640) (17152,16640) uv (0.13085938,0.001953125) (0.25585938,0.001953125) (0.25585938,0.12695312) (0.13085938,0.12695312)
+  Moveable Normal bump None atlas 0 of (512,512) corners (256,256) (16640,256) (16640,16640) (256,16640) uv (0.001953125,0.001953125) (0.12695312,0.001953125) (0.12695312,0.12695312) (0.001953125,0.12695312)
+room atlases: 1
+  color 512x512 fnv=5986530a786e4115
+  normal 512x512 fnv=a482a24adc48e313
+  roughness, specular and height 512x512 fnv=93d7c146b3231e0a
+  emissive 512x512 fnv=48c9566ae7082955
+moveable atlases: 1
+  color 512x512 fnv=900c62f58d1dbfe9
+  normal 512x512 fnv=ab904fc9664d169e
+  roughness, specular and height 512x512 fnv=7535e61bdb5edd51
+  emissive 512x512 fnv=34e57b40de2790e8
+static atlases: 1
+  color 512x512 fnv=a3215482cd0dcf9f
+  normal 512x512 fnv=16dec924c05cedbf
+  roughness, specular and height 512x512 fnv=01ba7197384f1d65
+  emissive 512x512 fnv=0fad33725db110ea
+animated atlases: 2
+  color 64x64 fnv=31ad14a9ab73ceea
+  normal 64x64 fnv=8536d93ba9fa4325
+  roughness, specular and height 64x64 fnv=2d91631fa3cf6ecf
+  color 256x256 fnv=12a46c0435a94bc6
+  normal 256x256 fnv=1690de6dc4e8213a
+  roughness, specular and height 256x256 fnv=82487b96644bb8e1
+  emissive 256x256 fnv=cd5e8fa1d62f2667
+warnings: 3
+  Height map not found: <folder>/gone.png
+  Texture file 'broken (at <folder>/broken.png)' has a normal map with a different size and was ignored.
+  Error while loading specular map: <folder>/broken_S.png

@@ -1,0 +1,300 @@
+# The level ManyRooms as the develop branch of Tomb Editor compiles it, recorded with its compiled commit 3d178d6fd.
+# Each line: part of the level file | engines whose files share the value | value.
+version | TR1 TR1X | bytes=4 fnv=4dcff574d71681d5
+version | TR2 TR2X | bytes=4 fnv=2dbff98dd9b7b788
+version | TR3 TR3X | bytes=4 fnv=4da2573cec66a808
+version | TR4 TR5 TRNG | bytes=4 fnv=6f0b3afab44f012f
+number of texture pages | TR1 TR2 TR3 TR1X TR2X TR3X | bytes=4 fnv=ed202287f403d086
+8-bit textures | TR1 TR2 TR3 TR1X TR2X TR3X | bytes=196608
+filler | TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG | bytes=4 fnv=4d25767f9dce13f5
+number of rooms | TR1 TR2 TR3 TR4 TR1X TR2X TR3X TRNG | bytes=2 fnv=083cba07b4f41968
+number of rooms | TR5 | bytes=4 fnv=2d157a98a06f49a8
+room 0 (Hall 0 0) | TR1 TR1X | bytes=4560 fnv=cec2fe23c23cddad
+room 0 (Hall 0 0) | TR2 TR2X | bytes=5334 fnv=dacde5549be358bb
+room 0 (Hall 0 0) | TR3 TR3X | bytes=5117 fnv=a498ebdcd1c1be49
+room 0 (Hall 0 0) | TR4 TRNG | bytes=5209 fnv=292aa75e25b0fad0
+room 0 (Hall 0 0) | TR5 | bytes=8968 fnv=714e3c16b6b2dca7
+room 1 (Hall 0 1) | TR1 TR1X | bytes=4602 fnv=a9b55ad9c33d11f4
+room 1 (Hall 0 1) | TR2 TR2X | bytes=5390 fnv=a261ac273fbb7f75
+room 1 (Hall 0 1) | TR3 TR3X | bytes=5173 fnv=61647616a7f95efe
+room 1 (Hall 0 1) | TR4 TRNG | bytes=5241 fnv=901f84f35a103a20
+room 1 (Hall 0 1) | TR5 | bytes=9036 fnv=f98480e1d6dd0446
+room 2 (Hall 0 2) | TR1 TR1X | bytes=4574 fnv=e51752333b20afc4
+room 2 (Hall 0 2) | TR2 TR2X | bytes=5360 fnv=15b24c77f506ee72
+room 2 (Hall 0 2) | TR3 TR3X | bytes=5153 fnv=c61042ee829df1cf
+room 2 (Hall 0 2) | TR4 TRNG | bytes=5245 fnv=8b30e47913842905
+room 2 (Hall 0 2) | TR5 | bytes=9060 fnv=5643e74c1cc1b16c
+room 3 (Hall 1 0) | TR1 TR1X | bytes=4350 fnv=b51cccc4ef40135a
+room 3 (Hall 1 0) | TR2 TR2X | bytes=5082 fnv=6df51fc61dd2b242
+room 3 (Hall 1 0) | TR3 TR3X | bytes=4875 fnv=ca45fb711cd34602
+room 3 (Hall 1 0) | TR4 TRNG | bytes=4943 fnv=890a8ae317743d00
+room 3 (Hall 1 0) | TR5 | bytes=8492 fnv=e8d1acf59f401724
+room 4 (Hall 1 1) | TR1 TR1X | bytes=4572 fnv=2c615f61c0946a67
+room 4 (Hall 1 1) | TR2 TR2X | bytes=5358 fnv=f72870f956c52ad5
+room 4 (Hall 1 1) | TR3 TR3X | bytes=5151 fnv=181ea616f7b69745
+room 4 (Hall 1 1) | TR4 TRNG | bytes=5195 fnv=ee45f1a260b0133a
+room 4 (Hall 1 1) | TR5 | bytes=8952 fnv=76a13edf6e5dcff5
+room 5 (Hall 1 2) | TR1 TR1X | bytes=4506 fnv=49251ddd267e497e
+room 5 (Hall 1 2) | TR2 TR2X | bytes=5272 fnv=f4abbf9abbd6ca06
+room 5 (Hall 1 2) | TR3 TR3X | bytes=5065 fnv=71b2b9b5f7174e21
+room 5 (Hall 1 2) | TR4 TRNG | bytes=5157 fnv=5daf234bad214c3a
+room 5 (Hall 1 2) | TR5 | bytes=8884 fnv=639fd212c5ad47b5
+room 6 (Hall 2 0) | TR1 TR1X | bytes=4550 fnv=009124cd699a6b46
+room 6 (Hall 2 0) | TR2 TR2X | bytes=5324 fnv=fdb147c26ec4918e
+room 6 (Hall 2 0) | TR3 TR3X | bytes=5117 fnv=ecba3635daf069b4
+room 6 (Hall 2 0) | TR4 TRNG | bytes=5161 fnv=10789bdcb839ef4c
+room 6 (Hall 2 0) | TR5 | bytes=8876 fnv=4d360f3d92bb9a5a
+room 7 (Hall 2 1) | TR1 TR1X | bytes=4504 fnv=f9a52807ba8a2ca4
+room 7 (Hall 2 1) | TR2 TR2X | bytes=5268 fnv=252e95ab3b6e3e81
+room 7 (Hall 2 1) | TR3 TR3X | bytes=5081 fnv=58517c75d41c4dd4
+room 7 (Hall 2 1) | TR4 TRNG | bytes=5149 fnv=01376713d9b8511c
+room 7 (Hall 2 1) | TR5 | bytes=8836 fnv=7cda6e4caa4b58bc
+room 8 (Hall 2 2) | TR1 TR1X | bytes=4498 fnv=c7f42c453a06145c
+room 8 (Hall 2 2) | TR2 TR2X | bytes=5268 fnv=8c48ef4a7e8c1488
+room 8 (Hall 2 2) | TR3 TR3X | bytes=5071 fnv=2c990dd35afff1ec
+room 8 (Hall 2 2) | TR4 TRNG | bytes=5163 fnv=c300b6433aa8c81c
+room 8 (Hall 2 2) | TR5 | bytes=8904 fnv=3e8df5f8f8e427fe
+room 9 (Pool of Hall 0 0) | TR1 TR1X | bytes=1354 fnv=3f1269daf184aaa4
+room 9 (Pool of Hall 0 0) | TR2 TR2X | bytes=1576 fnv=458a7c0df8f47e86
+room 9 (Pool of Hall 0 0) | TR3 TR3X | bytes=1507 fnv=3ecc0a6909772f87
+room 9 (Pool of Hall 0 0) | TR4 TRNG | bytes=1529 fnv=d66a542234433b07
+room 9 (Pool of Hall 0 0) | TR5 | bytes=2744 fnv=33d86a3295fc0dab
+room 10 (Pool of Hall 2 1) | TR1 TR1X | bytes=1354 fnv=16362d510902e934
+room 10 (Pool of Hall 2 1) | TR2 TR2X | bytes=1576 fnv=d0fe488ee57baf33
+room 10 (Pool of Hall 2 1) | TR3 TR3X | bytes=1507 fnv=42387278c7737d66
+room 10 (Pool of Hall 2 1) | TR4 TRNG | bytes=1529 fnv=441144c72208a58e
+room 10 (Pool of Hall 2 1) | TR5 | bytes=2744 fnv=faab53eda55e2881
+room 11 (Loft) | TR1 TR1X | bytes=1294 fnv=f0825465dc3fceef
+room 11 (Loft) | TR2 TR2X | bytes=1498 fnv=531d9f9b8cb8af0a
+room 11 (Loft) | TR3 TR3X | bytes=1453 fnv=6ee4bc629d3dceab
+room 11 (Loft) | TR4 TRNG | bytes=1475 fnv=c2d7a800e6510fdb
+room 11 (Loft) | TR5 | bytes=2636 fnv=253f05edc9d0aee7
+room 12 (Hall 2 2 (Flipped)) | TR1 TR1X | bytes=4652 fnv=9de58f107fcb67a3
+room 12 (Hall 2 2 (Flipped)) | TR2 TR2X | bytes=5454 fnv=4449b63bc9cbfa0d
+room 12 (Hall 2 2 (Flipped)) | TR3 TR3X | bytes=5247 fnv=bd216bda3a2e4936
+room 12 (Hall 2 2 (Flipped)) | TR4 TRNG | bytes=5339 fnv=c64ff4c53413c864
+room 12 (Hall 2 2 (Flipped)) | TR5 | bytes=9224 fnv=f466a8d33121a3c5
+floor data | TR1 TR1X | bytes=1128 fnv=0ca5f71bc0919468
+floor data | TR2 TR2X | bytes=1148 fnv=05f43db8e8278132
+floor data | TR3 TR4 TR5 TR3X TRNG | bytes=1168 fnv=60e6466e4317f174
+floor data | TombEngine | bytes=86 fnv=b791341b1d860d70
+meshes | TR1 TR2 TR3 TR1X TR2X TR3X | bytes=984 fnv=4e8cf363918c74ab
+meshes | TR4 TR5 TRNG | bytes=1016 fnv=0f9547be292759bd
+mesh pointers | TR1 TR2 TR3 TR1X TR2X TR3X | bytes=36 fnv=84258810ef7c730f
+mesh pointers | TR4 TR5 TRNG | bytes=36 fnv=dfebf14f432875af
+animations | TR1 TR1X | bytes=132 fnv=2f6001e04530ae20
+animations | TR2 TR3 TR2X TR3X | bytes=132 fnv=ce53eb7b31dfa196
+animations | TR4 TR5 TRNG | bytes=164 fnv=31bac803de6111b5
+state changes | TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG | bytes=16 fnv=ccde0e0781f1e534
+animation dispatches | TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG | bytes=28 fnv=efc6914286d5d5fb
+animation commands | TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG | bytes=32 fnv=1d15d4b587189566
+mesh trees | TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG | bytes=68 fnv=ea2b4099f3c5255c
+frames | TR1 TR1X | bytes=556 fnv=80de84ad625fe8c6
+frames | TR2 TR3 TR4 TR5 TR2X TR3X TRNG | bytes=524 fnv=7bb72c51643b8a4c
+moveables | TR1 TR1X | bytes=40 fnv=61fe19115b837732
+moveables | TR2 TR3 TR4 TR2X TR3X TRNG | bytes=40 fnv=8850c3197922afe0
+moveables | TR5 | bytes=84 fnv=ad519217decfe5ea
+static meshes | TR1 TR2 TR3 TR1X TR2X TR3X | bytes=68 fnv=c114cfaf6ef0eb17
+static meshes | TR4 TR5 TRNG | bytes=68 fnv=3cb66d7ec3c75cf7
+texture infos | TR1 TR2 | bytes=924 fnv=29dbb93c03a43f7a
+texture infos | TR3 TR3X | bytes=904 fnv=2526d2f4645d38ab
+texture infos | TR4 TRNG | bytes=1714 fnv=da53eb3c00daa9fb
+texture infos | TR5 | bytes=1804 fnv=b4cd9a3642ef2323
+texture infos | TR1X TR2X | bytes=924 fnv=e5d2d0509db9a38a
+sprite textures | TR1 TR2 TR3 TR1X TR2X TR3X | bytes=36 fnv=135ad49a0054076f
+sprite textures | TR4 TR5 TRNG | bytes=36 fnv=fb8f3ebfd5a98c67
+sprite sequences | TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG | bytes=12 fnv=e1a8fb5b2eed10a7
+cameras and sinks | TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG | bytes=20 fnv=14617ce712fdb4ae
+sound sources | TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG | bytes=4 fnv=4d25767f9dce13f5
+boxes | TR1 TR1X | bytes=4084 fnv=72d4df420db76d8e
+boxes | TR2 TR2X | bytes=1636 fnv=832ef4ade3cb2a9f
+boxes | TR3 TR3X | bytes=1828 fnv=0c4108d010664aad
+boxes | TR4 TR5 TRNG | bytes=1828 fnv=699c326d87042e7f
+overlaps | TR1 TR2 TR1X TR2X | bytes=3176 fnv=07eb3aaa12fc036a
+overlaps | TR3 TR3X | bytes=3662 fnv=a7c7372af8635a01
+overlaps | TR4 TR5 TRNG | bytes=3698 fnv=7d5511a6fc8bc768
+zones | TR1 TR1X | bytes=2448 fnv=bcf6c8e7a2f86c34
+zones | TR2 TR2X | bytes=4080 fnv=ddb0be6ae85992f8
+zones | TR3 TR3X | bytes=4560 fnv=91f996d3caf31d6d
+zones | TR4 TR5 TRNG | bytes=4560 fnv=36ae6556f5b719ca
+animated textures | TR1 TR2 TR1X TR2X | bytes=48 fnv=91751525ccf0bd66
+animated textures | TR3 TR4 TR5 TR3X TRNG | bytes=48 fnv=45f0e7d723fa8502
+items | TR1 TR1X | bytes=224 fnv=c28ab6f10d99d1b6
+items | TR2 TR3 TR2X TR3X | bytes=244 fnv=67732e6ea863e32e
+items | TR4 TRNG | bytes=244 fnv=48005462517f6bed
+items | TR5 | bytes=292 fnv=53b8382e831ff637
+light map | TR1 TR2 TR3 TR1X TR2X TR3X | bytes=8192
+palette | TR1 TR2 TR3 TR1X TR2X TR3X | bytes=768
+cinematic frames | TR1 TR2 TR3 TR1X TR2X TR3X | bytes=2 fnv=08328807b4eb6fed
+size of the demo data (with TRNG of the sound map) | TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X | bytes=2 fnv=08328807b4eb6fed
+size of the demo data (with TRNG of the sound map) | TRNG | bytes=2 fnv=08328007b4eb6255
+sound map | TR1 | bytes=512 fnv=d3e6c1803866b0cf
+sound map | TR2 TR3 TR4 | bytes=740 fnv=0533b26ab02d843b
+sound map | TR5 | bytes=900 fnv=464ce062261377d1
+sound map | TR1X | bytes=512 fnv=be78bcdbd952dd25
+sound map | TR2X TR3X | bytes=740 fnv=ef29cdbc101ea9f1
+sound map | TRNG | bytes=4096 fnv=2e1ac6aa1b7796cf
+sound details | TR1 | bytes=12 fnv=c05f4369fb8cfc4a
+sound details | TR2 | bytes=12 fnv=c05bdd69fb8a1921
+sound details | TR3 TR4 TRNG | bytes=12 fnv=33898cea29fc6032
+sound details | TR5 TR1X TR2X TR3X | bytes=4 fnv=4d25767f9dce13f5
+samples | TR1 | bytes=5560 fnv=0d15b4422ce96bbe
+samples | TR1X | bytes=4 fnv=4d25767f9dce13f5
+sample places | TR1 | bytes=8 fnv=89cd31291d2aefa4
+sample places | TR1X | bytes=4 fnv=4d25767f9dce13f5
+16-bit palette | TR2 TR3 TR2X TR3X | bytes=1024 fnv=51d88627df287325
+16-bit textures | TR2 TR3 TR4 TR5 TR2X TR3X TRNG | bytes=393216 fnv=5976100a66aa0d3f
+sample indices | TR2 TR3 TR4 TRNG | bytes=8 fnv=89cd31291d2aefa4
+sample indices | TR5 TR2X TR3X | bytes=4 fnv=4d25767f9dce13f5
+numbers of texture pages | TR4 TR5 TRNG | bytes=6 fnv=3b43f0d7e8172426
+32-bit textures | TR4 TR5 TRNG | bytes=786432 fnv=60df74746ee13eb0
+font and sky textures | TR4 TRNG | bytes=524288
+font and sky textures | TR5 | bytes=786432
+mark of the sprites | TR4 TRNG | bytes=3 fnv=97fc8b19fa5d354c
+mark of the sprites | TR5 | bytes=4 fnv=9f55a9246c619024
+flyby cameras | TR4 TR5 TRNG | bytes=4 fnv=4d25767f9dce13f5
+number of scrolling textures and mark of the texture infos | TR4 TRNG | bytes=4 fnv=766cf47e02703b8c
+number of scrolling textures and mark of the texture infos | TR5 | bytes=5 fnv=ab5efe1e24b52ee4
+AI objects | TR4 TR5 TRNG | bytes=4 fnv=4d25767f9dce13f5
+end of the geometry | TR4 TRNG | bytes=6 fnv=d7e4fcfa299d713d
+end of the geometry | TR5 | bytes=6 fnv=c96599c985ef677b
+number of samples | TR4 TRNG | bytes=4 fnv=ad2aca7747985764
+number of samples | TR5 | bytes=4 fnv=4d25767f9dce13f5
+sample 0 | TR4 TRNG | bytes=11076 fnv=f3b0bd885e79187a
+Lara and weather | TR5 | bytes=32 fnv=0c8210784d8af5a5
+header of the TRX data | TR1X TR2X TR3X | bytes=12 fnv=862ff8bdc8b7bc9d
+tests of the TRX data | TR1X TR2X TR3X | bytes=8 fnv=a8c7f832281a39c5
+number of TRX chunks | TR1X TR2X | bytes=4 fnv=8d1ace904a398d17
+number of TRX chunks | TR3X | bytes=4 fnv=ad2aca7747985764
+TRX chunk 6, block 17, 55 entries | TR1X TR2X | bytes=1250 fnv=ff92c3076cd786fd
+TRX chunk 5, block 14, 1 entries | TR1X | bytes=5573 fnv=baef3bb440e03c4d
+TRX chunk 5, block 14, 1 entries | TR2X | bytes=5573 fnv=dc1b5251c986b56f
+TRX chunk 5, block 14, 1 entries | TR3X | bytes=11085 fnv=b42b0a789a4071f2
+mark of the TRNG header | TRNG | bytes=2 fnv=09203107b5b528e2
+TRNG chunk 8009 | TRNG | bytes=110 fnv=4e58e696de0d591e
+TRNG chunk 8021 | TRNG | bytes=24004 fnv=7aaee97ab63e1026
+TRNG chunk 8002 | TRNG | bytes=250 fnv=54c8169d728efc87
+TRNG chunk 8005 | TRNG | bytes=12004 fnv=545d5b5d1792223b
+TRNG chunk 8017 | TRNG | bytes=6 fnv=402dc47b91276a11
+TRNG chunk 8047 | TRNG | bytes=6 fnv=3e83871681f25761
+TRNG chunk 8048 | TRNG | bytes=6 fnv=5e3e4382e2aceabe
+TRNG chunk 800D | TRNG | bytes=8 fnv=666b55e9b1903657
+TRNG chunk 8037 | TRNG | bytes=2052 fnv=a1fde597911e310a
+TRNG chunk 8025 | TRNG | bytes=14 fnv=d739b24e0c643f1b
+TRNG chunk 8018 | TRNG | bytes=78 fnv=cb78a1dcb3f4552f
+TRNG chunk 8024 | TRNG | bytes=14 fnv=8eacdac3cc99c1ba
+end of the TRNG header | TRNG | bytes=12 fnv=7edaee3ae624954d
+textures of rooms | TombEngine | n=2 fnv=d3fc3fcb8647483d
+textures of moveables | TombEngine | n=1 fnv=9effdf5cbe77dfca
+textures of statics | TombEngine | n=1 fnv=accc7057263eca7f
+textures of animated | TombEngine | n=6 fnv=9c0bcbb03281fedf
+sprite pages | TombEngine | n=1 fnv=299ceab6a2278b18
+sky | TombEngine | 256x256
+sounds | TombEngine | bytes=19286 fnv=070c4947b8f556ce
+room 0 (Hall 0 0) place | TombEngine | bytes=16 fnv=4051d22e3533c0f1
+room 0 (Hall 0 0) vertices | TombEngine | bytes=2304 fnv=e8b53dd5884e0e08
+room 0 (Hall 0 0) colors | TombEngine | n=576 fnv=d729a2f194e6589f
+room 0 (Hall 0 0) effects | TombEngine | bytes=2304 fnv=c29a8ac590ea52d5
+room 0 (Hall 0 0) faces | TombEngine | bytes=44618 fnv=2be5b7995fb5325e
+room 0 (Hall 0 0) portals | TombEngine | bytes=186 fnv=f0cda56dd045bf4a
+room 0 (Hall 0 0) sectors | TombEngine | bytes=10000 fnv=a1a1612f3ca97e14
+room 0 (Hall 0 0) lights | TombEngine | n=2 fnv=c0b58320c17a3b37
+room 1 (Hall 0 1) place | TombEngine | bytes=16 fnv=651131bf18268e01
+room 1 (Hall 0 1) vertices | TombEngine | bytes=2328 fnv=e3c1533e88d3c8e3
+room 1 (Hall 0 1) colors | TombEngine | n=582 fnv=583f3fb505e73bf1
+room 1 (Hall 0 1) effects | TombEngine | bytes=2328 fnv=c6b18eee23fe7e95
+room 1 (Hall 0 1) faces | TombEngine | bytes=44786 fnv=0301b7727b8d65e0
+room 1 (Hall 0 1) portals | TombEngine | bytes=186 fnv=4599ac3e90e56c62
+room 1 (Hall 0 1) sectors | TombEngine | bytes=10000 fnv=c9b3714483f1c971
+room 1 (Hall 0 1) lights | TombEngine | n=2 fnv=88385f9945c0b9ad
+room 2 (Hall 0 2) place | TombEngine | bytes=16 fnv=5300022852caa05b
+room 2 (Hall 0 2) vertices | TombEngine | bytes=2340 fnv=9bdff6073c5322b6
+room 2 (Hall 0 2) colors | TombEngine | n=585 fnv=266d67f718bf2456
+room 2 (Hall 0 2) effects | TombEngine | bytes=2340 fnv=cf05c9aa4b0a8175
+room 2 (Hall 0 2) faces | TombEngine | bytes=45098 fnv=f865c37e0e05bfa8
+room 2 (Hall 0 2) portals | TombEngine | bytes=124 fnv=da9c93c6c48633ec
+room 2 (Hall 0 2) sectors | TombEngine | bytes=10000 fnv=263de92355723a00
+room 2 (Hall 0 2) lights | TombEngine | n=2 fnv=ff4b353438068432
+room 3 (Hall 1 0) place | TombEngine | bytes=16 fnv=4e5a97d2ee673d91
+room 3 (Hall 1 0) vertices | TombEngine | bytes=2160 fnv=7419b95731966024
+room 3 (Hall 1 0) colors | TombEngine | n=540 fnv=5f89c139a80313ce
+room 3 (Hall 1 0) effects | TombEngine | bytes=2160 fnv=bc649a3ad23fbdc8
+room 3 (Hall 1 0) faces | TombEngine | bytes=42458 fnv=08c9b2ec7a7edb97
+room 3 (Hall 1 0) portals | TombEngine | bytes=124 fnv=98d8c6a0fefd6412
+room 3 (Hall 1 0) sectors | TombEngine | bytes=10000 fnv=f9785fd1fced8686
+room 3 (Hall 1 0) lights | TombEngine | n=2 fnv=8d1083b6a28ef258
+room 4 (Hall 1 1) place | TombEngine | bytes=16 fnv=fe8ae411f8523cdb
+room 4 (Hall 1 1) vertices | TombEngine | bytes=2304 fnv=0836366e5e6f0a82
+room 4 (Hall 1 1) colors | TombEngine | n=576 fnv=51ef83409ecf7b51
+room 4 (Hall 1 1) effects | TombEngine | bytes=2304 fnv=a91b143fbee37ac5
+room 4 (Hall 1 1) faces | TombEngine | bytes=44114 fnv=34a72ff0de272064
+room 4 (Hall 1 1) portals | TombEngine | bytes=186 fnv=08178e45e12dcbc4
+room 4 (Hall 1 1) sectors | TombEngine | bytes=10000 fnv=ed3db225af30ab33
+room 4 (Hall 1 1) lights | TombEngine | n=2 fnv=7f32709aded33ca4
+room 5 (Hall 1 2) place | TombEngine | bytes=16 fnv=a13f365b9a968775
+room 5 (Hall 1 2) vertices | TombEngine | bytes=2280 fnv=a08019dbc3245faf
+room 5 (Hall 1 2) colors | TombEngine | n=570 fnv=69a2157a07809693
+room 5 (Hall 1 2) effects | TombEngine | bytes=2280 fnv=c5fee1e04190f6b5
+room 5 (Hall 1 2) faces | TombEngine | bytes=44498 fnv=3708a59182a2630b
+room 5 (Hall 1 2) portals | TombEngine | bytes=124 fnv=cf003d613709772a
+room 5 (Hall 1 2) sectors | TombEngine | bytes=10000 fnv=1a2410fa1ab99f0c
+room 5 (Hall 1 2) lights | TombEngine | n=2 fnv=b027f0d5a9fb8f9a
+room 6 (Hall 2 0) place | TombEngine | bytes=16 fnv=e40150e49aeda3af
+room 6 (Hall 2 0) vertices | TombEngine | bytes=2268 fnv=5c471f31b2280d52
+room 6 (Hall 2 0) colors | TombEngine | n=567 fnv=c923ba1c6e21c7ee
+room 6 (Hall 2 0) effects | TombEngine | bytes=2268 fnv=fef521cca9624545
+room 6 (Hall 2 0) faces | TombEngine | bytes=44834 fnv=e2993e8012c9787e
+room 6 (Hall 2 0) portals | TombEngine | bytes=124 fnv=3aeccd4cebc173ac
+room 6 (Hall 2 0) sectors | TombEngine | bytes=10000 fnv=0e5f21e0470cc05f
+room 6 (Hall 2 0) lights | TombEngine | n=2 fnv=768e3ea3a2e043d7
+room 7 (Hall 2 1) place | TombEngine | bytes=16 fnv=1f0d5709b7501825
+room 7 (Hall 2 1) vertices | TombEngine | bytes=2256 fnv=cc39d7fbfe761914
+room 7 (Hall 2 1) colors | TombEngine | n=564 fnv=4b64b24608ef390c
+room 7 (Hall 2 1) effects | TombEngine | bytes=2256 fnv=a2d78ed846fe8a42
+room 7 (Hall 2 1) faces | TombEngine | bytes=43034 fnv=509e2a1155425965
+room 7 (Hall 2 1) portals | TombEngine | bytes=248 fnv=bd0662b3c431b751
+room 7 (Hall 2 1) sectors | TombEngine | bytes=10000 fnv=9ff3e453b2643bd1
+room 7 (Hall 2 1) lights | TombEngine | n=2 fnv=65cdf24e442d2385
+room 8 (Hall 2 2) place | TombEngine | bytes=16 fnv=8e19d02c83bc6adb
+room 8 (Hall 2 2) vertices | TombEngine | bytes=2292 fnv=a3147c1a1bfd55fe
+room 8 (Hall 2 2) colors | TombEngine | n=573 fnv=bd7e1c35c6001df7
+room 8 (Hall 2 2) effects | TombEngine | bytes=2292 fnv=47922032c2da84e5
+room 8 (Hall 2 2) faces | TombEngine | bytes=44162 fnv=23c35c5aea3be108
+room 8 (Hall 2 2) portals | TombEngine | bytes=124 fnv=e957a92b5825c1a3
+room 8 (Hall 2 2) sectors | TombEngine | bytes=10000 fnv=43b8f888d95b63bb
+room 8 (Hall 2 2) lights | TombEngine | n=2 fnv=af5b1a83c3076e13
+room 9 (Pool of Hall 0 0) place | TombEngine | bytes=16 fnv=17848134111327dd
+room 9 (Pool of Hall 0 0) vertices | TombEngine | bytes=636 fnv=43fe1a3b3c693b46
+room 9 (Pool of Hall 0 0) colors | TombEngine | n=159 fnv=50ab9f1470e88c61
+room 9 (Pool of Hall 0 0) effects | TombEngine | bytes=636 fnv=43d5e74aa3bf4502
+room 9 (Pool of Hall 0 0) faces | TombEngine | bytes=11906 fnv=8448b3d7f1c64554
+room 9 (Pool of Hall 0 0) portals | TombEngine | bytes=62 fnv=e208a1ce87814c1c
+room 9 (Pool of Hall 0 0) sectors | TombEngine | bytes=3600 fnv=689c4251f9842bf6
+room 9 (Pool of Hall 0 0) lights | TombEngine | n=1 fnv=331442f8ee9cc7ea
+room 10 (Pool of Hall 2 1) place | TombEngine | bytes=16 fnv=922d26fff9d69e43
+room 10 (Pool of Hall 2 1) vertices | TombEngine | bytes=636 fnv=7095511c6ad322a9
+room 10 (Pool of Hall 2 1) colors | TombEngine | n=159 fnv=50ab9f1470e88c61
+room 10 (Pool of Hall 2 1) effects | TombEngine | bytes=636 fnv=43d5e74aa3bf4502
+room 10 (Pool of Hall 2 1) faces | TombEngine | bytes=11906 fnv=8448b3d7f1c64554
+room 10 (Pool of Hall 2 1) portals | TombEngine | bytes=62 fnv=b50bac8d72254c03
+room 10 (Pool of Hall 2 1) sectors | TombEngine | bytes=3600 fnv=abb81c4f9122cd0a
+room 10 (Pool of Hall 2 1) lights | TombEngine | n=1 fnv=952b821af9efa620
+room 11 (Loft) place | TombEngine | bytes=16 fnv=0d7de744e754ab51
+room 11 (Loft) vertices | TombEngine | bytes=600 fnv=b8cd7e4c24636d45
+room 11 (Loft) colors | TombEngine | n=150 fnv=3834490ed9972972
+room 11 (Loft) effects | TombEngine | bytes=600 fnv=a862073f2fd1a675
+room 11 (Loft) faces | TombEngine | bytes=11508 fnv=6727d48a4dcd8881
+room 11 (Loft) portals | TombEngine | bytes=62 fnv=057da57bd0153fcd
+room 11 (Loft) sectors | TombEngine | bytes=3600 fnv=f063561c4d393665
+room 11 (Loft) lights | TombEngine | n=1 fnv=82360a7e5ab4e61f
+room 12 (Hall 2 2 (Flipped)) place | TombEngine | bytes=16 fnv=8e19d02c83bc6adb
+room 12 (Hall 2 2 (Flipped)) vertices | TombEngine | bytes=2388 fnv=c3c91126df1a05be
+room 12 (Hall 2 2 (Flipped)) colors | TombEngine | n=597 fnv=2543848a3a12b753
+room 12 (Hall 2 2 (Flipped)) effects | TombEngine | bytes=2388 fnv=ad5e554ea5ef32a5
+room 12 (Hall 2 2 (Flipped)) faces | TombEngine | bytes=46106 fnv=67717955509c1763
+room 12 (Hall 2 2 (Flipped)) portals | TombEngine | bytes=124 fnv=e957a92b5825c1a3
+room 12 (Hall 2 2 (Flipped)) sectors | TombEngine | bytes=10000 fnv=f1ceecf0fee4ba96
+room 12 (Hall 2 2 (Flipped)) lights | TombEngine | n=2 fnv=af5b1a83c3076e13
+objects, pathfinding and materials | TombEngine | bytes=47249 fnv=920a795638814152
+objects of the rooms and items | TombEngine | bytes=1700 fnv=469c2b59343e7280
+script | TombEngine | n=17 fnv=39e021e68d25a2d7
