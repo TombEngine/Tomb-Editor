@@ -134,6 +134,30 @@ public class OpenProjectsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void TheDetailsAreThoseOfNow_AndAFileThatIsGoneIsNotNamed() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
+		ProjectId id = projects.Front!.Id;
+
+		_ = WpfTestHost.Await(session.Session.UpdateDocumentAsync(static document => document with { DefaultLanguage = "Polish", Languages = ["Polish", "English"] }));
+
+		Project project = session.Session.Project;
+		ProjectDetails details = WpfTestHost.Await(projects.GetDetailsAsync(id))!;
+
+		Assert.AreEqual(("Polish", "Polish, English"), (details.DefaultLanguage, string.Join(", ", details.Languages)));
+		Assert.AreEqual((project.FindLauncher(), project.FindMainScript()), (details.Launcher, details.MainScript));
+		Assert.IsTrue(File.Exists(details.Launcher) && File.Exists(details.MainScript));
+
+		File.Delete(details.MainScript!);
+		Assert.IsNull(WpfTestHost.Await(projects.GetDetailsAsync(id))!.MainScript);
+
+		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseSessionAsync(session)));
+		Assert.IsNull(WpfTestHost.Await(projects.GetDetailsAsync(id)));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void TheExtensionHearsWhatTheUserDoes() => WpfTestHost.Run(() =>
 	{
 		OpenProjects projects = Listen(CreateProjects());
@@ -624,12 +648,18 @@ public class OpenProjectsTests
 		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
 		ProjectId id = projects.Front!.Id;
 
-		_parts.EngineUpdates.Status = static project => new EngineUpdateStatus(project.Engine, new Version(1, 2), new Version(1, 3), EngineUpdateState.Available, BlockReason: null, Package: null, []);
+		_parts.EngineUpdates.Status = static project => new EngineUpdateStatus(project.Engine, new Version(1, 2), new Version(1, 3), EngineUpdateState.Available, BlockReason: null, Package: null, ["Engine/Tomb1Main.exe", "Engine/shaders"]);
 		WpfTestHost.Await(_parts.EngineStatus.For(session).RefreshAsync());
 
 		ProjectEngineStatus status = WpfTestHost.Await(projects.GetEngineStatusAsync(id))!;
 
 		Assert.AreEqual((EngineUpdate.Available, session.EngineName, "1.2", "1.3"), (status.Update, status.EngineName, status.Installed, status.Latest));
+		Assert.AreEqual("Engine/Tomb1Main.exe, Engine/shaders", string.Join(", ", status.ReplacedPaths));
+
+		// A version that TombIDE cannot update is not replaced, whatever the status lists.
+		_parts.EngineUpdates.Status = static project => new EngineUpdateStatus(project.Engine, new Version(1, 4), new Version(1, 3), EngineUpdateState.NewerThanPackage, BlockReason: null, Package: null, ["Engine/Tomb1Main.exe"]);
+		WpfTestHost.Await(_parts.EngineStatus.For(session).RefreshAsync());
+		Assert.AreEqual(0, WpfTestHost.Await(projects.GetEngineStatusAsync(id))!.ReplacedPaths.Count);
 
 		string gone = _parts.CreateProject("Gone");
 

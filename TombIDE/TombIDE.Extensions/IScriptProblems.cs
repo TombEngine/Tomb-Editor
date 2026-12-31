@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
@@ -39,6 +40,22 @@ public interface IScriptProblems
 	/// (<see cref="Changed"/>).
 	/// </remarks>
 	Task<ScriptProblems?> ReadAsync(ProjectId project, TimeSpan limit, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Checks script files as they are now, with what the user has typed in them, and waits for the result. The files can be closed. An extension can tell what its formatter broke, or look at every file
+	/// in which it renamed something.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="fileNames">The files: full paths, or paths that start at the script folder.</param>
+	/// <param name="limit">The longest wait. A file whose check is not done by then is in <see cref="ScriptCheck.Unchecked"/>.</param>
+	/// <param name="cancellationToken">Cancels the check.</param>
+	/// <returns>The result, or <see langword="null"/> when the project is not open.</returns>
+	/// <remarks>
+	/// It goes as far as the checks of the language do. The scripts of TR4 and TRNG are compiled as a whole, the game flows of the other engines are checked file by file, and of Lua only the open files are
+	/// checked. Look at <see cref="ScriptCheck.Unchecked"/> before you tell the user that all is well.
+	/// </remarks>
+	[Experimental(ExperimentalTypes.Projects)]
+	Task<ScriptCheck?> CheckAsync(ProjectId project, IReadOnlyList<string> fileNames, TimeSpan limit, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Replaces the lines that this extension has in the list. They stay until it replaces them or the project is closed, and do not follow what the user types.

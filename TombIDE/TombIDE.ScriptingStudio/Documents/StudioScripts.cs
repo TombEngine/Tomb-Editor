@@ -29,6 +29,7 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 	private readonly DocumentSession _documents;
 	private readonly ScriptFileRules _files;
 	private readonly ScriptEditing _editing;
+	private readonly ScriptReviewing _reviewing;
 	private readonly LanguageBindingRegistry _languages;
 	private readonly ScriptWorkspace _workspace;
 	private readonly INavigationService _navigation;
@@ -55,6 +56,7 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 	/// <param name="documents">The documents of the project.</param>
 	/// <param name="files">Says which files are script files, and reads them.</param>
 	/// <param name="editing">Makes the edits.</param>
+	/// <param name="reviewing">Shows the edits to the user.</param>
 	/// <param name="languages">The languages of the files.</param>
 	/// <param name="workspace">The script folder.</param>
 	/// <param name="navigation">Shows a place in a file.</param>
@@ -64,6 +66,7 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 		DocumentSession documents,
 		ScriptFileRules files,
 		ScriptEditing editing,
+		ScriptReviewing reviewing,
 		LanguageBindingRegistry languages,
 		ScriptWorkspace workspace,
 		INavigationService navigation,
@@ -73,6 +76,7 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 		_documents = documents;
 		_files = files;
 		_editing = editing;
+		_reviewing = reviewing;
 		_languages = languages;
 		_workspace = workspace;
 		_navigation = navigation;
@@ -168,6 +172,14 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 	/// <inheritdoc/>
 	public Task<StudioScriptEditReport> CheckEditAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default)
 		=> _editing.CheckAsync(edit, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<StudioScriptEditReport> CheckReviewAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default)
+		=> _reviewing.CheckAsync(edit, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<StudioScriptReview> AskToReviewAsync(StudioScriptEdit edit, string proposer, bool offersToSave, Func<bool>? mayShow = null, Func<StudioScriptReview, Task>? makeEdit = null, CancellationToken cancellationToken = default)
+		=> _reviewing.AskAsync(edit, proposer, offersToSave, mayShow, makeEdit, cancellationToken);
 
 	/// <inheritdoc/>
 	public StudioScriptEditReport CheckDelete(string path)

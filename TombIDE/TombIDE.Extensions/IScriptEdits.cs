@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
@@ -12,7 +13,7 @@ namespace TombIDE.Extensions;
 /// <remarks>
 /// <para>
 /// An edit is made completely or not at all, and the outcome says what was in the way. A file in which the user has typed something keeps that and gets the change unsaved, so the user decides about both. Any
-/// other file is saved with the change, whether a tab shows it or not. Undo takes back the edit in all of its files.
+/// other file is saved with the change, whether a tab shows it or not, unless the edit says otherwise (<see cref="ScriptEdit.LeavesUnsaved"/>). Undo takes back the edit in all of its files.
 /// </para>
 /// <para>
 /// Of the files that TombIDE makes for the engine, those that the engine needs cannot be renamed, and those of its script library cannot be changed.
@@ -39,6 +40,24 @@ public interface IScriptEdits
 	/// <see cref="ApplyAsync"/> too, and give the changes their <see cref="ReplaceText.ExpectedRevision"/>.
 	/// </remarks>
 	Task<ScriptEditOutcome> CheckAsync(ScriptEdit edit, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Shows the user what an edit of texts changes, line by line, and makes the parts that the user chooses, as one step that can be undone. The project comes to the front with the window. An extension
+	/// can show what a formatter would do, or offer spelling fixes one by one.
+	/// </summary>
+	/// <param name="review">The edit.</param>
+	/// <param name="cancellationToken">Closes the window, or cancels the wait before it. Once the user has agreed, the edit is made.</param>
+	/// <returns>
+	/// The outcome. It is <see cref="OutcomeKind.Unchanged"/> without a window when the texts are like that already, and refused with <see cref="RefusalKind.Declined"/> when the user chose nothing. When a
+	/// text is another one by the time that the user agrees, nothing is changed, and the refusal is <see cref="RefusalKind.Changed"/>.
+	/// </returns>
+	/// <remarks>
+	/// The chosen parts stay unsaved, unless the review offers to save and the user agrees. While the window is open, every other edit is refused with <see cref="RefusalKind.Busy"/>.
+	/// One review has its turn at a time, whichever project it is about. Another one that was asked for before the window opened waits until the chosen parts are made, and is about the texts as they are then.
+	/// A review never opens over another window: when one is open at that moment, it is refused with <see cref="RefusalKind.Busy"/>.
+	/// </remarks>
+	[Experimental(ExperimentalTypes.Projects)]
+	Task<ScriptReviewOutcome> ReviewAsync(ScriptReview review, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Deletes a script file after the user agreed: the project comes to the front, and the question is the one of the File Explorer. The file goes to the recycle bin and its tabs are closed.
