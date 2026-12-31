@@ -46,7 +46,7 @@ public readonly struct RenderScene
     public readonly bool               ShowIllegalSlopes;
     public readonly bool               ShowSeamCracks;
     public readonly bool               ShowSlideDirections;
-    // The floor that the last selected enemy can get to; null draws none.
+    // The floor that the selected enemy can get to; null draws none.
     public readonly EnemyReachPicture? EnemyReach;
     public readonly bool               ProbeAttributesThroughPortals;
     public readonly bool               HideHiddenRooms;
