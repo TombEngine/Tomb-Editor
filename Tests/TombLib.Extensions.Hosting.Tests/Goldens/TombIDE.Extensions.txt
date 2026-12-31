@@ -11,6 +11,10 @@ public sealed record TombIDE.Extensions.CreateScript : ScriptChange
     public CreateScript(string FileName, string Text)
     public string Text { get; init; }
 
+public enum TombIDE.Extensions.EngineSource : int
+    Program = 0
+    User = 1
+
 public enum TombIDE.Extensions.EngineUpdate : int
     UpToDate = 0
     Available = 1
@@ -44,6 +48,7 @@ public interface TombIDE.Extensions.IOpenProjects
     IReadOnlyList<GameProject> GetAll()
     [Experimental] Task<ProjectDetails?> GetDetailsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, bool readsAgain, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<ProjectLevel>?> GetLevelsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<RecentProject>> GetRecentAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default(CancellationToken))
@@ -188,16 +193,24 @@ public abstract record TombIDE.Extensions.ProjectBuildOutcome
 
 [Experimental] public sealed record TombIDE.Extensions.ProjectDetails
     public ProjectDetails()
+    public ProjectObstacle? ChangeObstacle { get; init; }
     public required string DefaultLanguage { get; init; }
+    public bool HasOldStructure { get; init; }
+    public bool IsLockedForOthers { get; init; }
     public required IReadOnlyList<string> Languages { get; init; }
     public string? Launcher { get; init; }
     public string? MainScript { get; init; }
+    public ProjectProblem? Problem { get; init; }
 
 public sealed record TombIDE.Extensions.ProjectEngineStatus
     public ProjectEngineStatus(EngineUpdate Update)
+    public bool CanReinstall { get; init; }
     public required string EngineName { get; init; }
     public string? Installed { get; init; }
     public string? Latest { get; init; }
+    public EngineSource? LatestSource { get; init; }
+    public IReadOnlyList<ProjectObstacle> Obstacles { get; init; }
+    public string? Reason { get; init; }
     public IReadOnlyList<string> ReplacedPaths { get; init; }
     public EngineUpdate Update { get; init; }
 
@@ -227,6 +240,11 @@ public sealed record TombIDE.Extensions.ProjectNotice
     public ProjectNotice(GameProject Project)
     public GameProject Project { get; init; }
 
+public sealed record TombIDE.Extensions.ProjectObstacle
+    public ProjectObstacle(RefusalKind Kind, string Reason)
+    public RefusalKind Kind { get; init; }
+    public string Reason { get; init; }
+
 public sealed record TombIDE.Extensions.ProjectOutcome : Outcome
     public ProjectOutcome(OutcomeKind Kind)
     public GameProject? Project { get; init; }
@@ -251,6 +269,15 @@ public sealed record TombIDE.Extensions.ProjectPlugins
 public sealed record TombIDE.Extensions.ProjectPluginsNotice
     public ProjectPluginsNotice(ProjectId Project)
     public ProjectId Project { get; init; }
+
+[Experimental] public enum TombIDE.Extensions.ProjectProblem : int
+    NoProjectFolder = 0
+    FolderNamedEngine = 1
+    NoScriptFolder = 2
+    NoLevelsFolder = 3
+    NoEngine = 4
+    NoMainScript = 5
+    NoLanguageFile = 6
 
 public sealed record TombIDE.Extensions.ProjectRename
     public ProjectRename(string Name)

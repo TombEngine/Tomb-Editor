@@ -22,6 +22,36 @@ public sealed record ProjectEngineStatus(EngineUpdate Update)
 	/// about a file that the user has changed by hand.
 	/// </summary>
 	public IReadOnlyList<string> ReplacedPaths { get; init; } = [];
+
+	/// <summary>
+	/// Gets why TombIDE has no version to install, as the page Update Engine says it in the language of the user; <see langword="null"/> for <see cref="EngineUpdate.Available"/> and
+	/// <see cref="EngineUpdate.UpToDate"/>.
+	/// </summary>
+	public string? Reason { get; init; }
+
+	/// <summary>Gets a value indicating whether TombIDE can install the version that the project has once more, for example to get back files that somebody changed. <see cref="ReplacedPaths"/> says which.</summary>
+	public bool CanReinstall { get; init; }
+
+	/// <summary>
+	/// Gets what keeps the user from installing <see cref="Latest"/> right now: a program of the project that runs, files that are open or cannot be written, a build, or a project of the old structure without
+	/// a folder for the engine. It is empty when nothing does, and when TombIDE has no version to install.
+	/// </summary>
+	public IReadOnlyList<ProjectObstacle> Obstacles { get; init; } = [];
+
+	/// <summary>Gets where TombIDE has <see cref="Latest"/> from, or <see langword="null"/> when it has none.</summary>
+	public EngineSource? LatestSource { get; init; }
+}
+
+/// <summary>
+/// Where TombIDE has a version of an engine from. Later versions can add values.
+/// </summary>
+public enum EngineSource
+{
+	/// <summary>It came with TombIDE.</summary>
+	Program,
+
+	/// <summary>The user gave it to TombIDE as a file.</summary>
+	User
 }
 
 /// <summary>

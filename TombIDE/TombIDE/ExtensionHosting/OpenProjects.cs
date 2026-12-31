@@ -98,7 +98,24 @@ internal sealed class OpenProjects : IOpenProjects
 
 	/// <inheritdoc/>
 	public Task<ProjectDetails?> GetDetailsAsync(ProjectId project, CancellationToken cancellationToken = default)
-		=> ReadAsync(project, ProjectCopies.CopyDetails, cancellationToken);
+	{
+		return _dispatcher.RunAsync(ReadAsync, cancellationToken);
+
+		async Task<ProjectDetails?> ReadAsync()
+		{
+			if (await _opening.FindStartedAsync(project, cancellationToken).ConfigureAwait(true) is not { } session)
+				return null;
+
+			ProjectRefusal? refusal = _opening.FindChangeRefusal(session);
+			Project open = session.Session.Project;
+			bool isLocked = session.Session.IsLocked;
+
+			// The files can be on a slow drive.
+			return await Task.Run(
+				() => ProjectCopies.CopyDetails(open) with { ChangeObstacle = ProjectCopies.Copy(refusal ?? _opening.FindWriteRefusal(session)), IsLockedForOthers = isLocked },
+				cancellationToken).ConfigureAwait(true);
+		}
+	}
 
 	/// <inheritdoc/>
 	public Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default)
@@ -119,6 +136,10 @@ internal sealed class OpenProjects : IOpenProjects
 
 	/// <inheritdoc/>
 	public Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, CancellationToken cancellationToken = default)
+		=> GetEngineStatusAsync(project, readsAgain: false, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, bool readsAgain, CancellationToken cancellationToken = default)
 	{
 		return _dispatcher.RunAsync(ReadAsync, cancellationToken);
 
@@ -129,9 +150,13 @@ internal sealed class OpenProjects : IOpenProjects
 
 			SessionEngineStatus engine = _engines.For(session);
 
-			await engine.RefreshAsync(force: false).WaitAsync(cancellationToken).ConfigureAwait(true);
+			if (!readsAgain)
+				await engine.RefreshAsync(force: false).WaitAsync(cancellationToken).ConfigureAwait(true);
+			else if (!await engine.ReadAgainAsync().WaitAsync(cancellationToken).ConfigureAwait(true))
+				return null;
 
-			return engine.Status is { } status ? ProjectCopies.Copy(status) : null;
+			// The user can have closed the project meanwhile.
+			return engine.Status is { } status && _shell.Sessions.Contains(session) ? ProjectCopies.Copy(status, engine, _opening.GetWorkReason(session)) : null;
 		}
 	}
 
