@@ -551,6 +551,7 @@ build, the row says so. The levels of TRNG and TRX stay as they were, unless a r
 | fix | The AI agents page of the options could not scroll | It scrolls |
 | fix | Two TR2 or TR3 projects that built at the same time could get the script of the other | One build waits for the other. If that takes longer than two seconds, the output says so: close the compiler window of the other project |
 | fix | A level that got another file during a build stayed on "Building" | It shows the right state |
+| fix | Plugin Manager: a zip file whose plugin library had an unusual name could put its files outside of the folder of the plugin | It is refused with the reason, and nothing is written |
 | behaves differently | A damaged level was rewritten without the damaged parts when it was copied or imported | It is reported and left as it is |
 | behaves differently | The window of the TR2 and TR3 script compiler closed right after a build, with its messages | It stays open until you press a key. The new script is in the project before that. The option "Keep the compiler window open after the build" turns that off |
 | fix | The menu of a level resource did not offer the programs that you added to the sidebar | It does, below "Open With..." |

@@ -381,6 +381,27 @@ public class PluginServiceTests
 	}
 
 	[TestMethod]
+	[DataRow("plugin_a\\...dll")]
+	[DataRow("plugin_a\\..dll")]
+	[DataRow("plugin_a\\plugin_b.dll")]
+	[DataRow("plugin_a:b.dll")]
+	[DataRow("plugin_a..dll")]
+	[DataRow("plugin_a .dll")]
+	public async Task AZipFileWhoseLibraryCannotNameAFolder_InstallsNothing(string library)
+	{
+		string zip = Zips.MarkAsUnix(MakeZip("name", (library, "dll"), ("Script/Script.txt", "of the zip file"), ("other.txt", "of the zip file")));
+		var source = new PluginSource(zip, PluginSourceKind.Archive);
+
+		_ = WritePlugin("plugin_a");
+
+		string[] before = Scenarios.Snapshot(_fixture.Root);
+
+		Assert.AreEqual(PluginProblem.UnsafeArchive, (await Assert.ThrowsExceptionAsync<PluginException>(() => _service.InstallAsync(_project, source))).Problem);
+		Assert.AreEqual(PluginProblem.UnsafeArchive, (await Assert.ThrowsExceptionAsync<PluginException>(() => _service.FindLibraryAsync(_project, source))).Problem);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(_fixture.Root));
+	}
+
+	[TestMethod]
 	public async Task APluginIsInstalledFromAFolder_WithEverythingInIt_SubfoldersToo()
 	{
 		// The legacy install from a folder copied the files of its top level only; the install from a zip file kept the subfolders. Both keep them now.

@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.ArchiveExtraction;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.FileOperations;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
@@ -131,8 +132,17 @@ internal sealed class PluginInstaller
 		if (libraries.Length > 1)
 			throw new PluginException(PluginProblem.SeveralLibraries, archivePath, "The archive " + Path.GetFileName(archivePath) + " has more than one plugin library.");
 
+		// The folder of the plugin gets this name without the ending. A name from another system can be a path for Windows, or become the name of another folder there.
+		string name = libraries[0].Name;
+
+		if (!IsFileName(name) || !IsFileName(Path.GetFileNameWithoutExtension(name)))
+			throw new PluginException(PluginProblem.UnsafeArchive, archivePath, "The library \"" + name + "\" of the archive " + Path.GetFileName(archivePath) + " has a name that Windows does not keep.");
+
 		return libraries[0];
 	}
+
+	private static bool IsFileName(string name)
+		=> FileNamePolicy.Windows.Validate(name) is not { Severity: FileOperationSeverity.Error };
 
 	private static string FindFolderLibrary(string folderPath, PluginLayout layout)
 	{
