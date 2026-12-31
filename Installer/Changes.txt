@@ -426,7 +426,7 @@ TombIDE:
  * Changed TRNG scripts to be compiled by the built-in compiler as well, with errors shown while you type. The old compiler of NG_Center can still be chosen.
  * Fixed wads and textures getting lost when a level is imported as a copy.
  * Fixed levels losing their files when another level in the same folder is deleted or renamed. A level folder that is a link to another folder is no longer deleted.
- * Fixed TRX levels keeping their old title after a rename when the title shares its line with other text, and titles with quotes breaking the file.
+ * Fixed TRX levels keeping their old title after a rename when the title shares its line with other text.
 
 Version 2.0.3
 =============

@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.Editing;
@@ -100,6 +101,31 @@ public sealed class TrxScriptWriter
 		=> "{\"title\": " + Quote(levelName) + "},";
 
 	/// <summary>
+	/// Determines whether a level is in the scripts: a title of either file is its name, or, for an entry that has no title in either file, the comment above the entry. A renamed level keeps the comment with its old
+	/// name, which is nobody's name then.
+	/// </summary>
+	/// <param name="script">The text of the game flow file.</param>
+	/// <param name="strings">The text of the strings file, or <see langword="null"/> when the engine has none.</param>
+	/// <param name="levelName">The name of the level.</param>
+	/// <returns><see langword="true"/> when the level is there.</returns>
+	public bool HasLevel(ITextSnapshot script, ITextSnapshot? strings, string levelName)
+	{
+		string text = script.GetText(0, script.TextLength);
+		string titles = strings?.GetText(0, strings.TextLength) ?? string.Empty;
+
+		if (TRXLevelNameParser.FindTitles(text).Concat(TRXLevelNameParser.FindTitles(titles)).Any(title => title.Name == levelName))
+			return true;
+
+		if (!TrxLevelsLocator.TryFind(text, out TrxLevelsInfo info, out _))
+			return false;
+
+		// Titles of another count belong to no entry for sure, so they do not hide the comments.
+		TrxLevelsInfo? titleInfo = strings is not null && TrxLevelsLocator.TryFind(titles, out TrxLevelsInfo found, out _) && found.Elements.Count == info.Elements.Count ? found : null;
+
+		return FindLevelsByComment(text, info, titles, titleInfo, levelName).Count > 0;
+	}
+
+	/// <summary>
 	/// Removes a level: its entry in the <c>levels</c> array of the game flow, with the comment line above it that names it, and the entry at the same position of <c>strings.json5</c>, where TRX 1.x
 	/// keeps the titles. The rest of both files stays as it is.
 	/// </summary>
@@ -107,7 +133,7 @@ public sealed class TrxScriptWriter
 	/// <param name="script">The text of the game flow file.</param>
 	/// <param name="stringsUri">The strings file.</param>
 	/// <param name="strings">The text of the strings file, or <see langword="null"/> when the engine has none.</param>
-	/// <param name="levelName">The name of the level: its title, or, in a file without that title, the name in the comment above its entry.</param>
+	/// <param name="levelName">The name of the level: its title, or, for an entry that has no title in either file, the name in the comment above it.</param>
 	/// <returns>The edit of both files, or the reason why the level could not be found unambiguously (the edit is then <see langword="null"/>).</returns>
 	public TrxRegistrationResult RemoveLevel(DocumentUri scriptUri, ITextSnapshot script, DocumentUri stringsUri, ITextSnapshot? strings, string levelName)
 	{
@@ -133,9 +159,8 @@ public sealed class TrxScriptWriter
 
 		List<int> matches = FindLevels(info, index => ReadText(text, info.Elements[index], "title") == levelName || (titleInfo is not null && ReadText(titles, titleInfo.Elements[index], "title") == levelName));
 
-		// The title is what the game shows, so the comment, which a rename does not change, counts only without one.
 		if (matches.Count == 0)
-			matches = FindLevels(info, index => CommentAbove(text, info.Elements[index]) is { } comment && comment.Name == levelName);
+			matches = FindLevelsByComment(text, info, titles, titleInfo, levelName);
 
 		if (matches is not [int position])
 			return new TrxRegistrationResult(null, matches.Count == 0 ? "No entry of the levels array has the name." : "Several entries of the levels array have the name.");
@@ -147,6 +172,11 @@ public sealed class TrxScriptWriter
 
 		return new TrxRegistrationResult(new WorkspaceEdit(changes), null, info.Elements.Count);
 	}
+
+	// The title is what the game shows, so the comment, which a rename does not change, counts only for an entry without one.
+	private static List<int> FindLevelsByComment(string text, TrxLevelsInfo info, string titles, TrxLevelsInfo? titleInfo, string levelName)
+		=> FindLevels(info, index => ReadText(text, info.Elements[index], "title") is null && (titleInfo is null || ReadText(titles, titleInfo.Elements[index], "title") is null)
+			&& CommentAbove(text, info.Elements[index]) is { } comment && comment.Name == levelName);
 
 	private static List<int> FindLevels(TrxLevelsInfo info, Predicate<int> isMatch)
 	{

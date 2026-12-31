@@ -89,6 +89,30 @@ public class TrxPresetLevelTests
 		Assert.AreEqual(Start + renamed + End, _texts[s_stringsPath]);
 	}
 
+	// A rename leaves the comment above the entry, which then has the old name.
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public async Task TheOldNameOfARenamedLevelIsNobodysName(bool hasStrings)
+	{
+		_texts[s_scriptPath] = "{\n\"levels\": [\n// Level 1: Caves\n{\"path\": \"a.phd\"" + (hasStrings ? "" : ", \"title\": \"Caves\"") + "},\n// Level 2: Venice\n{\"path\": \"b.phd\"},\n]\n}\n";
+
+		if (hasStrings)
+			_texts[s_stringsPath] = "{\n\"levels\": [\n{\"title\": \"Caves\"},\n{},\n]\n}\n";
+
+		IEngineScriptIntegration integration = Create();
+
+		Apply(await integration.RenameLevelAsync("Caves", "Dungeon", CancellationToken.None));
+
+		Assert.AreEqual(new LevelScriptStatus(false, false), await integration.GetLevelStatusAsync("Caves", CancellationToken.None));
+		Assert.IsFalse((await integration.RemoveLevelAsync("Caves", CancellationToken.None)).HasChanges);
+		Assert.IsTrue((await integration.GetLevelStatusAsync("Dungeon", CancellationToken.None)).ScriptEntryDefined);
+
+		// The entry without a title in either file still has the name of its comment.
+		Assert.IsTrue((await integration.GetLevelStatusAsync("Venice", CancellationToken.None)).ScriptEntryDefined);
+		Assert.IsTrue((await integration.RemoveLevelAsync("Venice", CancellationToken.None)).HasChanges);
+	}
+
 	private static string FindPreset(string name, [CallerFilePath] string file = "")
 		=> Path.Combine(Path.GetDirectoryName(file)!, "..", "..", "..", "TombIDE", "TombIDE", "TIDE", "Templates", "Presets", name);
 
