@@ -95,7 +95,7 @@ public sealed class PlayabilityAnalysis
         _profile = MovementProfile.Of(level.Settings);
         _maxPlaces = maxPlaces;
         _assumptions = assumptions;
-        _flips = new FlipGroups(level);
+        _flips = new FlipGroups(level, assumptions.FlipMapsOn);
         _cancellation = cancellation;
     }
 
@@ -758,7 +758,7 @@ public sealed class PlayabilityAnalysis
 
     private IEnumerable<RoomReach> RoomsOf(RoomCell? start)
     {
-        HashSet<Room> joined = start is { } from ? RoomConnections.JoinedTo(from.Room, passableOnly: true) : [];
+        HashSet<Room> joined = start is { } from ? RoomConnections.JoinedTo(LevelSpace.BaseOf(from.Room), passableOnly: true) : [];
 
         ILookup<Room, int> reached = _reached.ToLookup(static at => at.Key.Room, static at => at.Value);
 
@@ -767,7 +767,7 @@ public sealed class PlayabilityAnalysis
             // She was in the room when she was in one of its versions.
             int[] steps = [.. new[] { room.Key, room.Key.AlternateOpposite }.OfType<Room>().Select(version => reached[version].ToArray()).FirstOrDefault(static steps => steps.Length > 0) ?? []];
 
-            yield return new RoomReach(room.Key, room.Count(), steps.Length, steps.Length > 0 ? steps.Min() : null, joined.Contains(room.Key));
+            yield return new RoomReach(room.Key, room.Count(), steps.Length, steps.Length > 0 ? steps.Min() : null, joined.Contains(LevelSpace.BaseOf(room.Key)));
         }
     }
 

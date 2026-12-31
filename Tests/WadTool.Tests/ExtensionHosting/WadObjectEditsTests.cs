@@ -153,6 +153,36 @@ public sealed class WadObjectEditsTests
     }
 
     [TestMethod]
+    public void PaintedShadesStay_WhenTheAmbientLightChangesWithoutThem()
+    {
+        using ToolScope kept = Open(), lit = Open();
+
+        foreach (ToolScope scope in new[] { kept, lit })
+        {
+            WadMesh mesh = scope.Wads.Destination.Statics[new WadStaticId(5)].Mesh;
+
+            mesh.LightingType = WadMeshLightingType.VertexColors;
+            mesh.VertexColors = [.. mesh.VertexPositions.Select(static (_, index) => new Vector3(0.1f * (index % 7)))];
+        }
+
+        WadStatic old = kept.Wads.Destination.Statics[new WadStaticId(5)];
+        string before = WadTextDump.Dump(kept.Wads.Destination);
+        var change = new SetStatic(s_static) { AmbientLight = 80, Lights = [new StaticLight(new Vector3(0, 500, 0), 4, 1)] };
+
+        WadEditOutcome outcome = kept.CreateEdits("Painter").Apply("Ambient light", change with { KeepColors = true });
+        WadStatic edited = kept.Wads.Destination.Statics[new WadStaticId(5)];
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.AreEqual((80, 1), (edited.AmbientLight, edited.Lights.Count));
+        CollectionAssert.AreEqual(old.Mesh.VertexColors, edited.Mesh.VertexColors);
+        UndoRedo.AssertExact(kept, before);
+
+        Assert.AreEqual(OutcomeKind.Done, lit.CreateEdits("Painter").Apply("Ambient light", change).Kind);
+        CollectionAssert.AreNotEqual(old.Mesh.VertexColors, lit.Wads.Destination.Statics[new WadStaticId(5)].Mesh.VertexColors, "The present behavior stays.");
+        Assert.AreEqual(OutcomeKind.Unchanged, lit.CreateEdits("Painter").Apply("Nothing", new SetStatic(s_static) { KeepColors = true }).Kind);
+    }
+
+    [TestMethod]
     public void SpritesAreAsFromTheSpriteEditor()
     {
         using ToolScope scope = Open();

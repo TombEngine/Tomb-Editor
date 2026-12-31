@@ -326,13 +326,17 @@ namespace TombLib.LevelData
         }
 
         public List<string> GetRecursiveListOfSoundPaths()
+            => GetSoundPaths(WadSoundPaths.Select(path => MakeAbsolute(path.Path)));
+
+        /// <summary>Lists the folders that samples are looked for in: some folders with all folders below them. It can run on any thread.</summary>
+        /// <param name="folders">The full paths of the folders. One that does not exist is left out.</param>
+        /// <returns>The folders in the order in which they are looked in.</returns>
+        public static List<string> GetSoundPaths(IEnumerable<string> folders)
         {
             var result = new List<string>();
 
-            foreach (var path in WadSoundPaths)
+            foreach (string newPath in folders)
             {
-                string newPath = MakeAbsolute(path.Path);
-
                 if ((newPath == null) || !Directory.Exists(newPath))
                     continue; // Avoid non-existing
 

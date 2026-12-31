@@ -19,6 +19,22 @@ public interface IEngineCatalog
     /// <returns>The slots, by kind and number. An engine without a list of names has none.</returns>
     /// <exception cref="ArgumentException">There is no such engine.</exception>
     IReadOnlyList<EngineSlot> GetSlots(string engine);
+
+    /// <summary>
+    /// Gets the states of a moveable that have a name, as the animation editor of WadTool offers them. An animation names its state by the number.
+    /// </summary>
+    /// <param name="engine">The name of the engine (<see cref="EngineInfo.Name"/>).</param>
+    /// <param name="slot">The slot of the moveable.</param>
+    /// <returns>The states, by number. A moveable whose states are not known, a static and a sprite sequence have none.</returns>
+    /// <exception cref="ArgumentException">There is no such engine.</exception>
+    /// <example>
+    /// The name of the state of each animation of a moveable:
+    /// <code>
+    /// Dictionary&lt;int, string&gt; names = engines.GetStates("TR4", slot).ToDictionary(state =&gt; state.Number, state =&gt; state.Name);
+    /// string[] states = [.. animations.Select(animation =&gt; names.GetValueOrDefault(animation.State, $"State {animation.State}"))];
+    /// </code>
+    /// </example>
+    IReadOnlyList<EngineState> GetStates(string engine, WadSlot slot);
 }
 
 /// <summary>
@@ -47,3 +63,10 @@ public sealed record EngineInfo(string Name, string Title)
 /// <param name="Slot">The slot.</param>
 /// <param name="Name">The name of the object that belongs into it.</param>
 public sealed record EngineSlot(WadSlot Slot, string Name);
+
+/// <summary>
+/// A state of a moveable that has a name.
+/// </summary>
+/// <param name="Number">The number, which an animation of the moveable gives as its state.</param>
+/// <param name="Name">The name.</param>
+public sealed record EngineState(int Number, string Name);

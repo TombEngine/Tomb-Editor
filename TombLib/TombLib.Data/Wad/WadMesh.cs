@@ -460,16 +460,20 @@ namespace TombLib.Wad
         /// <summary>Makes the model of one mesh for the exporters, and writes its textures next to the file.</summary>
         /// <param name="filePath">The file that the exporter writes.</param>
         /// <param name="settings">The export settings.</param>
-        /// <param name="m">The mesh, whose name the textures get.</param>
+        /// <param name="m">The mesh, whose name the textures get, with an underscore for each character that a file name cannot have.</param>
         /// <returns>The model.</returns>
         public static IOModel PrepareForExport(string filePath, IOGeometrySettings settings, WadMesh m)
         {
-            var model = PrepareForExport(filePath, settings, [m], string.IsNullOrEmpty(m.Name) ? "UntitledMesh" : m.Name, 256);
+            var model = PrepareForExport(filePath, settings, [m], string.IsNullOrEmpty(m.Name) ? "UntitledMesh" : ToFileName(m.Name), 256);
 
             SaveTextures(model);
 
             return model;
         }
+
+        // The name comes from a file or an extension, and must not lead to another folder. The characters are those of Windows, wherever this runs.
+        private static string ToFileName(string name)
+            => string.Concat(name.Select(static letter => letter < ' ' || "\"<>|:*?\\/".Contains(letter) ? '_' : letter));
 
         /// <summary>Writes the textures of a model of <see cref="PrepareForExport(string, IOGeometrySettings, IReadOnlyList{WadMesh}, string, int)"/> to the files that its materials name.</summary>
         /// <param name="model">The model.</param>

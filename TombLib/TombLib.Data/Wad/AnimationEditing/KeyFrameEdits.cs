@@ -75,9 +75,9 @@ public static class KeyFrameEdits
     {
         int deleted = last - first + 1;
 
-        // A frame of the range goes to the key frame that takes its place, and the end of something to the key frame before the range.
+        // A frame of the range goes to the key frame that takes its place, and the end of something to the key frame before the range. Without one, that is a place before the start, by which the map sees that nothing is left.
         double[] places = Places(first);
-        double[] lastPlaces = Places(Math.Max(first - 1, 0));
+        double[] lastPlaces = Places(first - 1);
 
         animation.KeyFrames.RemoveRange(first, deleted);
 

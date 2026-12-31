@@ -30,6 +30,9 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
         if (change is AddLevelFile { Kind: not LevelFileKind.ImportedGeometry, Preset: not null })
             throw refusals.Create("FilePresetKind");
 
+        if (change is AddLevelFile { Kind: not LevelFileKind.ImportedGeometry } other && (other.Scale is not null || other.Name is not null))
+            throw refusals.Create("FileModelValues");
+
         switch (change)
         {
             case AddLevelFile { Kind: LevelFileKind.Texture } added:
@@ -173,6 +176,12 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
 
         if (LevelFileLoads.FindImportSettings(change.Preset) is null)
             throw refusals.Create("FilePreset", change.Preset ?? string.Empty, string.Join(", ", IOSettingsPresets.GeometryImportSettingsPresets.Select(static preset => preset.Name)));
+
+        if (change.Scale is { } scale && !LevelFileLoads.IsScale(scale))
+            throw refusals.Create("FileScale");
+
+        if (change.Name is { } name && string.IsNullOrWhiteSpace(name))
+            throw refusals.Create("FileModelName");
 
         Add(change, (ImportedGeometry)CheckFile(change.Path, file, next), next.ImportedGeometries, next);
     }

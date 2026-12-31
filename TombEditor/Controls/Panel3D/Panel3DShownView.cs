@@ -13,6 +13,7 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.Rendering.Graphics.Text;
 
 namespace TombEditor.Controls.Panel3D;
 
@@ -23,6 +24,14 @@ internal partial class Panel3D : IShownView
     private const float MaxCameraDistance = 1000000.0f;
 
     Camera? IShownView.Camera => Camera;
+
+    ViewState IShownView.State => new(ClientSize.Width, ClientSize.Height)
+    {
+        Pointer = GetPointer(),
+        FieldOfView = float.RadiansToDegrees(ShownFieldOfView),
+        Contents = ShownContents,
+        CameraKind = _viewport.CameraPreview != CameraPreviewType.None || _flybyPreview is not null ? ViewCameraKind.Preview : _viewport.FlyMode ? ViewCameraKind.Flight : ViewCameraKind.Orbit
+    };
 
     bool IShownView.CanMoveCamera => Camera is not null && !_viewport.FlyMode && _viewport.CameraPreview == CameraPreviewType.None && _flybyPreview is null;
 
@@ -50,17 +59,28 @@ internal partial class Panel3D : IShownView
         if (_levelRenderer is null || RenderingError is not null || Camera is null || _selection.Value.Room is not { } selected)
             return null;
 
+        float angle = order.FieldOfView ?? (order.Camera is null ? ShownFieldOfView : float.DegreesToRadians(_settings.Get(ViewportSettings.FieldOfView)));
         Camera camera = order.Camera is { } given
             ? new ArcBallCamera(given.Target, given.Rotation.X, given.Rotation.Y, -MathF.PI / 2.0f, MathF.PI / 2.0f, Math.Clamp(given.Distance, MinCameraDistance, MaxCameraDistance),
-                MinCameraDistance, MaxCameraDistance, float.DegreesToRadians(_settings.Get(ViewportSettings.FieldOfView)))
+                MinCameraDistance, MaxCameraDistance, angle)
             : Camera;
         Matrix4x4 viewProjection = order.Camera is null ? GetViewProjection(order.Size) : camera.GetViewProjectionMatrix(order.Size.Width, order.Size.Height);
+
+        // The view of the user can be that of a flyby, which has no camera here, so its picture is stretched.
+        if (order.Camera is null && order.FieldOfView is not null)
+        {
+            float stretch = MathF.Tan(ShownFieldOfView / 2.0f) / MathF.Tan(angle / 2.0f);
+
+            viewProjection *= Matrix4x4.CreateScale(stretch, stretch, 1.0f);
+        }
 
         // The rooms of the view itself are the ones that the pointer picks in, so they stay.
         var visibility = new RoomVisibility();
         Vector3 position = camera.GetPosition();
 
-        if (order.Rooms is { } rooms)
+        if (order.PortalDepth is { } depth)
+            visibility.Show([.. (order.Rooms ?? [selected]).SelectMany(start => visibility.Collect(_document.Value.Level, start, all: false, throughPortals: true, depth, position - camera.Target).ToArray()).Distinct()]);
+        else if (order.Rooms is { } rooms)
             visibility.Show(rooms);
         else
             visibility.Collect(_document.Value.Level, selected, ShowAllRooms, ShowPortals, View.DrawRoomsMaxDepth, position - camera.Target);
@@ -69,14 +89,32 @@ internal partial class Panel3D : IShownView
         {
             IsPicture = true,
             HasHelpers = order.WithHelpers,
+            Contents = order.Contents ?? (order.WithHelpers ? ShownContents : ShownContents & ~ViewContents.Volumes),
             ShownRooms = visibility.ShownRooms,
             IsFlipped = order.Rooms?.Any(static room => room.IsAlternate) ?? selected.IsAlternate,
             IsGameView = order.Camera is null && IsGameView
         };
 
-        RenderScene scene = BuildScene(frame, labels: null, heightLine: null, animationTime: null);
+        Room[] seen = [.. visibility.CullAndSort(viewProjection, position)];
+        List<TextLabel>? names = null;
 
-        return LevelPictureRenderer.Draw(SharedGraphicsDevice, scene, [.. visibility.CullAndSort(viewProjection, position)], ClearColor, _settings.Get(ViewportSettings.SafeMode), Antialias);
+        if (order.Contents?.HasFlag(ViewContents.RoomNames) == true)
+            AddRoomNames(names = [], seen, visibility, View.DrawFontOverlays);
+
+        RenderScene scene = BuildScene(frame, names, heightLine: null, animationTime: null);
+
+        return LevelPictureRenderer.Draw(SharedGraphicsDevice, scene, seen, ClearColor, _settings.Get(ViewportSettings.SafeMode), Antialias);
+    }
+
+    private Vector2? GetPointer()
+    {
+        if (!_isPointerOver || !((IShownView)this).CanMoveCamera || ClientSize is not { Width: > 0, Height: > 0 })
+            return null;
+
+        Vector2 place = new Vector2(_lastMousePosition.X, _lastMousePosition.Y) / new Vector2(ClientSize.Width, ClientSize.Height);
+
+        // A drag goes on outside of the view.
+        return place is { X: >= 0.0f and <= 1.0f, Y: >= 0.0f and <= 1.0f } ? place : null;
     }
 
     private int DropForExtensions(string[] files, System.Drawing.Point location)

@@ -519,7 +519,7 @@ public class TombIdeExtensionTests
 		Window window = Application.Current.Windows.Cast<Window>().Single(static window => window.Title == "Preview");
 
 		window.Close();
-		WpfTestHost.WaitUntil(() => ide.Saved.ExtensionWindows.ContainsKey($"window:{id}/preview"), "the place of the window");
+		WpfTestHost.WaitUntil(() => ide.Saved.ExtensionWindows?.ContainsKey($"window:{id}/preview") == true, "the place of the window");
 	});
 
 	[TestMethod]

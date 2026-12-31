@@ -1,0 +1,7 @@
+<Project>
+  <!-- The extensions that come with the programs. Each is built into a folder of its own, from which SuppliedExtensions.targets copies it beside the programs, because an extension is found by its folder. -->
+  <PropertyGroup>
+    <UseSharedOutputPath>false</UseSharedOutputPath>
+  </PropertyGroup>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+</Project>

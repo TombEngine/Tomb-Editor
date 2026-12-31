@@ -40,6 +40,12 @@ public sealed class LevelProblemReader(LevelIds ids, IFindingTexts? texts = null
         };
     }
 
+    /// <summary>Reads the checks that the next run makes, on the UI thread.</summary>
+    /// <param name="list">The list.</param>
+    /// <returns>The checks, in their order.</returns>
+    public IReadOnlyList<LevelCheckInfo> ReadChecks(ILevelProblemList list)
+        => [.. list.Checks.Select(check => new LevelCheckInfo(check.Id, Write(check.Name)) { Description = check.Description is null ? null : Write(check.Description), Extension = check.Extension })];
+
     /// <summary>Writes a text in the language of the user.</summary>
     /// <param name="text">The text.</param>
     /// <returns>The words.</returns>

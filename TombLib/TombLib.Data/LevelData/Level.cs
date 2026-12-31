@@ -42,6 +42,11 @@ namespace TombLib.LevelData
         public string? RepairMessage { get; set; }
 
         /// <summary>
+        /// What else was left out or could not be used when this level was read, as texts for the user, or <see langword="null"/> for a level that was not opened or imported by the user, such as a new one.
+        /// </summary>
+        public IReadOnlyList<string>? LoadWarnings { get; set; }
+
+        /// <summary>
         /// What extensions keep in the level file, also those that are not installed. It belongs to the file and not to a room or an object.
         /// </summary>
         public ExtensionParts ExtensionParts { get; set; } = ExtensionParts.None;
@@ -410,7 +415,6 @@ namespace TombLib.LevelData
         {
             roomsToRotate = roomsToRotate.SelectMany(room => room.Versions).Distinct();
             Room[] oldRooms = roomsToRotate.ToArray();
-            var worldCenter = new VectorInt3(center.X, 0, center.Y) * (int)SectorSizeUnit;
 
             // Copy rooms and sectors
             var newRooms = new Room[oldRooms.Length];
@@ -427,12 +431,10 @@ namespace TombLib.LevelData
                 newRoom.Name = oldRoom.Name;
                 newRoom.AlternateGroup = oldRoom.AlternateGroup;
 
-                // Assign position
-                var roomCenter = oldRoom.WorldPos + new VectorInt3(oldRoom.NumXSectors, 0, oldRoom.NumZSectors) * 512;
-                roomCenter -= worldCenter;
-                roomCenter = transformation.TransformVecInt3(roomCenter, oldRoom.NumXSectors, oldRoom.NumZSectors);
-                roomCenter += worldCenter;
-                newRoom.WorldPos = roomCenter - new VectorInt3(newSize.X, 0, newSize.Y) * 512;
+                // Assign position. The way from the center of the turn to the center of the room is in half sectors, because a room of an odd size has its center in the middle of a sector.
+                // With the size of one sector, the transformation turns around (0, 0).
+                VectorInt2 toRoomCenter = transformation.Transform((oldRoom.SectorPos - center) * 2 + oldRoom.SectorSize, VectorInt2.One);
+                newRoom.SectorPos = center + (toRoomCenter - newSize) / 2;
 
                 // Copy sectors
                 for (int z = 0; z < oldRoom.NumZSectors; ++z)

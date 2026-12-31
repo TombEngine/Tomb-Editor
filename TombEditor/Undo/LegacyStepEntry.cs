@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor;
@@ -86,6 +87,17 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// </summary>
     public bool CanRedo
         => _lostCounterOnUndo is { } lost ? !lost && _steps.Count > 0 : IsReversible;
+
+    /// <summary>Finds the rooms that the undo or the redo of the entry changes, each once.</summary>
+    /// <returns>The rooms, also those that are not in the level now.</returns>
+    public IEnumerable<Room> FindRooms()
+        => FindRooms(_steps);
+
+    /// <summary>Finds the rooms that steps change, each once.</summary>
+    /// <param name="steps">The steps.</param>
+    /// <returns>The rooms, also those that are not in the level now.</returns>
+    public static IEnumerable<Room> FindRooms(IEnumerable<List<UndoRedoInstance>> steps)
+        => steps.SelectMany(static step => step).OfType<EditorUndoRedoInstance>().SelectMany(static instance => instance.FindRooms()).Distinct();
 
     /// <summary>Adds the steps of a change that continues the one of the entry (<see cref="UndoStepJoin"/>).</summary>
     /// <param name="steps">The steps, oldest first.</param>

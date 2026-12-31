@@ -84,6 +84,8 @@ internal sealed partial class WadEditPlan
         ForEach<CreateObject>(changes, Create);
         ForEach<CopyObjects>(changes, Copy);
         ForEach<SetAnimatedTextures>(changes, Change);
+        ForEach<SetPictureFile>(changes, Change);
+        ReplacePictures();
         ForEach<SetOwnData>(changes, (index, change) => Set(index, change, extension));
 
         // The boxes are compared with the animations as they are after the edit.

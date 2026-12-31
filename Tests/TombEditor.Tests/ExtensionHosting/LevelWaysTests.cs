@@ -37,6 +37,7 @@ public sealed class LevelWaysTests
 
             Assert.AreEqual("No enemy can be at the start.", LevelCheckRuns.Await(enemies.FindReachAsync(EnemySearch.From(dog, wall))).Reason);
             Assert.AreEqual("The start or the goal is in a wall.", LevelCheckRuns.Await(lara.FindWayAsync(wall, goal)).Reason);
+            Assert.AreEqual("Lara is not in the level, or she starts in a wall.", LevelCheckRuns.Await(lara.WalkThroughAsync()).Reason);
 
             Task<LaraWayOutcome> search = lara.FindWayAsync(start, goal);
             rig.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TR4));

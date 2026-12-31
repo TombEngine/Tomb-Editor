@@ -24,6 +24,9 @@ internal sealed class LevelMarks : IDisposable
     // More lines would slow down each frame of the 3D view, and more texts each one of the 2D map.
     private const int MostMarks = 5000;
 
+    private const float LeastWidth = 0.5f;
+    private const float GreatestWidth = 50.0f;
+
     private static readonly Vector4 s_white = Vector4.One;
 
     private readonly ILevelSessionHost _sessions;
@@ -51,6 +54,14 @@ internal sealed class LevelMarks : IDisposable
         _dispatcher = dispatcher;
 
         messenger.Register<LevelMarks, LevelOpenedMessage>(this, static (marks, _) => marks.ClearAll());
+        messenger.Register<LevelMarks, RoomListChangedMessage>(this, static (marks, _) => marks.FindObjects());
+        messenger.Register<LevelMarks, ObjectChangedMessage>(this, (marks, message) =>
+        {
+            if (message.ChangeType == ObjectChangeType.Add)
+                marks.FindObjects();
+            else if (marks.IsAtObjectFromAbove())
+                messenger.Send(new LevelMarksChangedMessage());
+        });
     }
 
     /// <summary>Gets the texts of the 3D view by their room; empty while there are none.</summary>
@@ -89,7 +100,7 @@ internal sealed class LevelMarks : IDisposable
             marks.Labels = [.. labels.Where(label => rooms.ContainsKey(label.Room)).Select(label => (rooms[label.Room], label))];
 
         if (added.Lines is { } lines)
-            marks.Lines = [.. lines.Where(line => rooms.ContainsKey(line.Room)).Select(line => (rooms[line.Room], line))];
+            (marks.Shown, marks.Lines) = (lines, Place(lines, rooms));
 
         if (added.Boxes is { } boxes)
             marks.Boxes = [.. boxes.Where(box => rooms.ContainsKey(box.Room)).Select(box => (rooms[box.Room], box))];
@@ -106,11 +117,57 @@ internal sealed class LevelMarks : IDisposable
             _messenger.Send(new LevelMarksChangedMessage());
     }
 
+    // An object that is deleted, or whose room is, can come back, and another instance can have its id then.
+    private void FindObjects()
+    {
+        if (!_extensions.Exists(static marks => Array.Exists(marks.Shown, IsAtObject)))
+            return;
+
+        Dictionary<RoomId, Room> rooms = GetRooms();
+
+        foreach (ExtensionMarks marks in _extensions.Where(static marks => Array.Exists(marks.Shown, IsAtObject)))
+            marks.Lines = Place(marks.Shown, rooms);
+
+        if (UpdateShapes())
+            _messenger.Send(new LevelMarksChangedMessage());
+    }
+
+    private PlacedLine[] Place(LevelLine[] lines, Dictionary<RoomId, Room> rooms)
+    {
+        HashSet<ObjectId> wanted = [.. lines.SelectMany(static line => new[] { line.FromObject, line.ToObject }).OfType<ObjectId>()];
+        Dictionary<ObjectId, ObjectInstance> objects = [];
+
+        if (wanted.Count > 0)
+        {
+            foreach (ObjectInstance instance in rooms.Values.SelectMany(static room => room.AnyObjects))
+            {
+                if (_ids.GetId(instance) is var id && wanted.Contains(id))
+                    objects.TryAdd(id, instance);
+            }
+        }
+
+        return [.. lines.Where(line => rooms.ContainsKey(line.Room) && Has(line.FromObject) && Has(line.ToObject)).Select(line => new PlacedLine(rooms[line.Room], line, Get(line.FromObject), Get(line.ToObject)))];
+
+        bool Has(ObjectId? id)
+            => id is not { } wantedId || objects.ContainsKey(wantedId);
+
+        ObjectInstance? Get(ObjectId? id)
+            => id is { } wantedId ? objects[wantedId] : null;
+    }
+
+    // The 3D view draws after each change of an object, and the views from above do not.
+    private bool IsAtObjectFromAbove()
+        => _extensions.Exists(static marks => marks.Lines.Any(static placed => IsAtObject(placed.Line) && (placed.Line.Views & (LevelMarkViews.Map | LevelMarkViews.Grid)) != 0));
+
+    private static bool IsAtObject(LevelLine line)
+        => line.FromObject is not null || line.ToObject is not null;
+
     private void ClearAll()
     {
         foreach (ExtensionMarks marks in _extensions)
         {
             marks.Labels = [];
+            marks.Shown = [];
             marks.Lines = [];
             marks.Boxes = [];
             marks.Sectors = [];
@@ -144,10 +201,10 @@ internal sealed class LevelMarks : IDisposable
 
     private static IEnumerable<(Room Room, MarkLine Line)> GetLines(ExtensionMarks marks)
     {
-        foreach ((Room room, LevelLine line) in marks.Lines)
+        foreach (PlacedLine placed in marks.Lines)
         {
-            if (line.Views.HasFlag(LevelMarkViews.View3D))
-                yield return (room, new MarkLine(line.From, line.To, ToColor(line.Color)));
+            if (placed.Line.Views.HasFlag(LevelMarkViews.View3D))
+                yield return (placed.Room, placed.ToMarkLine());
         }
 
         foreach ((Room room, LevelBox box) in marks.Boxes)
@@ -179,8 +236,8 @@ internal sealed class LevelMarks : IDisposable
 
         foreach (ExtensionMarks marks in _extensions)
         {
-            foreach ((Room room, LevelLine line) in marks.Lines.Where(entry => entry.Item2.Views.HasFlag(view)))
-                Get(room).Lines.Add(line);
+            foreach (PlacedLine placed in marks.Lines.Where(entry => entry.Line.Views.HasFlag(view)))
+                Get(placed.Room).Lines.Add(placed);
 
             foreach ((Room room, LevelBox box) in marks.Boxes.Where(entry => entry.Item2.Views.HasFlag(view)))
                 Get(room).Boxes.Add(box);
@@ -251,6 +308,19 @@ internal sealed class LevelMarks : IDisposable
     /// <param name="Color">The color.</param>
     internal readonly record struct PlacedLabel(Vector3 Position, string Text, Vector4 Color);
 
+    /// <summary>A line in a room.</summary>
+    /// <param name="Room">The room.</param>
+    /// <param name="Line">The line as the extension shows it.</param>
+    /// <param name="FromObject">The object at which it begins, or <see langword="null"/>.</param>
+    /// <param name="ToObject">The object at which it ends, or <see langword="null"/>.</param>
+    internal sealed record PlacedLine(Room Room, LevelLine Line, ObjectInstance? FromObject, ObjectInstance? ToObject)
+    {
+        /// <summary>Makes the line of the 3D view.</summary>
+        /// <returns>The line.</returns>
+        public MarkLine ToMarkLine()
+            => new(Line.From, Line.To, ToColor(Line.Color)) { FromObject = FromObject, ToObject = ToObject, Style = Line.Style };
+    }
+
     /// <summary>Colored sectors of a room.</summary>
     /// <param name="Area">The sectors, which were all in the room when the extension colored them; the area can be empty.</param>
     /// <param name="Color">The color.</param>
@@ -263,7 +333,7 @@ internal sealed class LevelMarks : IDisposable
         public List<LevelLabel> Labels { get; } = [];
 
         /// <summary>Gets the lines.</summary>
-        public List<LevelLine> Lines { get; } = [];
+        public List<PlacedLine> Lines { get; } = [];
 
         /// <summary>Gets the boxes.</summary>
         public List<LevelBox> Boxes { get; } = [];
@@ -287,7 +357,10 @@ internal sealed class LevelMarks : IDisposable
 
         public IReadOnlyList<(Room Room, LevelLabel Label)> Labels { get; set; } = [];
 
-        public IReadOnlyList<(Room Room, LevelLine Line)> Lines { get; set; } = [];
+        // All lines, also those whose object or room is not in the level now.
+        public LevelLine[] Shown { get; set; } = [];
+
+        public IReadOnlyList<PlacedLine> Lines { get; set; } = [];
 
         public IReadOnlyList<(Room Room, LevelBox Box)> Boxes { get; set; } = [];
 
@@ -297,7 +370,7 @@ internal sealed class LevelMarks : IDisposable
             => Show(new NewMarks(Labels: [.. Copy(labels, static label => IsPlace(label.PositionInRoom), MostMarks).Where(static label => !string.IsNullOrEmpty(label.Text))]));
 
         public void ShowLines(IReadOnlyList<LevelLine> lines)
-            => Show(new NewMarks(Lines: Copy(lines, static line => IsPlace(line.From) && IsPlace(line.To), MostMarks)));
+            => Show(new NewMarks(Lines: Copy(lines, static line => IsPlace(line.From) && IsPlace(line.To) && line.Style is null or { Width: >= LeastWidth and <= GreatestWidth }, MostMarks)));
 
         public void ShowBoxes(IReadOnlyList<LevelBox> boxes)
             => Show(new NewMarks(Boxes: Copy(boxes, static box => IsPlace(box.Corner) && IsPlace(box.Opposite), MostMarks)));
@@ -319,7 +392,7 @@ internal sealed class LevelMarks : IDisposable
             if (Array.IndexOf(copy, null) >= 0)
                 throw new ArgumentException("A mark is missing in the list.", nameof(marks));
 
-            return Array.TrueForAll(copy, mark => isPlaced(mark)) ? copy : throw new ArgumentException("The place of a mark is not a number.", nameof(marks));
+            return Array.TrueForAll(copy, mark => isPlaced(mark)) ? copy : throw new ArgumentException("The place of a mark is not a number, or its width is not possible.", nameof(marks));
         }
 
         private static bool IsPlace(Vector3 position)

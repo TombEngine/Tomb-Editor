@@ -34,7 +34,8 @@ public sealed class EmitterRendererTests
     {
         using EmitterView view = CreateView(game);
 
-        byte[] without = view.Draw(false);
+        byte[] without = view.DrawRooms();
+        byte[] withModel = view.Draw(false);
         byte[] still = view.Draw(true);
 
         Assert.IsNull(view.Renderer.NextAnimationChange);
@@ -49,7 +50,7 @@ public sealed class EmitterRendererTests
         // Fire is more red than blue.
         (Vector3 light, _) = EmitterView.Compare(without, still);
         Assert.IsTrue(light.X > 100.0f && light.X > light.Z * 1.25f, $"{light}");
-        AssertSame(without, view.Draw(false));
+        AssertSame(withModel, view.Draw(false));
         view.AssertValid();
     }
 
@@ -63,7 +64,7 @@ public sealed class EmitterRendererTests
         foreach (EmitterKind kind in new[] { EmitterKind.WhiteSmoke, EmitterKind.Steam, EmitterKind.BlackSmoke })
         {
             using EmitterView view = CreateView(game, kind: kind);
-            (Vector3 brighter, Vector3 darker) = EmitterView.Compare(view.Draw(false), view.Draw(true));
+            (Vector3 brighter, Vector3 darker) = EmitterView.Compare(view.DrawRooms(), view.Draw(true));
 
             (Vector3 shown, Vector3 other) = kind == EmitterKind.BlackSmoke ? (darker, brighter) : (brighter, darker);
             Assert.IsTrue(shown.X > 20.0f && other.X < 1.0f, $"{kind}: {brighter} {darker}");
@@ -99,7 +100,7 @@ public sealed class EmitterRendererTests
         Assert.IsNull(view.Renderer.NextAnimationChange);
 
         room.Properties.Hidden = true;
-        AssertDiffers(view.Draw(false), view.Draw(true, s_time));
+        AssertDiffers(view.DrawRooms(), view.Draw(true, s_time));
         AssertSame(view.Draw(false, hidesHiddenRooms: true), view.Draw(true, s_time, hidesHiddenRooms: true));
         Assert.IsNull(view.Renderer.NextAnimationChange);
         view.AssertValid();
@@ -122,7 +123,7 @@ public sealed class EmitterRendererTests
     public void EveryModeShowsTheFlames(EditorMode mode)
     {
         using EmitterView view = CreateView(TRVersion.Game.TR4);
-        AssertDiffers(view.Draw(false, mode: mode), view.Draw(true, mode: mode));
+        AssertDiffers(view.DrawRooms(mode), view.Draw(true, mode: mode));
         view.AssertValid();
     }
 
@@ -138,7 +139,7 @@ public sealed class EmitterRendererTests
 
         // A blue object has a blue flame.
         emitter.Color = new Vector3(0.1f, 0.3f, 2.0f);
-        (Vector3 blue, _) = EmitterView.Compare(view.Draw(false), view.Draw(true));
+        (Vector3 blue, _) = EmitterView.Compare(view.DrawRooms(), view.Draw(true));
         Assert.IsTrue(blue.Z > blue.X, $"{blue}");
 
         emitter.Color = Vector3.One;
@@ -148,6 +149,39 @@ public sealed class EmitterRendererTests
         emitter.Position += Vector3.UnitY * 20000.0f;
         room.RemoveObject(level.Level, emitter);
         Assert.IsTrue(EmitterView.Compare(without, view.Draw(true)).Brighter.X < 5.0f);
+        view.AssertValid();
+    }
+
+    [TestMethod]
+    public void TheBoxOfASelectedEmitterLiesOverTheFlames_AndAWallHidesIt()
+    {
+        var level = new EmitterLevel(TRVersion.Game.TR4);
+        Room room = level.AddRoom(6, 6);
+        MoveableInstance emitter = level.Add(room, EmitterKind.Flame, new Vector3(3072.0f, 300.0f, 3072.0f));
+        using var view = new EmitterView(level.Level);
+        view.Camera = new ArcBallCamera(room.WorldPos + emitter.Position, 0.0f, 0.0f, -1.57f, 1.57f, 1800.0f, 10, 1000000, 0.9f);
+
+        // Every pixel of the lines has the plain color of the selection, whatever burns behind it.
+        byte[] burning = view.Draw(true, s_time);
+        view.Selected = emitter;
+        byte[] marked = view.Draw(true, s_time);
+        int[] changed = [.. Enumerable.Range(0, marked.Length / 4).Where(pixel => BitConverter.ToUInt32(marked, pixel * 4) != BitConverter.ToUInt32(burning, pixel * 4))];
+
+        Assert.IsTrue(changed.Length > 100, $"{changed.Length} pixels");
+        Assert.IsTrue(changed.All(pixel => BitConverter.ToUInt32(marked, pixel * 4) == 0xFFFF0000u));
+
+        // A step between the camera and the emitter.
+        float side = MathF.Sign(view.Camera.GetPosition().Z - (room.WorldPos.Z + emitter.Position.Z));
+
+        for (int x = 1; x < 5; x++)
+            room.Sectors[x, side > 0.0f ? 3 : 2].Floor = new SectorSurface { XnZp = 2048, XpZp = 2048, XpZn = 2048, XnZn = 2048 };
+
+        emitter.Position -= Vector3.UnitZ * side * 1024.0f;
+        level.Paint(room);
+        view.Renderer.InvalidateRoom(room);
+        marked = view.Draw(true, s_time);
+        view.Selected = null;
+        AssertSame(view.Draw(true, s_time), marked);
         view.AssertValid();
     }
 
@@ -194,7 +228,7 @@ public sealed class EmitterRendererTests
             // The flies are so small that the camera has to be near.
             using EmitterView view = CreateView(TRVersion.Game.TombEngine, kind: kind, ocb: ocb, size: 512);
             view.Camera = new ArcBallCamera(new Vector3(3072.0f, 1500.0f, 3072.0f), 0.0f, 0.0f, -1.57f, 1.57f, 1000.0f, 10, 1000000, 0.9f);
-            byte[] without = view.Draw(false);
+            byte[] without = view.DrawRooms();
             byte[] still = view.Draw(true);
 
             Assert.IsNull(view.Renderer.NextAnimationChange);
@@ -256,7 +290,7 @@ public sealed class EmitterRendererTests
         view.AssertValid();
 
         Vector3 GetLight()
-            => EmitterView.Compare(view.Draw(false), view.Draw(true)).Brighter;
+            => EmitterView.Compare(view.DrawRooms(), view.Draw(true)).Brighter;
     }
 
     // The emitter is over the view, and the water that falls through it is not.
@@ -269,7 +303,7 @@ public sealed class EmitterRendererTests
         using var view = new EmitterView(level.Level);
         view.Camera = new ArcBallCamera(new Vector3(3072.0f, 1500.0f, 3072.0f), 0.0f, 0.0f, -1.57f, 1.57f, 4096.0f, 10, 1000000, 0.9f);
 
-        AssertDiffers(view.Draw(false), view.Draw(true, s_time));
+        AssertDiffers(view.DrawRooms(), view.Draw(true, s_time));
         Assert.IsNotNull(view.Renderer.NextAnimationChange);
 
         // Beside the water nothing moves, although the reach of the drops is large.

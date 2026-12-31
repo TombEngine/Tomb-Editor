@@ -47,6 +47,7 @@ public sealed class EnemyWaysTests
 
             Assert.AreEqual(rig.Info.Revision, boxes.Revision);
             Assert.AreEqual(expected.Data.Boxes.Count, boxes.Items.Count, name);
+            CollectionAssert.AreEqual(expected.Zones.Select(static zone => zone.ToString()).ToArray(), boxes.Zones.Select(static zone => zone.ToString()).ToArray());
 
             for (int i = 0; i < boxes.Items.Count; i++)
             {
@@ -56,6 +57,15 @@ public sealed class EnemyWaysTests
                 Assert.AreEqual((i, rig.Ids.GetId(box.Room), expected.FloorOf(box)), (read.Number, read.Room, read.Floor), name);
                 Assert.AreEqual((box.Slope, box.Blockable, box.Unflipped, box.Flipped), (read.IsSlope, read.IsBlockable, read.IsThere, read.IsThereWhenFlipped), name);
                 Assert.AreEqual((expected.IsInWater(i, false), expected.IsInWater(i, true)), (read.IsWater, read.IsWaterWhenFlipped), name);
+                Assert.AreEqual((box.Shallow, box.Monkey), (read.IsShallowWater, read.HasMonkeySwing), name);
+                CollectionAssert.AreEqual(expected.Zones.Select(zone => (zone.ToString(), expected.ZoneOf(zone, false, i), expected.ZoneOf(zone, true, i))).ToArray(),
+                    read.Zones.Select(static zone => (zone.Kind.ToString(), zone.Number, zone.NumberWhenFlipped)).ToArray(), name);
+
+                foreach (EnemyZone kind in Enum.GetValues<EnemyZone>())
+                {
+                    EnemyBoxZone? zone = read.Zones.Where(zone => zone.Kind == kind).Cast<EnemyBoxZone?>().SingleOrDefault();
+                    Assert.AreEqual((read.IsThere ? zone?.Number : null, read.IsThereWhenFlipped ? zone?.NumberWhenFlipped : null), (read.GetZone(kind), read.GetZone(kind, isFlipped: true)), name);
+                }
                 CollectionAssert.AreEquivalent(expected.OverlapsTo(i).Select(static overlap => (overlap.From, overlap.Jump, overlap.Monkey)).ToArray(),
                     read.Links.Select(static link => (link.Box, link.IsJump, link.IsMonkeySwing)).ToArray(), name);
             }
@@ -148,6 +158,44 @@ public sealed class EnemyWaysTests
 
         static int[] Numbers(EnemyReachArea area, EnemyBoxAccess access)
             => [.. Enumerable.Range(0, area.Boxes.Count).Where(number => area.Boxes[number] == access)];
+    }
+
+    [TestMethod]
+    public void AStepThatIsTooHighPartsTheZones_OnlyForThoseWhoDoNotClimbIt()
+    {
+        using var rig = new WaysRig();
+        (Level level, Room room) = CreateStep(height: 512);
+        rig.Sessions.Open(level);
+        EnemyBoxes boxes = rig.WaitFor(rig.Enemies.ReadBoxesAsync())!;
+        EnemyBox low = boxes.Find(rig.Place(room, 1, 2))!, high = boxes.Find(rig.Place(room, 6, 2))!;
+        EnemyZone dog = rig.WaitFor(rig.Enemies.ReadMovementAsync(s_dog))!.Zone, climber = rig.WaitFor(rig.Enemies.ReadMovementAsync(s_climber))!.Zone;
+
+        Assert.AreNotEqual(low.GetZone(dog), high.GetZone(dog));
+        Assert.AreEqual(low.GetZone(climber), high.GetZone(climber));
+        Assert.IsNotNull(low.GetZone(climber));
+        Assert.AreEqual(0, boxes.Warnings.Count);
+    }
+
+    [TestMethod]
+    public void WhatIsWrongWithTheBoxesNamesItsRoom()
+    {
+        using var rig = new WaysRig();
+        (Level level, Room room) = CreateStep(height: 256);
+        room.Position = new VectorInt3(-3, 0, 2);
+        room.Sectors[2, 2].WallPortal = new PortalInstance(new RectangleInt2(2, 2, 2, 2), PortalDirection.WallPositiveX, room);
+        rig.Sessions.Open(level);
+        RoomId id = rig.Ids.GetId(room);
+
+        IReadOnlyList<EnemyBoxWarning> warnings = rig.WaitFor(rig.Enemies.ReadBoxesAsync())!.Warnings;
+
+        Assert.AreEqual(new EnemyBoxWarning(EnemyBoxWarningKind.RoomOutsideMap) { Place = new FindingPlace(id) }, warnings.Single(static warning => warning.Kind == EnemyBoxWarningKind.RoomOutsideMap));
+        Assert.IsTrue(warnings.Where(static warning => warning.Kind == EnemyBoxWarningKind.PortalLoop).All(warning => warning.Place!.Room == id));
+
+        // A level without a room that enemies could be in.
+        var empty = new LevelBuilder(TRVersion.Game.TR1);
+        empty.AddRoom("Room", 3, 3);
+        rig.Sessions.Open(empty.Build());
+        Assert.AreEqual(new EnemyBoxWarning(EnemyBoxWarningKind.TooFewBoxes), rig.WaitFor(rig.Enemies.ReadBoxesAsync())!.Warnings.Single());
     }
 
     [TestMethod]

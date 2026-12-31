@@ -7,6 +7,7 @@ using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Wad;
+using TombLib.Wad.Catalog;
 using WadTool.ExtensionHosting;
 using WadTool.Extensions;
 using WadTool.Services;
@@ -76,16 +77,27 @@ public sealed class ReferenceLevelReaderTests
         using ReferenceLevelReader reference = ActivatorUtilities.CreateInstance<ReferenceLevelReader>(scope.Services, scope.CreateFileRuns(), scope.CreateNotices());
         Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
         string file = Path.Combine(_folder, "Sounds.xml");
+        string missing = Path.Combine(_folder, "Missing.xml");
         var sounds = new WadSounds();
 
         sounds.SoundInfos.Add(new WadSoundInfo(9) { Name = "SPLASH" });
         sounds.SoundInfos.Add(new WadSoundInfo(4) { Name = "STEP", Samples = { new WadSample("step.wav") } });
         WadSounds.SaveToXml(file, sounds);
         level.Settings.SoundCatalogs.Add(new ReferencedSoundCatalog(level.Settings, file));
+        level.Settings.SoundCatalogs.Add(new ReferencedSoundCatalog(level.Settings, missing));
         level.Settings.SelectedSounds.Add(4);
+        level.Settings.SelectedSounds.Add(7);
         scope.Services.GetRequiredService<ReferenceLevelService>().Replace(level);
 
+        ReferenceLevel read = (await reference.ReadAsync())!;
+
         CollectionAssert.AreEqual(
-            new[] { new ReferenceSound(4, "STEP") { IsIncluded = true, SampleCount = 1 }, new ReferenceSound(9, "SPLASH") }, (await reference.ReadAsync())!.Sounds.ToArray());
+            new[] { new ReferenceSound(4, "STEP") { IsIncluded = true, SampleCount = 1, Catalog = file }, new ReferenceSound(9, "SPLASH") { Catalog = file } }, read.Sounds.ToArray());
+
+        CollectionAssert.AreEqual(
+            new[] { new ReferenceSound(7, TrCatalog.GetOriginalSoundName(TRVersion.Game.TR4, 7)) { IsIncluded = true } }, read.MissingSounds.ToArray());
+
+        CollectionAssert.AreEqual(new[] { (file, 2, false), (missing, 0, true) }, read.Catalogs.Select(static catalog => (catalog.File, catalog.SoundCount, catalog.Problem is not null)).ToArray());
+        StringAssert.Contains(read.Catalogs[1].Problem, missing);
     }
 }

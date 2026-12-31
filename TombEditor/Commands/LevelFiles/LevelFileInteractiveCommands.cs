@@ -19,7 +19,7 @@ internal static class LevelFileInteractiveCommands
     /// <param name="table">The command table.</param>
     public static void AddTo(InteractiveCommandTable table)
     {
-        table.Add("NewLevel", "New level", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.CreateNew(args.Window));
+        table.Add("NewLevel", "New level", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.CreateNew(args.Window, args.Values.Engine));
         table.Add("OpenLevel", "Open existing level...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Open(args.Window, args.Values.Path));
         table.Add("SaveLevel", "Save level", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Save(args.Window, false));
         table.Add("SaveLevelAs", "Save level as...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.SaveAs(args.Window, args.Values.Path, args.Values.Replace));

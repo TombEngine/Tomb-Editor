@@ -1,6 +1,7 @@
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
+using TombLib.LevelData.Compilers.Pathfinding.Preview;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -79,6 +80,15 @@ public class PathfindingPortalLoopTests
         Assert.AreNotEqual(PathfindingData.NoBox, data.SectorBox(level.Rooms[0]!, 1, 1), "the sectors beside the portals");
         Assert.IsTrue(reporter.Warnings.Count > 0);
         Assert.IsTrue(reporter.Warnings.Count(static warning => warning.StartsWith("Portals that lead back", StringComparison.Ordinal)) <= 1);
+
+        // Each warning has its place, once.
+        CollectionAssert.AllItemsAreUnique(data.PortalLoops.ToArray());
+        Assert.AreEqual(reporter.Warnings.Distinct().Count(), data.PortalLoops.Count);
+
+        // The preview has the rooms of the level.
+        PathfindingWarning[] loops = [.. PathfindingPreview.Build(level).Warnings.Where(static warning => warning.Kind == PathfindingWarningKind.PortalLoop)];
+        CollectionAssert.AreEqual(data.PortalLoops.Select(static loop => (loop.Room, loop.Sector)).ToArray(), loops.Select(static warning => (warning.Room, warning.Sector)).ToArray());
+        Assert.IsTrue(loops.All(warning => level.Rooms.Contains(warning.Room)));
     }
 
     private static PathfindingData Generate(Level level, IProgressReporter reporter)

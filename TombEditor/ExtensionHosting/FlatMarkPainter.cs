@@ -10,6 +10,7 @@ using TombEditor.Extensions;
 using TombEditor.Features.Map2D;
 using TombLib.LevelData;
 using TombLib.WPF;
+using Vector = System.Windows.Vector;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -27,13 +28,18 @@ internal sealed class FlatMarkPainter
     // From the point to its text.
     private const double TextDistance = 4.0;
 
+    // The head of an arrow, which grows with its line and takes at most a part of a short one.
+    private const double HeadLength = 12.0;
+    private const double HeadHalfWidth = 0.4;
+    private const double HeadMaxPart = 0.3;
+
     // An extension can show other texts all the time.
     private const int MostKeptTexts = 10_000;
     private const int MostKeptPens = 1_000;
 
     private static readonly Typeface s_typeface = new("Segoe UI");
 
-    private readonly Dictionary<Color, Pen> _pens = [];
+    private readonly Dictionary<(Color Color, double Thickness), Pen> _pens = [];
     private readonly Dictionary<(string Text, Color Color, double PixelsPerDip), DrawnText> _texts = [];
 
     /// <summary>Draws the marks of a room.</summary>
@@ -61,12 +67,24 @@ internal sealed class FlatMarkPainter
         // One drawing for all slanted lines of a color takes much less time than one for each line.
         var slanted = new Dictionary<Color, List<(Point From, Point To)>>();
 
-        foreach (LevelLine line in marks.Lines)
+        foreach (LevelMarks.PlacedLine placed in marks.Lines)
         {
-            if (Cut(Place(line.From), Place(line.To), cut) is not var (from, to))
+            if (!placed.ToMarkLine().TryGetEnds(placed.Room, out Vector3 start, out Vector3 end))
                 continue;
 
-            Color color = GetColor(line.Color);
+            (Point tail, Point tip) = (Place(start - placed.Room.WorldPos), Place(end - placed.Room.WorldPos));
+
+            if (Cut(tail, tip, cut) is not var (from, to))
+                continue;
+
+            Color color = GetColor(placed.Line.Color);
+
+            if (placed.Line.Style is { } style)
+            {
+                // The arrow is where the line ends, and not where the view does.
+                DrawArrow(dc, color, style.Width, from, to, hasHead: style.HasArrow && to == tip);
+                continue;
+            }
 
             if (from.X == to.X)
                 lines.DrawVertical(GetPen(color).Brush, LineThickness, from.X, from.Y, to.Y);
@@ -106,6 +124,42 @@ internal sealed class FlatMarkPainter
 
         Color GetColor(Vector3? color)
             => color?.ToClampedWPFColor() ?? usual;
+    }
+
+    private void DrawArrow(DrawingContext dc, Color color, double width, Point from, Point to, bool hasHead)
+    {
+        Vector way = to - from;
+
+        if (way.Length <= 0.0)
+            return;
+
+        double head = hasHead ? Math.Min(HeadLength + width, way.Length * HeadMaxPart) : 0.0;
+
+        way.Normalize();
+
+        Point neck = to - (way * head);
+        Vector across = new Vector(-way.Y, way.X) * (head * HeadHalfWidth);
+
+        dc.DrawLine(GetPen(color, width), from, neck);
+
+        if (hasHead)
+            dc.DrawGeometry(GetPen(color).Brush, null, CreateTriangle(neck - across, neck + across, to));
+    }
+
+    private static StreamGeometry CreateTriangle(Point a, Point b, Point c)
+    {
+        var geometry = new StreamGeometry();
+
+        using (StreamGeometryContext context = geometry.Open())
+        {
+            context.BeginFigure(a, isFilled: true, isClosed: true);
+            context.LineTo(b, isStroked: false, isSmoothJoin: false);
+            context.LineTo(c, isStroked: false, isSmoothJoin: false);
+        }
+
+        geometry.Freeze();
+
+        return geometry;
     }
 
     // The part of a line that is in an area, or null for none.
@@ -154,15 +208,15 @@ internal sealed class FlatMarkPainter
         return geometry;
     }
 
-    private Pen GetPen(Color color)
+    private Pen GetPen(Color color, double thickness = LineThickness)
     {
-        if (_pens.TryGetValue(color, out Pen? pen))
+        if (_pens.TryGetValue((color, thickness), out Pen? pen))
             return pen;
 
         if (_pens.Count >= MostKeptPens)
             _pens.Clear();
 
-        return _pens[color] = BrushHelpers.CreateFrozenPen(color, LineThickness);
+        return _pens[(color, thickness)] = BrushHelpers.CreateFrozenPen(color, thickness);
     }
 
     private DrawnText GetText(string text, Color color, double pixelsPerDip)

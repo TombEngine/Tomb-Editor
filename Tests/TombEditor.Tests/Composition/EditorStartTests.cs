@@ -62,7 +62,7 @@ public sealed class EditorStartTests
         var shown = new List<string?>();
         Level first = rig.Start();
 
-        rig.Provider.GetRequiredService<EditorStart>().ShowOpenFile(shown.Add);
+        rig.Provider.GetRequiredService<OpenLevelFile>().Follow(shown.Add);
 
         first.Settings.LevelFilePath = "first.prj2";
         rig.Provider.GetRequiredService<ICurrent<ILevelDocument>>().Value.AnnounceFileName();

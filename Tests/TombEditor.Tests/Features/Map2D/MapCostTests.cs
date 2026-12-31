@@ -157,9 +157,13 @@ public sealed class MapCostTests
                     if (right is { } pressed)
                         WindowMouse.Press(map, first, pressed);
 
-                    WindowMouse.Move(map, second);
-                    WindowMouse.Move(map, first);
-                    map.UpdateLayout();
+                    // Each round has a few moves more before it than the last one. The memory is cleaned up at regular distances, and the move after that takes more: it must not be the same one in all rounds.
+                    for (int extra = 0; extra <= round; extra++)
+                    {
+                        WindowMouse.Move(map, second);
+                        WindowMouse.Move(map, first);
+                        map.UpdateLayout();
+                    }
 
                     int before = map.Pictures;
                     object? start = changes?.Invoke();

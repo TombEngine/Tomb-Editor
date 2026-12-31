@@ -115,7 +115,7 @@ $topFilePatterns = @(
 )
 
 # The data folders, copied whole (after the exclusions below).
-$dataFolders = @('Assets', 'Catalogs', 'Configs', 'Licenses', 'Rendering', 'Resources', 'TIDE', 'runtimes')
+$dataFolders = @('Assets', 'Catalogs', 'Configs', 'Extensions', 'Licenses', 'Rendering', 'Resources', 'TIDE', 'runtimes')
 
 # The list of the components of other authors and the texts of their licenses: every file of the source ships, whatever its name.
 $licensesFolder = 'Licenses'
@@ -153,6 +153,10 @@ $required = [ordered]@{
     'Resources\tide_file.ico'        = 'the file type icon of .trproj (SuiteShellIntegration)'
     'Resources\Localization'         = 'the language files (TombLib.WPF localization)'
     'Resources\Themes'               = 'the color themes (TombLib.Theming.Wpf)'
+    'Extensions\TombEditor.TriggerLinks\extension.json'           = 'the description of the extension for the links of triggers (SuiteUserData.SuppliedExtensionsFolder)'
+    'Extensions\TombEditor.TriggerLinks\TombEditor.TriggerLinks.dll' = 'the extension for the links of triggers'
+    'Extensions\TombEditor.TriggerLinks\Icons\links.png'          = 'the icon of its command'
+    'Extensions\TombEditor.TriggerLinks\Texts\en.json'            = 'its texts'
     'Licenses\components.json'       = 'the components of other authors, for the About window of every tool (TombLib.WPF Dialogs\Licenses); Assert-StageComplete checks the texts beside it'
     'Assets\Wads'                    = 'the wads of a new Tomb Engine project (IdeResources.AssetsDirectory)'
     # The scripting providers. The language configuration and the TextMate grammar of each language: IScriptLanguage assets, ScriptResourceArea.Configs (GameFlowLanguage.cs, IrisScriptLanguage.cs,

@@ -50,7 +50,7 @@ internal sealed partial class PlayPlan
         _rules = new MovementRules(space, profile);
         _finder = new RouteFinder(_rules);
         _maxPlaces = maxPlaces;
-        _links = links.ToLookup(link => space.Settle(Here(link.From)), link => space.Settle(Here(link.To)));
+        _links = links.Where(link => IsOpen(link.From) && IsOpen(link.To)).ToLookup(link => space.Settle(Here(link.From)), link => space.Settle(Here(link.To)));
         Places = [.. AllPlaces()];
         _reached.EnsureCapacity(Places.Count);
         _unreachedAt.EnsureCapacity(Places.Count);
@@ -372,6 +372,10 @@ internal sealed partial class PlayPlan
     // A sector that a caller names in the base room, in the version of the room that is there now.
     private RoomCell Here(RoomCell cell)
         => cell with { Room = Space.VersionOf(cell.Room) };
+
+    // A flip map can put a wall where a way of the caller starts or ends.
+    private bool IsOpen(RoomCell cell)
+        => !Here(cell).Sector.IsFullWall;
 
     private RoomCell ColumnOf(RoomCell place)
         => place.Deck is null ? place : Space.Settle(place with { Deck = null });

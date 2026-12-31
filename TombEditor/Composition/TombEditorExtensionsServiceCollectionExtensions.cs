@@ -10,6 +10,7 @@ using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Features.Extensions;
+using TombEditor.LevelFiles;
 using TombEditor.LevelProblems;
 using TombEditor.Pathfinding;
 using TombEditor.Sessions;
@@ -43,6 +44,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<LevelReader>();
         services.TryAddSingleton<SectorReader>();
         services.TryAddSingleton<DrawnRoomReader>();
+        services.TryAddSingleton<OpenLevelMark>();
         services.TryAddSingleton<OpenLevelInfo>();
         services.TryAddSingleton<IOpenLevel>(static provider => provider.GetRequiredService<OpenLevelInfo>());
         services.TryAddSingleton<LevelWadReader>();
@@ -74,6 +76,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddScoped<GhostBlockEditSteps>();
         services.TryAddScoped<RoomEditSteps>();
         services.TryAddScoped<PiecePlacement>();
+        services.TryAddScoped<RoomWork>();
         services.TryAddScoped<LevelEditCheck>();
         services.TryAddScoped<LevelEditPreview>();
         services.TryAddScoped<LevelEditSteps>();
@@ -86,6 +89,9 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
         services.TryAddSingleton(static provider => new LevelBuilds(
             provider.GetRequiredService<ExtensionNotices>(), provider.GetService<ExtensionRuns>(), provider.GetRequiredService<IProgramCommands>, provider.GetService<IUiDispatcher>()));
+        services.TryAddSingleton<LevelCopies>();
+        services.TryAddSingleton<ILevelBackups>(static provider => new LevelBackups(
+            provider.GetRequiredService<IMessenger>(), provider.GetRequiredService<ExtensionNotices>(), provider.GetRequiredService<LevelCopies>().Write, provider.GetService<ExtensionRuns>(), provider.GetService<IUiDispatcher>()));
         services.TryAddSingleton<AddedLevelChecks>();
         services.TryAddSingleton<LevelProblemReader>();
         services.TryAddSingleton(static provider => new LevelCheckAccess(
@@ -98,9 +104,9 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<IEnemyWays>(static provider => ActivatorUtilities.CreateInstance<EnemyWays>(provider, GetWayRefusals(provider)));
         services.TryAddScoped<LevelGround>();
         services.TryAddSingleton<ILaraWays>(static provider => ActivatorUtilities.CreateInstance<LaraWays>(provider, GetWayRefusals(provider)));
-        services.TryAddSingleton<ILevelBackups, LevelBackups>();
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.TryAddSingleton<ILevelModes, LevelModes>();
+        services.TryAddSingleton<ILevelColors, LevelViewColors>();
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<OpenLevelInfo>().For(extension.Id)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelWads>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ITriggerCatalog>()));
@@ -116,17 +122,19 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPieces>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelDrops>().For(extension.Id)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
-        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name, extension.Id)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelCheckAccess>().For(extension)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IEnemyWays>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILaraWays>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelModes>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelColors>()));
 
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
             SuiteUserData.TombEditor, "Tomb Editor", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
         {
+            SuppliedFolder = SuiteUserData.SuppliedExtensionsFolder,
             ProgramLibrary = typeof(IOpenLevel).Assembly,
             MoreLibraries = [typeof(ExtensionWindow).Assembly],
             LogFile = Logging.LogFileName

@@ -35,6 +35,11 @@ namespace TombLib.Wad
         public bool HasDamagedData { get; set; }
 
         /// <summary>
+        /// What was left out, repaired or missing when this wad was loaded. The list is about that moment, and an edit of the wad does not change it.
+        /// </summary>
+        public List<WadLoadNote> LoadNotes { get; } = new List<WadLoadNote>();
+
+        /// <summary>
         /// What extensions keep in the wad file, also those that are not installed. It belongs to the file: an object that is copied into another wad takes none of it along.
         /// </summary>
         public ExtensionParts ExtensionParts { get; set; } = ExtensionParts.None;

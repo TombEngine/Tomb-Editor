@@ -1,9 +1,12 @@
 == neighbors
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
   RoomListChanged
@@ -24,10 +27,13 @@
 == neighbors, from the other side and at another height
   SelectedRoomChanged Room 2
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
   RoomListChanged
@@ -47,6 +53,7 @@
       Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
 == neighbors above and below on Z, in the lighting mode
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 3
   RoomPropertiesChanged Room 3
   RoomSectorPropertiesChanged Room 3
   RoomListChanged
@@ -59,10 +66,13 @@
   #4 removed
 == rooms that are not selected
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
   RoomListChanged
@@ -82,10 +92,13 @@
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
 == rooms that triggers point at
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 3
@@ -109,12 +122,16 @@
       Trigger <6, 6> to <6, 6> Trigger FlipMap Room Room 1
 == a flipped room into one without a flip room
   SelectedRoomChanged Room 2
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
+  RoomGeometryChanged Room 2 (Flipped)
   RoomPropertiesChanged Room 2 (Flipped)
   RoomSectorPropertiesChanged Room 2 (Flipped)
   RoomListChanged
@@ -137,14 +154,19 @@
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
       Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
 == two flipped rooms
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
+  RoomGeometryChanged Room 2 (Flipped)
   RoomPropertiesChanged Room 2 (Flipped)
   RoomSectorPropertiesChanged Room 2 (Flipped)
+  RoomGeometryChanged Room 1 (Flipped)
   RoomPropertiesChanged Room 1 (Flipped)
   RoomSectorPropertiesChanged Room 1 (Flipped)
   RoomListChanged
@@ -170,12 +192,16 @@
 == rooms with a portal in the floor, which is cut
   SelectedRoomChanged Room 0
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
   RoomPropertiesChanged Room 1
   RoomSectorPropertiesChanged Room 1
+  RoomGeometryChanged Room 0
   RoomPropertiesChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Cellar
   RoomPropertiesChanged Cellar
   RoomSectorPropertiesChanged Cellar
+  RoomGeometryChanged Room 2
   RoomPropertiesChanged Room 2
   RoomSectorPropertiesChanged Room 2
   RoomListChanged
@@ -198,6 +224,7 @@
       Portal Ceiling <2, 2> to <7, 7> to 'Room 0' None None
 == rooms that overlap
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 3
   RoomPropertiesChanged Room 3
   RoomSectorPropertiesChanged Room 3
   RoomListChanged

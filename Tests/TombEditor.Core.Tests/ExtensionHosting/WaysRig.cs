@@ -41,7 +41,7 @@ internal sealed class WaysRig : IDisposable
         Info = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(Ids), new SectorReader(Ids), new DrawnRoomReader(Ids),
             _services.GetRequiredService<ICurrent<ILevelLighting>>(), _services.GetRequiredService<IMessenger>(), Ids, new ExtensionNotices(new SilentMessages()), dispatcher);
         Enemies = new EnemyWays(Sessions, _services.GetRequiredService<ICurrent<PathfindingBoxes>>(), Info, Ids, static reason => reason, dispatcher);
-        Lara = new LaraWays(Sessions, _services.GetRequiredService<ICurrent<LevelGround>>(), Ids, static reason => reason, dispatcher);
+        Lara = new LaraWays(Sessions, _services.GetRequiredService<ICurrent<LevelGround>>(), Info, Ids, static reason => reason, dispatcher);
     }
 
     public LevelIds Ids { get; } = new();

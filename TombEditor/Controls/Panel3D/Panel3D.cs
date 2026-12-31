@@ -95,8 +95,6 @@ namespace TombEditor.Controls.Panel3D
         public bool BilinearFilter { get; set; }
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool AnimateTexturesAndEffects { get; set; }
-        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public bool ShowTriggerLinks { get; set; } = true;
 
         // Slide directions and illegal slopes affect the cached sector colors.
 
@@ -215,6 +213,7 @@ namespace TombEditor.Controls.Panel3D
 
         // Mouse interaction state
         private Point _lastMousePosition;
+        private bool _isPointerOver;
         private Point _startMousePosition;
         private bool _objectPlaced = false;
         private bool _noSelectionConfirm;
@@ -265,7 +264,7 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="strokes">Runs the strokes of the tools of extensions.</param>
         /// <param name="ids">Numbers the rooms and the objects for the extensions.</param>
         /// <param name="marks">The texts that extensions show.</param>
-        /// <param name="enemyReach">Tells where the last selected enemy of the open level can get to.</param>
+        /// <param name="enemyReach">Tells where the selected enemy of the open level can get to.</param>
         /// <param name="levelView">Hands the view to the extensions.</param>
         /// <param name="createGizmo">Makes the gizmo, which reads the settings of the view.</param>
         /// <param name="droppedFiles">Opens files that were dropped on the view.</param>
@@ -335,7 +334,7 @@ namespace TombEditor.Controls.Panel3D
             _gestureWatch = viewport.WatchGestures(() => IsGestureRunning);
             _extensionAttachment = levelView.Attach(this);
 
-            _viewAnimation = new ViewAnimationTimer(CanAnimate, RedrawLevel);
+            _viewAnimation = new ViewAnimationTimer(CanAnimate, RedrawAnimations);
 
             _viewProjection = Matrix4x4.Identity;
 
@@ -464,6 +463,7 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
+            _isPointerOver = false;
             ClearGizmoHover(_gizmo);
 
             if (MovePointer(null))

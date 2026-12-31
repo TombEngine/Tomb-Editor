@@ -46,6 +46,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.TryAddSingleton(provider => new ExtensionEnvironment(
 			SuiteUserData.TombIDE, "TombIDE", GetExtensionsFolder(environment), GetDataFolder(environment), static () => AppLocalization.Instance.LanguageTag)
 		{
+			SuppliedFolder = SuiteUserData.SuppliedExtensionsFolder,
 			ProgramLibrary = typeof(IOpenProjects).Assembly,
 			MoreLibraries = [typeof(ExtensionWindow).Assembly],
 			LogFile = Logging.LogFileName,

@@ -88,8 +88,9 @@ public sealed class RoomDeletion(
 
         document.AnnounceRoomListChange();
 
-        if (selection.Room is { } shown)
-            document.AnnounceRoomGeometryChange(shown);
+        // The faces that a portal took the place of are there again.
+        foreach (Room changed in neighbors.SelectMany(static neighbor => neighbor.Versions).Append(selection.Room).OfType<Room>().Distinct())
+            document.AnnounceRoomGeometryChange(changed);
 
         undo.Push();
 

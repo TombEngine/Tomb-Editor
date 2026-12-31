@@ -227,6 +227,40 @@ public sealed class ExtensionServicesTests
         }
     }
 
+    // A notice that the command raises is not a part of it.
+    [TestMethod]
+    public async Task TheProgramKnowsWhichExtensionRunsACommand_AndOnlyMeanwhile()
+    {
+        using var rig = new Rig();
+        var runs = rig.Program.Get<ExtensionRuns>();
+        var callers = new List<string?>();
+        IProgramCommands commands = new OwnProgramCommands(new Commands(async () =>
+        {
+            callers.Add(runs.CommandCaller);
+            await Task.Yield();
+            callers.Add(runs.CommandCaller);
+            runs.CallOutside(() => callers.Add(runs.CommandCaller));
+        }), runs, "Test.One");
+
+        Assert.IsInstanceOfType(rig.Get<IProgramCommands>(), typeof(OwnProgramCommands));
+        await commands.RunAsync("Any");
+        callers.Add(runs.CommandCaller);
+        CollectionAssert.AreEqual(new[] { "Test.One", "Test.One", null, null }, callers);
+    }
+
+    private sealed class Commands(Func<Task> work) : IProgramCommands
+    {
+        public IReadOnlyList<ProgramCommand> GetAll()
+            => [];
+
+        public async Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default)
+        {
+            await work();
+
+            return new(CommandOutcomeKind.Done);
+        }
+    }
+
     private sealed class Rig : IDisposable
     {
         public Rig(string? language = null)

@@ -50,6 +50,13 @@ namespace TombLib.Wad.Tr4Wad
             return wad;
         }
 
+        // Writes what happened to an object into the log, and into the wad for whoever wants to tell it.
+        private static void Note(Wad2 wad, WadLoadNoteKind kind, IWadObjectId id, string message, int? animation = null)
+        {
+            logger.Warn(message);
+            wad.LoadNotes.Add(new WadLoadNote(kind, message) { Id = id, Animation = animation });
+        }
+
         private static Dictionary<int, TextureArea> ConvertTr4TexturesToWadTexture(Tr4Wad oldWad, Wad2 wad)
         {
             var texInfos = new ConcurrentDictionary<int, TextureArea>();
@@ -259,7 +266,7 @@ namespace TombLib.Wad.Tr4Wad
                 var message = "Duplicated moveable ID " + oldMoveable.ObjectID + " was identified while loading " + oldWad.BaseName + ". ";
                 if (oldWad.LegacyNames.Count - oldWad.Statics.Count < moveableIndex)
                 {
-                    logger.Warn(message + "Can't restore real ID by name, name table is too short. Ignoring moveable.");
+                    Note(wad, WadLoadNoteKind.ObjectLeftOut, newId, message + "Can't restore real ID by name, name table is too short. Ignoring moveable.");
                     return null;
                 }
 
@@ -271,15 +278,15 @@ namespace TombLib.Wad.Tr4Wad
                     newId = new WadMoveableId(guessedId.Value);
                     if (wad.Moveables.ContainsKey(newId))
                     {
-                        logger.Warn(message + "Can't restore real ID by name, name table is inconsistent. Ignoring moveable.");
+                        Note(wad, WadLoadNoteKind.ObjectLeftOut, new WadMoveableId(oldMoveable.ObjectID), message + "Can't restore real ID by name, name table is inconsistent. Ignoring moveable.");
                         return null;
                     }
                     else
-                        logger.Warn(message + "Successfully restored real ID by name.");
+                        Note(wad, WadLoadNoteKind.ObjectRenumbered, newId, message + "Successfully restored real ID by name.");
                 }
                 else
                 {
-                    logger.Warn(message + "Can't find provided name in catalog. Ignoring moveable.");
+                    Note(wad, WadLoadNoteKind.ObjectLeftOut, newId, message + "Can't find provided name in catalog. Ignoring moveable.");
                     return null;
                 }
             }
@@ -423,7 +430,7 @@ namespace TombLib.Wad.Tr4Wad
                                 break;
 
                             default: // Ignore invalid anim commands (see for example karnak.wad)
-                                logger.Warn("Invalid anim command " + commandType);
+                                Note(wad, WadLoadNoteKind.CommandsLeftOut, newId, "Invalid anim command " + commandType + " in animation " + j + " of moveable " + newId.TypeId + ". It and the ones after it are left out.", j);
                                 goto ExitForLoop;
                         }
 
@@ -568,7 +575,7 @@ namespace TombLib.Wad.Tr4Wad
                 var message = "Duplicated static ID " + oldStaticMesh.ObjectId + " was identified while loading " + oldWad.BaseName + ". ";
                 if (oldWad.LegacyNames.Count - oldWad.Moveables.Count < staticIndex)
                 {
-                    logger.Warn(message + "Can't restore real ID by name, name table is too short. Ignoring static.");
+                    Note(wad, WadLoadNoteKind.ObjectLeftOut, newId, message + "Can't restore real ID by name, name table is too short. Ignoring static.");
                     return null;
                 }
 
@@ -580,15 +587,15 @@ namespace TombLib.Wad.Tr4Wad
                     newId = new WadStaticId(guessedId.Value);
                     if (wad.Statics.ContainsKey(newId))
                     {
-                        logger.Warn(message + "Can't restore real ID by name, name table is inconsistent. Ignoring static.");
+                        Note(wad, WadLoadNoteKind.ObjectLeftOut, new WadStaticId(oldStaticMesh.ObjectId), message + "Can't restore real ID by name, name table is inconsistent. Ignoring static.");
                         return null;
                     }
                     else
-                        logger.Warn(message + "Successfully restored real ID by name.");
+                        Note(wad, WadLoadNoteKind.ObjectRenumbered, newId, message + "Successfully restored real ID by name.");
                 }
                 else
                 {
-                    logger.Warn(message + "Can't find provided name in catalog. Ignoring static.");
+                    Note(wad, WadLoadNoteKind.ObjectLeftOut, newId, message + "Can't find provided name in catalog. Ignoring static.");
                     return null;
                 }
             }

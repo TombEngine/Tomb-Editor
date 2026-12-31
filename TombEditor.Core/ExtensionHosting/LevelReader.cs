@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -39,6 +40,7 @@ public sealed class LevelReader(LevelIds ids)
         Engine = EngineCatalog.GetName(level.Settings.GameVersion),
         HasUnsavedChanges = hasUnsavedChanges,
         Revision = revision,
+        LoadReport = ReadLoadReport(level),
         Setup = LevelSetupValues.Read(level.Settings),
         Rooms = [.. level.Rooms.Index().Where(static room => room.Item is not null).Select(room => ReadRoom(room.Item, room.Index))],
         CompiledRooms = [.. FindCompiledRooms(level).Select(ids.GetId)],
@@ -46,6 +48,15 @@ public sealed class LevelReader(LevelIds ids)
         Files = [.. ReadFiles(level.Settings)],
         AnimatedTextures = [.. level.Settings.AnimatedTextureSets.Select(set => AnimatedTextureValues.Read(set, level.Settings))]
     };
+
+    /// <summary>
+    /// Reads some objects of a level, on the UI thread.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="wanted">The objects. One that is not in the level is left out.</param>
+    /// <returns>The copies, in the order of the level.</returns>
+    public IReadOnlyList<LevelObject> ReadObjects(Level level, IReadOnlySet<ObjectId> wanted)
+        => wanted.Count == 0 ? [] : [.. level.ExistingRooms.SelectMany(static room => room.AnyObjects).Where(instance => wanted.Contains(ids.GetId(instance))).Select(instance => ReadObject(level.Settings, instance))];
 
     /// <summary>
     /// Gets the sectors of a rectangle.
@@ -63,6 +74,14 @@ public sealed class LevelReader(LevelIds ids)
     internal static IEnumerable<Room> FindCompiledRooms(Level level)
         => level.Settings.Engine.Options.IsUsed(LevelOption.RearrangeVerticalRooms) ? level.GetRearrangedRooms().Where(static room => room is not null) : level.ExistingRooms;
 
+    private static LevelLoadReport? ReadLoadReport(Level level) => level.LoadWarnings is not { } warnings ? null : new LevelLoadReport
+    {
+        IsFromNewerVersion = level.Settings.HasUnknownData,
+        IsDamaged = level.HasDamagedData,
+        Repairs = level.RepairMessage,
+        Warnings = [.. warnings]
+    };
+
     /// <summary>
     /// Reads the files that a level uses.
     /// </summary>
@@ -78,17 +97,36 @@ public sealed class LevelReader(LevelIds ids)
                 Height = texture.IsAvailable ? texture.Image.Height : null
             });
 
-        (LevelFileKind Kind, string? Path, string? Problem)[] files =
+        IEnumerable<LevelFile> wads = settings.Wads.Where(static wad => !string.IsNullOrEmpty(wad.Path))
+            .Select(wad => new LevelFile(LevelFileKind.Wad, settings.MakeAbsolute(wad.Path))
+            {
+                Problem = wad.LoadException?.Message,
+                Engine = wad.Wad is { } loaded ? EngineCatalog.GetName(loaded.GameVersion) : null
+            });
+
+        IEnumerable<LevelFile> models = settings.ImportedGeometries.Where(static geometry => !string.IsNullOrEmpty(geometry.Info.Path))
+            .Select(geometry => new LevelFile(LevelFileKind.ImportedGeometry, settings.MakeAbsolute(geometry.Info.Path))
+            {
+                Problem = geometry.LoadException?.Message,
+                Name = geometry.Info.Name,
+                Scale = geometry.Info.Scale,
+                TriangleCount = geometry.LoadedModel?.TotalTriangles,
+                Size = geometry.LoadedModel is { } model ? model.BoundingBox.Maximum - model.BoundingBox.Minimum : null
+            });
+
+        return
         [
-            .. settings.Wads.Select(static wad => (LevelFileKind.Wad, wad.Path, wad.LoadException?.Message)),
-            .. settings.SoundCatalogs.Select(static catalog => (LevelFileKind.SoundCatalog, catalog.Path, catalog.LoadException?.Message)),
-            .. settings.ImportedGeometries.Select(static geometry => (LevelFileKind.ImportedGeometry, geometry.Info.Path, geometry.LoadException?.Message)),
-            (LevelFileKind.Font, settings.FontTextureFilePath, null),
-            (LevelFileKind.Sky, settings.SkyTextureFilePath, null),
-            (LevelFileKind.ExtraSprites, settings.Tr5ExtraSpritesFilePath, null)
+            .. textures,
+            .. wads,
+            .. settings.SoundCatalogs.SelectMany(catalog => Read(LevelFileKind.SoundCatalog, catalog.Path, catalog.LoadException)),
+            .. models,
+            .. Read(LevelFileKind.Font, settings.FontTextureFilePath),
+            .. Read(LevelFileKind.Sky, settings.SkyTextureFilePath),
+            .. Read(LevelFileKind.ExtraSprites, settings.Tr5ExtraSpritesFilePath)
         ];
 
-        return textures.Concat(files.Where(static file => !string.IsNullOrEmpty(file.Path)).Select(file => new LevelFile(file.Kind, settings.MakeAbsolute(file.Path)) { Problem = file.Problem }));
+        IEnumerable<LevelFile> Read(LevelFileKind kind, string? path, Exception? problem = null)
+            => string.IsNullOrEmpty(path) ? [] : [new LevelFile(kind, settings.MakeAbsolute(path)) { Problem = problem?.Message }];
     }
 
     /// <summary>

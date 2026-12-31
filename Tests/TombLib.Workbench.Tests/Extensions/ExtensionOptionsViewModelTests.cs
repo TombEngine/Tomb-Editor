@@ -1,5 +1,8 @@
+using System.Numerics;
+using System.Windows.Media;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombLib.Workbench.Tests.Extensions;
@@ -131,6 +134,21 @@ public sealed class ExtensionOptionsViewModelTests
     }
 
     [TestMethod]
+    public void AnOptionThatASwitchReplaces_IsGrayWhileTheSwitchIsOn()
+    {
+        var hasFolder = new SwitchOption("hasFolder", "Export", Default: true);
+        var isLevelFolder = new SwitchOption("isLevelFolder", "Use the folder of the level", Default: true) { EnabledBy = hasFolder };
+        var form = new ExtensionOptionForm([hasFolder, isLevelFolder, new TextOption("folder", "Folder", "C:") { DisabledBy = isLevelFolder }]);
+        ExtensionOptionRow folder = form.Rows[2];
+
+        Assert.AreEqual((false, true), (folder.IsEnabled, folder.HasSwitch));
+        ((SwitchOptionRow)form.Rows[1]).IsOn = false;
+        Assert.IsTrue(folder.IsEnabled);
+        ((SwitchOptionRow)form.Rows[0]).IsOn = false;
+        Assert.AreEqual((false, "C:"), (folder.IsEnabled, folder.Value), "The switch has no effect itself.");
+    }
+
+    [TestMethod]
     public void TheOptionsOfASectionAreTogether_WhereItsFirstOneIs()
     {
         var form = new ExtensionOptionForm(
@@ -170,6 +188,41 @@ public sealed class ExtensionOptionsViewModelTests
         Assert.AreEqual("keep", row.Value);
     }
 
+    [TestMethod]
+    public void AnOptionThatIsNotOnThePage_HasNoRow_AndItsValueStays()
+    {
+        SwitchOption hidden = s_switch with { IsOnPage = false };
+        ExtensionOptionGroup group = new ExtensionOptionsViewModel([Extension("A", hidden, s_text), Extension("B", hidden)]).Groups.Single();
+        Assert.AreEqual("text", group.Rows.Single().Option.Name, "The other extension has no group.");
+
+        ExtensionOptionsViewModel page = new([Extension("A", hidden, s_text)]);
+        IReadOnlyDictionary<string, string> stored = Store((hidden, true));
+        page.Show(stored);
+        page.ShowDefaults();
+
+        CollectionAssert.AreEquivalent(stored.ToDictionary(), page.Collect(stored).ToDictionary());
+    }
+
+    [TestMethod]
+    public void AColorIsPickedInTheColorPickerOfTheProgram()
+    {
+        var option = new ColorOption("color", "Color", new Vector3(1.0f, 0.0f, 0.0f));
+        var picker = new Picker();
+        var page = new ExtensionOptionsViewModel([Extension("A", option)], picker);
+        var row = (ColorOptionRow)page.Groups[0].Rows[0];
+
+        page.Show(new Dictionary<string, string>());
+        row.PickCommand.Execute(null);
+        Assert.AreEqual((option.Default, 0), (row.Color, page.GetChanges().Count), "The user cancelled it.");
+
+        picker.Answer = new Vector3(0.0f, 1.0f, 0.0f);
+        row.PickCommand.Execute(null);
+
+        Assert.AreEqual(Color.FromRgb(0, 255, 0), row.Shown);
+        Assert.AreEqual("#00FF00", page.Collect(new Dictionary<string, string>())["Test.A/color"]);
+        CollectionAssert.AreEqual(new[] { option.Default, option.Default }, picker.Begun, "It begins with the color that the page shows.");
+    }
+
     private static ExtensionOptionsViewModel CreatePage()
         => new([Extension("A", s_switch, s_number, s_text, s_list)]);
 
@@ -181,4 +234,18 @@ public sealed class ExtensionOptionsViewModelTests
 
     private static RunningExtension Extension(string name, params ExtensionOption[] options)
         => new(new("Test." + name, name, "1.0", "Someone", string.Empty, name + ".dll"), string.Empty, [], options);
+
+    private sealed class Picker : IColorPickerService
+    {
+        public Vector3? Answer { get; set; }
+
+        public List<Vector3> Begun { get; } = [];
+
+        public Vector3? PickColor(Vector3 initialColor, Action<Vector3>? onColorChanged = null)
+        {
+            Begun.Add(initialColor);
+
+            return Answer;
+        }
+    }
 }

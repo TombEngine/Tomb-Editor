@@ -75,7 +75,6 @@ DrawRoomNames: -
 DrawSeamCracks: -
 DrawSlideDirections: -
 DrawStatics: -
-DrawTriggerLinks: -
 DrawVolumes: -
 DrawWhiteTextureLightingOnly: -
 DuplicateRoom: Ctrl+Shift+Alt+U[85]
