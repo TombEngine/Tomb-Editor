@@ -18,6 +18,7 @@ using TombEditor.Undo;
 using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.WPF;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Tests.Characterization;
@@ -63,6 +64,10 @@ internal static partial class CommandRunner
         // As the UI thread of the program does, this thread gets the end of its background work as a message. Without that, the end would come on a thread of the pool, now and then in the middle of the
         // case. Nothing reads the messages, because a case ends with its command.
         SynchronizationContext.SetSynchronizationContext(new QueuedSynchronizationContext());
+
+        // The messages of the commands come from the language files, whichever test runs first.
+        if (AppLocalization.Instance.LanguageTag is null)
+            _ = AppLocalization.Instance.LoadLanguage("en");
 
         using var guard = new WindowCreationGuard();
 

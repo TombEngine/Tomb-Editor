@@ -149,6 +149,19 @@ public sealed class SceneFogTests
         => Assert.AreEqual(expected, SceneFog.GetNote(EngineSpec.Of(version).Fog, new LevelFog { Source = source }, new FogSwitches(showsBulbs, showsDistance), isGameView));
 
     [TestMethod]
+    // Tomb Engine has no distance fog by itself, the other engines have one.
+    [DataRow(TRVersion.Game.TombEngine, false, true, FogNote.NoDistance)]
+    [DataRow(TRVersion.Game.TombEngine, false, false, FogNote.None)]
+    [DataRow(TRVersion.Game.TombEngine, true, true, FogNote.None)]
+    [DataRow(TRVersion.Game.TRNG, false, true, FogNote.None)]
+    public void TheNoteTellsThatTheScriptSetsNoDistanceFog(TRVersion.Game version, bool hasRange, bool isGameView, FogNote expected)
+    {
+        var script = new LevelFog { Source = LevelFogSource.Script, Range = hasRange ? (2.0f, 8.0f) : null };
+
+        Assert.AreEqual(expected, SceneFog.GetNote(EngineSpec.Of(version).Fog, script, s_all, isGameView));
+    }
+
+    [TestMethod]
     public void TheNoteTellsThatTheScriptTurnsTheBulbsOff()
     {
         FogRules rules = EngineSpec.Of(TRVersion.Game.TRNG).Fog;
