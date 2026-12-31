@@ -153,6 +153,12 @@ public sealed class PanelExampleTests
             Saved?.Invoke(new LevelNotice(0));
         }
 
+        public Task<LevelFileState?> ReadFileStateAsync(CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public Task<bool> IsOpenElsewhereAsync(string path, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
         public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 

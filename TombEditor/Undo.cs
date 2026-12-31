@@ -823,12 +823,18 @@ namespace TombEditor
         /// </summary>
         public bool EnsureNoResourceChangePending()
         {
-            if (_pendingBackgroundResourceChanges == 0)
+            if (PendingResourceChange is not { } reason)
                 return true;
 
-            Notifications.Refuse("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
+            Notifications.Refuse(reason, PopupType.Info);
             return false;
         }
+
+        /// <summary>
+        /// Gets the words for the user while a change of the level resources runs in the background, or <see langword="null"/> when none does.
+        /// </summary>
+        internal string? PendingResourceChange
+            => _pendingBackgroundResourceChanges == 0 ? null : "A resource is still being reloaded; try again when it finishes.";
 
         internal void EndBackgroundResourceChange()
             => _pendingBackgroundResourceChanges--;

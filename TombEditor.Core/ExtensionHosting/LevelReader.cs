@@ -40,6 +40,7 @@ public sealed class LevelReader(LevelIds ids)
         Engine = EngineCatalog.GetName(level.Settings.GameVersion),
         HasUnsavedChanges = hasUnsavedChanges,
         Revision = revision,
+        LoadReport = ReadLoadReport(level),
         Setup = LevelSetupValues.Read(level.Settings),
         Rooms = [.. level.Rooms.Index().Where(static room => room.Item is not null).Select(room => ReadRoom(room.Item, room.Index))],
         CompiledRooms = [.. FindCompiledRooms(level).Select(ids.GetId)],
@@ -64,6 +65,14 @@ public sealed class LevelReader(LevelIds ids)
     internal static IEnumerable<Room> FindCompiledRooms(Level level)
         => level.Settings.Engine.Options.IsUsed(LevelOption.RearrangeVerticalRooms) ? level.GetRearrangedRooms().Where(static room => room is not null) : level.ExistingRooms;
 
+    private static LevelLoadReport? ReadLoadReport(Level level) => level.LoadWarnings is not { } warnings ? null : new LevelLoadReport
+    {
+        IsFromNewerVersion = level.Settings.HasUnknownData,
+        IsDamaged = level.HasDamagedData,
+        Repairs = level.RepairMessage,
+        Warnings = [.. warnings]
+    };
+
     /// <summary>
     /// Reads the files that a level uses.
     /// </summary>
@@ -79,6 +88,13 @@ public sealed class LevelReader(LevelIds ids)
                 Height = texture.IsAvailable ? texture.Image.Height : null
             });
 
+        IEnumerable<LevelFile> wads = settings.Wads.Where(static wad => !string.IsNullOrEmpty(wad.Path))
+            .Select(wad => new LevelFile(LevelFileKind.Wad, settings.MakeAbsolute(wad.Path))
+            {
+                Problem = wad.LoadException?.Message,
+                Engine = wad.Wad is { } loaded ? EngineCatalog.GetName(loaded.GameVersion) : null
+            });
+
         IEnumerable<LevelFile> models = settings.ImportedGeometries.Where(static geometry => !string.IsNullOrEmpty(geometry.Info.Path))
             .Select(geometry => new LevelFile(LevelFileKind.ImportedGeometry, settings.MakeAbsolute(geometry.Info.Path))
             {
@@ -92,7 +108,7 @@ public sealed class LevelReader(LevelIds ids)
         return
         [
             .. textures,
-            .. settings.Wads.SelectMany(wad => Read(LevelFileKind.Wad, wad.Path, wad.LoadException)),
+            .. wads,
             .. settings.SoundCatalogs.SelectMany(catalog => Read(LevelFileKind.SoundCatalog, catalog.Path, catalog.LoadException)),
             .. models,
             .. Read(LevelFileKind.Font, settings.FontTextureFilePath),

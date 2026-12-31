@@ -39,6 +39,12 @@ public sealed record LevelFile(LevelFileKind Kind, string FileName)
     /// <summary>Gets why the editor could not load the file, or <see langword="null"/> when it did or never loads this kind.</summary>
     public string? Problem { get; init; }
 
+    /// <summary>
+    /// Gets the name of the engine that a wad was made for, as in <see cref="LevelContent.Engine"/>, or <see langword="null"/> for another file or a wad that could not be loaded. A wad of another engine than that of the level can
+    /// have objects that do not fit its slots.
+    /// </summary>
+    public string? Engine { get; init; }
+
     /// <summary>Gets the width of a picture with textures in pixels, or <see langword="null"/> for another file or one that could not be loaded.</summary>
     public int? Width { get; init; }
 

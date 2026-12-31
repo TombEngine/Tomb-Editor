@@ -189,19 +189,10 @@ internal sealed class LevelTexturePixels(
 
     private TextureOutcome? GetRefusal(LevelSession? session, ExtensionRun? run)
     {
-        if (session is null)
-            return Refuse(RefusalKind.NothingOpen, "NoLevel");
-
-        if (!ReferenceEquals(sessions.Current, session) || run?.CanChange(session) == false)
+        if (session is not null && !ReferenceEquals(sessions.Current, session))
             return Refuse(RefusalKind.NothingOpen, "GroupOfOtherLevel");
 
-        if (run is { IsReadOnly: true })
-            return Refuse(RefusalKind.NotPossible, "BeforeBuild");
-
-        if (user.IsWindowOpen)
-            return Refuse(RefusalKind.Busy, "WindowOpen");
-
-        return user.IsDragging ? Refuse(RefusalKind.Busy, "Dragging") : null;
+        return refusals.FindRefusal(session, run, user) is { } refusal ? new TextureOutcome(OutcomeKind.Refused) { Refusal = refusal.Kind, Reason = refusal.Reason } : null;
     }
 
     private TextureOutcome Refuse(RefusalKind kind, string reason, params object[] arguments)

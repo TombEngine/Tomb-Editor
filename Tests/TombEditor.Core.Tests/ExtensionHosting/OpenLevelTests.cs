@@ -5,6 +5,7 @@ using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.LevelFiles;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Selection;
@@ -83,6 +84,22 @@ public sealed class OpenLevelTests
         CollectionAssert.AreEqual(new[] { LevelFileKind.Texture, LevelFileKind.Sky }, content.Files.Select(static file => file.Kind).ToArray());
         Assert.IsNotNull(content.Files[0].Problem);
         Assert.IsNull(content.Files[1].Problem);
+    }
+
+    [TestMethod]
+    public void AWadTellsItsEngine_OnceItIsLoaded()
+    {
+        using var rig = new Rig();
+        LevelSettings settings = rig.Level.Settings;
+        var loaded = new ReferencedWad(settings, Path.Combine(Path.GetTempPath(), "te-loaded.wad2"));
+
+        typeof(ReferencedWad).GetProperty(nameof(ReferencedWad.Wad))!.SetValue(loaded, new Wad2 { GameVersion = TRVersion.Game.TombEngine });
+        settings.Wads.AddRange([loaded, new ReferencedWad(settings, Path.Combine(Path.GetTempPath(), "te-gone.wad2")), new ReferencedWad()]);
+        settings.SkyTextureFilePath = "Sky.pc";
+
+        CollectionAssert.AreEqual(
+            new[] { ("te-loaded.wad2", "TombEngine"), ("te-gone.wad2", null), ("Sky.pc", null) },
+            rig.Extension.Read()!.Files.Select(static file => (Path.GetFileName(file.FileName), file.Engine)).ToArray());
     }
 
     [TestMethod]
@@ -236,6 +253,85 @@ public sealed class OpenLevelTests
 
         rig.Level.KnownFile = DiskFileStamp.Read(file);
         Assert.AreEqual((file, file), (rig.Extension.FileName, rig.Extension.Read()!.FileName));
+    }
+
+    [TestMethod]
+    public void AnExtensionReadsWhatWasFoundWhenTheLevelWasOpened()
+    {
+        using var rig = new Rig();
+
+        Assert.IsNull(rig.Extension.Read().LoadReport, "A new level was read from no file.");
+
+        rig.Level.LoadWarnings = [];
+        Assert.AreEqual((false, false, null, 0), Describe(rig.Extension.Read().LoadReport!));
+
+        rig.Level.LoadWarnings = ["A trigger was left out."];
+        rig.Level.RepairMessage = "A ghost block was flat.";
+        rig.Level.HasDamagedData = rig.Level.Settings.HasUnknownData = true;
+        Assert.AreEqual((true, true, "A ghost block was flat.", 1), Describe(rig.Extension.Read().LoadReport!));
+        Assert.AreEqual("A trigger was left out.", rig.Extension.Read().LoadReport!.Warnings.Single());
+
+        static (bool, bool, string?, int) Describe(LevelLoadReport report)
+            => (report.IsFromNewerVersion, report.IsDamaged, report.Repairs, report.Warnings.Count);
+    }
+
+    [TestMethod]
+    public void AnExtensionLearnsWhetherSomethingElseChangedTheFile()
+    {
+        using var rig = new Rig();
+        using var nothingOpen = new Rig(isOpen: false);
+        string folder = Directory.CreateTempSubdirectory("te-file-state-").FullName;
+
+        try
+        {
+            string file = Path.Combine(folder, "level.prj2");
+            string other = Path.Combine(folder, "other.prj2");
+
+            File.WriteAllText(file, "as it was saved");
+            File.WriteAllText(other, "the work of the user");
+            Assert.AreEqual((null, null), (ReadState(rig), ReadState(nothingOpen)));
+
+            // An import names the file beside the old one, which can hold another level.
+            rig.Level.Settings.LevelFilePath = file;
+            Assert.IsNull(ReadState(rig));
+
+            rig.Level.KnownFile = DiskFileStamp.Read(file);
+            Assert.AreEqual(LevelFileState.Unchanged, ReadState(rig));
+
+            File.WriteAllText(file, "as something else wrote it");
+            Assert.AreEqual(LevelFileState.Changed, ReadState(rig));
+
+            rig.Level.KnownFile = DiskFileStamp.Read(file);
+            rig.Level.Settings.LevelFilePath = other;
+            Assert.AreEqual(LevelFileState.Changed, ReadState(rig), "As after another file was chosen in the level settings.");
+
+            rig.Level.Settings.LevelFilePath = file;
+            File.Delete(file);
+            Assert.AreEqual(LevelFileState.Missing, ReadState(rig));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+
+        static LevelFileState? ReadState(Rig rig)
+            => rig.Extension.ReadFileStateAsync().GetAwaiter().GetResult();
+    }
+
+    [TestMethod]
+    public async Task AnExtensionLearnsWhetherAnotherWindowHasALevelOpen()
+    {
+        using var rig = new Rig();
+        using var otherWindow = new OpenLevelMark();
+        string file = Path.Combine(Path.GetTempPath(), "te-open-" + Guid.NewGuid().ToString("N"), "level.prj2");
+
+        rig.Mark.Set(file);
+        Assert.IsFalse(await rig.Extension.IsOpenElsewhereAsync(file));
+
+        otherWindow.Set(file);
+        Assert.IsTrue(await rig.Extension.IsOpenElsewhereAsync(file));
+        Assert.IsFalse(await rig.Extension.IsOpenElsewhereAsync(Path.ChangeExtension(file, ".other.prj2")));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => rig.Extension.IsOpenElsewhereAsync("level.prj2"));
     }
 
     [TestMethod]
@@ -524,7 +620,7 @@ public sealed class OpenLevelTests
             LevelIds ids = Ids;
             var notices = new ExtensionNotices(new SilentMessages());
             _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), new DrawnRoomReader(ids),
-                _services.GetRequiredService<ICurrent<ILevelLighting>>(), Messenger, ids, notices);
+                _services.GetRequiredService<ICurrent<ILevelLighting>>(), Messenger, ids, notices, mark: Mark);
             Extension.Opened += _ => Hear("Opened");
             Extension.Changed += _ => Hear("Changed");
             Extension.Saved += _ => Hear("Saved");
@@ -540,6 +636,8 @@ public sealed class OpenLevelTests
         }
 
         public LevelIds Ids { get; } = new();
+
+        public OpenLevelMark Mark { get; } = new();
 
         public ILevelSessionHost Sessions { get; }
 
@@ -568,6 +666,7 @@ public sealed class OpenLevelTests
         {
             _selection.Dispose();
             _extension.Dispose();
+            Mark.Dispose();
             _services.Dispose();
             _settings.Dispose();
         }

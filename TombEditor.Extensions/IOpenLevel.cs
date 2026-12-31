@@ -31,6 +31,37 @@ public interface IOpenLevel
     long Revision { get; }
 
     /// <summary>
+    /// Looks whether the level file (<see cref="FileName"/>) is still as the editor has read or saved it last. Nothing tells of a change of the file, so ask when it matters.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels a question that waits for the UI thread.</param>
+    /// <returns>The state of the file now, or <see langword="null"/> when no level is open or the level was never saved.</returns>
+    /// <exception cref="OperationCanceledException">The question was canceled, or the editor has ended.</exception>
+    /// <remarks>
+    /// The editor compares the time and the size of the file. When the user saves over a file that has changed, the editor asks first, also when an extension runs the command <c>SaveLevel</c>. The command <c>SaveLevelAs</c> with the path
+    /// of the level and a value for <c>replace</c> asks nothing.
+    /// </remarks>
+    /// <example>
+    /// Opens the level again after another program wrote it, unless the user has changed it too:
+    /// <code>
+    /// if (await level.ReadFileStateAsync() is LevelFileState.Changed &amp;&amp; !history.HasUnsavedChanges)
+    ///     await commands.RunAsync("OpenLevel", new Dictionary&lt;string, object&gt; { ["path"] = level.FileName! });
+    /// </code>
+    /// </example>
+    Task<LevelFileState?> ReadFileStateAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Looks whether another window of Tomb Editor has a level file open, so that a change of the file from here would get lost or in the way.
+    /// </summary>
+    /// <param name="path">The full path of the level file, which can be that of the open level.</param>
+    /// <param name="cancellationToken">Cancels a question that waits for the UI thread.</param>
+    /// <returns>
+    /// <see langword="true"/> when another window of the user has the file open. A window that opened it by another path, such as a mapped drive instead of its network name, and a window on another computer are not found.
+    /// </returns>
+    /// <exception cref="ArgumentException">The path is not a full path.</exception>
+    /// <exception cref="OperationCanceledException">The question was canceled, or the editor has ended.</exception>
+    Task<bool> IsOpenElsewhereAsync(string path, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Tells what may have changed since a revision, so that only that needs another look. It takes much less time than <see cref="ReadAsync"/> and can be asked at each notice.
     /// </summary>
     /// <param name="revision">The revision that is known, such as the one of the content that was read last (<see cref="LevelContent.Revision"/>).</param>
@@ -88,4 +119,19 @@ public sealed record LevelNotice(long Revision)
     /// itself for ever. It is <see langword="false"/> when the user or another extension changed something too, and for a level that was opened or saved.
     /// </summary>
     public bool IsOwn { get; init; }
+}
+
+/// <summary>
+/// What became of the file of the open level since the editor read or saved it last. A later version can add values.
+/// </summary>
+public enum LevelFileState
+{
+    /// <summary>The file is as the editor left it.</summary>
+    Unchanged,
+
+    /// <summary>Something else has written the file, such as another window or program. A save would replace that.</summary>
+    Changed,
+
+    /// <summary>The file is gone.</summary>
+    Missing
 }

@@ -1955,3 +1955,14 @@ Heights of the floor corners in clicks, in the order XnZp, XpZp, XpZn, XnZn.
 | TombEngine | the same step | only the sloped half, toward the higher Z |
 | TR2 | 0, 5, 0, 0 | none; from TR3 on, the half at XpZp has one toward the lower X |
 | TR4, TR1X | 0, 2, 0, 0, diagonal step with the corner XnZn, whose half at XpZp is at 6 on the diagonal | none; with 1 and 5 there is one toward the higher X |
+
+## A level file that something else has changed
+
+Tomb Editor with "Allow multiple instances" on, and a level that is saved.
+
+1. Open the level, copy an older version of its file over it in Explorer, change something in the level and press Ctrl+S. A question names the file and says that something else wrote it, and No is the default button. No and X
+   leave the file and the unsaved changes as they are, "Save level as..." then saves to another file, and Yes replaces the file. The next Ctrl+S asks nothing.
+2. The same with "Yes" to the question about unsaved changes when the editor is closed: No to the second question keeps the editor open.
+3. Open the level in two windows, change and save it in both. The second save asks. Then save in the first one again: it asks too.
+4. Wait for an autosave while the file has changed: nothing asks, and the backup is there.
+5. Work for a while on a level in a folder that OneDrive or another program keeps in step, and save now and then. When nobody else changes the file, nothing asks.

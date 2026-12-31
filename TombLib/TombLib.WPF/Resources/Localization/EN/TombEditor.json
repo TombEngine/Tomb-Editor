@@ -1598,6 +1598,7 @@
     "CommandValues": {
         "Clicks": "Steps",
         "Step": "Step height",
+        "Engine": "Engine",
         "Path": "Level file",
         "Tags": "Tags",
         "AllTags": "Only rooms with all tags",
@@ -1625,6 +1626,8 @@
         "SoundsDescription": "It gives the sounds of the level their names.",
         "RespectMousepatch": "Respect T4Larson's mousepatch flyby handling",
         "HalfPixelCorrection": "Use half-pixel UV correction",
+        "Unattended": "Do not wait for the user",
+        "UnattendedImport": "The window of the import closes also when it fails, and a file that cannot be loaded is a warning instead of a question. Unsaved changes are still asked about.",
         "ModelPath": "3D file",
         "Preset": "Export settings",
         "Replace": "Replace a file that exists",
@@ -1835,6 +1838,9 @@
         "TextureFilePixels": "The texture file '{0}' cannot hold the new pixels in a way that the level shows them as they should be.",
         "TextureFileTitle": "Change a texture file",
         "TextureFileQuestion": "{0} wants to change {1} pixels of the texture file\n\n{2}\n\nThe file is overwritten, and undo does not bring the old picture back. Change it?",
+        "CopyName": "A copy of the level needs a full path that ends with .prj2, not '{0}'.",
+        "CopyOwnFile": "The file '{0}' is the one of the level itself, so no copy can be written to it.",
+        "CopyExists": "The file '{0}' exists already.",
         "TextureFileDeclined": "You did not want the texture file to be changed."
     },
     "Clipboard": {
@@ -1858,6 +1864,11 @@
         "Recent": "recently used",
         "Other": "other commands",
         "Unavailable": "Not available right now."
+    },
+    "LevelFiles": {
+        "ChangedFileCaption": "File has changed",
+        "ChangedFile": "The file \"{0}\" was written by something else since the level was opened from it or saved to it.",
+        "MsgChangedFile": "The file \"{0}\" was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes.\n\nDo you want to save the level anyway? To keep both, choose No and save it to another file with \"Save level as...\"."
     },
     "LevelWays": {
         "NoLevel": "No level is open.",

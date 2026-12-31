@@ -125,18 +125,17 @@ public sealed class LevelFileServices(
         CollectClosedLevelLater();
         document.Value.MarkSaved();
 
+        (string Id, string Name)[] keepers = [.. level.ExtensionParts.Parts.Select(static part => (part.Id, part.Name))];
+        string? nodes = MissingNodeFunctions.Find(level.Settings.AllEventSets) is { Count: > 0 } functions
+            ? "No node catalog has these functions, which nodes of the level use: " + string.Join(", ", functions) + ".\nThe nodes are kept as they are. An extension that is not installed or not turned on may have the functions."
+            : null;
+
+        level.LoadWarnings = [.. level.LoadWarnings ?? [], .. new[] { missingExtensions?.Describe(keepers), nodes }.OfType<string>()];
+
         if (level.Settings.HasUnknownData)
             return [NewerVersionWarning];
 
-        List<string> warnings = level.HasDamagedData ? [DamagedWarning] : [];
-
-        if (missingExtensions?.Describe(path, level.ExtensionParts.Parts.Select(static part => (part.Id, part.Name))) is { } missing)
-            warnings.Add(missing);
-
-        if (MissingNodeFunctions.Find(level.Settings.AllEventSets) is { Count: > 0 } functions)
-            warnings.Add("No node catalog has these functions, which nodes of the level use: " + string.Join(", ", functions) + ".\nThe nodes are kept as they are. An extension that is not installed or not turned on may have the functions.");
-
-        return warnings;
+        return [.. new[] { level.HasDamagedData ? DamagedWarning : null, missingExtensions?.Describe(path, keepers), nodes }.OfType<string>()];
     }
 
     /// <summary>
@@ -146,6 +145,7 @@ public sealed class LevelFileServices(
     public void InstallImported(Level level)
     {
         BuildLighting(level);
+        level.LoadWarnings ??= [];
 
         opener.Open(level);
         CollectClosedLevelLater();
@@ -174,6 +174,14 @@ public sealed class LevelFileServices(
         => File.Exists(path) && !FilePaths.AreSameFile(Level.KnownFile?.Path, path);
 
     /// <summary>
+    /// Tells whether something else has written the file of the level since the level was read from it or saved to it last, such as another window or a program that keeps folders in step.
+    /// </summary>
+    /// <param name="path">The full path of the file that a save would write.</param>
+    /// <returns><see langword="true"/> when the file is the one of the level and has changed; <see langword="false"/> for another file (<see cref="IsFileOfAnotherLevel"/>), and for a file that is gone.</returns>
+    public bool IsOwnFileChanged(string path)
+        => FilePaths.AreSameFile(Level.KnownFile?.Path, path) && DiskFileStamp.IsChanged(path, Level.KnownFile);
+
+    /// <summary>
     /// Writes the level to a file. A file other than the file of the level becomes its file and joins the recent files; the level has no unsaved changes afterwards. This is the step of
     /// Save and Save as of the menu after the dialog.
     /// </summary>
@@ -188,16 +196,20 @@ public sealed class LevelFileServices(
         bool isOtherFile = level.Settings.LevelFilePath != path;
 
         // Before the level is written: the file must find the wads, the textures and the other files from its own folder.
-        LevelFileMove move = LevelFileMove.Apply(level.Settings, path);
+        // A backup reads the paths in the background, and must see them all of one place.
+        lock (level)
+        {
+            LevelFileMove move = LevelFileMove.Apply(level.Settings, path);
 
-        try
-        {
-            Prj2Writer.SaveToPrj2(path, level);
-        }
-        catch
-        {
-            move.Revert();
-            throw;
+            try
+            {
+                Prj2Writer.SaveToPrj2(path, level);
+            }
+            catch
+            {
+                move.Revert();
+                throw;
+            }
         }
 
         level.KnownFile = DiskFileStamp.Read(path);

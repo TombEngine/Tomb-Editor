@@ -22,6 +22,12 @@ public sealed class LevelBuildLog(string fileName, bool isPreview, LevelBuildReq
     /// <summary>Gets whether an extension has asked for the build.</summary>
     public bool IsRequested => request is not null;
 
+    /// <summary>Gets whether it is the fast build for a preview.</summary>
+    public bool IsPreview => isPreview;
+
+    /// <summary>Gets whether the window of the build closes by itself also after a failure.</summary>
+    public bool ClosesWhenFailed => request?.Options.ClosesWhenFailed == true;
+
     /// <summary>Gets the token with which the extension ends the build.</summary>
     public CancellationToken CancellationToken => request?.CancellationToken ?? CancellationToken.None;
 
@@ -108,6 +114,9 @@ public sealed class LevelBuildRequest(IProgress<LevelBuildMessage>? progress, Ca
 
     /// <summary>Gets the token that ends the build.</summary>
     public CancellationToken CancellationToken => cancellationToken;
+
+    /// <summary>Gets how the extension wants the level to be built.</summary>
+    public LevelBuildOptions Options { get; init; } = new();
 
     /// <summary>Gets or sets what became of the build, or <see langword="null"/> as long as it has not ended.</summary>
     internal LevelBuildOutcome? Outcome { get; set; }
