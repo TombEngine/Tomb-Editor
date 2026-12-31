@@ -22,6 +22,9 @@ public enum TextureReplacementCheck
 /// <summary>The textures of the meshes of a wad as the mesh editor lists, finds and replaces them.</summary>
 public static class MeshTextures
 {
+    /// <summary>The largest width and height of a picture that a mesh can get. The places of the faces in a larger one would not be exact.</summary>
+    public const int MaxPictureSize = 2048;
+
     /// <summary>
     /// Lists the textures that the mesh editor offers, each once and in this order: the textures that the user loaded, those of the faces of the mesh, then, for the whole wad,
     /// those of the faces of every mesh of the wad and of the frames of its animated texture sets. Textures that are not loaded, and frames without a texture, are left

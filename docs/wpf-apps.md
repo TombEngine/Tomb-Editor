@@ -100,6 +100,10 @@ the compiled level does. Outside the lighting mode the rooms are not lit after a
 for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`. Added faces (below) are among the faces, and the ones that they cover are not.
 Files by path (`WadFilesByPath`, `CatalogFiles`) go through the operations of the main window, with the question about unsaved work, but a failure goes only to the extension and shows no message box.
 The animation tools of an extension (`EditAnimations`) use the same code as the animation editor, on key frames that were never turned into the radians of its 3D view, so an untouched frame keeps its exact values.
+With `EditAnimations.MovesFrameLinks`, `AnimationFrameLinks` moves the commands, the state changes and the links of the other animations too; without it, only what the editor moves by hand.
+`IOpenWads.ReadPicturesAsync` names the file of a picture only when it is one (`WadTexture.FilePath`): the pages of a converted wad have a name in the image too. `SetPictureFile` gives every face and every frame that shows the picture
+one new texture, because the file of the wad keeps each picture once.
+What a loader leaves out or repairs goes into the log and into `Wad2.LoadNotes`, which an extension reads as `OpenWad.LoadProblems`.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into
 the types of the extensions in the background. `LuaPropertyInfos` makes the records of Lua properties for both programs, and `FindSamplesAsync` looks for the files of samples off the UI thread, by the rules of the compiler (`LevelSettings.GetSoundPaths`).
 `ILevelBackups.WriteCopyAsync` writes the level to a file that does not become its own: `LevelCopies` refuses it, and `LevelCopyFile` rewrites the paths for the folder of the copy with the `LevelFileMove` of a save and takes that back at once.

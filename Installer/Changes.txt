@@ -248,6 +248,7 @@ Tomb Editor - fixes:
  * Fixed Save after "Import TRLE level..." replacing an existing .prj2 file of the same name without asking.
  * Fixed Save replacing another level without asking after its name was typed into the level settings.
  * Fixed "Export rooms" failing when a texture crosses the border of a 256 pixel page. A warning names the face.
+ * Fixed the export of rooms and of single meshes (WadTool) to glTF, Collada and X3D deleting files with the names "_proxy.obj" and "_proxy.mtl" in the folder.
  * Fixed an error when a ghost block is selected in the object list after its room was resized.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
  * Fixed the first texture added in the level settings not being shown in the texture panel right away.
@@ -356,6 +357,8 @@ Tomb Editor - TombEngine and TRX:
 WadTool:
  * Added extensions, as in Tomb Editor. All programs of the suite use the same folder, and one extension can serve several. Each program has its own list of the extensions that are turned on.
    They can keep data of their own in the wad file, such as whose work a model is, open and save wads, read the reference level, find problems of its objects, use the tools of the animation editor and the files of animations, and make, resize, convert and change meshes, statics, sprites, skeletons, animations, animated textures and Lua properties. Each of their panels is a window beside the main window.
+   They can write one mesh to a 3D file and learn which files an export wrote, find the picture files of a wad again, insert and delete key frames with the sounds and links following, name the states
+   of a moveable, tell which sounds of the reference level no catalog has, and warn about what a damaged or converted wad has lost.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.
@@ -382,6 +385,7 @@ WadTool:
  * Fixed the skeleton editor losing all edits after OK on the "unbalanced mesh tree" warning.
  * Fixed skinned meshes following the wrong bones after a bone was added, moved or deleted in the skeleton editor.
  * Fixed "Automatic fit" for skin meshes with more than 256 vertices.
+ * Fixed the export of a mesh to a 3D file failing, or writing its pictures into another folder, when the name of the mesh has characters such as "|" or "\".
  * Fixed missing and wrong names of animations and states of Lara in TEN, the husky in TR5 and the diver in TR3.
  * Fixed scrolling grid of the animation editor moving too far in some animations.
  * Fixed crash when all animations were deleted during chained playback and the playback was stopped.

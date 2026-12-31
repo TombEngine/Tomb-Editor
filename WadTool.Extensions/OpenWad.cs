@@ -24,6 +24,9 @@ public sealed record OpenWad
     /// </summary>
     public bool HasLostData { get; init; }
 
+    /// <summary>Gets what was missing, left out or repaired when WadTool loaded the wad. It is about that moment, and an edit does not change it.</summary>
+    public IReadOnlyList<WadLoadProblem> LoadProblems { get; init; } = [];
+
     /// <summary>Gets the objects: the moveables, then the statics, then the sprite sequences, each by their numbers.</summary>
     public required IReadOnlyList<WadObject> Objects { get; init; }
 }

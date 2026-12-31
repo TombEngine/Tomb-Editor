@@ -20,6 +20,21 @@ public abstract record AnimationWork
 public readonly record struct KeyFrameRange(int First, int Last);
 
 /// <summary>
+/// Puts key frames into an animation. The end moves with its pose. The commands and the links stay at their frame numbers, unless <see cref="EditAnimations.MovesFrameLinks"/> is set.
+/// </summary>
+/// <param name="Animation">The number of the animation.</param>
+/// <param name="KeyFrame">The number that the first new key frame gets, from 0 to the number of key frames.</param>
+/// <param name="Frames">The key frames, at least one, with as many bones as the moveable.</param>
+public sealed record InsertFrames(int Animation, int KeyFrame, IReadOnlyList<MoveableFrame> Frames) : AnimationWork;
+
+/// <summary>
+/// Deletes key frames of an animation. The end moves with its pose. The commands and the links stay at their frame numbers, unless <see cref="EditAnimations.MovesFrameLinks"/> is set.
+/// </summary>
+/// <param name="Animation">The number of the animation.</param>
+/// <param name="Range">The key frames.</param>
+public sealed record DeleteFrames(int Animation, KeyFrameRange Range) : AnimationWork;
+
+/// <summary>
 /// Swaps left and right. The program finds the pairs of the bones by their places, which works best for models like Lara; a warning says so for others.
 /// </summary>
 /// <param name="Animation">The number of the animation.</param>
