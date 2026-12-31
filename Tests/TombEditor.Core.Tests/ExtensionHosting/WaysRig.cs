@@ -73,6 +73,18 @@ internal sealed class WaysRig : IDisposable
     public void Pump()
         => _ = _context.RunPending(TimeSpan.FromMilliseconds(10));
 
+    /// <summary>Starts a question on another thread and runs only its first steps on the UI thread, so it cannot be done yet, however fast it is.</summary>
+    public Task<T> Begin<T>(Func<Task<T>> ask, int steps)
+    {
+        Pump();
+        Task<T> question = Task.Run(ask);
+
+        for (int i = 0; i < steps; i++)
+            Assert.IsTrue(_context.RunNext(s_patience), "The step never comes.");
+
+        return question;
+    }
+
     public T WaitFor<T>(Task<T> task)
     {
         WaitForEnd(task);

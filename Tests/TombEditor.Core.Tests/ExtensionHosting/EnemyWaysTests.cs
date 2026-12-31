@@ -350,7 +350,10 @@ public sealed class EnemyWaysTests
         using var cancellation = new CancellationTokenSource();
         (Level level, Room room) = CreateStep(height: 256);
         rig.Sessions.Open(level);
-        Task<EnemyReachOutcome> search = rig.Enemies.FindReachAsync(EnemySearch.From(s_dog, rig.Place(room, 1, 2)), cancellation.Token);
+        var enemy = EnemySearch.From(s_dog, rig.Place(room, 1, 2));
+
+        // It has the level and has asked for the boxes. What it does with them is a step of its own.
+        Task<EnemyReachOutcome> search = rig.Begin(() => rig.Enemies.FindReachAsync(enemy, cancellation.Token), steps: 2);
 
         if (isCancelled)
         {
