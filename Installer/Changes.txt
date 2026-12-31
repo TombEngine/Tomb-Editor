@@ -446,6 +446,7 @@ TombIDE:
  * Fixed zip files of TRNG plugins being able to write files outside of the folder of the plugin. Such a file is refused now.
  * Fixed levels losing their files when another level in the same folder is deleted or renamed. A level folder that is a link to another folder is no longer deleted.
  * Fixed TRX levels keeping their old title after a rename when the title shares its line with other text.
+ * Fixed the rename of a Tomb Engine level changing the name of an item in Strings.lua when both have the same name.
 
 Version 2.0.3
 =============
