@@ -68,12 +68,12 @@
 == mode 2
   key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 2 rotation 10 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
   panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 10 37 16 -8 4 #2 off
-  data keyFrames=4 anglesPerFrame=4 n=4 fnv=8eb03d669033195f
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=59014d0797ffaea5
 == turn with mode 2
   key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 2 rotation 20 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
   panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 20 37 16 -8 4 #2 off
   view grid (0 0 0) picking True pose (16 -8 4) (-91.82 -66.41 -237.88) 0.56 -0.13
-  data keyFrames=4 anglesPerFrame=4 n=4 fnv=798fc3decd11744f
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=8792d5a6d7a0a626
 == mode 3
   key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 3 rotation 20 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
   panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 20 37 16 -8 4 #3 off
@@ -86,12 +86,12 @@
 == mode 4
   key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 4 rotation 30 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
   panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 30 37 16 -8 4 #4 off
-  data keyFrames=4 anglesPerFrame=4 n=4 fnv=72cca214b80bfd42
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=d859955a1edd8866
 == turn with mode 4
   key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 4 rotation 40 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
   panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 40 37 16 -8 4 #4 off
   view grid (0 0 0) picking True pose (16 -8 4) (-86.23 -66.56 -244.94) 0.56 -0.42
-  data keyFrames=4 anglesPerFrame=4 n=4 fnv=1208bfbe16057599
+  data keyFrames=4 anglesPerFrame=4 n=4 fnv=797a2f51764d5afe
 == mode 5
   key frame 'Transform (Spine)' bone ArmLeft mesh 1 mode 5 rotation 40 71 37 position 16 -8 4 box -102 -200 -100 102 11 100
   panels AnimationListPanel 3 rows, selected 0 | BoundingBoxPanel -102 -200 -100 102 11 100 0 0 0 | CurrentAnimationPanel 'Stand' #-1 off '0' 'State ID = 0' 2 6 1 0 0 0 0 0 | SkeletonPanel 4 rows, selected 2 on on on on | TimelinePanel off off! | TransformPanel 71 40 37 16 -8 4 #5 off

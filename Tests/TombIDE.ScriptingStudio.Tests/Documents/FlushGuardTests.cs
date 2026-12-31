@@ -16,7 +16,7 @@ public sealed partial class FlushGuardTests
 	[GeneratedRegex(@"(?<receiver>\w+)\s*\.\s*PublishPendingEditsAsync\s*\(")]
 	private static partial Regex Flush();
 
-	[GeneratedRegex(@"\.Coordinator\b(?!\s*\.\s*(AttachedDocumentChanged|AttachViewAsync|ReloadAsync|ReplaceAsync)\b)")]
+	[GeneratedRegex(@"\.Coordinator\b(?!\s*\.\s*(AttachedDocumentChanged|AttachViewAsync|GetAttachedViews|ReloadAsync|ReplaceAsync)\b)")]
 	private static partial Regex CoordinatorUse();
 
 	[GeneratedRegex(@"=\s*[\w.]*\.Coordinator\s*;")]
@@ -33,15 +33,15 @@ public sealed partial class FlushGuardTests
 	// only written when the user saves or the drafts are written at stop), or that attach a view to it.
 	private static readonly string[] s_coordinatorConsumers =
 	[
-		"DocumentAutosaveService.cs", "DocumentDraftService.cs", "DocumentReloadService.cs", "ExplorerFileOperations.cs", "ExplorerView.xaml.cs" /* the coordinator of the explorer tree, no document coordinator */, "IrisScriptModule.cs", "LuaDocumentSync.cs", "StringTableEditorFactory.cs"
+		"DocumentAutosaveService.cs", "DocumentDraftService.cs", "DocumentReloadService.cs", "ExplorerFileOperations.cs", "ExplorerView.xaml.cs" /* the coordinator of the explorer tree, no document coordinator */, "IrisScriptModule.cs", "LuaDocumentSync.cs", "ScriptEditPlanner.cs" /* opens a file that no editor shows, so there is no typing */, "StringTableEditorFactory.cs"
 	];
 
 	// The files outside the session that read the text of the store or apply an edit to it, each with the reason that it needs no flush. A new file here is a new reader: it goes through the
 	// flush of the session, or it is listed here with its reason.
 	private static readonly string[] s_storeReaders =
 	[
-		"AgentChangeReview.cs",       // the agent's review of its own edits, which the applier made
-		"AgentCheckCommand.cs",       // flushes the open documents through the session, then compares the version of each with the version of its diagnostics
+		"ChangeReviewer.cs",          // hands the chosen hunks of a review to the session's ApplyEditAsync, after it read the texts again
+		"AgentCheckCommand.cs",       // tells the version of a document that was flushed through the session a moment before
 		"AgentCommands.cs",           // flushes through the session before it reads the version
 		"AgentDocumentWriter.cs",     // flushes through the session before it reads the version, and hands its writes to the session's ApplyEditAsync
 		"DocumentAccess.cs",          // the text that a language server reads of an open document: the editors are asked first
@@ -50,7 +50,11 @@ public sealed partial class FlushGuardTests
 		"DocumentReloadService.cs",   // the reload of a file that changed on disk
 		"LegacyBackupRestore.cs",     // restores the text of a backup into a document that was just opened
 		"FindInFilesViewModel.cs",    // hands the replacement to the session's ApplyEditAsync
+		"ScriptEditPlanner.cs",       // flushes through the session before it reads the text of an open file
+		"ScriptEditing.cs",           // hands the texts of a script edit to the session's ApplyEditAsync
+		"ScriptFileCheck.cs",         // flushes through the session before it checks, then compares the version of each open file with the version of its diagnostics
 		"StudioPaletteModes.cs",      // counts the lines of an open tab for the palette (display only)
+		"ProblemsAnalysisState.cs",   // flushes the open documents through the session, then compares the version of each with the version of its diagnostics
 		"ReferencesViewModel.cs",     // hands the rename of the references to the session's ApplyEditAsync
 	];
 

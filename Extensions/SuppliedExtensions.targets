@@ -1,0 +1,24 @@
+<Project>
+
+  <!-- The extensions that come with the programs belong into the folder Extensions beside them (SuiteUserData.SuppliedExtensionsFolder), one folder for each, named like its DLL. The build copies them into the
+       output folder and a publish into the publish folder, as EditorAssets.targets does with the assets. A project imports this file. To add an extension, add its project here and its files to the list in
+       Installer\Velopack\Pack-Suite.ps1. -->
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)TombEditor.TriggerLinks\TombEditor.TriggerLinks.csproj" ReferenceOutputAssembly="false" OutputItemType="SuppliedExtension" Private="false" />
+  </ItemGroup>
+
+  <Target Name="FindSuppliedExtensionFiles">
+    <ItemGroup>
+      <SuppliedExtensionFile Include="%(SuppliedExtension.RootDir)%(SuppliedExtension.Directory)**\*" Exclude="%(SuppliedExtension.RootDir)%(SuppliedExtension.Directory)**\*.pdb" Folder="%(SuppliedExtension.Filename)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopySuppliedExtensions" AfterTargets="Build" DependsOnTargets="FindSuppliedExtensionFiles">
+    <Copy SourceFiles="@(SuppliedExtensionFile)" DestinationFiles="@(SuppliedExtensionFile->'$(OutDir)Extensions\%(Folder)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishSuppliedExtensions" AfterTargets="Publish" DependsOnTargets="FindSuppliedExtensionFiles">
+    <Copy SourceFiles="@(SuppliedExtensionFile)" DestinationFiles="@(SuppliedExtensionFile->'$(PublishDir)Extensions\%(Folder)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

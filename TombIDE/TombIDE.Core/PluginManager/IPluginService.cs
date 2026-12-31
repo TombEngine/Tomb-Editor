@@ -44,6 +44,16 @@ public interface IPluginService
 	Task<PluginMigrationResult> InitializeAsync(Func<Project> currentProject, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Finds the library of the plugin that a source has, as <see cref="InstallAsync(Project, PluginSource, IProgress{PluginProgress}, CancellationToken)"/> does before it copies anything. The project is not changed.
+	/// </summary>
+	/// <param name="project">The project that would get the plugin.</param>
+	/// <param name="source">The zip file or the folder.</param>
+	/// <param name="cancellationToken">A token that cancels the search before it starts.</param>
+	/// <returns>The file name of the library. An install names the folder of the plugin after it.</returns>
+	/// <exception cref="PluginException">The engine of the project has no plugins, or the source is not a plugin.</exception>
+	Task<string> FindLibraryAsync(Project project, PluginSource source, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Installs a plugin and deploys the plugins. The source is staged first, so that a source that is not a plugin and a canceled install change nothing; the files then go into a folder
 	/// of the plugins folder that is named after the library, over the files that are there (installing a plugin again updates it).
 	/// </summary>
@@ -52,7 +62,7 @@ public interface IPluginService
 	/// <param name="progress">Receives the progress.</param>
 	/// <param name="cancellationToken">A token that cancels the install before the files are copied into the project; nothing is changed then.</param>
 	/// <returns>The plugin, the request to add it to the scripts, and a warning when it could not be deployed.</returns>
-	/// <exception cref="PluginException">The source is not a plugin, or its files cannot be written.</exception>
+	/// <exception cref="PluginException">The source is not a plugin or not the expected one (<see cref="PluginSource.ExpectedLibrary"/>), or its files cannot be written.</exception>
 	/// <exception cref="OperationCanceledException">The token was canceled before the files were copied into the project.</exception>
 	Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default);
 

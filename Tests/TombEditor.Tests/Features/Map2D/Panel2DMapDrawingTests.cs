@@ -4,7 +4,9 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using DarkUI.WPF;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.Features.Map2D;
+using TombEditor.Navigation;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
@@ -33,9 +35,9 @@ public class Panel2DMapDrawingTests
     [DataRow(1.25, 11.7f)]
     [DataRow(1.5, 11.7f)]
     public void OutlinesAndGridLines_AreWholePixelsWithClosedCorners(double scale, float zoom)
-        => WithMap((map, room) =>
+        => WithMap((map, room, workspace) =>
         {
-            SetLook(Map2DColors.Classic);
+            SetLook(workspace, Map2DColors.Classic);
 
             Picture picture = Render(map, scale, zoom);
 
@@ -80,9 +82,9 @@ public class Panel2DMapDrawingTests
     [DataRow(Map2DColors.MatchTheme, 1.25, 1.7f)]
     [DataRow(Map2DColors.MatchTheme, 1.0, 0.7f)]
     public void FarOut_OnlyTheLineAtEachTenthSectorIsLeft_InBothDirections(Map2DColors look, double scale, float zoom)
-        => WithMap((map, _) =>
+        => WithMap((map, _, workspace) =>
         {
-            SetLook(look);
+            SetLook(workspace, look);
 
             Picture picture = Render(map, scale, zoom);
 
@@ -103,9 +105,9 @@ public class Panel2DMapDrawingTests
     [DataRow(Map2DColors.Classic)]
     [DataRow(Map2DColors.MatchTheme)]
     public void TheLineAtEachSector_FadesOnTheWayOut(Map2DColors look)
-        => WithMap((map, _) =>
+        => WithMap((map, _, workspace) =>
         {
-            SetLook(look);
+            SetLook(workspace, look);
 
             double[] contrasts = [.. new[] { 6.0f, 4.0f, 3.5f, 3.0f, 2.5f }.Select(zoom =>
             {
@@ -122,9 +124,9 @@ public class Panel2DMapDrawingTests
 
     [TestMethod]
     public void TheClassicLook_IsTheSameInEveryTheme()
-        => WithMap((map, _) =>
+        => WithMap((map, _, workspace) =>
         {
-            SetLook(Map2DColors.Classic);
+            SetLook(workspace, Map2DColors.Classic);
 
             var pictures = new List<Picture>();
 
@@ -161,11 +163,9 @@ public class Panel2DMapDrawingTests
 
     [TestMethod]
     public void AShownMap_FollowsTheThemeAndTheSettingAtOnce()
-        => WithMap((map, _) =>
+        => WithMap((map, _, workspace) =>
         {
-            Editor editor = Editor.Instance;
-
-            editor.Mode = EditorMode.Map2D;
+            workspace.Modes.SwitchMode(EditorMode.Map2D);
 
             // The bitmap of a test starts at the corner of the window.
             (map.HorizontalAlignment, map.VerticalAlignment) = (HorizontalAlignment.Left, VerticalAlignment.Top);
@@ -183,23 +183,23 @@ public class Panel2DMapDrawingTests
                 ThemeManager.Apply(Theme.Black);
                 AssertSheet(map, Theme.Black, isDark: true);
 
-                SetLook(Map2DColors.Classic);
+                SetLook(workspace, Map2DColors.Classic);
                 Assert.AreEqual(Colors.White, Snapshot(map)[2, 2], "Classic is white on Black too.");
 
-                SetLook(Map2DColors.MatchTheme);
-                editor.Settings.SetAsync(ThemeSettings.Background2D, "#336699").Wait();
-                editor.ConfigurationChange();
+                SetLook(workspace, Map2DColors.MatchTheme);
+                workspace.Settings.SetAsync(ThemeSettings.Background2D, "#336699").Wait();
+                workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
                 Assert.AreEqual(Color.FromRgb(0x33, 0x66, 0x99), Snapshot(map)[2, 2], "A background of the user is used as it is.");
 
                 // The map is hidden in the other modes.
-                editor.Mode = EditorMode.Geometry;
+                workspace.Modes.SwitchMode(EditorMode.Geometry);
                 map.Visibility = Visibility.Collapsed;
                 ShownView.Pump();
-                SetLook(Map2DColors.Classic);
-                editor.Settings.SetAsync(ThemeSettings.Background2D, ThemeSettings.Background2D.Default).Wait();
-                editor.ConfigurationChange();
+                SetLook(workspace, Map2DColors.Classic);
+                workspace.Settings.SetAsync(ThemeSettings.Background2D, ThemeSettings.Background2D.Default).Wait();
+                workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
                 map.Visibility = Visibility.Visible;
-                editor.Mode = EditorMode.Map2D;
+                workspace.Modes.SwitchMode(EditorMode.Map2D);
                 Assert.AreEqual(Colors.White, Snapshot(map)[2, 2], "A change while the map was hidden.");
             }
             finally
@@ -210,11 +210,11 @@ public class Panel2DMapDrawingTests
 
     [TestMethod]
     public void TwoPortalRooms_HaveDotsOfWholePixelsBetweenThem()
-        => WithMap((map, room) =>
+        => WithMap((map, room, workspace) =>
         {
-            SetLook(Map2DColors.Classic);
+            SetLook(workspace, Map2DColors.Classic);
 
-            Level level = Editor.Instance.Level;
+            Level level = workspace.Level;
             var above = new Room(level, 10, 8, Vector3.One) { Position = new VectorInt3(room.Position.X, 0, room.Position.Z + room.NumZSectors - 2) };
 
             level.Rooms[Array.IndexOf(level.Rooms, null)] = above;
@@ -264,33 +264,33 @@ public class Panel2DMapDrawingTests
         => Assert.AreEqual(isDark, ColorContrast.GetLuminance(Snapshot(map)[2, 2]) < 0.18, $"The sheet of {theme}.");
 
     // The change of the settings as the Options window makes it.
-    private static void SetLook(Map2DColors look)
+    private static void SetLook(Workspace workspace, Map2DColors look)
     {
-        Editor.Instance.Settings.SetAsync(ThemeSettings.Map2D, look).Wait();
-        Editor.Instance.ConfigurationChange();
+        workspace.Settings.SetAsync(ThemeSettings.Map2D, look).Wait();
+        workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
     }
 
-    private static void WithMap(Action<Panel2DMap, Room> body)
+    private static void WithMap(Action<Panel2DMap, Room, Workspace> body)
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            Editor editor = rig.Editor;
-            var room = new Room(editor.Level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
+            Workspace workspace = rig.Workspace;
+            var room = new Room(workspace.Level, 10, 8, Vector3.One) { Position = new VectorInt3(43, 0, 44) };
 
-            Array.Clear(editor.Level.Rooms);
-            editor.Level.Rooms[0] = room;
+            Array.Clear(workspace.Level.Rooms);
+            workspace.Level.Rooms[0] = room;
 
             // A pillar, a wall at the edge and one in a corner.
             foreach ((int x, int z) in new[] { (4, 3), (1, 5), (6, 6) })
                 room.Sectors[x, z].Type = SectorType.Wall;
 
-            editor.SelectRoom(room);
+            workspace.Get<RoomNavigation>().SelectRoom(room);
 
-            using var map = new Panel2DMap { Width = Width, Height = Height };
+            using Panel2DMap map = workspace.Attached(new Panel2DMap { Width = Width, Height = Height });
 
             // The map takes the size of the world and the range of the depth bar from this event.
-            editor.GameVersionChange();
-            body(map, room);
+            workspace.Document.AnnounceGameVersionChange();
+            body(map, room, workspace);
         });
 
     private static Picture Render(Panel2DMap map, double scale, float zoom)

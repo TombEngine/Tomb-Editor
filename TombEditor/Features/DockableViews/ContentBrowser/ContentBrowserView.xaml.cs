@@ -16,6 +16,7 @@ namespace TombEditor.Features.DockableViews.ContentBrowser;
 
 public partial class ContentBrowserView : UserControl
 {
+    private ContentBrowserBridge? _bridge;
     private Point _dragStartPoint;
     private bool _isDragging;
     private UIElement? _animatedElement;
@@ -49,6 +50,14 @@ public partial class ContentBrowserView : UserControl
         InitializeComponent();
     }
 
+    /// <summary>Takes what joins the panel and the open level, which works until <see cref="Cleanup"/>.</summary>
+    /// <param name="bridge">What joins the two.</param>
+    internal void Attach(ContentBrowserBridge bridge)
+        => _bridge = bridge;
+
+    public void Cleanup()
+        => _bridge?.Dispose();
+
     /// <summary>
     /// Handles selection changes in the ListBox.
     /// Updates the ViewModel's SelectedItems collection for multi-selection support.
@@ -66,9 +75,10 @@ public partial class ContentBrowserView : UserControl
         }
     }
 
-    private void SelectChosenItemsAgain()
+    /// <summary>Selects the chosen items in the list again, after a search showed more of them.</summary>
+    public void SelectChosenItemsAgain()
     {
-        if (_bridgeViewModel is not { } model)
+        if (DataContext is not ContentBrowserViewModel model)
             return;
 
         foreach (AssetItemViewModel item in model.SelectedItems.Where(model.ShownItems.IsShown))

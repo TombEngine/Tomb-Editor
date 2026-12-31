@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
@@ -8,6 +9,7 @@ using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Wad;
 using TombEditor;
+using TombEditor.Pathfinding;
 
 namespace TombEditor.Rendering;
 
@@ -43,6 +45,8 @@ public readonly struct RenderScene
     public readonly bool               ShowIllegalSlopes;
     public readonly bool               ShowSeamCracks;
     public readonly bool               ShowSlideDirections;
+    // The floor that the selected enemy can get to; null draws none.
+    public readonly EnemyReachPicture? EnemyReach;
     public readonly bool               ProbeAttributesThroughPortals;
     public readonly bool               HideHiddenRooms;
     public readonly bool               ShowMoveables;
@@ -71,6 +75,7 @@ public readonly struct RenderScene
     public readonly ObjectTextureQuality ObjectQuality;
     // Editor overlay geometry toggles (drawn by EditorGeometryRenderer).
     public readonly bool ShowRealTintForObjects;
+    public readonly bool ShowRoomLightsOnObjects;
     public readonly bool DisablePickingForImportedGeometry;
     public readonly bool HideObjectSelection;
     public readonly bool ShowExtraBlendingModes;
@@ -103,6 +108,27 @@ public readonly struct RenderScene
     public readonly float GhostBlockUnfold;
     // A moveable that is not part of the level, such as the Lara that a look stands in its picture to show the scale.
     public readonly (WadMoveable Moveable, Matrix4x4 Transform)? ScaleFigure;
+    // The scale of the cross over the middle of the view; 0 draws none.
+    public readonly float CrosshairScale;
+    // The size in pixels of the icon of a selected volume, which is drawn below the gizmo; 0 leaves it as large as the others and above the gizmo.
+    public readonly float SelectedVolumeIconSize;
+    // What a click would select and the pointer shows before it: a volume, whose outline lights up, or an emitter whose model is left out, which gets a box.
+    public readonly PositionBasedObjectInstance? PointedObject;
+    // How many pixels the lines of the outline of a volume are thick.
+    public readonly float PointedVolumeLineWidth;
+
+    /// <summary>The number of pixels of the screen for one pixel at 100% scaling.</summary>
+    public readonly float DisplayScale;
+    // The time that the animations have been running; null shows every face as it is painted, and the flames stand still.
+    public readonly TimeSpan? AnimationTime;
+    // Whether the emitters among the moveables show their flames, smoke, water and flies.
+    public readonly bool ShowParticleEffects;
+    // The fog of the game over the textures; null shows none.
+    public readonly SceneFog? Fog;
+    // The lines of extensions by their room; null while there are none.
+    public readonly IReadOnlyDictionary<Room, MarkLine[]>? MarkLines;
+    // The rooms whose lines are drawn: all that the view shows, because a line can reach out of a room that the camera does not see.
+    public readonly IReadOnlyList<Room> MarkRooms;
 
     public RenderScene(
         Level             level,
@@ -156,7 +182,19 @@ public readonly struct RenderScene
         float ghostBlockUnfold = 1.0f,
         IReadOnlyList<Room>? selectedRooms = null,
         bool showSeamCracks = false,
-        (WadMoveable Moveable, Matrix4x4 Transform)? scaleFigure = null)
+        (WadMoveable Moveable, Matrix4x4 Transform)? scaleFigure = null,
+        float crosshairScale = 0.0f,
+        TimeSpan? animationTime = null,
+        bool showRoomLightsOnObjects = false,
+        SceneFog? fog = null,
+        float selectedVolumeIconSize = 0.0f,
+        PositionBasedObjectInstance? pointedObject = null,
+        float pointedVolumeLineWidth = 2.0f,
+        float displayScale = 1.0f,
+        IReadOnlyDictionary<Room, MarkLine[]>? markLines = null,
+        IReadOnlyList<Room>? markRooms = null,
+        bool showParticleEffects = false,
+        EnemyReachPicture? enemyReach = null)
     {
         Level                         = level;
         Camera                        = camera;
@@ -170,7 +208,10 @@ public readonly struct RenderScene
         ColoringInfo                  = coloringInfo;
         ShowIllegalSlopes             = showIllegalSlopes;
         ShowSeamCracks                = showSeamCracks;
+        MarkLines                     = cameraPreview ? null : markLines;
+        MarkRooms                     = markRooms ?? [];
         ShowSlideDirections           = showSlideDirections;
+        EnemyReach                    = cameraPreview ? null : enemyReach;
         ProbeAttributesThroughPortals = probeAttributesThroughPortals;
         HideHiddenRooms               = hideHiddenRooms;
         ShowMoveables                 = showMoveables;
@@ -205,7 +246,16 @@ public readonly struct RenderScene
         GhostBlockColor               = ghostBlockColor;
         GhostBlockUnfold              = ghostBlockUnfold;
         ScaleFigure                   = scaleFigure;
+        CrosshairScale                = crosshairScale;
+        AnimationTime                 = animationTime;
+        ShowParticleEffects           = showParticleEffects && showMoveables;
+        Fog                           = fog;
+        SelectedVolumeIconSize        = selectedVolumeIconSize;
+        PointedObject                 = pointedObject;
+        PointedVolumeLineWidth        = pointedVolumeLineWidth;
+        DisplayScale                  = displayScale;
         ShowRealTintForObjects = showRealTintForObjects;
+        ShowRoomLightsOnObjects = showRoomLightsOnObjects;
         DisablePickingForImportedGeometry = disablePickingForImportedGeometry;
         HideObjectSelection = hideObjectSelection;
         ShowExtraBlendingModes = showExtraBlendingModes;
@@ -213,6 +263,12 @@ public readonly struct RenderScene
         BilinearFilter = bilinearFilter;
         ShowBrushTextures = showBrushTextures;
     }
+
+    /// <summary>Tells whether a line of an extension is drawn. One at an object is not while the selection is hidden, so that nothing covers the object whose color the user picks.</summary>
+    /// <param name="line">The line.</param>
+    /// <returns><see langword="true"/> when it is drawn.</returns>
+    public bool Shows(in MarkLine line)
+        => !HideObjectSelection || !line.IsAtObject;
 
     /// <summary>Texturing mode renders real textures full-bright, grid off.</summary>
     public bool TexturingMode => Mode == EditorMode.FaceEdit;
@@ -234,13 +290,19 @@ public readonly struct RenderScene
         Lighting,
     }
 
-    public RoomDrawKind DrawKind => Mode switch
+    public RoomDrawKind DrawKind => GetDrawKind(Mode, ShowBrushTextures);
+
+    /// <summary>Tells how the faces of the rooms are drawn in a mode.</summary>
+    /// <param name="mode">The mode.</param>
+    /// <param name="showBrushTextures">Whether the object mode shows textures.</param>
+    /// <returns>How they are drawn.</returns>
+    public static RoomDrawKind GetDrawKind(EditorMode mode, bool showBrushTextures) => mode switch
     {
         // FaceEdit + ObjectPlacement render textures full-bright with no
         // grid; they only differ in cursor / brush behaviour, not in the
         // room mesh build.
         EditorMode.FaceEdit        => RoomDrawKind.Texturing,
-        EditorMode.ObjectPlacement => ShowBrushTextures ? RoomDrawKind.Texturing : RoomDrawKind.Geometry,
+        EditorMode.ObjectPlacement => showBrushTextures ? RoomDrawKind.Texturing : RoomDrawKind.Geometry,
         EditorMode.Lighting        => RoomDrawKind.Lighting,
         _                          => RoomDrawKind.Geometry,
     };

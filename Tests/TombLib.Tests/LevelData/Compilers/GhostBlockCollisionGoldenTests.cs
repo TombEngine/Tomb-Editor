@@ -3,7 +3,8 @@ using System.Text;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
-using TombLib.LevelData.Compilers.Collision;
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorCollision;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -166,7 +167,7 @@ public class GhostBlockCollisionGoldenTests
 
     private static void Describe(StringBuilder text, Room room, VectorInt2 position, string name)
     {
-        text.AppendLine($"  {name}: floor {Portal(room.GetFloorRoomConnectionInfo)}, ceiling {Portal(room.GetCeilingRoomConnectionInfo)}");
+        text.AppendLine($"  {name}: floor {Portal(PortalConnections.OfFloor)}, ceiling {Portal(PortalConnections.OfCeiling)}");
 
         foreach (TRVersion.Game game in s_games)
         {
@@ -177,8 +178,8 @@ public class GhostBlockCollisionGoldenTests
             text.AppendLine($"    {game}: {floor} | {ceiling}{string.Concat(warnings.Select(warning => " ! " + warning))}");
         }
 
-        string Portal(Func<VectorInt2, bool, Room.RoomConnectionInfo> connection)
-            => connection(position, false).AnyType + " as " + connection(position, true).TraversableType;
+        string Portal(Func<Room, VectorInt2, bool, RoomConnectionInfo> connection)
+            => connection(room, position, false).AnyType + " as " + connection(room, position, true).TraversableType;
     }
 
     private static (string Floor, string Ceiling, List<string> Warnings) Planes(Room room, VectorInt2 position)
@@ -201,7 +202,7 @@ public class GhostBlockCollisionGoldenTests
     {
         var reporter = new CollectingProgressReporter();
         var compiler = new LevelCompilerClassicTR(room.Level, "level.out", reporter);
-        var (floor, ceiling) = RoomSectorShape.Read(room, position, SectorShapeRules.Classic);
+        var (floor, ceiling) = RoomSectorShape.Read(room, position, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
 
         return (Words(floor, ceiling.Max, isCeiling: false), Words(ceiling, floor.Min, isCeiling: true), reporter.Warnings);
 
@@ -211,7 +212,7 @@ public class GhostBlockCollisionGoldenTests
             int lastFunction = -1;
 
             compiler.BuildFloorDataCollision(shape, oppositeExtreme, isCeiling, words, ref lastFunction, room, position, game);
-            int height = compiler.GetBalancedRealHeight(shape, oppositeExtreme, isCeiling);
+            int height = LevelCompilerClassicTR.SectorHeightOf(shape, isCeiling);
             return string.Join(" ", words.Select(word => word.ToString("x4")).Prepend(Invariant.I(height)));
         }
     }

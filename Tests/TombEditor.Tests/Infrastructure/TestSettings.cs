@@ -4,7 +4,7 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Tests.Infrastructure;
 
 /// <summary>
-/// Makes the settings of an editor under test: in memory, at their defaults, with every change in force and its notices raised when the write returns.
+/// Makes the settings of a test: in memory, at their defaults, with every change in force and its notices raised when the write returns.
 /// </summary>
 internal static class TestSettings
 {

@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Documents;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -54,6 +55,9 @@ public sealed class ScriptIdsUndoInstance : EditorUndoRedoInstance
         return given.Count == 0 ? null : new ScriptIdsUndoInstance(undo, given, new uint?[given.Count]);
     }
 
+    internal override IEnumerable<Room> FindRooms()
+        => _objects.Select(static instance => instance.Room).OfType<Room>();
+
     private void WriteIds()
     {
         for (int index = 0; index < _objects.Count; index++)
@@ -62,6 +66,6 @@ public sealed class ScriptIdsUndoInstance : EditorUndoRedoInstance
                 _objects[index].TrySetScriptId(_undoneIds[index]);
         }
 
-        Parent.Changes.ObjectChange(_objects, ObjectChangeType.Change);
+        Parent.Document.AnnounceObjectChange(_objects, ObjectChangeType.Change);
     }
 }

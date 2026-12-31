@@ -14,7 +14,7 @@ namespace WadTool.Commands;
 /// run with the objects that are selected in the destination tree as their argument.
 /// </summary>
 /// <remarks>
-/// The commands that change objects require their ids (an agent names them, and no run takes what the user selected by itself), so the menu supplies the ids when it runs:
+/// The commands that change objects require their ids (no run takes what the user selected by itself), so the menu supplies the ids when it runs:
 /// <see cref="SelectionActionCommand"/> reads the selection at the click and starts the run with it, through the host like any other.
 /// </remarks>
 public sealed class WadToolCommandBindings

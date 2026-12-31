@@ -6,8 +6,6 @@ using TombLib.GeometryIO;
 using TombLib.IO;
 using TombLib.Utils;
 using System.Linq;
-using TombLib.GeometryIO.Importers;
-using NLog;
 using TombLib.Graphics;
 
 namespace TombLib.Wad
@@ -78,8 +76,6 @@ namespace TombLib.Wad
 
     public class WadMesh : ICloneable
     {
-        private static readonly Logger logger = LogManager.GetCurrentClassLogger();
-
         public string Name { get; set; }
         public List<Vector3> VertexPositions { get; set; } = new List<Vector3>();
         public List<Vector3> VertexNormals { get; set; } = new List<Vector3>();
@@ -130,12 +126,13 @@ namespace TombLib.Wad
         }
         object ICloneable.Clone() => Clone();
 
-        /// <summary>Tells whether another mesh has the same content, down to the texture objects of its faces.</summary>
+        /// <summary>Tells whether another mesh has the same content, down to the texture objects of its faces and the parts of them that the level gets.</summary>
         /// <param name="other">The other mesh.</param>
         /// <returns><see langword="true"/> when nothing differs.</returns>
         public bool HasSameContent(WadMesh other)
             => Name == other.Name && Hidden == other.Hidden && BoundingBox == other.BoundingBox && Hash == other.Hash
-                && Polys.Zip(other.Polys).All(static pair => ReferenceEquals(pair.First.Texture.Texture, pair.Second.Texture.Texture));
+                && Polys.Zip(other.Polys).All(static pair =>
+                    ReferenceEquals(pair.First.Texture.Texture, pair.Second.Texture.Texture) && pair.First.Texture.ParentArea == pair.Second.Texture.ParentArea);
 
         /// <summary>Takes over everything of another mesh, whose lists belong to this mesh from now on.</summary>
         /// <param name="content">The mesh, such as an earlier <see cref="Clone"/>, that nobody uses any more.</param>
@@ -220,8 +217,14 @@ namespace TombLib.Wad
             }
         }
 
+        /// <summary>Calculates the box around the mesh in the order of the games, with the top in the minimum.</summary>
+        /// <param name="transform">What is done to the mesh before.</param>
+        /// <returns>The box, which is empty for a mesh without vertices.</returns>
         public BoundingBox CalculateBoundingBox(Matrix4x4 transform)
         {
+            if (VertexPositions.Count == 0)
+                return default;
+
             float minX = float.MaxValue;
             float minY = float.MaxValue;
             float minZ = float.MaxValue;
@@ -302,15 +305,6 @@ namespace TombLib.Wad
             }
 
             return result;
-        }
-
-        public static WadMesh ImportFromExternalModel(string fileName, IOGeometrySettings settings, TextureArea placeholderTexture)
-        {
-            var list = ImportFromExternalModel(fileName, settings, true, placeholderTexture);
-            if (list != null && list.Count > 0)
-                return list.First();
-            else
-                return null;
         }
 
         private class TexturePackingResult
@@ -461,37 +455,74 @@ namespace TombLib.Wad
             }
         }
 
+#nullable enable
+
+        /// <summary>Makes the model of one mesh for the exporters, and writes its textures next to the file.</summary>
+        /// <param name="filePath">The file that the exporter writes.</param>
+        /// <param name="settings">The export settings.</param>
+        /// <param name="m">The mesh, whose name the textures get, with an underscore for each character that a file name cannot have.</param>
+        /// <returns>The model.</returns>
         public static IOModel PrepareForExport(string filePath, IOGeometrySettings settings, WadMesh m)
         {
-            var model = new IOModel();
-            var mesh = new IOMesh(m.Name);
-            model.Meshes.Add(mesh);
+            var model = PrepareForExport(filePath, settings, [m], string.IsNullOrEmpty(m.Name) ? "UntitledMesh" : ToFileName(m.Name), 256);
 
-            var packingResult = PrepareTexturePacking(new[] { m }, settings.PackTextures, settings.PadPackedTextures ? 4 : 0, 256);
-            m = packingResult.Meshes[0];
+            SaveTextures(model);
+
+            return model;
+        }
+
+        // The name comes from a file or an extension, and must not lead to another folder. The characters are those of Windows, wherever this runs.
+        private static string ToFileName(string name)
+            => string.Concat(name.Select(static letter => letter < ' ' || "\"<>|:*?\\/".Contains(letter) ? '_' : letter));
+
+        /// <summary>Writes the textures of a model of <see cref="PrepareForExport(string, IOGeometrySettings, IReadOnlyList{WadMesh}, string, int)"/> to the files that its materials name.</summary>
+        /// <param name="model">The model.</param>
+        internal static void SaveTextures(IOModel model)
+        {
+            foreach (var material in model.Materials.DistinctBy(static material => material.Page))
+                material.Texture.Image.SaveToFile(material.Path);
+        }
+
+        /// <summary>Makes the model of several meshes that share their textures for the exporters, without writing anything.</summary>
+        /// <param name="filePath">The file that the exporter writes, whose folder the textures go to.</param>
+        /// <param name="settings">The export settings.</param>
+        /// <param name="meshes">The meshes; the model has one mesh for each, in their order.</param>
+        /// <param name="textureName">The begin of the names of the texture files.</param>
+        /// <param name="texturePageSize">The size of the texture pages when the settings pack the textures.</param>
+        /// <returns>The model.</returns>
+        internal static IOModel PrepareForExport(string filePath, IOGeometrySettings settings, IReadOnlyList<WadMesh> meshes, string textureName, int texturePageSize)
+        {
+            var model = new IOModel();
+            var packingResult = PrepareTexturePacking(meshes, settings.PackTextures, settings.PadPackedTextures ? 4 : 0, texturePageSize);
+            var directory = Path.GetDirectoryName(filePath) ?? string.Empty;
+
+            // Create the materials
+            for (int i = 0; i < packingResult.Pages.Count; i++)
+            {
+                var page = packingResult.Pages[i];
+                var path = Path.Combine(directory, textureName + "_" + i + ".png");
+
+                model.Materials.Add(new IOMaterial(Material.Material_Opaque + "_" + i, page, path, false, false, 0, i));
+                model.Materials.Add(new IOMaterial(Material.Material_OpaqueDoubleSided + "_" + i, page, path, false, true, 0, i));
+                model.Materials.Add(new IOMaterial(Material.Material_AdditiveBlending + "_" + i, page, path, true, false, 0, i));
+                model.Materials.Add(new IOMaterial(Material.Material_AdditiveBlendingDoubleSided + "_" + i, page, path, true, true, 0, i));
+            }
+
+            foreach (var mesh in packingResult.Meshes)
+                model.Meshes.Add(CreateExportMesh(model, packingResult, mesh));
+
+            return model;
+        }
+
+#nullable restore
+
+        private static IOMesh CreateExportMesh(IOModel model, TexturePackingResult packingResult, WadMesh m)
+        {
+            var mesh = new IOMesh(m.Name);
 
             var texturePieces = packingResult.TextureReferences;
             var mergeIntoPages = packingResult.MergeIntoPages;
             var pages = packingResult.Pages;
-
-            var name = string.IsNullOrEmpty(mesh.Name) ? "UntitledMesh" : mesh.Name;
-
-            // Create the materials
-            for (int i = 0; i < pages.Count; i++)
-            {
-                var textureFileName = name + "_" + i + ".png";
-                var path = Path.Combine(Path.GetDirectoryName(filePath), textureFileName);
-
-                var matOpaque = new IOMaterial(Material.Material_Opaque + "_" + i, pages[i], path, false, false, 0, i);
-                var matOpaqueDoubleSided = new IOMaterial(Material.Material_OpaqueDoubleSided + "_" + i, pages[i], path, false, true, 0, i);
-                var matAdditiveBlending = new IOMaterial(Material.Material_AdditiveBlending + "_" + i, pages[i], path, true, false, 0, i);
-                var matAdditiveBlendingDoubleSided = new IOMaterial(Material.Material_AdditiveBlendingDoubleSided + "_" + i, pages[i], path, true, true, 0, i);
-
-                model.Materials.Add(matOpaque);
-                model.Materials.Add(matOpaqueDoubleSided);
-                model.Materials.Add(matAdditiveBlending);
-                model.Materials.Add(matAdditiveBlendingDoubleSided);
-            }
 
             int lastIndex = 0;
 
@@ -582,224 +613,7 @@ namespace TombLib.Wad
                 lastIndex += (p.Shape == WadPolygonShape.Quad ? 4 : 3);
             }
 
-            for (int i = 0; i < pages.Count; i++)
-            {
-                var textureFileName = name + "_" + i + ".png";
-                var path = Path.Combine(Path.GetDirectoryName(filePath), textureFileName);
-                pages[i].Image.SaveToFile(path);
-            }
-
-            return model;
-        }
-
-        public static List<WadMesh> ImportFromExternalModel(string fileName, IOGeometrySettings settings, bool mergeIntoOne, TextureArea placeholderTexture)
-        {
-            if (placeholderTexture.TextureIsUnavailable) 
-                placeholderTexture = EmptyTextureArea;
-
-            IOModel tmpModel = null;
-            var meshList = new List<WadMesh>();
-
-            bool calculateNormals = false;
-
-            // Import the model
-            try
-            {
-                var importer = BaseGeometryImporter.CreateForFile(fileName, settings, absoluteTexturePath =>
-                {
-					var image = ImageC.FromFile(absoluteTexturePath);
-					if (!settings.KeepTexturesExternal)
-						image.FileName = string.Empty;
-                    
-                    var texture = new WadTexture(image);
-                    texture.AbsolutePath = image.FileName;
-                    return texture;
-				});
-                tmpModel = importer.ImportFromFile(fileName);
-
-                calculateNormals = importer is MetasequoiaImporter;
-            }
-            catch (Exception ex)
-            {
-                logger.Error(ex, "Geometry import failed!");
-                return null;
-            }
-
-            // Create a new mesh (all meshes from model will be joined)
-            WadMesh mesh = null;
-            for (int i = 0; i < tmpModel.Meshes.Count; i++)
-            {
-                var tmpMesh = tmpModel.Meshes[i];
-                var tmpPos  = new List<Vector3>();
-                var tmpCol  = new List<Vector3>();
-                var tmpNor  = new List<Vector3>();
-                var tmpWgt  = new List<VertexWeight>();
-
-                if (mesh == null || !mergeIntoOne)
-                {
-                    mesh = new WadMesh();
-                    mesh.Name = string.IsNullOrEmpty(tmpMesh.Name) ? "ImportedMesh" + i : tmpMesh.Name;
-                }
-
-                // Fix rounding errors in vertex positions
-                tmpPos.AddRange(tmpMesh.Positions.Select(v => new Vector3((float)Math.Round(v.X, 3),
-                                                                          (float)Math.Round(v.Y, 3),
-                                                                          (float)Math.Round(v.Z, 3))));
-                // Copy normals as well, if they are consistent
-                if (tmpMesh.Normals.Count == tmpMesh.Positions.Count)
-                    tmpNor.AddRange(tmpMesh.Normals.Select(v => new Vector3((float)Math.Round(v.X, 3),
-                                                                            (float)Math.Round(v.Y, 3),
-                                                                            (float)Math.Round(v.Z, 3))));
-                
-                // Copy vertex colors, if they are consistent and omit alpha if exists
-                if (tmpMesh.Colors.Count == tmpMesh.Positions.Count)
-                    tmpCol.AddRange(tmpMesh.Colors.Select(v => v.To3()));
-
-                if (tmpMesh.Weights.Count == tmpMesh.Positions.Count)
-                    tmpWgt.AddRange(tmpMesh.Weights.Select(v =>
-                    {
-                        var weight = new VertexWeight();
-
-                        int addedCount = 0;
-
-                        for (int w = 0; w < v.Count; w++)
-                        {
-                            // Maximum bone weight count reached, exit conversion process.
-                            if (addedCount >= weight.Index.Length)
-                                break;
-
-                            var value = v.ElementAt(w).Value;
-
-                            // Discard weights below threshold, which may have been added by smooth pass.
-                            // Threshold is approximately equal to lowest possible 8-bit value (1 / 255).
-                            if (value < 0.004f)
-                                continue;
-
-                            weight.Index[addedCount] = v.ElementAt(w).Key;
-                            weight.Weight[addedCount] = value;
-
-                            addedCount++;
-                        }
-
-                        // Normalize weights.
-
-                        float total = weight.Weight[0] + weight.Weight[1] + weight.Weight[2] + weight.Weight[3];
-                        if (total == 0.0f)
-                        {
-                            for (int w = 0; w < 4; w++)
-                                weight.Weight[w] = 0.0f;
-                            return weight;
-                        }
-
-                        for (int w = 0; w < 4; w++)
-                            weight.Weight[w] /= total;
-
-                        return weight;
-                    }));
-
-                foreach (var tmpSubmesh in tmpMesh.Submeshes)
-                    foreach (var tmpPoly in tmpSubmesh.Value.Polygons)
-                    {
-                        var vertexCount = (tmpPoly.Shape == IOPolygonShape.Quad ? 4 : 3);
-
-                        var poly = new WadPolygon
-                        { Shape = vertexCount == 4 ? WadPolygonShape.Quad : WadPolygonShape.Triangle};
-
-                        // ULTRA HACK for ass-imp disjointment mess!
-                        // Ass-imp tends to disjoint shared vertices in case different faces have non-adjacent
-                        // texture coordinates. Sadly no ass-imp options can solve this problem, so only way
-                        // to do this is to manually rejoint similar ones.
-
-                        for (int j = 0; j < vertexCount; j++)
-                        {
-                            // Get assimp's own index which is wrong by now
-                            var tmpIndex = tmpPoly.Indices[j];
-
-                            // Find first entry in filtered vertex list which is similar
-                            // to the one assimp index is refering to in its vertex list and remember it as candidate.
-
-                            int candidate = -1;
-                            for (int k = 0; k < mesh.VertexPositions.Count; k++)
-                            {
-                                if (tmpPos[tmpIndex] == mesh.VertexPositions[k] &&
-                                    (mesh.VertexColors.Count  == 0 || tmpCol[tmpIndex] == mesh.VertexColors[k]) &&
-                                    (mesh.VertexNormals.Count == 0 || tmpNor[tmpIndex] == mesh.VertexNormals[k]) &&
-                                    (mesh.VertexWeights.Count == 0 || tmpWgt[tmpIndex] == mesh.VertexWeights[k]))
-                                {
-                                    candidate = k;
-                                    break;
-                                }
-                            }
-
-                            // Copy vertex data from assimp lists to mesh lists, also
-                            // keeping data index to refer to it later in case similar but 
-                            // duplicated entry is found.
-
-                            if (candidate == -1)
-                            {
-                                candidate = mesh.VertexPositions.Count;
-                                mesh.VertexPositions.Add(tmpPos[tmpIndex]);
-                                if (tmpCol.Count > 0) mesh.VertexColors.Add(tmpCol[tmpIndex]);
-                                if (tmpNor.Count > 0) mesh.VertexNormals.Add(tmpNor[tmpIndex]);
-                                if (tmpWgt.Count > 0) mesh.VertexWeights.Add(tmpWgt[tmpIndex]);
-                            }
-
-                            switch (j)
-                            {
-                                case 0: poly.Index0 = candidate; break;
-                                case 1: poly.Index1 = candidate; break;
-                                case 2: poly.Index2 = candidate; break;
-                                case 3: poly.Index3 = candidate; break;
-                            }
-                        }
-                        
-                        var area = new TextureArea();
-
-                        if (tmpSubmesh.Value.Material.Texture == null)
-                            area = placeholderTexture;
-                        else
-                        {
-                            area.Texture = tmpSubmesh.Value.Material.Texture;
-
-                            if (settings.MappedUV)
-                                area.SetParentArea();
-
-                            area.TexCoord0 = tmpMesh.UV[tmpPoly.Indices[0]];
-                            area.TexCoord1 = tmpMesh.UV[tmpPoly.Indices[1]];
-                            area.TexCoord2 = tmpMesh.UV[tmpPoly.Indices[2]];
-                            if (vertexCount == 4)
-                                area.TexCoord3 = tmpMesh.UV[tmpPoly.Indices[3]];
-                            else
-                                area.TexCoord3 = area.TexCoord2;
-
-                            area.ClampToBounds();
-                        }
-
-                        area.DoubleSided = tmpSubmesh.Value.Material.DoubleSided;
-                        area.BlendMode = tmpSubmesh.Value.Material.AdditiveBlending ? BlendMode.Additive : BlendMode.Normal;
-
-                        poly.Texture = area;
-                        poly.ShineStrength = (byte)Math.Min(Math.Round(tmpSubmesh.Value.Material.Shininess / 16.0f, MidpointRounding.ToEven), 63);
-
-                        mesh.Polys.Add(poly);
-                    }
-
-                if (!mergeIntoOne || i == tmpModel.Meshes.Count - 1)
-                {
-                    mesh.BoundingBox = mesh.CalculateBoundingBox();
-                    mesh.BoundingSphere = mesh.CalculateBoundingSphere();
-
-                    if (!mesh.HasNormals || calculateNormals)
-                        mesh.CalculateNormals(); // MQO files rarely have normals
-                    
-                    if (!mesh.HasColors)
-                        mesh.VertexColors.Clear(); // Reset vertex colors in case they got desynced from vertex count
-
-                    meshList.Add(mesh);
-                }
-            }
-
-            return meshList;
+            return mesh;
         }
 
         public static WadMesh Empty { get; } = new WadMesh() { Name = string.Empty };

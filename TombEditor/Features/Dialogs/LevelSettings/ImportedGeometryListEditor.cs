@@ -12,10 +12,11 @@ using TombEditor.Settings;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using TombLib.WPF.ViewModels;
 using LevelSettingsData = TombLib.LevelData.LevelSettings;
 
 namespace TombEditor.Features.Dialogs.LevelSettings;
@@ -24,7 +25,8 @@ namespace TombEditor.Features.Dialogs.LevelSettings;
 public sealed class ImportedGeometryListEditor(
     LevelSettingsData settings,
     ObservableCollection<ImportedGeometryRow> rows,
-    Editor editor,
+    ISettings appSettings,
+    ResourceReplacement resources,
     IDialogService dialogService,
     IMessageService messageService)
 {
@@ -39,7 +41,6 @@ public sealed class ImportedGeometryListEditor(
         var paths = LevelFileDialog.BrowseFiles(owner, null, initialDirectory, GetText("BrowseFilesTitle"), BaseGeometryImporter.FileExtensions);
 
         var importInfos = new List<KeyValuePair<ImportedGeometry, ImportedGeometryInfo>>();
-        var appSettings = editor.Settings;
 
         foreach (string path in paths)
         {
@@ -49,15 +50,14 @@ public sealed class ImportedGeometryListEditor(
                 continue;
             }
 
-            var ioViewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-            ioViewModel.SelectPreset(appSettings.Get(UiStateSettings.GeometryImportPreset));
+            string lastPreset = appSettings.Get(UiStateSettings.GeometryImportPreset);
 
-            if (!await dialogService.ShowDialogAsync(ownerViewModel, ioViewModel))
+            if (await GeometrySettingsPrompt.AskAsync(IOSettingsPresets.GeometryImportSettingsPresets, new(), lastPreset, dialogService, ownerViewModel) is not { } chosen)
                 continue;
 
-            _ = appSettings.SetAsync(UiStateSettings.GeometryImportPreset, ioViewModel.SelectedPreset?.Name ?? string.Empty);
+            _ = appSettings.SetAsync(UiStateSettings.GeometryImportPreset, chosen.Preset ?? string.Empty);
 
-            var info = new ImportedGeometryInfo(settings.MakeRelative(path, VariableType.LevelDirectory), ioViewModel.GetCurrentSettings());
+            var info = new ImportedGeometryInfo(settings.MakeRelative(path, VariableType.LevelDirectory), chosen.Settings);
             importInfos.Add(new KeyValuePair<ImportedGeometry, ImportedGeometryInfo>(new ImportedGeometry(), info));
         }
 
@@ -68,7 +68,7 @@ public sealed class ImportedGeometryListEditor(
         settings.ImportedGeometries.AddRange(importInfos.Select(entry => entry.Key));
 
         foreach (var entry in importInfos)
-            rows.Add(new ImportedGeometryRow(settings, entry.Key, new ResourceReplacement(editor)));
+            rows.Add(new ImportedGeometryRow(settings, entry.Key, resources));
 
         return rows[^1];
     }

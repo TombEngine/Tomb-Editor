@@ -1,18 +1,17 @@
 #nullable enable
 
 using System;
-using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
 
         private string GetObjectTriggerString(ObjectInstance instance)
         {
             string message = "";
-            foreach (var room in _editor.Level.ExistingRooms)
+            foreach (var room in _document.Value.Level.ExistingRooms)
                 foreach (var trigger in room.Triggers)
                     if (trigger.Target == instance || trigger.Timer == instance || trigger.Extra == instance)
                         message += "\nTriggered in Room " + trigger.Room + " on sectors " + trigger.Area;

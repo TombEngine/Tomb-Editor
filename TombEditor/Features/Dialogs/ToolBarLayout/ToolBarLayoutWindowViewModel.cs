@@ -6,9 +6,11 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using TombEditor.Settings;
+using TombLib.Extensions.Hosting;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Features.Dialogs.ToolBarLayout;
 
@@ -17,8 +19,10 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     public const string SeparatorMarker = "|";
     public string SeparatorDisplay { get; }
 
-    private readonly Editor _editor;
-    private readonly IReadOnlyList<string> _universe;
+    private readonly ISettings _settings;
+    private readonly ISettingsAnnouncer _announcer;
+    private readonly ILocalizationService _localization;
+    private readonly IReadOnlyList<ToolBarLayoutEntry> _universe;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
@@ -34,17 +38,19 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     public ObservableCollection<ToolBarLayoutEntry> Current { get; } = new();
 
     public ToolBarLayoutWindowViewModel(
-        Editor editor,
-        IEnumerable<string> availableButtonNames,
-        ILocalizationService? localizationService = null)
+        IEnumerable<ToolBarLayoutEntry> availableButtons,
+        ISettings settings,
+        ISettingsAnnouncer announcer,
+        ILocalizationService localizationService)
     {
-        _editor = editor;
-        ILocalizationService localization = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
-        SeparatorDisplay = localization["Separator"];
+        _settings = settings;
+        _announcer = announcer;
+        _localization = localizationService.WithKeysFor(this);
+        SeparatorDisplay = _localization["Separator"];
 
-        _universe = availableButtonNames.ToList();
+        _universe = availableButtons.ToList();
 
-        LoadFrom(editor.Settings.Get(UiStateSettings.ToolbarButtons));
+        LoadFrom(settings.Get(UiStateSettings.ToolbarButtons));
     }
 
     private void LoadFrom(IEnumerable<string> currentConfig)
@@ -58,19 +64,25 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
         {
             if (entry == SeparatorMarker)
                 Current.Add(CreateSeparator());
-            else if (_universe.Contains(entry))
+            else if (_universe.FirstOrDefault(button => button.Name == entry) is { } button)
             {
-                Current.Add(new ToolBarLayoutEntry(entry));
+                Current.Add(button);
                 used.Add(entry);
             }
+            else if (ExtensionCommands.IsExtensionCommand(entry))
+                Current.Add(CreateMissing(entry));
         }
 
         // Available always exposes the separator (can be added multiple times).
         Available.Add(CreateSeparator());
-        foreach (var name in _universe)
-            if (!used.Contains(name))
-                Available.Add(new ToolBarLayoutEntry(name));
+        foreach (var button in _universe)
+            if (!used.Contains(button.Name))
+                Available.Add(button);
     }
+
+    // The extension can run again at the next start, so its button stays where it is until the user removes it.
+    private ToolBarLayoutEntry CreateMissing(string commandId)
+        => new(commandId, title: _localization.Format("NotRunning", commandId[(commandId.IndexOf('.') + 1)..]), icon: ExtensionIcons.Default);
 
     private ToolBarLayoutEntry CreateSeparator() => new(SeparatorDisplay, isSeparator: true);
 
@@ -139,10 +151,10 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
     [RelayCommand]
     private void Apply()
     {
-        _ = _editor.Settings.SetAsync(UiStateSettings.ToolbarButtons, Current
+        _ = _settings.SetAsync(UiStateSettings.ToolbarButtons, Current
             .Select(entry => entry.IsSeparator ? SeparatorMarker : entry.Name)
             .ToArray());
-        _editor.ConfigurationChange(false, false, true);
+        _announcer.AnnounceApplied(false, false, true);
     }
 
     [RelayCommand]

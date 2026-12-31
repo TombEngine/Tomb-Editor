@@ -3,13 +3,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using Nickelony.Toolkit.MessageBox;
 using System;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
-using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Controls;
@@ -29,7 +27,7 @@ namespace WadTool.Features.Dialogs.MeshEditor;
 /// One view model serves three tools: the editor of every mesh of a wad (tree mode, live edits that need no Cancel), the editor of one mesh that a parent editor gives and takes
 /// back, and the mesh chooser of the skeleton editor (no editing tools).
 /// </remarks>
-public partial class MeshEditorWindowViewModel : DialogViewModel
+public partial class MeshEditorWindowViewModel : EditorDialogViewModel
 {
     private readonly MeshEditorContext _context;
 
@@ -256,50 +254,36 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (_context.Panel is not { } panel)
             return;
 
+        if (panel.EditingMode == MeshEditingMode.Sphere)
+        {
+            Sphere.Read();
+            return;
+        }
+
+        if (newIndex == -1 && panel.EditingMode != MeshEditingMode.None)
+            return;
+
         switch (panel.EditingMode)
         {
-            case MeshEditingMode.VertexRemap:
-                if (newIndex == -1)
-                    return;
-
-                UpdateUI();
-                break;
-
             case MeshEditingMode.VertexEffects:
-                if (newIndex == -1)
-                    return;
-
                 VertexTools.EditEffects(panel, newIndex);
                 break;
 
             case MeshEditingMode.VertexWeights:
-                if (newIndex == -1)
-                    return;
-
                 VertexTools.EditWeight(panel, newIndex);
                 break;
 
             case MeshEditingMode.VertexColorsAndNormals:
-                if (newIndex == -1)
-                    return;
-
                 VertexTools.EditColor(panel, newIndex);
                 break;
 
             case MeshEditingMode.FaceAttributes:
-                if (newIndex == -1)
-                    return;
-
                 FaceAttributes.Edit(panel, newIndex);
-                break;
-
-            case MeshEditingMode.Sphere:
-                Sphere.Read();
                 break;
         }
 
-        if (panel.EditingMode != MeshEditingMode.VertexRemap && panel.EditingMode != MeshEditingMode.Sphere)
-            UpdateUI();
+        // The part of the mode has told the viewport what it changed, so the mesh is not built again for every painted vertex.
+        UpdateFields(panel);
     }
 
     // ---- UI sync ----
@@ -309,6 +293,13 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         if (_context.Panel is not { } panel)
             return;
 
+        UpdateFields(panel);
+        panel.InvalidateMesh();
+    }
+
+    // Shows what the viewport edits, without a change of its mesh.
+    private void UpdateFields(PanelRenderingMesh panel)
+    {
         EditingEnabled = panel.Mesh is not null;
         VertexTools.UpdateRemap(panel);
 
@@ -336,7 +327,6 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         MeshIoEnabled = _context.PanelWithMesh is not null;
 
         UpdateStatusLabel();
-        panel.InvalidateMesh();
     }
 
     private void UpdateStatusLabel()
@@ -484,14 +474,14 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void ImportMesh()
     {
-        var mesh = MeshFilePrompts.Import(_context.Wad, Configuration, Notifications, _context.Owner);
+        if (MeshFilePrompts.Import(_context.Wad, Configuration, Notifications, _context.Owner) is { } mesh)
+            TakeImportedMesh(mesh);
+    }
 
-        if (mesh is null || _context.Panel is not { } panel)
-            return;
-
-        _context.PushMeshChanged();
-        panel.Mesh = mesh;
-        SaveCurrentMesh();
+    // Internal for the tests, which have no file dialog and no import window.
+    internal void TakeImportedMesh(WadMesh mesh)
+    {
+        _context.PutImportedMesh(mesh);
         Sphere.Read();
         UpdateUI();
         TextureList.Repopulate();
@@ -571,26 +561,9 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
         bool ok = DialogResult == true;
 
         if (!TreeMode && !ok && _context.Changes.HasEdits)
-        {
-            var result = UserDialogs.Show(_context.Owner, "You have unsaved changes. Do you want to save changes to current mesh?",
-                "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            return AskToKeepChanges(_context.Owner, AppLocalization.Instance["WadTool.MeshEditor.MsgUnsavedChanges"]);
 
-            switch (result)
-            {
-                case MessageBoxOutcome.Yes:
-                    ok = true;
-                    break;
-
-                case MessageBoxOutcome.No:
-                    ok = false;
-                    break;
-
-                default:
-                    return false;
-            }
-        }
-
-        // Make the resolved decision visible to callers that read DialogResult after the dialog.
+        // Make the decision visible to callers that read DialogResult after the dialog.
         RecordResult(ok);
 
         return true;

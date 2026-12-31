@@ -17,6 +17,9 @@ namespace TombIDE.Core.EnginePackages;
 /// </summary>
 public sealed class BundledPackageSource : IEnginePackageSource
 {
+	/// <summary>The name of the source, which its packages carry (<see cref="EnginePackage.SourceName"/>).</summary>
+	public const string SourceName = "Bundled";
+
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	private readonly IEngineCatalog _catalog;
@@ -34,7 +37,7 @@ public sealed class BundledPackageSource : IEnginePackageSource
 	}
 
 	/// <inheritdoc/>
-	public string Name => "Bundled";
+	public string Name => SourceName;
 
 	/// <inheritdoc/>
 	public async Task<IReadOnlyList<EnginePackage>> ListAsync(CancellationToken cancellationToken = default)

@@ -48,8 +48,11 @@ public readonly struct TextLabel
     /// <summary>Draw a dark semi-transparent box behind the text (legacy "font overlay").</summary>
     public readonly bool Background;
 
+    /// <summary>Moves the label from the edge into the view, as far as it fits. Otherwise the edge cuts off what lies beyond it.</summary>
+    public readonly bool StaysInView;
+
     private TextLabel(string text, bool screenSpace, Vector3 worldPos, Vector2 screenPos,
-                      Vector2 pixelOffset, Vector2 alignment, Vector4 color, bool background)
+                      Vector2 pixelOffset, Vector2 alignment, Vector4 color, bool background, bool staysInView)
     {
         Text           = text;
         ScreenSpace    = screenSpace;
@@ -59,15 +62,16 @@ public readonly struct TextLabel
         Alignment      = alignment;
         Color          = color;
         Background     = background;
+        StaysInView    = staysInView;
     }
 
     /// <summary>A label anchored to a world-space point.</summary>
     public static TextLabel World(string text, Vector3 worldPosition, Vector4 color,
-                                  bool background, Vector2 alignment, Vector2 pixelOffset = default)
-        => new(text, false, worldPosition, default, pixelOffset, alignment, color, background);
+                                  bool background, Vector2 alignment, Vector2 pixelOffset = default, bool staysInView = false)
+        => new(text, false, worldPosition, default, pixelOffset, alignment, color, background, staysInView);
 
     /// <summary>A label pinned to a fixed screen pixel.</summary>
     public static TextLabel Screen(string text, Vector2 screenPosition, Vector4 color,
-                                   bool background, Vector2 alignment)
-        => new(text, true, default, screenPosition, default, alignment, color, background);
+                                   bool background, Vector2 alignment, bool staysInView = false)
+        => new(text, true, default, screenPosition, default, alignment, color, background, staysInView);
 }

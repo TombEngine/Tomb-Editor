@@ -1,7 +1,6 @@
 using System.Windows.Controls;
 using System.Windows.Input;
 using DarkUI.WPF.CustomControls;
-using TombLib;
 using TombLib.LevelData;
 using TombLib.NG;
 

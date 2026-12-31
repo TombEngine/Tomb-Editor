@@ -2,15 +2,18 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using TombEditor.Documents;
 using TombEditor.Modes;
+using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Documents;
 
 /// <summary>
-/// The opener of levels, the one path that replaces the level: the action ends while the old level is open, the new level is announced after the old session ended, the new level
-/// is marked as saved after the announcement whatever its recipients marked, the level that is open already is left as it is, and a level without rooms gets one.
+/// The opener of levels, the one path that replaces the level: the action ends while the old level is open, the new level is announced after the old session ended, then what it
+/// brings, part by part; the new level is marked as saved after the announcements whatever their recipients marked, the level that is open already is left as it is, and a level
+/// without rooms gets one.
 /// </summary>
 [TestClass]
 public sealed class LevelOpenerTests
@@ -24,16 +27,20 @@ public sealed class LevelOpenerTests
         var place = new EditorActionPlace(false, static (_, _) => new SinkInstance());
         Level? levelWhenActionEnded = null;
         bool? previousEndedWhenAnnounced = null;
+        Room? roomWhenAnnounced = null;
         Level level = Level.CreateSimpleLevel();
 
         rig.Modes.SetAction(place);
         rig.Messenger.Register<DocumentsRig, ActionChangedMessage>(rig, (_, _) => levelWhenActionEnded = rig.Host.Current!.Level);
-        rig.Messenger.Register<DocumentsRig, LevelOpenedMessage>(rig, (_, _) => previousEndedWhenAnnounced = previous.IsClosed);
+        rig.Messenger.Register<DocumentsRig, LevelOpenedMessage>(rig, (_, _) =>
+        {
+            previousEndedWhenAnnounced = previous.IsClosed;
+            roomWhenAnnounced = rig.Selection.Room;
+        });
 
         List<object> messages = rig.RecordAll();
         LevelSession session = rig.Opener.Open(level);
 
-        Assert.AreEqual(2, messages.Count);
         Assert.AreEqual(new ActionChangedMessage(place, null), messages[0]);
 
         var opened = (LevelOpenedMessage)messages[1];
@@ -45,7 +52,39 @@ public sealed class LevelOpenerTests
         Assert.AreSame(level, session.Level);
         Assert.AreSame(previous.Level, levelWhenActionEnded, "The subscribers of the action still see the old level.");
         Assert.IsTrue(previousEndedWhenAnnounced);
+        Assert.AreSame(level.Rooms[0], roomWhenAnnounced, "Who reads the selected room when the level is announced reads the one of the new level.");
         Assert.IsNull(rig.Modes.Action);
+    }
+
+    [TestMethod]
+    public void AfterTheLevel_TheRoomTheCameraAndTheResourcesAreAnnounced_AndTheLevelEndsSaved()
+    {
+        using var rig = new DocumentsRig();
+        Room previousRoom = rig.Selection.Room!;
+        Level level = Level.CreateSimpleLevel();
+        List<object> messages = rig.RecordAll();
+
+        _ = rig.Opener.Open(level);
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                typeof(LevelOpenedMessage), typeof(RoomSelectionChangedMessage), typeof(UnsavedChangesChangedMessage), typeof(RoomListChangedMessage), typeof(CameraResetMessage),
+                typeof(LoadedWadsChangedMessage), typeof(LoadedSoundCatalogsChangedMessage), typeof(LoadedTexturesChangedMessage), typeof(LoadedImportedGeometriesChangedMessage),
+                typeof(LevelFileNameChangedMessage), typeof(UnsavedChangesChangedMessage)
+            },
+            messages.Select(static message => message.GetType()).ToArray());
+
+        RoomSelectionChangedMessage rooms = messages.OfType<RoomSelectionChangedMessage>().Single();
+
+        CollectionAssert.AreEqual(new[] { previousRoom }, rooms.Previous.ToArray());
+        CollectionAssert.AreEqual(new[] { level.Rooms[0] }, rooms.Current.ToArray());
+        Assert.AreEqual(new CameraResetMessage(NewCamera: true, Room: null), messages.OfType<CameraResetMessage>().Single());
+        Assert.AreEqual(new UnsavedChangesChangedMessage(true, false), messages[^1]);
+        Assert.IsFalse(
+            messages.Any(static message => message is LoadedWadsChangedMessage { WatchFiles: true } or LoadedSoundCatalogsChangedMessage { WatchFiles: true }
+                or LoadedTexturesChangedMessage { WatchFiles: true } or LoadedImportedGeometriesChangedMessage { WatchFiles: true }),
+            "The watcher of the new level watches its files from the start.");
     }
 
     [TestMethod]

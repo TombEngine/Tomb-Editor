@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -15,6 +16,7 @@ namespace TombEditor.Picks;
 public sealed class PickService : IPickService, IDisposable
 {
     private readonly IMessenger _messenger;
+    private readonly Level _level;
 
     private State _state = State.Initial;
     private bool _isDisposed;
@@ -22,9 +24,13 @@ public sealed class PickService : IPickService, IDisposable
     /// <summary>
     /// Initializes a new instance of the <see cref="PickService"/> class with nothing picked, the default palette color and no flyby sequence.
     /// </summary>
-    /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
-    public PickService(IMessenger messenger)
-        => _messenger = messenger;
+    /// <param name="messenger">The messenger of the program, on which the changes are announced.</param>
+    /// <param name="session">The level session that the picks belong to.</param>
+    public PickService(IMessenger messenger, LevelSession session)
+    {
+        _messenger = messenger;
+        _level = session.Level;
+    }
 
     /// <summary>Gets the palette color of a new level session: a middle gray, which makes a new light white.</summary>
     public static ColorC DefaultPaletteColor { get; } = new(128, 128, 128);
@@ -36,7 +42,15 @@ public sealed class PickService : IPickService, IDisposable
     public IReadOnlyList<IWadObject> ChosenItems => Volatile.Read(ref _state).ChosenItems;
 
     /// <inheritdoc/>
-    public ObjectInstance? Bookmark => Volatile.Read(ref _state).Bookmark;
+    public ObjectInstance? Bookmark
+    {
+        get
+        {
+            ObjectInstance? bookmark = Volatile.Read(ref _state).Bookmark;
+
+            return bookmark?.Room is { } room && Array.IndexOf(_level.Rooms, room) != -1 && room.AnyObjects.Contains(bookmark) ? bookmark : null;
+        }
+    }
 
     /// <inheritdoc/>
     public ColorC PaletteColor => Volatile.Read(ref _state).PaletteColor;
@@ -120,6 +134,13 @@ public sealed class PickService : IPickService, IDisposable
 
         Volatile.Write(ref _state, previous with { FlybySequence = sequence });
         _messenger.Send(new FlybySequenceChangedMessage(previous.FlybySequence, sequence));
+    }
+
+    /// <inheritdoc/>
+    public void AnnounceShownTexture(LevelTexture? texture)
+    {
+        if (!_isDisposed)
+            _messenger.Send(new LevelTextureShownMessage(texture));
     }
 
     /// <inheritdoc/>

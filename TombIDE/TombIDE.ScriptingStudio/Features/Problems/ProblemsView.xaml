@@ -5,13 +5,19 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:icons="clr-namespace:TombIDE.ScriptingStudio.Icons"
+	xmlns:problems="clr-namespace:TombLib.WPF.Controls.Problems;assembly=TombLib.WPF"
 	xmlns:results="clr-namespace:TombIDE.ScriptingStudio.Features.Results"
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	xmlns:workbench="clr-namespace:TombIDE.ScriptingStudio.Workbench">
 
 	<UserControl.Resources>
-		<ResourceDictionary Source="/TombIDE.ScriptingStudio;component/Features/Results/ResultStyles.xaml" />
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="/TombIDE.ScriptingStudio;component/Features/Results/ResultStyles.xaml" />
+				<ResourceDictionary Source="/TombLib.WPF;component/Controls/Problems/ProblemListStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+		</ResourceDictionary>
 	</UserControl.Resources>
 
 	<!-- The Problems list: the filters of the Error List (scope, Errors / Warnings / Messages with their counts, source, text, group by file), then a sortable, virtualized grid; Enter or a double-click goes to the place of the problem. -->
@@ -29,24 +35,9 @@
 				SelectedValue="{Binding Scope}"
 				AutomationProperties.Name="{tombLib:Localize ~TombIDE.Problems.ScopeTip}" ToolTip="{tombLib:Localize ~TombIDE.Problems.ScopeTip}" />
 			<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_TinyThicknessWidth}">
-				<ToggleButton Style="{DynamicResource ToggleButtonFlat}" IsChecked="{Binding ShowErrors}" AutomationProperties.Name="{Binding ErrorsText}" ToolTip="{Binding ErrorsText}">
-					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="5">
-						<icons:StudioIconImage Icon="Error" />
-						<TextBlock darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" Text="{Binding ErrorCount}" />
-					</spaced:SpacedStackPanel>
-				</ToggleButton>
-				<ToggleButton Style="{DynamicResource ToggleButtonFlat}" IsChecked="{Binding ShowWarnings}" AutomationProperties.Name="{Binding WarningsText}" ToolTip="{Binding WarningsText}">
-					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="5">
-						<icons:StudioIconImage Icon="Warning" />
-						<TextBlock darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" Text="{Binding WarningCount}" />
-					</spaced:SpacedStackPanel>
-				</ToggleButton>
-				<ToggleButton Style="{DynamicResource ToggleButtonFlat}" IsChecked="{Binding ShowMessages}" AutomationProperties.Name="{Binding MessagesText}" ToolTip="{Binding MessagesText}">
-					<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="5">
-						<icons:StudioIconImage Icon="Information" />
-						<TextBlock darkUI:TextBlockForeground.Inherit="True" VerticalAlignment="Center" Text="{Binding MessageCount}" />
-					</spaced:SpacedStackPanel>
-				</ToggleButton>
+				<problems:SeverityFilterButton Severity="Error" Count="{Binding ErrorCount}" IsChecked="{Binding ShowErrors}" ToolTip="{Binding ErrorsText}" />
+				<problems:SeverityFilterButton Severity="Warning" Count="{Binding WarningCount}" IsChecked="{Binding ShowWarnings}" ToolTip="{Binding WarningsText}" />
+				<problems:SeverityFilterButton Severity="Information" Count="{Binding MessageCount}" IsChecked="{Binding ShowMessages}" ToolTip="{Binding MessagesText}" />
 			</spaced:SpacedStackPanel>
 			<ComboBox
 				MinWidth="120"
@@ -71,17 +62,8 @@
 			workbench:PaneFocus.IsTarget="True"
 			ItemsSource="{Binding Rows}"
 			SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
-			AutoGenerateColumns="False"
-			IsReadOnly="True"
-			SelectionMode="Single"
-			HeadersVisibility="Column"
-			GridLinesVisibility="None"
-			CanUserAddRows="False"
-			EnableRowVirtualization="True"
-			VirtualizingPanel.IsVirtualizing="True"
-			VirtualizingPanel.VirtualizationMode="Recycling"
-			VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-			MouseDoubleClick="HandleDoubleClick">
+			Style="{StaticResource ProblemListGrid}"
+			tombLib:RowDoubleClick.Command="{Binding OpenCommand}">
 			<DataGrid.GroupStyle>
 				<GroupStyle>
 					<GroupStyle.ContainerStyle>

@@ -14,6 +14,7 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
 using TombIDE.Core.Recents;
 using TombIDE.Presentation.ProjectSetup;
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Agent;
 using TombLib.AgentGuides;
@@ -48,6 +49,8 @@ internal sealed class ProjectCommands(
 	private const string Category = "Projects";
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+	private readonly ProjectRenameSteps _renames = new(renamer, recents);
 
 	/// <inheritdoc/>
 	public string Contributor => "agent.projects";
@@ -95,7 +98,7 @@ internal sealed class ProjectCommands(
 			.Create<EngineGuideArguments, EngineGuideAnswer>(AgentCommandIds.GetEngineGuide, CommandKind.Query, (arguments, _, _) => Task.FromResult(ReadEngineGuide(arguments)))
 			.WithTitle("Get Engine Guide")
 			.WithCategory(Category)
-			.WithDescription("Reads the guide on what the engine of an open project can do, once per session before you write scripts or plan puzzles: the ways to make something happen, what Lara can do, objects with their settings, flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for other engines hasGuide is false. It names commands of Tomb Editor for the work on a level. Pass section to read one section again.");
+			.WithDescription("Reads the guide on what the engine of an open project can do, once per session before you write scripts: the ways to make something happen, what Lara can do, objects with their settings, flip maps, cameras, weather and sound, inventory and saving, scripts, what surprises people, and what the engine cannot do with the usual way round. TombEngine, TRX (TR1X, TR2X, TR3X) and TRNG each have their own guide; for other engines hasGuide is false. Pass section to read one section again, engine for the guide of another engine, and scripting for the second part of the guide on TRNG (scripting in depth).");
 
 		yield return CommandDescriptor
 			.Create<RenameProjectArguments, RenameProjectResult>(AgentCommandIds.RenameProject, CommandKind.Action, RenameAsync)
@@ -171,23 +174,16 @@ internal sealed class ProjectCommands(
 				session.HasUnsavedWork))
 		];
 
-		IReadOnlyList<RecentProject> entries = await recents.LoadAsync(cancellationToken).ConfigureAwait(true);
-
-		// The summaries read a file each, which is no work for the UI thread.
-		RecentProjectEntry[] recent = await Task.Run(() => entries.Select(entry => DescribeRecent(entry, open)).ToArray(), cancellationToken).ConfigureAwait(true);
+		IReadOnlyList<ListedProject> entries = await recents.ListAsync(summaries, [.. open.Select(static project => project.ProjectFile)], cancellationToken).ConfigureAwait(true);
+		RecentProjectEntry[] recent = [.. entries.Select(static project => new RecentProjectEntry(
+			project.Entry.ProjectFile,
+			project.Summary?.Name,
+			project.Summary?.EngineId,
+			project.IsOpen,
+			project.IsMissing,
+			project.Entry.LastOpenedUtc))];
 
 		return new ProjectListResult(open, recent);
-	}
-
-	private RecentProjectEntry DescribeRecent(RecentProject entry, IReadOnlyList<OpenProjectEntry> open)
-	{
-		bool missing = entry.IsMissing();
-		bool isOpen = open.Any(project => FolderPaths.IsSame(project.ProjectFile, entry.ProjectFile));
-
-		// A summary of a file that cannot be read has the name of the file and no engine.
-		RecentProjectSummary? summary = missing ? null : summaries.Read(entry.ProjectFile);
-
-		return new RecentProjectEntry(entry.ProjectFile, summary?.Name, summary?.EngineId, isOpen, missing, entry.LastOpenedUtc);
 	}
 
 	private async Task<ProjectTemplateListResult> ListTemplatesAsync(CancellationToken cancellationToken)
@@ -305,12 +301,10 @@ internal sealed class ProjectCommands(
 	public static async Task<ProjectInfo> OpenAsync(ShellViewModel shell, string projectFile, CancellationToken cancellationToken)
 	{
 		// The shell tells the user nothing in a box: the agent gets the reason.
-		ShellOpenOutcome outcome = await shell.OpenProjectAsync(projectFile, reportProblems: false, cancellationToken).ConfigureAwait(true);
+		ShellOpenOutcome outcome = await shell.OpenAndStartAsync(projectFile, cancellationToken).ConfigureAwait(true);
 
 		if (outcome.Session is not { } session)
 			throw new CommandUnavailableException(DescribeFailure(outcome, projectFile));
-
-		await AgentProjects.WhenStartedAsync(session, cancellationToken).ConfigureAwait(true);
 
 		return await DescribeAsync(session, cancellationToken).ConfigureAwait(true);
 	}
@@ -324,6 +318,7 @@ internal sealed class ProjectCommands(
 			ShellOpenStatus.LockedByAnotherProcess => $"Another TombIDE has the project open ({outcome.Result?.Holder?.ToString() ?? "unknown process"}). Close it there first.",
 			ShellOpenStatus.NotFoundInFolder => $"No single project file was found for '{projectFile}'.",
 			ShellOpenStatus.Busy => "The project is being renamed. Try again when the rename is done.",
+			ShellOpenStatus.Ending => "TombIDE is being closed, so no project can be opened now.",
 			_ => $"The project '{projectFile}' could not be opened."
 		};
 
@@ -366,7 +361,7 @@ internal sealed class ProjectCommands(
 
 		try
 		{
-			return EngineGuideAnswer.Of(LevelFormats.GameOf(project.Engine), arguments.Section);
+			return EngineGuideAnswer.Of(LevelFormats.GameOf(project.Engine), arguments.Section, arguments.Engine, arguments.Scripting);
 		}
 		catch (ArgumentException exception)
 		{
@@ -389,7 +384,7 @@ internal sealed class ProjectCommands(
 
 		try
 		{
-			result = await session.RenameAsync(renamer, arguments.NewName ?? string.Empty, arguments.RenameFolder, cancellationToken).ConfigureAwait(true);
+			result = await _renames.RenameAsync(session, arguments.NewName ?? string.Empty, arguments.RenameFolder, cancellationToken: cancellationToken).ConfigureAwait(true);
 		}
 		catch (ProjectSetupException exception)
 		{
@@ -402,18 +397,6 @@ internal sealed class ProjectCommands(
 
 		if (result is null)
 			throw new CommandUnavailableException($"The project '{session.Name}' was not renamed: its Scripting Studio did not agree.");
-
-		if (!string.Equals(oldFile, result.Project.FilePath, StringComparison.Ordinal))
-		{
-			try
-			{
-				_ = await recents.ReplaceAsync(oldFile, result.Project.FilePath, cancellationToken).ConfigureAwait(true);
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-			{
-				s_logger.Warn(exception, "The list of projects could not follow the project {0} that an agent renamed.", result.Project.FilePath);
-			}
-		}
 
 		s_logger.Info("An agent renamed the project {0} to {1}.", oldFile, result.Project.Name);
 

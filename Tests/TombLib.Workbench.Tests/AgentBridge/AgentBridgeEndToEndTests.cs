@@ -42,7 +42,7 @@ public class AgentBridgeEndToEndTests
         string agentSettingsFile = Path.Combine(_folder, "AgentSettings.json");
 
         await using var note = new NoteTool(agentSettingsFile);
-        await using AgentRelayClient agent = await AgentRelayClient.ConnectAsync(AgentTools.WadTool, agentSettingsFile, token);
+        await using AgentRelayClient agent = await AgentRelayClient.ConnectAsync(AgentTools.TombIdeProjects, agentSettingsFile, token);
 
         // The agent sees the tools of the bridge and of the relay, and the listed commands with their kinds, and no other command of the host.
         CollectionAssert.IsSubsetOf(new[] { "list_commands", "query_command", "run_command", "list_instances", "select_instance" }, (await agent.ListToolNamesAsync(token)).ToArray());
@@ -111,8 +111,8 @@ public class AgentBridgeEndToEndTests
                 Prompt,
                 new AgentBridgeOptions
                 {
-                    Name = AgentInstance.CreateBridgeName(AgentTools.WadToolId),
-                    Listing = new AgentInstanceListing(AgentInstanceRegistry.BesideSettingsFile(agentSettingsFile), AgentTools.WadToolId),
+                    Name = AgentInstance.CreateBridgeName(AgentTools.TombIdeProjectsId),
+                    Listing = new AgentInstanceListing(AgentInstanceRegistry.BesideSettingsFile(agentSettingsFile), AgentTools.TombIdeProjectsId),
                     BeginRun = static _ => AgentRunOrigin.BeginAgentRun(),
                     RunsWithoutAsking = static _ => true,
                     RefusalCooldown = TimeSpan.Zero

@@ -1,0 +1,330 @@
+<UserControl
+	x:Class="TombEditor.Features.LevelProblems.LevelProblemsView"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:problems="clr-namespace:TombLib.WPF.Controls.Problems;assembly=TombLib.WPF"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	MinWidth="224"
+	MinHeight="180"
+	d:DesignHeight="220"
+	d:DesignWidth="900"
+	Background="{DynamicResource Brush_Surface}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="/TombLib.WPF;component/Controls/Problems/ProblemListStyles.xaml" />
+			</ResourceDictionary.MergedDictionaries>
+
+			<BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+			<!--  At the top, so that nothing in a row moves when the row opens under the mouse.  -->
+			<Style x:Key="CellText" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+				<Setter Property="Margin" Value="0,2,0,0" />
+				<Setter Property="VerticalAlignment" Value="Top" />
+				<Setter Property="TextTrimming" Value="CharacterEllipsis" />
+				<Style.Triggers>
+					<!--  An open row is there to be read.  -->
+					<MultiDataTrigger>
+						<MultiDataTrigger.Conditions>
+							<Condition Binding="{Binding IsIgnored}" Value="True" />
+							<Condition Binding="{Binding IsOpen}" Value="False" />
+						</MultiDataTrigger.Conditions>
+						<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+					</MultiDataTrigger>
+				</Style.Triggers>
+			</Style>
+
+			<!--  The faces or the object of a place stand further in than the text of the problem above.  -->
+			<Style x:Key="ProblemText" BasedOn="{StaticResource CellText}" TargetType="TextBlock">
+				<Setter Property="ToolTip" Value="{Binding Tip}" />
+				<Style.Triggers>
+					<DataTrigger Binding="{Binding IsPlace}" Value="True">
+						<Setter Property="Margin" Value="19,2,0,0" />
+					</DataTrigger>
+					<DataTrigger Binding="{Binding IsOpen}" Value="True">
+						<Setter Property="TextTrimming" Value="None" />
+						<Setter Property="TextWrapping" Value="Wrap" />
+					</DataTrigger>
+				</Style.Triggers>
+			</Style>
+
+			<!--  The arrow of the trees, in front of a problem with several places.  -->
+			<Style x:Key="PlacesArrow" BasedOn="{StaticResource ExpandCollapseToggleStyle}" TargetType="ToggleButton">
+				<Setter Property="VerticalAlignment" Value="Center" />
+				<Setter Property="Visibility" Value="Hidden" />
+				<Style.Triggers>
+					<DataTrigger Binding="{Binding HasPlaces}" Value="True">
+						<Setter Property="Visibility" Value="Visible" />
+					</DataTrigger>
+				</Style.Triggers>
+			</Style>
+
+			<!--  A line of the panel that is shown only while it has a text.  -->
+			<Style x:Key="NoteText" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+				<Setter Property="TextWrapping" Value="Wrap" />
+				<Style.Triggers>
+					<DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value="">
+						<Setter Property="Visibility" Value="Collapsed" />
+					</DataTrigger>
+				</Style.Triggers>
+			</Style>
+		</ResourceDictionary>
+	</UserControl.Resources>
+
+	<!--
+		The bar of the check and the filters, the line of a check that runs, then the rows, of which the selected one shows its whole text and the advice below it; Enter or a double click goes to its place.
+		The left and right arrow keys collapse and expand a problem with several places. The menu of a row ignores its message, by the id that its tooltip shows; an ignored one is greyed and has its note below.
+	-->
+	<Grid RowDefinitions="Auto,Auto,*,Auto">
+		<spaced:SpacedWrapPanel
+			Grid.Row="0"
+			Margin="{StaticResource Metric_SmallThickness}"
+			ItemSpacing="{StaticResource Metric_MediumThicknessWidth}"
+			LineSpacing="{StaticResource Metric_SmallThicknessWidth}">
+			<Button
+				x:Name="CheckButton"
+				Command="{Binding CheckLevelCommand}"
+				Content="{tombLib:Localize ~TombEditor.LevelProblems.CheckLevel}" />
+
+			<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_TinyThicknessWidth}">
+				<problems:SeverityFilterButton
+					Count="{Binding ErrorCount}"
+					IsChecked="{Binding ShowErrors}"
+					Severity="Error"
+					ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.ErrorsTip}" />
+				<problems:SeverityFilterButton
+					Count="{Binding WarningCount}"
+					IsChecked="{Binding ShowWarnings}"
+					Severity="Warning"
+					ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.WarningsTip}" />
+				<problems:SeverityFilterButton
+					Count="{Binding InformationCount}"
+					IsChecked="{Binding ShowInformation}"
+					Severity="Information"
+					ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.InformationTip}" />
+			</spaced:SpacedStackPanel>
+
+			<ComboBox
+				MinWidth="200"
+				AutomationProperties.Name="{tombLib:Localize ~TombEditor.LevelProblems.CheckTip}"
+				ItemsSource="{Binding Checks}"
+				SelectedItem="{Binding SelectedCheck}"
+				ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.CheckTip}">
+				<ComboBox.ItemTemplate>
+					<DataTemplate>
+						<TextBlock Text="{Binding Label}" ToolTip="{Binding Description}" />
+					</DataTemplate>
+				</ComboBox.ItemTemplate>
+			</ComboBox>
+
+			<CheckBox
+				VerticalAlignment="Center"
+				Content="{Binding ShowIgnoredText}"
+				IsChecked="{Binding ShowIgnored}"
+				ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.ShowIgnoredTip}">
+				<CheckBox.Style>
+					<Style BasedOn="{StaticResource {x:Type CheckBox}}" TargetType="CheckBox">
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding IgnoredCount}" Value="0">
+								<Setter Property="Visibility" Value="Collapsed" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</CheckBox.Style>
+			</CheckBox>
+
+			<spaced:SpacedGrid VerticalAlignment="Center" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+				<spaced:SpacedGrid.Style>
+					<Style TargetType="spaced:SpacedGrid">
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding AgeNote}" Value="">
+								<Setter Property="Visibility" Value="Collapsed" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</spaced:SpacedGrid.Style>
+				<problems:SeverityIcon Severity="Warning" />
+				<TextBlock
+					Grid.Column="1"
+					VerticalAlignment="Center"
+					AutomationProperties.LiveSetting="Polite"
+					tombLib:LiveText.Text="{Binding AgeNote}"
+					TextWrapping="Wrap" />
+			</spaced:SpacedGrid>
+		</spaced:SpacedWrapPanel>
+
+		<!--  The line takes its room from the list while it shows. The button comes first, so that it stays where it is while the text changes.  -->
+		<spaced:SpacedGrid
+			Grid.Row="1"
+			Margin="{StaticResource Metric_SmallThickness}"
+			ColumnDefinitions="Auto,*"
+			ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
+			Visibility="{Binding IsChecking, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+			<Button
+				x:Name="StopButton"
+				VerticalAlignment="Top"
+				Command="{Binding StopCheckCommand}"
+				Content="{tombLib:Localize ~TombEditor.LevelProblems.Stop}"
+				ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.StopTip}" />
+			<TextBlock
+				x:Name="StatusLine"
+				Grid.Column="1"
+				VerticalAlignment="Center"
+				AutomationProperties.LiveSetting="Polite"
+				Text="{Binding StatusText}"
+				TextWrapping="Wrap" />
+		</spaced:SpacedGrid>
+
+		<DataGrid
+			x:Name="ProblemsGrid"
+			Grid.Row="2"
+			tombLib:RowDoubleClick.Command="{Binding GoToCommand}"
+			ContextMenuOpening="HandleContextMenuOpening"
+			ItemsSource="{Binding Rows, NotifyOnTargetUpdated=True}"
+			PreviewMouseLeftButtonDown="HandleMouseDown"
+			PreviewMouseRightButtonDown="HandleRightMouseDown"
+			SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+			SelectionChanged="HandleSelectionChanged"
+			SelectionMode="Extended"
+			Sorting="HandleSorting"
+			Style="{StaticResource ProblemListGrid}"
+			TargetUpdated="HandleTargetUpdated">
+			<DataGrid.InputBindings>
+				<KeyBinding Key="Enter" Command="{Binding GoToCommand}" />
+				<KeyBinding Key="Right" Command="{Binding ExpandOrDescendCommand}" />
+				<KeyBinding Key="Left" Command="{Binding CollapseOrAscendCommand}" />
+			</DataGrid.InputBindings>
+			<DataGrid.ContextMenu>
+				<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+					<MenuItem
+						Command="{Binding IgnoreInLevelCommand}"
+						Header="{tombLib:Localize ~TombEditor.LevelProblems.IgnoreInLevel}"
+						ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.IgnoreInLevelTip}"
+						Visibility="{Binding IsOtherSelected, Converter={StaticResource BoolToVis}}" />
+					<MenuItem
+						Command="{Binding IgnoreInRoomCommand}"
+						Header="{tombLib:Localize ~TombEditor.LevelProblems.IgnoreInRoom}"
+						ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.IgnoreInRoomTip}"
+						Visibility="{Binding IsOtherSelected, Converter={StaticResource BoolToVis}}" />
+					<MenuItem
+						Command="{Binding EditNoteCommand}"
+						Header="{tombLib:Localize ~TombEditor.LevelProblems.EditNote}"
+						Visibility="{Binding IsIgnoredSelected, Converter={StaticResource BoolToVis}}" />
+					<MenuItem
+						Command="{Binding StopIgnoringCommand}"
+						Header="{tombLib:Localize ~TombEditor.LevelProblems.StopIgnoring}"
+						ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.StopIgnoringTip}"
+						Visibility="{Binding IsIgnoredSelected, Converter={StaticResource BoolToVis}}" />
+				</ContextMenu>
+			</DataGrid.ContextMenu>
+			<DataGrid.Columns>
+				<DataGridTemplateColumn
+					Width="44"
+					CanUserResize="False"
+					ClipboardContentBinding="{Binding SeverityName}"
+					SortMemberPath="Severity">
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate>
+							<spaced:SpacedStackPanel
+								VerticalAlignment="Top"
+								Orientation="Horizontal"
+								Spacing="{StaticResource Metric_SmallThicknessWidth}">
+								<ToggleButton
+									AutomationProperties.Name="{tombLib:Localize ~TombEditor.LevelProblems.Places}"
+									Command="{Binding DataContext.ToggleExpansionCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+									CommandParameter="{Binding}"
+									IsChecked="{Binding IsExpanded, Mode=OneWay}"
+									Style="{StaticResource PlacesArrow}"
+									ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.Places}" />
+								<problems:SeverityIcon
+									x:Name="Icon"
+									VerticalAlignment="Center"
+									AutomationProperties.Name="{Binding SeverityName}"
+									Severity="{Binding Icon}"
+									ToolTip="{Binding SeverityName}" />
+							</spaced:SpacedStackPanel>
+
+							<DataTemplate.Triggers>
+								<DataTrigger Binding="{Binding IsPlace}" Value="True">
+									<Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+								</DataTrigger>
+								<DataTrigger Binding="{Binding IsIgnored}" Value="True">
+									<Setter TargetName="Icon" Property="Opacity" Value="0.5" />
+								</DataTrigger>
+							</DataTemplate.Triggers>
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
+				<DataGridTemplateColumn
+					Width="*"
+					MinWidth="120"
+					ClipboardContentBinding="{Binding CopiedText}"
+					Header="{tombLib:Localize ~TombEditor.LevelProblems.Columns.Problem}"
+					SortMemberPath="Message">
+					<DataGridTemplateColumn.CellTemplate>
+						<DataTemplate>
+							<spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
+								<TextBlock Style="{StaticResource ProblemText}" Text="{Binding Message}" />
+								<TextBlock
+									x:Name="Note"
+									Style="{StaticResource NoteText}"
+									Text="{Binding Note}"
+									TextTrimming="CharacterEllipsis"
+									TextWrapping="NoWrap" />
+								<TextBlock x:Name="Advice" Style="{StaticResource NoteText}" />
+							</spaced:SpacedStackPanel>
+
+							<DataTemplate.Triggers>
+								<DataTrigger Binding="{Binding IsOpen}" Value="True">
+									<Setter TargetName="Advice" Property="Text" Value="{Binding Suggestion, TargetNullValue=''}" />
+									<Setter TargetName="Note" Property="TextWrapping" Value="Wrap" />
+								</DataTrigger>
+							</DataTemplate.Triggers>
+						</DataTemplate>
+					</DataGridTemplateColumn.CellTemplate>
+				</DataGridTemplateColumn>
+				<DataGridTextColumn
+					Width="110"
+					Binding="{Binding Room}"
+					ElementStyle="{StaticResource CellText}"
+					Header="{tombLib:Localize ~TombEditor.LevelProblems.Columns.Room}" />
+				<DataGridTextColumn
+					Width="72"
+					Binding="{Binding Sector}"
+					ElementStyle="{StaticResource CellText}"
+					Header="{tombLib:Localize ~TombEditor.LevelProblems.Columns.Sector}"
+					SortMemberPath="SectorOrder" />
+				<DataGridTextColumn
+					Width="130"
+					Binding="{Binding CheckName}"
+					ElementStyle="{StaticResource CellText}"
+					Header="{tombLib:Localize ~TombEditor.LevelProblems.Columns.Check}" />
+			</DataGrid.Columns>
+		</DataGrid>
+
+		<darkUI:EmptyState Grid.Row="2" IsHitTestVisible="False" Message="{Binding EmptyText}">
+			<darkUI:EmptyState.Style>
+				<Style BasedOn="{StaticResource {x:Type darkUI:EmptyState}}" TargetType="darkUI:EmptyState">
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding EmptyText}" Value="">
+							<Setter Property="Visibility" Value="Collapsed" />
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</darkUI:EmptyState.Style>
+		</darkUI:EmptyState>
+
+		<TextBlock
+			Grid.Row="3"
+			Margin="{StaticResource Metric_SmallThickness}"
+			Style="{StaticResource NoteText}"
+			Text="{Binding LimitNote}" />
+	</Grid>
+</UserControl>

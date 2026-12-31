@@ -40,7 +40,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     /// </summary>
     public sealed class ArgumentDataProvider
     {
-        private readonly Editor _editor;
+        private readonly EventSetEditorLevel _editorLevel;
         private readonly Level _level;
         private readonly IReadOnlyList<string> _luaFunctions;
 
@@ -58,10 +58,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private IReadOnlyList<Room> _rooms = [];
         private bool _isStale = true;
 
-        public ArgumentDataProvider(Editor editor, IReadOnlyList<string> luaFunctions)
+        internal ArgumentDataProvider(EventSetEditorLevel level, IReadOnlyList<string> luaFunctions)
         {
-            _editor = editor;
-            _level = editor.Level;
+            _editorLevel = level;
+            _level = level.Level;
             _luaFunctions = luaFunctions;
         }
 
@@ -87,8 +87,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _soundInfos = _level.Settings.GlobalSoundMap;
             _rooms = _level.ExistingRooms;
         }
-
-        public static bool IsListType(ArgumentType type) => type >= ArgumentType.LuaScript;
 
         public static ArgumentListAction ActionFor(ArgumentType type)
         {
@@ -210,7 +208,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public void Locate(ArgumentListItem? item)
         {
             if (item?.Tag is ObjectInstance instance)
-                _editor.ShowObject(instance);
+                _editorLevel.Show(instance);
         }
 
         public void Play(ArgumentType type, ArgumentListItem? item)

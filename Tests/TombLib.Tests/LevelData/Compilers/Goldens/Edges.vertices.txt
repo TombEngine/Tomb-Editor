@@ -1,19 +1,19 @@
 == TombEngine ==
-room Low: vertices n=113 fnv=0f911db8952e63d4, polygons n=115 fnv=0c0c4c82bbcea26a
-room Upper: vertices n=83 fnv=fd6d9a786947221e, polygons n=71 fnv=f200475ee38f036e
-room Side: vertices n=56 fnv=2ee891a8b56487a3, polygons n=55 fnv=edf04f492038be6e
-room Balcony: vertices n=56 fnv=c83948fefeb857c7, polygons n=59 fnv=8aa0cb918476c101
-room Center: vertices n=98 fnv=d86a9104c35293cf, polygons n=102 fnv=1db3223d9e15463a
-room Right: vertices n=56 fnv=cbcc0c900a4b55e1, polygons n=57 fnv=3ce3435126d12bd3
-room Behind: vertices n=56 fnv=07905ac28cea267b, polygons n=59 fnv=f53414e2a92e22e5
-room Quicksand: vertices n=18 fnv=e4e1b857ee677b8f, polygons n=17 fnv=3cf13385adc85533
-room Rain: vertices n=18 fnv=558578effb34e831, polygons n=17 fnv=3cf13385adc85533
-room Snow: vertices n=18 fnv=558578effb34e831, polygons n=17 fnv=3cf13385adc85533
-room Skyscraper: vertices n=21 fnv=6eab5dc1948b0993, polygons n=19 fnv=c3d52daa187fb2f4
-room Steep: vertices n=35 fnv=dd82e3ec0555b0a8, polygons n=40 fnv=3c35fa59a2def532
-room Long: vertices n=132 fnv=9605dc4eb5b85d0d, polygons n=147 fnv=fffe065fdfdd0c5b
-room Outside: vertices n=18 fnv=558578effb34e831, polygons n=17 fnv=3cf13385adc85533
-room Triggers: vertices n=42 fnv=b4540b920fa59bc9, polygons n=45 fnv=65c5643dc680f509
+room Low: vertices n=113 fnv=0f911db8952e63d4, polygons n=115 fnv=97dccac837abb529
+room Upper: vertices n=83 fnv=fd6d9a786947221e, polygons n=71 fnv=9ee2a270bdc95107
+room Side: vertices n=56 fnv=2ee891a8b56487a3, polygons n=55 fnv=5523b24d30c32068
+room Balcony: vertices n=56 fnv=c83948fefeb857c7, polygons n=59 fnv=c043fc3781bc7d07
+room Center: vertices n=98 fnv=d86a9104c35293cf, polygons n=102 fnv=730136cc5acaf41e
+room Right: vertices n=56 fnv=cbcc0c900a4b55e1, polygons n=57 fnv=9f4a669ef0b3f67b
+room Behind: vertices n=56 fnv=07905ac28cea267b, polygons n=59 fnv=1230f0e7e839cf3e
+room Quicksand: vertices n=18 fnv=e4e1b857ee677b8f, polygons n=17 fnv=a8b1825c87dcd48d
+room Rain: vertices n=18 fnv=558578effb34e831, polygons n=17 fnv=a8b1825c87dcd48d
+room Snow: vertices n=18 fnv=558578effb34e831, polygons n=17 fnv=a8b1825c87dcd48d
+room Skyscraper: vertices n=21 fnv=6eab5dc1948b0993, polygons n=19 fnv=bc8a8da0644b5a30
+room Steep: vertices n=35 fnv=dd82e3ec0555b0a8, polygons n=40 fnv=5cb44671d3c8993e
+room Long: vertices n=132 fnv=9605dc4eb5b85d0d, polygons n=147 fnv=2f5f77e92a5c915f
+room Outside: vertices n=18 fnv=558578effb34e831, polygons n=17 fnv=a8b1825c87dcd48d
+room Triggers: vertices n=42 fnv=b4540b920fa59bc9, polygons n=45 fnv=d0ee9dfb9037b76b
 == TR5 ==
 room Low: vertices n=113 fnv=1f364f53cc48ad5e
 room Upper: vertices n=83 fnv=e7f88a4eeb02954c

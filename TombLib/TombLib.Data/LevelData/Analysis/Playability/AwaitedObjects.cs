@@ -27,6 +27,15 @@ public static class AwaitedObjects
     private const int NoticedOcb = 64;
     private const int IgnoredOcb = 128;
 
+    private static readonly FindingFormat s_wrongTarget = new("Triggers.WrongTarget", "The sector of the trigger '{0}' waits for its first target, which is not {1}, so what the sector does never happens or happens at the wrong time.");
+    private static readonly FindingFormat s_makeTarget = new("Triggers.MakeTarget", "Make {0} the target of the {1} trigger, and give the other target a trigger of the type {2} in the same sector.");
+    private static readonly FindingFormat s_switch = new("Triggers.Switch", "the switch");
+    private static readonly FindingFormat s_hole = new("Triggers.Hole", "the key hole or the puzzle hole");
+    private static readonly FindingFormat s_item = new("Triggers.Item", "the item");
+    private static readonly FindingFormat s_pickupIgnored = new("Triggers.PickupIgnored", "The pickup trigger '{0}' never fires: the OCB {1} of its item has the bit {2}, with which {3} does not tell the trigger that the item was taken.");
+    private static readonly FindingFormat s_pickupNotNoticed = new("Triggers.PickupNotNoticed", "The pickup trigger '{0}' never fires: the OCB {1} of its item lacks the bit {2}, without which {3} does not tell the trigger that the item was taken.") { Kind = "Triggers.PickupIgnored" };
+    private static readonly FindingFormat s_giveOcb = new("Triggers.GiveOcb", "Give the item the OCB {0}.");
+
     /// <summary>Tells what is wrong with the object that a sector waits for.</summary>
     /// <param name="settings">The settings of the level.</param>
     /// <param name="chain">The triggers of the sector.</param>
@@ -38,11 +47,9 @@ public static class AwaitedObjects
 
         if (IsWrong(settings, setup, chain))
         {
-            string wanted = Wanted(setup.TriggerType);
+            FindingText wanted = Wanted(setup.TriggerType);
 
-            return new TriggerMisread(
-                $"The sector of the trigger '{setup}' waits for its first target, which is not {wanted}, so what the sector does never happens or happens at the wrong time.",
-                $"Make {wanted} the target of the {setup.TriggerType} trigger, and give the other target a trigger of the type {TriggerType.Trigger} in the same sector.");
+            return new TriggerMisread(s_wrongTarget.With(setup, wanted), s_makeTarget.With(wanted, setup.TriggerType, TriggerType.Trigger));
         }
 
         return setup is { TriggerType: TriggerType.Pickup, Target: MoveableInstance item } ? IgnoredPickup(settings, setup, item) : null;
@@ -84,11 +91,11 @@ public static class AwaitedObjects
             || !Fits(TriggerType.Pickup, CategoryOf(settings, item)) || IsInContainer(settings, item))
             return null;
 
-        string cause = (item.Ocb & IgnoredOcb) != 0 ? $"has the bit {IgnoredOcb}, with which" : $"lacks the bit {NoticedOcb}, without which";
+        bool isIgnored = (item.Ocb & IgnoredOcb) != 0;
 
         return new TriggerMisread(
-            $"The pickup trigger '{setup}' never fires: the OCB {item.Ocb} of its item {cause} {settings.Engine.Name} does not tell the trigger that the item was taken.",
-            $"Give the item the OCB {(item.Ocb & ~IgnoredOcb) | NoticedOcb}.");
+            (isIgnored ? s_pickupIgnored : s_pickupNotNoticed).With(setup, item.Ocb, isIgnored ? IgnoredOcb : NoticedOcb, settings.Engine.Name),
+            s_giveOcb.With((item.Ocb & ~IgnoredOcb) | NoticedOcb));
     }
 
     // Lara takes the items in a sarcophagus or a cupboard all at once, and the engine marks each of them as taken for its trigger.
@@ -106,10 +113,10 @@ public static class AwaitedObjects
     private static PlaceableCategory CategoryOf(LevelSettings settings, MoveableInstance moveable)
         => PlaceableCategories.OfMoveable(settings.GameVersion, moveable.WadObjectId.TypeId);
 
-    private static string Wanted(TriggerType type) => type switch
+    private static FindingText Wanted(TriggerType type) => type switch
     {
-        TriggerType.Switch => "the switch",
-        TriggerType.Key => "the key hole or the puzzle hole",
-        _ => "the item"
+        TriggerType.Switch => s_switch,
+        TriggerType.Key => s_hole,
+        _ => s_item
     };
 }

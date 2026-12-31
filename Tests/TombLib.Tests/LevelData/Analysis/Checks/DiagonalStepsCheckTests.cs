@@ -37,8 +37,33 @@ public class DiagonalStepsCheckTests
 
         Assert.AreSame(room, findings[0].Room);
         Assert.AreEqual(LevelFindingSeverity.Warning, findings[0].Severity);
-        StringAssert.Contains(findings[0].Message, expected);
-        Assert.IsNull(findings[0].Sector, "More than one sector is listed in the text.");
+        StringAssert.Contains(findings[0].Message.ToString(), expected);
+        Assert.AreEqual(new VectorInt2(2, 2), findings[0].Sector);
+        CollectionAssert.AreEqual(expected.Contains("(4, 4)") ? new[] { "2,2 floor", "3,3 ceiling", "4,4 floor" } : ["2,2 floor", "3,3 ceiling"],
+            findings[0].Places.Select(static place => $"{place.Sector?.X},{place.Sector?.Y} {place.Text}").ToArray());
+    }
+
+    [TestMethod]
+    public void ADiagonalWallIsOneWarningOnItsSector_OnlyInTheGamesWithoutTriangles()
+    {
+        foreach (EngineSpec engine in EngineSpec.All)
+        {
+            var builder = new LevelBuilder(engine.Version);
+            RoomBuilder room = builder.AddRoom("Room", 6, 6);
+            room.DiagonalWall(2, 2, DiagonalSplit.XnZp).DiagonalWall(3, 4, DiagonalSplit.XpZn);
+            room.Room.Sectors[4, 4].Type = SectorType.Wall;
+
+            LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
+
+            Assert.AreEqual(engine.Version is TRVersion.Game.TR1 or TRVersion.Game.TR2 ? 1 : 0, findings.Length, engine.Name);
+
+            if (findings.Length == 0)
+                continue;
+
+            Assert.AreEqual(LevelFindingSeverity.Warning, findings[0].Severity);
+            Assert.AreEqual($"The solid half of the diagonal wall at (2, 2), (3, 4) is not solid. {engine.Name} writes one floor and one ceiling for a whole sector, so Lara can walk into the wall.", findings[0].Message.ToString());
+            CollectionAssert.AreEqual(new[] { new VectorInt2(2, 2), new VectorInt2(3, 4) }, findings[0].Places.Select(static place => place.Sector).ToArray());
+        }
     }
 
     [TestMethod]
@@ -56,7 +81,7 @@ public class DiagonalStepsCheckTests
             if (findings.Length == 0)
                 continue;
 
-            StringAssert.Contains(findings[0].Message, "cross", engine.Name);
+            StringAssert.Contains(findings[0].Message.ToString(), "cross", engine.Name);
             Assert.AreEqual(new VectorInt2(2, 3), findings[0].Sector, engine.Name);
         }
     }
@@ -86,7 +111,7 @@ public class DiagonalStepsCheckTests
         if (!canMiss)
             return;
 
-        StringAssert.StartsWith(findings[0].Message, "The diagonal step of (2, 3) floor has two halves that cross exactly in the middle of the diagonal. The heights are right in Tomb Engine");
+        StringAssert.StartsWith(findings[0].Message.ToString(), "The diagonal step of (2, 3) floor has two halves that cross exactly in the middle of the diagonal. The heights are right in Tomb Engine");
         Assert.AreEqual(new VectorInt2(2, 3), findings[0].Sector);
     }
 
@@ -109,7 +134,7 @@ public class DiagonalStepsCheckTests
 
         LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
 
-        StringAssert.StartsWith(findings.Single().Message, "The diagonal step of (2, 2) floor, (4, 4) floor has two halves that cross exactly in the middle");
+        StringAssert.StartsWith(findings.Single().Message.ToString(), "The diagonal step of (2, 2) floor, (4, 4) floor has two halves that cross exactly in the middle");
     }
 
     [TestMethod]
@@ -148,15 +173,15 @@ public class DiagonalStepsCheckTests
         RoomBuilder room = builder.AddRoom("Room", 6, 6);
         room.GhostWall(2, 2, DiagonalSplit.XnZp);
 
-        // Over a drawn wall the ghost block has no effect.
+        // Over a drawn wall the ghost block has no effect, and the wall has a finding of its own in such a game.
         room.DiagonalWall(4, 4, DiagonalSplit.XpZp).GhostWall(4, 4, DiagonalSplit.XnZp);
 
-        LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
+        LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build()).Where(static finding => finding.Sector != new VectorInt2(4, 4))];
 
         Assert.AreEqual(expected.Length == 0 ? 0 : 1, findings.Length);
 
         if (findings.Length > 0)
-            StringAssert.Contains(findings[0].Message, "(2, 2) floor, (2, 2) ceiling is one of a ghost block. " + EngineSpec.Of(game).Name + " writes " + expected);
+            StringAssert.Contains(findings[0].Message.ToString(), "(2, 2) floor, (2, 2) ceiling is one of a ghost block. " + EngineSpec.Of(game).Name + " writes " + expected);
     }
 
     [TestMethod]
@@ -178,7 +203,7 @@ public class DiagonalStepsCheckTests
         if (expected == 0)
             return;
 
-        StringAssert.Contains(findings[0].Message, "runs along the other line than the drawn fold or step");
+        StringAssert.Contains(findings[0].Message.ToString(), "runs along the other line than the drawn fold or step");
         Assert.AreEqual(new VectorInt2(2, 3), findings[0].Sector);
     }
 

@@ -44,6 +44,9 @@ namespace TombIDE.Core.Tests.Shell;
 /// </summary>
 internal sealed class ShellParts : IDisposable
 {
+	// At once on the calling thread, unless a test runs everything on one thread as the program does (PumpThread).
+	private readonly IUiDispatcher _dispatcher;
+
 	public ShellParts()
 		: this((Func<ShellParts, IEnumerable<ISessionPageFactory>>?)null)
 	{ }
@@ -52,27 +55,28 @@ internal sealed class ShellParts : IDisposable
 		: this(_ => pages)
 	{ }
 
-	public ShellParts(Func<ShellParts, IEnumerable<ISessionPageFactory>>? pages, IdeResources? gameResources = null, IUiDispatcher? statusDispatcher = null, TimeProvider? statusTime = null)
+	public ShellParts(Func<ShellParts, IEnumerable<ISessionPageFactory>>? pages, IdeResources? gameResources = null, IUiDispatcher? statusDispatcher = null, TimeProvider? statusTime = null, IUiDispatcher? dispatcher = null)
 	{
+		_dispatcher = dispatcher ?? new ImmediateDispatcher();
 		GameResources = gameResources;
 		Workspace = new FixtureWorkspace();
 		Recents = new RecentProjectsStore(Path.Combine(Workspace.Root, "config"));
 		Manager = new ProjectSessionManager(new ProjectOpener(EngineCatalog.BuiltIn), Locks, Documents);
-		StatusBar = new StatusBarViewModel(Text, EngineStatus, statusDispatcher ?? new ImmediateDispatcher(), statusTime);
+		StatusBar = new StatusBarViewModel(Text, EngineStatus, statusDispatcher ?? _dispatcher, statusTime);
 		Settings = new IdeSettingsStore(Path.Combine(Workspace.Root, "config"));
 		Updates = new AppUpdateMonitor(Updater, Settings, UpdateClock);
 		CodeEditor = new CodeEditorWorkflow(VsCode, Settings, Questions, Prompts, Dialogs, Starter, Text);
 		Sidebar = new SidebarViewModel(Text, Settings, new SuiteTools([]), Starter, CodeEditor, Dialogs, Prompts);
 		Launcher = new GameLauncher(Probe, Starter);
 
-		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages?.Invoke(this) ?? [new EmptySessionPageFactory()], new ImmediateDispatcher(), Launcher, Starter, Prompts, StatusBar, Text, Messenger);
+		var factory = new ProjectSessionViewModelFactory(Studios, Preparation, LauncherUpdates, pages?.Invoke(this) ?? [new EmptySessionPageFactory()], _dispatcher, Launcher, Starter, Prompts, StatusBar, Text, Messenger);
 
-		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts, new ImmediateDispatcher());
+		Switcher = new SwitcherViewModel(Text, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Shortcuts, _dispatcher);
 		TitleBar = new TitleBarViewModel(Switcher, new CommandCenterViewModel(Text, Shortcuts, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn)), Starter, Prompts, Text, Shortcuts, Updater, Updates);
-		StartPage = new StartPageViewModel(Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Starter, StatusBar, Prompts, Text, new ImmediateDispatcher(), Clock);
+		StartPage = new StartPageViewModel(Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Starter, StatusBar, Prompts, Text, _dispatcher, Clock);
 		StartPageHost = new StartPageHostViewModel(StartPage, CreateNewProjectPage, CreateImportProjectPage);
 		RenameFlow = new ProjectRenameFlow(Dialogs, new ProjectRenamer(), Manager, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Prompts, StatusBar, Text);
-		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, new ExternalChangeReview(Questions, StatusBar, Text), RenameFlow, StartPageHost);
+		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, Extensions, new ExternalChangeReview(Questions, StatusBar, Text), RenameFlow, StartPageHost);
 	}
 
 	public FixtureWorkspace Workspace { get; }
@@ -97,7 +101,7 @@ internal sealed class ShellParts : IDisposable
 		Dialogs,
 		Prompts,
 		StatusBar,
-		new ImmediateDispatcher(),
+		_dispatcher,
 		Shortcuts,
 		Settings,
 		Text);
@@ -232,7 +236,7 @@ internal sealed class ShellParts : IDisposable
 
 	/// <summary>The page that imports a game folder.</summary>
 	public ImportProjectViewModel CreateImportProjectPage()
-		=> new(Importer ?? new ProjectImporter(EngineCatalog.BuiltIn), EngineCatalog.BuiltIn, PackageCatalog, Dialogs, Prompts, StatusBar, new ImmediateDispatcher(), Text, Shortcuts);
+		=> new(Importer ?? new ProjectImporter(EngineCatalog.BuiltIn), EngineCatalog.BuiltIn, PackageCatalog, Dialogs, Prompts, StatusBar, _dispatcher, Text, Shortcuts);
 
 	/// <summary>The page that creates a project.</summary>
 	public NewProjectViewModel CreateNewProjectPage()
@@ -243,7 +247,7 @@ internal sealed class ShellParts : IDisposable
 			Prompts,
 			StatusBar,
 			Starter,
-			new ImmediateDispatcher(),
+			_dispatcher,
 			Text,
 			Shortcuts,
 			new NewProjectOptions(ProjectsFolder));
@@ -306,6 +310,9 @@ internal sealed class ShellParts : IDisposable
 	public FakeGameProbe Probe { get; } = new();
 
 	public InMemoryShortcutBindings Shortcuts { get; } = new();
+
+	/// <summary>Who asked for the dialog of the extensions.</summary>
+	public FakeExtensionsEditor Extensions { get; } = new();
 
 	public Localizer Text { get; } = EchoLocalizer.Create();
 

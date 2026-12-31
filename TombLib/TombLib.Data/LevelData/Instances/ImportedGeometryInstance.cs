@@ -61,7 +61,7 @@ namespace TombLib.LevelData
             return result;
         }
 
-        public override void CopyDependentLevelSettings(Room.CopyDependentLevelSettingsArgs args)
+        public override void CopyDependentLevelSettings(CopyDependentLevelSettingsArgs args)
         {
             // If geometry has no model assigned, do nothing
             if (Model == null)
@@ -101,7 +101,7 @@ namespace TombLib.LevelData
         {
             var result = false;
 
-            if (!ReplaceableEquals(other))
+            if (!ReplaceableEquals(other, withProperties))
             {
                 var thatObj = (ImportedGeometryInstance)other;
 

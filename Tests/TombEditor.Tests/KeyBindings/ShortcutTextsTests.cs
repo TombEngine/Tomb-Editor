@@ -1,6 +1,5 @@
 using Keys = TombLib.Input.EditorKey;
 using Nickelony.Toolkit.KeyBindings;
-using System.ComponentModel;
 using TombEditor.Commands;
 using TombLib.Workbench.Wpf.Commands;
 

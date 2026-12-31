@@ -17,7 +17,13 @@ public interface ISoundToolSettingsStore
     /// <param name="change">Makes the new settings from the current ones.</param>
     /// <remarks>
     /// The change is in <see cref="Current"/> when the call returns, always. A write that fails (the file is locked or unwritable, another instance changed it, or the file
-    /// is of a newer version) is logged and does not throw: the change stays in effect until the program ends, and the next change writes the whole document again.
+    /// is of a newer version) is logged and does not throw: the change stays in effect until the program ends, and the next change or <see cref="Flush"/> writes the whole document again.
     /// </remarks>
     void Update(Func<SoundToolSettings, SoundToolSettings> change);
+
+    /// <summary>
+    /// Writes the document again when an earlier write failed (the file was locked at the time, for one) and no change has taken it along since. It does nothing when everything is
+    /// written, or when the store never writes. It does not throw.
+    /// </summary>
+    void Flush();
 }

@@ -26,6 +26,10 @@ public sealed class LevelFileWatcherTests
 {
     private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(20);
 
+    // Only a model that was loaded again asks the watcher to follow the files of the level again: it may name other textures now.
+    private static readonly LoadedTexturesChangedMessage s_texturesReloaded = new(TextureToSelect: null, WatchFiles: false);
+    private static readonly LoadedImportedGeometriesChangedMessage s_modelsReloaded = new(WatchFiles: true);
+
     // The watcher compares the folders in lower case.
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "te-watcher-" + Guid.NewGuid().ToString("N"));
 
@@ -100,7 +104,7 @@ public sealed class LevelFileWatcherTests
 
         WaitFor(() => texture.Image.Width == 128, "The texture is loaded again.");
         WaitFor(() => wad.Wad?.GameVersion == TRVersion.Game.TR5, "The wad is loaded again.");
-        WaitFor(() => rig.Reloaded.Contains(LevelFileKind.Texture) && rig.Reloaded.Contains(LevelFileKind.Wad), "Both reloads are announced.");
+        WaitFor(() => rig.Reloaded.Contains(s_texturesReloaded) && rig.Reloaded.Contains(new LoadedWadsChangedMessage(WatchFiles: false)), "Both reloads are announced.");
     }
 
     [TestMethod]
@@ -121,7 +125,7 @@ public sealed class LevelFileWatcherTests
 
         Assert.IsTrue(command.Wait(s_limit), "The UI thread does not wait for a watcher that waits for the UI thread.");
         WaitFor(() => model.LoadedModel?.BoundingBox.Maximum.Y == 300.0f, "The model is loaded again.");
-        WaitFor(() => rig.Reloaded.Contains(LevelFileKind.ImportedGeometry), "The reload is announced.");
+        WaitFor(() => rig.Reloaded.Contains(s_modelsReloaded), "The reload is announced.");
     }
 
     [TestMethod]
@@ -132,12 +136,13 @@ public sealed class LevelFileWatcherTests
         ImportedGeometry model = AddModel(level);
         float? announced = null;
 
-        using var rig = new Rig(reloadFiles: true, level, uiThread, _ => announced ??= model.LoadedModel?.BoundingBox.Maximum.Y);
+        using var rig = new Rig(reloadFiles: true, level, uiThread, () => announced ??= model.LoadedModel?.BoundingBox.Maximum.Y);
 
         WriteModel(height: 300);
 
-        WaitFor(() => rig.Reloaded.Contains(LevelFileKind.ImportedGeometry), "The reload is announced.");
+        WaitFor(() => rig.Reloaded.Contains(s_modelsReloaded), "The reload is announced.");
         Assert.AreEqual(300.0f, announced);
+        Assert.IsTrue(rig.Document.HasUnsavedChanges, "A reloaded file is a change of the level.");
     }
 
     [TestMethod]
@@ -199,7 +204,7 @@ public sealed class LevelFileWatcherTests
         File.Delete(TextureFile);
 
         WaitFor(() => texture.LoadException is not null, "The texture is missing.");
-        WaitFor(() => rig.Reloaded.Contains(LevelFileKind.Texture), "The change is announced.");
+        WaitFor(() => rig.Reloaded.Contains(s_texturesReloaded), "The change is announced.");
     }
 
     private string TextureFile => Path.Combine(_folder, "texture.png");
@@ -286,7 +291,7 @@ public sealed class LevelFileWatcherTests
         private readonly ServiceProvider _services;
         private readonly IMessenger _messenger;
 
-        public Rig(bool reloadFiles, Level? level = null, IUiDispatcher? uiThread = null, Action<LevelFileKind>? onReloaded = null)
+        public Rig(bool reloadFiles, Level? level = null, IUiDispatcher? uiThread = null, Action? onReloaded = null)
         {
             _ = Settings.SetAsync(GeneralSettings.ReloadFilesAutomaticallyWhenChanged, reloadFiles).Result;
 
@@ -297,33 +302,44 @@ public sealed class LevelFileWatcherTests
             if (uiThread is not null)
                 services.AddSingleton(uiThread);
 
-            _services = services.AddTombEditorMessenger().AddLevelSessionServices().AddTombEditorLevelFileWatcher()
+            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
+                .AddTombEditorLighting().AddTombEditorDocuments().AddTombEditorLevelFileWatcher()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
             Host = _services.GetRequiredService<ILevelSessionHost>();
             _messenger = _services.GetRequiredService<IMessenger>();
-            _messenger.Register<LevelFileReloadedMessage>(this, (_, message) =>
-            {
-                onReloaded?.Invoke(message.Kind);
-                Reloaded.Enqueue(message.Kind);
-            });
+            Record<LoadedTexturesChangedMessage>(onReloaded);
+            Record<LoadedWadsChangedMessage>(onReloaded);
+            Record<LoadedImportedGeometriesChangedMessage>(onReloaded);
 
             _ = Host.Open(level ?? Level.CreateSimpleLevel());
-            _ = Watcher;
         }
 
         public ISettings Settings { get; } = TestSettings.Create();
 
         public ILevelSessionHost Host { get; }
 
-        public ConcurrentQueue<LevelFileKind> Reloaded { get; } = new();
+        // The messages of the lists whose files were loaded again.
+        public ConcurrentQueue<object> Reloaded { get; } = new();
 
         public LevelFileWatcher Watcher
             => Host.Current!.Services.GetRequiredService<LevelFileWatcher>();
 
         public void Announce(LevelSettingsAppliedMessage message)
-            => _messenger.Send(message);
+            => _messenger.SendThroughSession(message, Host.Current);
+
+        public ILevelDocument Document
+            => Host.Current!.Services.GetRequiredService<ILevelDocument>();
 
         public void Dispose()
             => _services.Dispose();
+
+        private void Record<TMessage>(Action? onReloaded) where TMessage : class
+        {
+            _messenger.Register<Rig, TMessage>(this, (_, message) =>
+            {
+                onReloaded?.Invoke();
+                Reloaded.Enqueue(message);
+            });
+        }
     }
 }

@@ -1,0 +1,41 @@
+== unsaved changes: Cancel
+  box 'New level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Cancel
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== unsaved changes: No
+  box 'New level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> No
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Room 0
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns True
+  level '' TR3 to '$(LevelName).tr2' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== unsaved changes: Yes
+  box 'New level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Yes
+  HasUnsavedChangesChanged
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Room 0
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns True
+  level '' TR3 to '$(LevelName).tr2' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  file level.prj2 changed

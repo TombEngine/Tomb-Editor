@@ -20,10 +20,10 @@ using TombLib.Wad.Catalog;
 using TombLib.Wad.SkeletonEditing;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.ViewModels;
 using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Notifications;
+using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 
@@ -34,7 +34,7 @@ namespace WadTool.Features.Dialogs.SkeletonEditor;
 /// (bone hierarchy, per-bone pivot / lighting / mesh, optional skin) using the WPF
 /// <see cref="PanelRenderingSkeleton"/> 3D view, committing back to the wad on OK.
 /// </summary>
-public partial class SkeletonEditorWindowViewModel : DialogViewModel
+public partial class SkeletonEditorWindowViewModel : EditorDialogViewModel
 {
     private readonly EditorSession _session;
     private readonly Configuration _configuration;
@@ -168,7 +168,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         UpdateUI();
     }
 
-    // Deletes, puts back and swaps bones until they are the given ones. The rotations of the key frames follow each of these edits.
+    // Deletes, puts back and swaps bones until they are the given ones. The rotations of the key frames follow each of these edits; the weights come back with the meshes of the state.
     private void RestoreOrder(IReadOnlyList<WadMeshBoneNode> bones)
     {
         for (int i = _bones.Count - 1; i >= 0; i--)
@@ -435,7 +435,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (oldIndex <= 0)
             return;
 
-        SkeletonEdits.Swap(_bones, oldIndex, oldIndex - 1, _moveable.Animations);
+        SwapBones(oldIndex, oldIndex - 1);
         ReloadAfterChange(_bones[oldIndex - 1], updateModel: false);
         _history.Commit();
     }
@@ -450,9 +450,25 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (oldIndex == _bones.Count - 1 || oldIndex < 0)
             return;
 
-        SkeletonEdits.Swap(_bones, oldIndex, oldIndex + 1, _moveable.Animations);
+        SwapBones(oldIndex, oldIndex + 1);
         ReloadAfterChange(_bones[oldIndex + 1], updateModel: false);
         _history.Commit();
+    }
+
+    private void SwapBones(int first, int second)
+    {
+        SkeletonEdits.Swap(_bones, first, second, _moveable.Animations);
+        ChangeWeights(mesh => BoneWeights.Swap(mesh, first, second));
+    }
+
+    // The weights of the vertices follow the bones. A mesh whose weights change is replaced by a copy, because the steps of the history hold the old one.
+    private void ChangeWeights(Func<WadMesh, WadMesh> change)
+    {
+        foreach (var node in _bones)
+            node.SetMeshes(change(node.Bone.Mesh), node.SkinMesh);
+
+        if (_moveable.Skin is { } skin)
+            _moveable.Skin = change(skin);
     }
 
     private void InsertNewBone(WadMesh mesh, WadMeshBoneNode parentNode)
@@ -465,6 +481,8 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (index < 0 && _bones.Count > 0)
             return;
 
+        // The weights of the new mesh are its own, so the other meshes change before it is one of them.
+        ChangeWeights(other => BoneWeights.Insert(other, index + 1));
         SkeletonEdits.Insert(_bones, index + 1, node, _moveable.Animations);
         ReloadAfterChange(node, updateModel: true);
         _history.Commit();
@@ -472,8 +490,26 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
 
     private void ReplaceExistingBone(WadMesh mesh, WadMeshBoneNode node)
     {
+        var oldMeshes = GetMeshes();
+
         ReplaceMesh(mesh, node);
         _history.Commit();
+
+        if (DescribeOldBoxes(oldMeshes) is { } warning)
+            Notifications.Notify(warning, PopupType.Warning);
+    }
+
+    private List<WadMesh> GetMeshes()
+        => _bones.ConvertAll(static node => node.Bone.Mesh);
+
+    private string? DescribeOldBoxes(IReadOnlyList<WadMesh> oldMeshes)
+    {
+        // The moveable gets its bones only when the editor saves.
+        var edited = new WadMoveable(_moveable.Id);
+        edited.Bones.AddRange(_bones.Select(static node => node.Bone));
+        edited.Animations.AddRange(_moveable.Animations);
+
+        return AnimationBoxFit.Describe(_wad, edited, oldMeshes);
     }
 
     private void ReplaceMesh(WadMesh mesh, WadMeshBoneNode node)
@@ -516,7 +552,10 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (index < 0)
             return;
 
+        int? parent = SkeletonEdits.GetParents(_bones.ConvertAll(static node => node.Bone.OpCode))[index];
+
         RemoveBone(index);
+        ChangeWeights(mesh => BoneWeights.Remove(mesh, index, parent));
 
         // Select the previous bone so the panel never keeps pointing at the deleted one.
         var neighbor = _bones.Count == 0 ? null : _bones[Math.Max(index - 1, 0)];
@@ -627,42 +666,44 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (dialog.ShowDialog(Owner) != true)
             return;
 
-        var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-        viewModel.SelectPreset(_configuration.GeometryIO_LastUsedGeometryImportPresetName);
-
-        DialogHost.Show(viewModel, Owner);
-
-        if (viewModel.DialogResult != true)
+        if (GeometrySettingsPrompt.Ask(IOSettingsPresets.GeometryImportSettingsPresets, new(), _configuration.GeometryIO_LastUsedGeometryImportPresetName, Owner) is not { } chosen)
             return;
 
-        _configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
+        _configuration.GeometryIO_LastUsedGeometryImportPresetName = chosen.Preset;
 
-        var settings = viewModel.GetCurrentSettings();
-        var meshes = WadMesh.ImportFromExternalModel(dialog.FileName, settings, false, _wad.MeshTexInfosUnique.FirstOrDefault());
+        var meshes = WadMeshImporter.ImportEach(dialog.FileName, chosen.Settings, _wad.MeshTexInfosUnique.FirstOrDefault(), EngineSpec.OfOrUnknown(_wad.GameVersion).Wads.UvMappedPageSize);
         if (meshes is null || meshes.Count == 0)
         {
             Notifications.Notify("No meshes were imported. Selected 3D file is broken or has no valid data.", PopupType.Warning);
             return;
         }
 
-        int meshCount;
+        ReplaceMeshes(meshes);
+    }
+
+    // Internal for the tests, which have no file dialog and no import window.
+    internal void ReplaceMeshes(IReadOnlyList<WadMesh> meshes)
+    {
+        int meshCount = Math.Min(meshes.Count, _bones.Count);
+        string? problem = null;
+
         if (meshes.Count > _bones.Count)
-        {
-            meshCount = _bones.Count;
-            Notifications.Notify("Mesh count is higher in imported model. Only first " + _bones.Count + " will be imported.", PopupType.Error);
-        }
+            problem = "Mesh count is higher in imported model. Only first " + _bones.Count + " will be imported.";
         else if (meshes.Count < _bones.Count)
-        {
-            meshCount = meshes.Count;
-            Notifications.Notify("Mesh count is lower in imported model. Only meshes up to " + meshes.Count + " will be replaced.", PopupType.Error);
-        }
-        else
-            meshCount = _bones.Count;
+            problem = "Mesh count is lower in imported model. Only meshes up to " + meshes.Count + " will be replaced.";
+
+        var oldMeshes = GetMeshes();
 
         for (int i = 0; i < meshCount; i++)
             ReplaceMesh(meshes[i], _bones[i]);
 
         _history.Commit();
+
+        // The window shows one message at a time, so both go into one.
+        string message = string.Join("\n\n", new[] { problem, DescribeOldBoxes(oldMeshes) }.OfType<string>());
+
+        if (message.Length > 0)
+            Notifications.Notify(message, problem is null ? PopupType.Warning : PopupType.Error);
     }
 
     [RelayCommand]
@@ -730,27 +771,16 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
     /// <summary>Asks about unsaved changes, and returns false to keep the window open.</summary>
     public override bool CanClose()
     {
-        if (DialogResult == true || GetState().Equals(_openedState))
+        // A bone that was moved away and back left copies of the meshes with weights.
+        if (DialogResult == true || (_openedState is not null && GetState().HasSameContent(_openedState)))
             return true;
 
-        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"],
-            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No) || (answer == MessageBoxOutcome.Yes && !SaveChanges()))
-            return false;
-
-        RecordResult(answer == MessageBoxOutcome.Yes);
-
-        return true;
+        return AskToKeepChanges(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"], SaveChanges);
     }
 
     private bool SaveChanges()
     {
-        int numPop = _bones.Count(b => b.Bone.OpCode == WadLinkOpcode.Pop);
-        int numPush = _bones.Count(b => b.Bone.OpCode == WadLinkOpcode.Push);
-
-        // More PUSH than POP is fine; the opposite leaks into previous moveables in the list.
-        string? problem = numPop > numPush ? "you have added more POP than PUSH" : RootNodes.Count > 1 ? "you must have a single bone as root" : null;
+        string? problem = WadSkeletonCheck.FindProblem(_bones.ConvertAll(static node => node.Bone.OpCode));
 
         if (problem is not null && UserDialogs.Show(Owner, "Your mesh tree is unbalanced, " + problem + ".\nDo you want to save it anyway?",
                 "Warning", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != MessageBoxOutcome.OK)

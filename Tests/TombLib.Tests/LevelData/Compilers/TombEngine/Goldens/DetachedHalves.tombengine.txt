@@ -4,7 +4,7 @@ rooms: 3
   0 Halves:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=392 fnv=45a9571be5c18ee9
-    Buckets: n=6 fnv=e60c4e9c67f9b75d
+    Buckets: n=6 fnv=d9f59f18b28ae572
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11
@@ -20,7 +20,7 @@ rooms: 3
   1 Upper:
     Info: {X=12288 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=36 fnv=5e0530807a982e8e
-    Buckets: n=4 fnv=b67954434f169d6b
+    Buckets: n=4 fnv=1d259f1bdd5d0308
     Portals: n=1 fnv=74ab672e8a8be011
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=3072 Y=-256 Z=3072}, {X=2048 Y=0 Z=3072}, {X=2048 Y=0 Z=2048}, {X=3072 Y=-256 Z=2048}] Direction=Floor}
     NumZSectors: 5
@@ -37,7 +37,7 @@ rooms: 3
   2 Lower:
     Info: {X=12288 Z=0 YBottom=1024 YTop=0}
     Vertices: n=36 fnv=48e198d95433bb95
-    Buckets: n=4 fnv=1ad59af6169ed234
+    Buckets: n=4 fnv=14fe6505a32de749
     Portals: n=1 fnv=a3933371f8c2b437
       {AdjoiningRoom=1 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-257 Z=2048}, {X=2048 Y=-1 Z=2048}, {X=2048 Y=-1 Z=3072}, {X=3072 Y=-257 Z=3072}] Direction=Ceiling}
     NumZSectors: 5

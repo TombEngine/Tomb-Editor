@@ -32,6 +32,8 @@ public partial class MainWindow
             _treeDestWad.ContextMenu = _contextMenuMoveableItem;
         else if (currentSelection is WadStaticId)
             _treeDestWad.ContextMenu = _contextMenuStatics;
+        else if (currentSelection is WadSpriteSequenceId)
+            _treeDestWad.ContextMenu = _contextMenuSpriteSequences;
         else
             _treeDestWad.ContextMenu = null;
     }
@@ -50,6 +52,16 @@ public partial class MainWindow
     {
         if (_workspace.Get(area) is { } session)
             WadTreeSelection.Of(session).Set(ids);
+    }
+
+    // The tree has set the selection itself when the user clicked in it.
+    private void ShowTreeSelection(TreeSelectionChangedMessage message)
+    {
+        if ((message.Session == _workspace.Destination ? _treeDestWad : message.Session == _workspace.Source ? _treeSourceWad : null) is { } tree
+            && !message.Current.ToHashSet().SetEquals(tree.SelectedWadObjectIds))
+        {
+            tree.Select([.. message.Current]);
+        }
     }
 
     private void treeDestWad_DoubleClick(object? sender, EventArgs e)

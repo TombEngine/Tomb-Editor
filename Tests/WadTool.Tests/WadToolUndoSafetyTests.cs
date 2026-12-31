@@ -61,60 +61,13 @@ public class WadToolUndoSafetyTests
         [WadToolCommandIds.ObjectDelete] = ("Recorded", "removes objects"),
         [WadToolCommandIds.ObjectCopyFromSource] = ("Recorded", "adds or replaces objects"),
         [WadToolCommandIds.ObjectCopyFromSourceToSlot] = ("Recorded", "adds or replaces objects"),
-        [WadToolCommandIds.ObjectRemove] = ("Recorded", "removes objects"),
-        [WadToolCommandIds.ObjectAssignId] = ("Recorded", "moves an object to another slot"),
         [WadToolCommandIds.LightingToVertexColors] = ("Recorded", "changes the lighting of meshes in place"),
         [WadToolCommandIds.LightingToNormals] = ("Recorded", "changes the lighting of meshes in place"),
         [WadToolCommandIds.UvToTiled] = ("Recorded", "changes the polygons of meshes in place"),
         [WadToolCommandIds.UvToUvMapped] = ("Recorded", "changes the polygons of meshes in place"),
         [WadToolCommandIds.TexturesConsolidate] = ("Recorded", "changes the polygons of meshes in place"),
-        [WadToolCommandIds.WadNew] = ("Ends", "a new wad replaces the destination"),
-        [WadToolCommandIds.WadOpen] = ("Ends", "another wad replaces the destination; a wad opened as the source has no history"),
-        [WadToolCommandIds.WadSave] = ("Ends", "the first save of a new or imported wad reloads it; a save of a wad with a file marks the saved point"),
-        [WadToolCommandIds.ObjectCreate] = ("Recorded", "adds an object"),
-        [WadToolCommandIds.ObjectCopy] = ("Recorded", "adds or replaces objects"),
-        [WadToolCommandIds.ObjectSetLuaProperties] = ("Recorded", "replaces an object with a copy that has other Lua properties"),
-        [WadToolCommandIds.StaticImport] = ("Recorded", "adds an object"),
-        [WadToolCommandIds.StaticSetProperties] = ("Recorded", "replaces a static with a copy that has other properties"),
-        [WadToolCommandIds.MeshImport] = ("Recorded", "replaces an object with a copy that has another mesh"),
-        [WadToolCommandIds.MeshExport] = ("Nothing", "writes a file and leaves the wad as it is"),
-        [WadToolCommandIds.TextureReplace] = ("Recorded", "changes the polygons of meshes in place"),
-        [WadToolCommandIds.TextureExport] = ("Nothing", "writes a file and leaves the wad as it is"),
-        [WadToolCommandIds.AnimationAdd] = ("Recorded", "replaces a moveable with a copy that has one more animation"),
-        [WadToolCommandIds.AnimationDelete] = ("Recorded", "replaces a moveable with a copy that has one animation less"),
-        [WadToolCommandIds.AnimationSetProperties] = ("Recorded", "replaces a moveable with a copy whose animation has other parameters"),
-        [WadToolCommandIds.AnimationImport] = ("Recorded", "replaces a moveable with a copy that has an animation of a file added or in place of one"),
-        [WadToolCommandIds.AnimationSetStateChanges] = ("Recorded", "replaces a moveable with a copy whose animation has other state changes"),
-        [WadToolCommandIds.AnimationSetCommands] = ("Recorded", "replaces a moveable with a copy whose animation has other commands"),
-        [WadToolCommandIds.AnimationSetFrames] = ("Recorded", "replaces a moveable with a copy whose key frames have other values"),
-        [WadToolCommandIds.AnimationInsertFrames] = ("Recorded", "replaces a moveable with a copy whose animation has more key frames"),
-        [WadToolCommandIds.AnimationDeleteFrames] = ("Recorded", "replaces a moveable with a copy whose animation has fewer key frames"),
-        [WadToolCommandIds.AnimationInterpolateFrames] = ("Recorded", "replaces a moveable with a copy whose animation has blended key frames"),
-        [WadToolCommandIds.AnimationResample] = ("Recorded", "replaces a moveable with a copy whose animation has more key frames"),
-        [WadToolCommandIds.AnimationMirror] = ("Recorded", "replaces a moveable with a copy whose key frames are mirrored"),
-        [WadToolCommandIds.AnimationReverse] = ("Recorded", "replaces a moveable with a copy whose key frames are turned around"),
-        [WadToolCommandIds.AnimationSplit] = ("Recorded", "replaces a moveable with a copy whose animation is two"),
-        [WadToolCommandIds.AnimationFix] = ("Recorded", "replaces a moveable with a copy whose animations have repaired links and ranges"),
-        [WadToolCommandIds.AnimationSetBoundingBoxes] = ("Recorded", "replaces a moveable with a copy whose key frames have other boxes"),
-        [WadToolCommandIds.AnimationImportBatch] = ("Recorded", "replaces a moveable with a copy that has animations of files in place of its own"),
-        [WadToolCommandIds.AnimationExport] = ("Nothing", "writes files and leaves the wad as it is"),
-        [WadToolCommandIds.SpriteAdd] = ("Recorded", "replaces a sprite sequence with a copy that has sprites of image files added"),
-        [WadToolCommandIds.SpriteReplace] = ("Recorded", "replaces a sprite sequence with a copy that has the image of a file in place of a sprite"),
-        [WadToolCommandIds.SpriteRemove] = ("Recorded", "replaces a sprite sequence with a copy that has sprites less"),
-        [WadToolCommandIds.SpriteAlign] = ("Recorded", "replaces a sprite sequence with a copy whose sprites have another alignment"),
-        [WadToolCommandIds.SkeletonSetBones] = ("Recorded", "replaces a moveable with a copy whose bones have other values"),
-        [WadToolCommandIds.SkeletonAddBone] = ("Recorded", "replaces a moveable with a copy that has one more bone"),
-        [WadToolCommandIds.SkeletonRemoveBone] = ("Recorded", "replaces a moveable with a copy that has one bone less"),
-        [WadToolCommandIds.SkeletonMoveBone] = ("Recorded", "replaces a moveable with a copy whose bones have another order"),
-        [WadToolCommandIds.StaticSetLights] = ("Recorded", "replaces a static with a copy that has other lights and shades"),
-        [WadToolCommandIds.MeshSetFaces] = ("Recorded", "replaces an object with a copy whose mesh has other faces"),
-        [WadToolCommandIds.MeshSetVertices] = ("Recorded", "replaces an object with a copy whose mesh has other vertex data"),
-        [WadToolCommandIds.MeshSetProperties] = ("Recorded", "replaces an object with a copy whose mesh has other properties"),
-        [WadToolCommandIds.WadConvertToTombEngine] = ("Ends", "the converted wad replaces the destination"),
-        [WadToolCommandIds.AnimatedSetsAdd] = ("Recorded", "adds an animated texture set"),
-        [WadToolCommandIds.AnimatedSetsEdit] = ("Recorded", "replaces an animated texture set"),
-        [WadToolCommandIds.AnimatedSetsRemove] = ("Recorded", "removes animated texture sets"),
-        [WadToolCommandIds.ReferenceOpen] = ("Nothing", "the reference level is not part of the wad"),
+        [WadToolCommandIds.ObjectExportModel] = ("Nothing", "writes a file and leaves the wad as it is"),
+        [WadToolCommandIds.ObjectResizeModel] = ("Recorded", "replaces an object with a copy of another size"),
         [WadToolCommandIds.ToolsAnimatedTextures] = ("Recorded", "changes the animated texture sets"),
         [WadToolCommandIds.ToolsMeshEditor] = ("Barrier", "the mesh editor commits into the meshes of the wad"),
         [WadToolCommandIds.ToolsItemProperties] = ("Barrier", "the properties are written into the objects"),
@@ -154,7 +107,7 @@ public class WadToolUndoSafetyTests
             host.Wads.MarkSaved();
 
             // A step makes the history dirty; the notes are edited after it, in the tree.
-            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+            host.RemoveObjects(new WadStaticId(5));
             Assert.IsTrue(host.History.IsDirty);
 
             var notes = (TextBox)((FrameworkElement)window.FindName("treeDestWad")).FindName("tbNotes");
@@ -180,7 +133,7 @@ public class WadToolUndoSafetyTests
             host.Wads.Destination = WadFixture.Create();
             host.Wads.MarkSaved();
 
-            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+            host.RemoveObjects(new WadStaticId(5));
 
             var combo = (ComboBox)((FrameworkElement)window.FindName("treeDestWad")).FindName("comboGameVersion");
             var current = host.Wads.Destination.GameVersion;
@@ -205,7 +158,7 @@ public class WadToolUndoSafetyTests
             host.Wads.Destination = WadFixture.Create();
             host.Wads.MarkSaved();
 
-            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+            host.RemoveObjects(new WadStaticId(5));
 
             // What a change of the notes or the game version does.
             host.Wads.MarkUnsaved();
@@ -480,7 +433,7 @@ public class WadToolUndoSafetyTests
             host.Wads.Destination = wad;
 
             // A removal, then something puts another object into the slot without a step or a barrier.
-            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+            host.RemoveObjects(new WadStaticId(5));
 
             var newcomer = new WadStatic(new WadStaticId(5)) { Mesh = new WadMesh() };
 
@@ -537,7 +490,7 @@ public class WadToolUndoSafetyTests
             var shell = host.Provider.GetRequiredService<WadToolShell>();
 
             host.Wads.Destination = WadFixture.Create();
-            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+            host.RemoveObjects(new WadStaticId(5));
 
             host.Editors.OnShowMeshEditor = static () => { };
             shell.ShowDebugMeshEditor();
@@ -659,7 +612,7 @@ public class WadToolUndoSafetyTests
 
                 wad.FileName = null;
                 host.Wads.Destination = wad;
-                WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+                host.RemoveObjects(new WadStaticId(5));
 
                 Assert.IsTrue(host.History.CanUndo);
 
@@ -720,7 +673,7 @@ public class WadToolUndoSafetyTests
             string saved = WadTextDump.Dump(wad);
 
             // An older step that changed the sets as well.
-            WadToolCommandTests.Run(host, WadToolCommandIds.AnimatedSetsEdit, new EditAnimatedSetArguments(0, Name: "Lava", Fps: 4));
+            AnimatedTextureChanges.Run(destination, () => (wad.AnimatedTextureSets[0].Name, wad.AnimatedTextureSets[0].Fps) = ("Lava", 4.0f));
 
             string before = WadTextDump.Dump(wad);
 
@@ -787,7 +740,7 @@ public class WadToolUndoSafetyTests
             var wad = WadFixture.Create();
 
             host.Wads.Destination = wad;
-            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+            host.RemoveObjects(new WadStaticId(5));
 
             void Edit(params UndoStackEvent[] events)
             {
@@ -862,8 +815,8 @@ public class WadToolUndoSafetyTests
             host.Wads.MarkSaved();
 
             // Two steps; the slot of the second one is then changed by something that recorded nothing.
-            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 6)]));
-            WadToolCommandTests.Run(host, WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Static, 5)]));
+            host.RemoveObjects(new WadStaticId(6));
+            host.RemoveObjects(new WadStaticId(5));
             wad.Statics[new WadStaticId(5)] = new WadStatic(new WadStaticId(5)) { Mesh = new WadMesh() };
 
             var refused = WadToolCommandTests.Run(host, "edit.undo");

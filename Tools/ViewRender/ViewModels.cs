@@ -1,7 +1,8 @@
 using System.Collections;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
-using TombEditor;
+using TombEditor.Documents;
+using TombEditor.Selection;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Services;
@@ -10,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace ViewRender;
 
 /// <summary>
-/// Makes the view model of a view the way a person would, with the least that it needs: the services of the host, the editor of the host (Tomb Editor), and an empty instance of
+/// Makes the view model of a view the way a person would, with the least that it needs: the services of the host, the level of the host (Tomb Editor), and an empty instance of
 /// every other type that has a constructor without parameters. A view model that needs more (a loaded wad, a running studio) is not made, and its view is drawn without data.
 /// </summary>
 internal static class ViewModels
@@ -46,6 +47,9 @@ internal static class ViewModels
         return null;
     }
 
+    private static Level? OpenLevel
+        => RenderHost.LevelServices?.GetService<ILevelDocument>()?.Level;
+
     private static void Trace(string message)
     {
         if (Environment.GetEnvironmentVariable("VIEWRENDER_TRACE") is { Length: > 0 })
@@ -71,30 +75,23 @@ internal static class ViewModels
 
         value = null;
 
-        if (type == typeof(Editor))
-        {
-            value = Editor.Instance;
-
-            return value is not null;
-        }
-
         if (type == typeof(ISettings))
         {
-            value = Editor.Instance?.Settings;
+            value = RenderHost.LevelServices?.GetService<ISettings>();
 
             return value is not null;
         }
 
         if (type == typeof(Level))
         {
-            value = Editor.Instance?.Level;
+            value = OpenLevel;
 
             return value is not null;
         }
 
         if (type == typeof(LevelSettings))
         {
-            value = Editor.Instance?.Level?.Settings;
+            value = OpenLevel?.Settings;
 
             return value is not null;
         }
@@ -108,7 +105,7 @@ internal static class ViewModels
 
         if (type == typeof(Room))
         {
-            value = Editor.Instance?.SelectedRoom;
+            value = RenderHost.LevelServices?.GetService<ISelectionService>()?.Room;
 
             return value is not null;
         }
@@ -116,7 +113,8 @@ internal static class ViewModels
         if (typeof(PositionBasedObjectInstance).IsAssignableFrom(type) && type is { IsAbstract: false } && type.GetConstructor(Type.EmptyTypes) is not null)
             return TryMakeObject(type, out value);
 
-        if (Services?.GetService(type) is { } service)
+        // The state is in the container of the level, the texts and the windows are in the one of the host.
+        if ((RenderHost.LevelServices?.GetService(type) ?? Services?.GetService(type)) is { } service)
         {
             value = service;
 
@@ -133,19 +131,19 @@ internal static class ViewModels
         return TryMakeEmpty(type, out value);
     }
 
-    // An object of the level (a camera, a sink, a sprite) sits in the selected room of the host editor, as it would when a person opens its dialog.
+    // An object of the level (a camera, a sink, a sprite) sits in the selected room, as it would when a person opens its dialog.
     private static bool TryMakeObject(Type type, out object? value)
     {
         value = null;
 
-        if (Editor.Instance is not { } editor)
+        if (RenderHost.LevelServices?.GetService<ISelectionService>() is not { } selection || OpenLevel is not { } level)
             return false;
 
         try
         {
             var instance = (PositionBasedObjectInstance)(Activator.CreateInstance(type) ?? throw new InvalidOperationException("No instance."));
 
-            _ = editor.SelectedRoom.AddObject(editor.Level, instance);
+            _ = selection.Room.AddObject(level, instance);
             value = instance;
 
             return true;

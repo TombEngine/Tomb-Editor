@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
@@ -88,6 +89,40 @@ public class TextRendererTests
         Assert.IsTrue(rows.Length > size);
         Assert.IsTrue(rows[^1] < size * 2, $"Ink reaches row {rows[^1]} for two {size}-pixel lines.");
         Assert.IsTrue(rows.Zip(rows.Skip(1), (a, b) => b - a).Max() >= 2, "Adjacent labels must have a clear row between them.");
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    [DataRow(200, 100, false)]
+    [DataRow(-30, -20, false)]
+    [DataRow(200, 100, true)]
+    [DataRow(-30, -20, true)]
+    public void ALabelThatStaysInViewIsMovedInsideAsAWhole(int x, int y, bool isInWorld)
+    {
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 256, 128);
+        using var renderer = new TextRenderer(device);
+
+        int CountPixels(Vector2 place, bool staysInView)
+        {
+            var view = Matrix4x4.CreateOrthographicOffCenter(0.0f, surface.Width, surface.Height, 0.0f, -1.0f, 1.0f);
+            TextLabel label = isInWorld
+                ? TextLabel.World("Local offset", new Vector3(place, 0.0f), Vector4.One, true, Vector2.Zero, staysInView: staysInView)
+                : TextLabel.Screen("Local offset", place, Vector4.One, true, Vector2.Zero, staysInView);
+
+            byte[] pixels = surface.Draw(Vector4.Zero, commands =>
+            {
+                renderer.Render(commands, renderer.PrepareVisible([label], view, surface.Width, surface.Height), view, surface.Width, surface.Height);
+            });
+
+            return Enumerable.Range(0, pixels.Length / 4).Count(index => pixels[(index * 4) + 3] > 0);
+        }
+
+        int whole = CountPixels(new Vector2(20.0f), false);
+
+        Assert.IsTrue(whole > 0);
+        Assert.IsTrue(CountPixels(new Vector2(x, y), false) < whole, "The edge cuts off this place.");
+        Assert.AreEqual(whole, CountPixels(new Vector2(x, y), true));
         AssertNoValidationErrors(device);
     }
 
@@ -189,6 +224,50 @@ public class TextRendererTests
 
         Assert.IsTrue(reference.Any(value => value != 0));
         CollectionAssert.AreEqual(reference, actual);
+        AssertNoValidationErrors(device);
+    }
+
+    // An editor can show a text at every object of a large level. A frame may take 16 ms; the ceiling leaves room for a build without optimizations on a busy machine.
+    [TestMethod]
+    public void ThousandsOfLabelsTakeAFrameLittleTimeAndNoMemory()
+    {
+        const int Count = 5000;
+        const int WarmUp = 5;
+        const int Frames = 10;
+
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 256, 256);
+        using var renderer = new TextRenderer(device);
+        TextLabel[] labels = [.. Enumerable.Range(0, Count).Select(static number =>
+            TextLabel.World("door " + number, new Vector3(number % 100 / 50.0f - 1.0f, number / 100 / 25.0f - 1.0f, 0.5f), Vector4.One, true, Vector2.Zero, new Vector2(10.0f)))];
+
+        List<double> times = [];
+        long bytes = 0;
+
+        // The buffers grow and the glyphs are drawn in the first frames.
+        for (int frame = -WarmUp; frame < Frames; frame++)
+        {
+            surface.Draw(Vector4.Zero, commands =>
+            {
+                long allocated = GC.GetAllocatedBytesForCurrentThread();
+                long start = Stopwatch.GetTimestamp();
+                var visible = renderer.PrepareVisible(labels, Matrix4x4.Identity, surface.Width, surface.Height);
+
+                renderer.Render(commands, visible, Matrix4x4.Identity, surface.Width, surface.Height);
+
+                if (frame < 0)
+                    return;
+
+                times.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+                bytes += GC.GetAllocatedBytesForCurrentThread() - allocated;
+            });
+        }
+
+        double time = times.Order().ElementAt(Frames / 2);
+
+        Console.WriteLine($"{Count} labels: {time:F2} ms and {bytes / Frames} bytes for a frame");
+        Assert.IsTrue(time < 50.0, $"The labels of a frame take {time:F2} ms.");
+        Assert.IsTrue(bytes / Frames < 1024, $"The labels of a frame take {bytes / Frames} bytes.");
         AssertNoValidationErrors(device);
     }
 

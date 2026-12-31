@@ -1,6 +1,7 @@
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Objects;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -14,7 +15,7 @@ namespace TombEditor.Tests.Characterization;
 /// <param name="Prelude">The commands that run before the measurement starts, in order (to give Undo and Redo something to do).</param>
 /// <param name="Action">What runs instead of the command, for a case that the command cannot reach (for example the delete of several objects of the object list), or <see langword="null"/> to run the command.</param>
 /// <param name="Setup">What changes the fixture before the measurement starts, for a case that needs more than the fixture holds (for example a trigger that points at an object through its timer), or <see langword="null"/> for none.</param>
-public sealed record CommandCase(string Command, string Name, Selection Selection, string[]? Prelude = null, Action<Editor, FixtureHandles>? Action = null, Action<Editor, FixtureHandles>? Setup = null)
+public sealed record CommandCase(string Command, string Name, Selection Selection, string[]? Prelude = null, Action<Workspace, FixtureHandles>? Action = null, Action<Workspace, FixtureHandles>? Setup = null)
 {
     /// <summary>Gets the name of the golden file of the case.</summary>
     public string GoldenName
@@ -103,7 +104,7 @@ public static class CommandCases
     {
         var table = new Dictionary<string, CommandCase[]>(StringComparer.OrdinalIgnoreCase);
 
-        void Add(string command, string name, Selection selection, string[]? prelude = null, Action<Editor, FixtureHandles>? action = null, Action<Editor, FixtureHandles>? setup = null)
+        void Add(string command, string name, Selection selection, string[]? prelude = null, Action<Workspace, FixtureHandles>? action = null, Action<Workspace, FixtureHandles>? setup = null)
         {
             CommandCase item = new(command, name, selection, prelude, action, setup);
 
@@ -113,26 +114,26 @@ public static class CommandCases
         Add("Delete", "trigger", Selection.Object("SwitchTrigger"));
 
         // The object list deletes a selection of an object and a trigger that points at it; the command deletes one selected object only.
-        Add("Delete", "object-and-trigger", Selection.Object("Door"), action: (editor, handles) => new ObjectDeletion(editor).Delete([handles.Get("Door"), handles.Get("SwitchTrigger")]));
+        Add("Delete", "object-and-trigger", Selection.Object("Door"), action: (workspace, handles) => workspace.Get<ObjectDeletion>().Delete([handles.Get("Door"), handles.Get("SwitchTrigger")]));
 
         // A portal exists on both sides of a wall, so its delete is a room structure step; with an object it is still one step.
         Add("Delete", "portal", Selection.Object("WallPortal"));
-        Add("Delete", "portal-and-object", Selection.Object("WallPortal"), action: (editor, handles) => new ObjectDeletion(editor).Delete([handles.Get("WallPortal"), handles.Get("Door")]));
+        Add("Delete", "portal-and-object", Selection.Object("WallPortal"), action: (workspace, handles) => workspace.Get<ObjectDeletion>().Delete([handles.Get("WallPortal"), handles.Get("Door")]));
 
         // A flip effect keeps the static mesh or the room that it works on in its timer, and an action trigger keeps one in its extra. The trigger is in the
         // island, which no portal connects to the room of the object, so only the parameter ties it to the object.
         Add("Delete", "object-in-timer", Selection.Object("Statue"),
-            setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 160, timer: handles.Statue));
+            setup: (workspace, handles) => AddTriggerInIsland(workspace, handles, TriggerTargetType.FlipEffect, 160, timer: handles.Statue));
         Add("Delete", "object-in-extra", Selection.Object("Statue"),
-            setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.ActionNg, 3, timer: new TriggerParameterUshort(1), extra: handles.Statue));
+            setup: (workspace, handles) => AddTriggerInIsland(workspace, handles, TriggerTargetType.ActionNg, 3, timer: new TriggerParameterUshort(1), extra: handles.Statue));
         Add("DeleteRooms", "room-in-timer", Selection.InRoom,
-            setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
+            setup: (workspace, handles) => AddTriggerInIsland(workspace, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
 
         // Rotating or mirroring replaces the rooms with new instances; a trigger of a room that stays (the island) has to follow to the new instance.
         Add("RotateRoomsClockwise", "room-in-timer", Selection.InMapAll,
-            setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
+            setup: (workspace, handles) => AddTriggerInIsland(workspace, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
         Add("MirrorRoomsX", "room-in-timer", Selection.InMapAll,
-            setup: (editor, handles) => AddTriggerInIsland(editor, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
+            setup: (workspace, handles) => AddTriggerInIsland(workspace, handles, TriggerTargetType.FlipEffect, 176, timer: handles.Hall));
 
         Add("Delete", "rooms", Selection.InMap);
         Add("Delete", "sectors", Selection.InSectors);
@@ -179,10 +180,10 @@ public static class CommandCases
         Add("SplitRoom", "corner", Selection.Area("corner", new RectangleInt2(0, 0, 0, 0)));
 
         // A level with no free slot refuses the commands that make a room, with the toast of the command that adds one.
-        Add("AddNewRoom", "full", Selection.InRoom, setup: static (editor, _) => RoomSlots.Fill(editor));
-        Add("DuplicateRoom", "full", Selection.InRoom, setup: static (editor, _) => RoomSlots.Fill(editor));
-        Add("SplitRoom", "full", Selection.InSectors, setup: static (editor, _) => RoomSlots.Fill(editor));
-        Add("NewRoomUp", "full", Selection.InSectors, setup: static (editor, _) => RoomSlots.Fill(editor));
+        Add("AddNewRoom", "full", Selection.InRoom, setup: static (workspace, _) => RoomSlots.Fill(workspace));
+        Add("DuplicateRoom", "full", Selection.InRoom, setup: static (workspace, _) => RoomSlots.Fill(workspace));
+        Add("SplitRoom", "full", Selection.InSectors, setup: static (workspace, _) => RoomSlots.Fill(workspace));
+        Add("NewRoomUp", "full", Selection.InSectors, setup: static (workspace, _) => RoomSlots.Fill(workspace));
 
         // The refusals of the Objects commands: a toast with the text and the kind of the command, or no reaction, and no change of the level that is not in the golden.
         Add("AddItem", "no-item", Selection.InRoom);
@@ -195,9 +196,9 @@ public static class CommandCases
         return table;
     }
 
-    private static void AddTriggerInIsland(Editor editor, FixtureHandles handles, TriggerTargetType targetType, ushort target, ITriggerParameter timer, ITriggerParameter? extra = null)
+    private static void AddTriggerInIsland(Workspace workspace, FixtureHandles handles, TriggerTargetType targetType, ushort target, ITriggerParameter timer, ITriggerParameter? extra = null)
     {
-        handles.Island.AddObject(editor.Level, new TriggerInstance(new RectangleInt2(2, 2, 2, 2))
+        handles.Island.AddObject(workspace.Level, new TriggerInstance(new RectangleInt2(2, 2, 2, 2))
         {
             TriggerType = TriggerType.Trigger,
             TargetType = targetType,

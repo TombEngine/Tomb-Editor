@@ -59,8 +59,11 @@ namespace TombLib.LevelData
 
     public class BoxVolumeInstance : VolumeInstance, ISizeable, IRotateableYXRoll
     {
-        protected const float _maxSize = ushort.MaxValue;
-        protected const float _minSize = 32.0f;
+        /// <summary>The longest side of a box.</summary>
+        public const float MaxSize = ushort.MaxValue;
+
+        /// <summary>The shortest side of a box.</summary>
+        public const float MinSize = 32.0f;
 
         public Vector3 DefaultSize => new Vector3(Level.SectorSizeUnit);
 
@@ -69,9 +72,9 @@ namespace TombLib.LevelData
             get { return _size; }
             set
             {
-                _size = new Vector3(MathC.Clamp(value.X, _minSize, _maxSize),
-                                    MathC.Clamp(value.Y, _minSize, _maxSize),
-                                    MathC.Clamp(value.Z, _minSize, _maxSize));
+                _size = new Vector3(MathC.Clamp(value.X, MinSize, MaxSize),
+                                    MathC.Clamp(value.Y, MinSize, MaxSize),
+                                    MathC.Clamp(value.Z, MinSize, MaxSize));
             }
         }
         private Vector3 _size = new Vector3(Level.SectorSizeUnit);
@@ -121,7 +124,7 @@ namespace TombLib.LevelData
 
         public EventSet? EventSet { get; set; }
 
-        public override void CopyDependentLevelSettings(Room.CopyDependentLevelSettingsArgs args)
+        public override void CopyDependentLevelSettings(CopyDependentLevelSettingsArgs args)
         {
             base.CopyDependentLevelSettings(args);
 

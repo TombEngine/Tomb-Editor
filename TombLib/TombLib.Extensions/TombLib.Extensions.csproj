@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The library that every extension builds against, whichever program of the suite it is for. It uses no user interface and no other library of the suite. What only one program has is in a library
+    of that program, such as TombEditor.Extensions, which builds on this one.
+
+    It has a version of its own, which a program compares with the one that an extension was built with: extensions of the same major version run, unless they need a newer minor version. So a change
+    that existing extensions survive (a new type, a new init property, a new member of an interface that only the programs implement) raises the minor version, and any other change the major version.
+    What is marked with the attribute Experimental is no part of that promise: it can change with a minor version.
+    The version stays the same while nothing changes here, whatever the version of the programs is.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+  </PropertyGroup>
+</Project>

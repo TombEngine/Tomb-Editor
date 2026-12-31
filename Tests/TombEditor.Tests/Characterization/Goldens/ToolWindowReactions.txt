@@ -1,0 +1,407 @@
+== another room is selected
+RoomPropertiesWindow.ApplyCommand False
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== a second room is selected with it
+RoomPropertiesWindow.ApplyCommand False
+event SelectedRoomsChangedEvent
+
+== the first room is selected again
+RoomPropertiesWindow.ApplyCommand False
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== sectors are selected
+event SelectedSectorsChangedEvent
+
+== a static is selected
+ReplaceObjectWindow.SourceText
+ReplaceObjectWindow.IsSearchTypeEnabled
+ReplaceObjectWindow.IsReplaceTypeEnabled
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SearchTypes Reset
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+ReplaceObjectWindow.ReplaceTypes Reset
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+EventSetEditorWindow.GenericMode
+EventSetEditorWindow.ShowVolumeOptions
+EventSetEditorWindow.Title
+EventSetEditorWindow.EnableVolume
+EventSetEditorWindow.DetectInAdjacentRooms
+event SelectedObjectChangedEvent
+
+== a volume is selected
+EventSetEditorWindow.GenericMode
+EventSetEditorWindow.ShowVolumeOptions
+EventSetEditorWindow.Title
+EventSetEditorWindow.EnableVolume
+EventSetEditorWindow.DetectInAdjacentRooms
+EventSetEditorWindow.SelectedNode
+EventSetEditorWindow.Name
+EventSetEditorWindow.ActivatorLara
+EventSetEditorWindow.ActivatorNpc
+EventSetEditorWindow.NodeEditor
+EventSetEditorWindow.HasCurrentEvent
+EventSetEditorWindow.CurrentEventEnabled
+EventSetEditorWindow.IsNodeEditorMode
+EventSetEditorWindow.IsLevelScriptMode
+EventSetEditorWindow.IsNodeEditorShown
+EventSetEditorWindow.CurrentEvent
+EventSetEditorWindow.HasSelectedSet
+EventSetEditorWindow.HasDeletableSelection
+EventSetEditorWindow.CloneSetCommand True
+EventSetEditorWindow.DeleteSetCommand True
+EventSetEditorWindow.UnassignSetCommand True
+EventSetEditorWindow.SelectedSet
+event SelectedObjectChangedEvent
+
+== a light is selected
+ReplaceObjectWindow.SourceText
+ReplaceObjectWindow.IsSearchTypeEnabled
+ReplaceObjectWindow.SourceColor
+ReplaceObjectWindow.IsSourceColorVisible
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SearchTypes Reset
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+ReplaceObjectWindow.ReplaceTypes Reset
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+EventSetEditorWindow.GenericMode
+EventSetEditorWindow.ShowVolumeOptions
+EventSetEditorWindow.Title
+EventSetEditorWindow.EnableVolume
+EventSetEditorWindow.DetectInAdjacentRooms
+event SelectedObjectChangedEvent
+
+== nothing is selected
+EventSetEditorWindow.GenericMode
+EventSetEditorWindow.ShowVolumeOptions
+EventSetEditorWindow.EnableVolume
+EventSetEditorWindow.DetectInAdjacentRooms
+event SelectedObjectChangedEvent
+
+== an object is added
+event HasUnsavedChangesChangedEvent
+SearchWindow.Rows Add
+event ObjectChangedEvent
+
+== an object changes
+SearchWindow.Rows Remove
+SearchWindow.Rows Add
+event ObjectChangedEvent
+
+== an object is removed
+SearchWindow.Rows Remove
+event ObjectChangedEvent
+
+== a room is added
+SearchWindow.Rows Reset
+SearchWindow.Rows Add x42
+FindTexturesWindow.Results Reset
+RoomPropertiesWindow.ApplyCommand False
+event RoomListChangedEvent
+
+== a room is removed
+SearchWindow.Rows Reset
+SearchWindow.Rows Add x41
+FindTexturesWindow.Results Reset
+RoomPropertiesWindow.ApplyCommand False
+event RoomListChangedEvent
+
+== the properties of a room change
+event RoomPropertiesChangedEvent
+
+== the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== a texture of a room changes
+event RoomTextureChangedEvent
+
+== a texture is picked
+event SelectedLevelTextureChangedSetEvent
+event SelectedTexturesChangedEvent
+
+== the settings are applied
+event ConfigurationChangedEvent
+
+== the wads are loaded again
+SearchWindow.Rows Reset
+SearchWindow.Rows Add x41
+event LoadedWadsChangedEvent
+
+== the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== the textures are loaded again
+AnimatedTexturesWindow.DialogResult
+event LoadedTexturesChangedEvent
+
+== the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== the script is loaded again
+event LoadedScriptsChangedEvent
+
+== the event sets change
+EventSetEditorWindow.HasTreeNodes
+EventSetEditorWindow.SelectedNode
+EventSetEditorWindow.TreeRoots Reset
+EventSetEditorWindow.HasTreeNodes
+EventSetEditorWindow.TreeRoots Add
+event EventSetsChangedEvent
+
+== the animated textures change
+event AnimatedTexturesChangedEvent
+
+== the engine changes
+EventSetEditorWindow.GenericMode
+EventSetEditorWindow.ShowVolumeOptions
+EventSetEditorWindow.EnableVolume
+EventSetEditorWindow.DetectInAdjacentRooms
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== a second level opens
+EventSetEditorWindow.GenericMode
+EventSetEditorWindow.ShowVolumeOptions
+EventSetEditorWindow.EnableVolume
+EventSetEditorWindow.DetectInAdjacentRooms
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+EventSetEditorWindow.GenericMode
+EventSetEditorWindow.ShowVolumeOptions
+EventSetEditorWindow.EnableVolume
+EventSetEditorWindow.DetectInAdjacentRooms
+event SelectedObjectChangedEvent
+FindTexturesWindow.Results Reset
+FindTexturesWindow.Results Add x93
+FindTexturesWindow.StatusText
+RoomPropertiesWindow.ApplyCommand False
+ReplaceObjectWindow.IsSearchTypeEnabled
+ReplaceObjectWindow.IsSourceColorVisible
+ReplaceObjectWindow.SourceText
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SearchTypes Reset
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+ReplaceObjectWindow.ReplaceTypes Reset
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+EventSetEditorWindow.DialogResult
+event LevelChangedEvent
+RoomPropertiesWindow.ApplyCommand False
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+SearchWindow.Rows Reset
+SearchWindow.Rows Add x41
+FindTexturesWindow.Results Reset
+FindTexturesWindow.Results Add x93
+RoomPropertiesWindow.ApplyCommand False
+event RoomListChangedEvent
+event ResetCameraEvent
+SearchWindow.Rows Reset
+SearchWindow.Rows Add x41
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+
+== the second level: another room is selected
+RoomPropertiesWindow.ApplyCommand False
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== the second level: a second room is selected with it
+RoomPropertiesWindow.ApplyCommand False
+event SelectedRoomsChangedEvent
+
+== the second level: the first room is selected again
+RoomPropertiesWindow.ApplyCommand False
+event SelectedRoomChangedEvent
+event ResetCameraEvent
+
+== the second level: sectors are selected
+event SelectedSectorsChangedEvent
+
+== the second level: a static is selected
+ReplaceObjectWindow.SourceText
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SearchTypes Reset
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+ReplaceObjectWindow.ReplaceTypes Reset
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+event SelectedObjectChangedEvent
+
+== the second level: a volume is selected
+event SelectedObjectChangedEvent
+
+== the second level: a light is selected
+ReplaceObjectWindow.SourceText
+ReplaceObjectWindow.IsSearchTypeEnabled
+ReplaceObjectWindow.SourceColor
+ReplaceObjectWindow.IsSourceColorVisible
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SearchTypes Reset
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+ReplaceObjectWindow.ReplaceTypes Reset
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+event SelectedObjectChangedEvent
+
+== the second level: nothing is selected
+event SelectedObjectChangedEvent
+
+== the second level: an object is added
+event HasUnsavedChangesChangedEvent
+SearchWindow.Rows Add
+event ObjectChangedEvent
+
+== the second level: an object changes
+SearchWindow.Rows Remove
+SearchWindow.Rows Add
+event ObjectChangedEvent
+
+== the second level: an object is removed
+SearchWindow.Rows Remove
+event ObjectChangedEvent
+
+== the second level: a room is added
+SearchWindow.Rows Reset
+SearchWindow.Rows Add x42
+FindTexturesWindow.Results Reset
+FindTexturesWindow.Results Add x93
+RoomPropertiesWindow.ApplyCommand False
+event RoomListChangedEvent
+
+== the second level: a room is removed
+SearchWindow.Rows Reset
+SearchWindow.Rows Add x41
+FindTexturesWindow.Results Reset
+FindTexturesWindow.Results Add x93
+RoomPropertiesWindow.ApplyCommand False
+event RoomListChangedEvent
+
+== the second level: the properties of a room change
+event RoomPropertiesChangedEvent
+
+== the second level: the geometry of a room changes
+event RoomGeometryChangedEvent
+
+== the second level: a texture of a room changes
+event RoomTextureChangedEvent
+
+== the second level: a texture is picked
+event SelectedTexturesChangedEvent
+
+== the second level: the settings are applied
+event ConfigurationChangedEvent
+
+== the second level: the wads are loaded again
+SearchWindow.Rows Reset
+SearchWindow.Rows Add x41
+event LoadedWadsChangedEvent
+
+== the second level: the sound catalogs are loaded again
+event LoadedSoundsCatalogsChangedEvent
+
+== the second level: the textures are loaded again
+event SelectedLevelTextureChangedSetEvent x2
+event LoadedTexturesChangedEvent
+
+== the second level: the imported geometry is loaded again
+event LoadedImportedGeometriesChangedEvent
+
+== the second level: the script is loaded again
+event LoadedScriptsChangedEvent
+
+== the second level: the event sets change
+event EventSetsChangedEvent
+
+== the second level: the animated textures change
+event AnimatedTexturesChangedEvent
+
+== the second level: the engine changes
+event SelectedObjectChangedEvent
+event GameVersionChangedEvent
+
+== the second level: the level settings are replaced
+event LevelSettingsReplacedEvent
+
+== a third level opens, which is almost empty
+event SelectedObjectChangedEvent
+event SelectedTexturesChangedEvent
+event UndoStackChangedEvent
+event SelectedLevelTextureChangedSetEvent
+FindTexturesWindow.Results Reset
+FindTexturesWindow.Results Add x396
+RoomPropertiesWindow.ApplyCommand False
+ReplaceObjectWindow.IsSearchTypeEnabled
+ReplaceObjectWindow.IsSourceColorVisible
+ReplaceObjectWindow.SourceText
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SearchTypes Reset
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+ReplaceObjectWindow.ReplaceTypes Reset
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SearchTypes Add
+ReplaceObjectWindow.ReplaceTypes Add
+ReplaceObjectWindow.SelectedSearchTypeIndex
+ReplaceObjectWindow.SelectedReplaceTypeIndex
+event LevelChangedEvent
+RoomPropertiesWindow.ApplyCommand False
+event SelectedRoomChangedEvent
+event HasUnsavedChangesChangedEvent
+SearchWindow.Rows Reset
+SearchWindow.Rows Add
+FindTexturesWindow.Results Reset
+FindTexturesWindow.Results Add x396
+RoomPropertiesWindow.ApplyCommand False
+event RoomListChangedEvent
+event ResetCameraEvent
+SearchWindow.Rows Reset
+SearchWindow.Rows Add
+event LoadedWadsChangedEvent
+event LoadedSoundsCatalogsChangedEvent
+event LoadedTexturesChangedEvent
+event LoadedImportedGeometriesChangedEvent
+event LevelFileNameChangedEvent
+event HasUnsavedChangesChangedEvent
+
+== SearchWindow closes
+
+== FindTexturesWindow closes
+
+== RoomPropertiesWindow closes
+
+== ReplaceObjectWindow closes

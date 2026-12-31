@@ -1,6 +1,8 @@
 #nullable enable
 
+using TombEditor.Documents;
 using TombEditor.Rooms;
+using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -12,11 +14,12 @@ namespace TombEditor.SectorEditing;
 /// The edits of sectors that only the mouse makes in the 3D view: the shapes and the terrain that a drag pulls out of the selected sectors, the stroke of the smooth tool, and the click that
 /// turns sectors. The other edits of sectors are commands (<see cref="Commands.SectorServices"/>).
 /// </summary>
-/// <param name="editor">The editor that holds the undo history and the step height, and whose views hear of the changes.</param>
-public sealed class SectorGestures(Editor editor)
+/// <param name="document">The document of the level, which gives the step height and announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="roomRebuild">Builds the geometry of the rooms again.</param>
+public sealed class SectorGestures(ILevelDocument document, EditorUndoManager history, ISelectionService selection, RoomRebuild roomRebuild)
 {
-    private readonly RoomRebuild _rebuild = new(editor);
-
     /// <summary>
     /// Gives a region the shape of a drag tool (<see cref="GroupShapeEdits.ApplyShape"/>) and rebuilds the geometry. It records nothing: a drag records its rooms when it starts, and puts the
     /// old heights back before each new shape.
@@ -31,8 +34,8 @@ public sealed class SectorGestures(Editor editor)
     /// <param name="stepped">Whether each sector stays flat.</param>
     public void ApplyShape(Room room, SectorRegion region, ArrowType arrow, EditorToolType tool, SectorVerticalPart vertical, double heightScale, bool precise, bool stepped)
     {
-        GroupShapeEdits.ApplyShape(room, region, arrow, tool, vertical, heightScale, editor.IncrementReference, precise, stepped);
-        _rebuild.RebuildArea(room, region.Bounds);
+        GroupShapeEdits.ApplyShape(room, region, arrow, tool, vertical, heightScale, document.IncrementReference, precise, stepped);
+        roomRebuild.RebuildArea(room, region.Bounds);
     }
 
     /// <summary>Gives a region the heights of a height map (<see cref="GroupShapeEdits.ApplyHeightMap"/>) and rebuilds the geometry. It records nothing, as <see cref="ApplyShape"/>.</summary>
@@ -46,8 +49,8 @@ public sealed class SectorGestures(Editor editor)
     /// <param name="raw">Whether the heights reach the bounds of the region at their full size instead of fading out toward them.</param>
     public void ApplyHeightMap(Room room, SectorRegion region, ArrowType arrow, SectorVerticalPart vertical, float[,] heightMap, float heightScale, bool precise, bool raw)
     {
-        GroupShapeEdits.ApplyHeightMap(room, region, arrow, vertical, heightMap, heightScale, editor.IncrementReference, precise, raw);
-        _rebuild.RebuildArea(room, region.Bounds);
+        GroupShapeEdits.ApplyHeightMap(room, region, arrow, vertical, heightMap, heightScale, document.IncrementReference, precise, raw);
+        roomRebuild.RebuildArea(room, region.Bounds);
     }
 
     /// <summary>Smooths the corners of one sector into the sectors that meet it. A sector that a wall portal leads out of does nothing: it belongs to the other room.</summary>
@@ -63,12 +66,12 @@ public sealed class SectorGestures(Editor editor)
             return;
 
         if (record)
-            editor.UndoManager.PushGeometryChanged(room.AndAdjoiningRooms);
+            history.PushGeometryChanged(room.AndAdjoiningRooms);
 
         for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
             SurfaceHeightEdits.SmoothCorner(room, x, z, edge, vertical, stepHeight);
 
-        _rebuild.RebuildArea(room, new RectangleInt2(x, z, x, z));
+        roomRebuild.RebuildArea(room, new RectangleInt2(x, z, x, z));
     }
 
     /// <summary>Turns the sectors of a region by a quarter clockwise (<see cref="SectorShapeEdits.Turn"/>), as one geometry step.</summary>
@@ -77,14 +80,15 @@ public sealed class SectorGestures(Editor editor)
     /// <param name="floor">Whether the floors turn instead of the ceilings; both surfaces of a wall turn together.</param>
     public void Turn(Room room, SectorRegion region, bool floor)
     {
-        editor.UndoManager.PushGeometryChanged(editor.SelectedRoom);
+        if (selection.Room is { } selected)
+            history.PushGeometryChanged(selected);
 
         bool diagonalWallsTurned = SectorShapeEdits.Turn(room, region, floor);
 
-        _rebuild.RebuildArea(room, region.Bounds);
-        editor.RoomGeometryChange(room);
+        roomRebuild.RebuildArea(room, region.Bounds);
+        document.AnnounceRoomGeometryChange(room);
 
         if (diagonalWallsTurned)
-            editor.RoomSectorPropertiesChange(room);
+            document.AnnounceRoomSectorPropertiesChange(room);
     }
 }

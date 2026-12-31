@@ -1,11 +1,10 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using NLog;
 using System;
-using System.Linq;
-using TombEditor.Agent;
 using TombEditor.Commands;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
@@ -26,7 +25,7 @@ public static class TombEditorCommandHostServiceCollectionExtensions
     /// <summary>
     /// Registers the focus probe of the key bindings, the WPF services of the workbench, the command host, the undo commands and the reporter of the commands that fail.
     /// </summary>
-    /// <param name="services">The service collection, with the editor accessor.</param>
+    /// <param name="services">The service collection, with the level session host.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
     /// <para>
@@ -36,7 +35,7 @@ public static class TombEditorCommandHostServiceCollectionExtensions
     /// <para>
     /// The commands of the host are what the menu, the toolbar, the view models and the context menus run; the command groups declare the entries of the table (<see cref="CommandHandler"/>), each
     /// through the group that claims it (<see cref="TombEditorServiceCollectionExtensions.AddTombEditorCommandGroups"/>). <see cref="TombEditorUndoContributor"/> gives the host
-    /// <c>edit.undo</c> and <c>edit.redo</c> over the history of the editor, declares the interactive <c>Undo</c> and <c>Redo</c>, which play the same history, as a command group does, and makes every command run of the host one undo step. The
+    /// <c>edit.undo</c> and <c>edit.redo</c> over the history of the open level, declares the interactive <c>Undo</c> and <c>Redo</c>, which play the same history, as a command group does, and makes every command run of the host one undo step. The
     /// reporter (<see cref="CommandFailureReporter"/>) tells the user about a command that failed.
     /// </para>
     /// </remarks>
@@ -45,6 +44,7 @@ public static class TombEditorCommandHostServiceCollectionExtensions
         services.AddSingleton<IEditorFocusProbe, TombEditorEditingFocus>();
         services.AddWorkbenchWpf();
         services.AddWorkbenchCommands(CreateHostOptions);
+        services.TryAddSingleton<InteractiveCommandRunner>();
         services.AddCommandGroup<TombEditorUndoContributor>();
         services.AddSingleton(static provider => new CommandFailureReporter(provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<IMessageService>(), "Tomb Editor"));
 
@@ -55,7 +55,6 @@ public static class TombEditorCommandHostServiceCollectionExtensions
         => new()
         {
             Dispatcher = provider.GetService<IUiDispatcher>(),
-            CannotBeUndone = static id => TombEditorAgentRules.CannotBeUndone.Contains(id),
             ReportFault = static exception => s_logger.Error(exception, "A command or a surface of Tomb Editor failed.")
         };
 }

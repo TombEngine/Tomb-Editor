@@ -1,7 +1,7 @@
 == TombEngine ==
-room Halves: vertices n=392 fnv=14c031b95c22f3f1, polygons n=476 fnv=59745e6773fa003a
-room Upper: vertices n=36 fnv=bff1c29522d23ac2, polygons n=41 fnv=0ea97bc345334ce1
-room Lower: vertices n=36 fnv=05d9b689f20dc6fd, polygons n=42 fnv=bbc6deef92d2ca57
+room Halves: vertices n=392 fnv=14c031b95c22f3f1, polygons n=476 fnv=c20d9bfe2b2e5db4
+room Upper: vertices n=36 fnv=bff1c29522d23ac2, polygons n=41 fnv=e8d481916bfc47b8
+room Lower: vertices n=36 fnv=05d9b689f20dc6fd, polygons n=42 fnv=accb8a7fcd700bdc
 == TR5 ==
 room Halves: vertices n=392 fnv=56c8fe1631a9f64a
 room Upper: vertices n=36 fnv=1e29b9aeb3e6ff07

@@ -17,14 +17,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
         Triangle
     }
 
-    public enum TombEngineAnimationBlendType
-    {
-        Linear,
-        Smooth,
-        EaseIn,
-        EaseOut
-    }
-
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     public struct TombEngineSpriteTexture
     {

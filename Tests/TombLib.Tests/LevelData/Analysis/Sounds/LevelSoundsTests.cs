@@ -1,4 +1,3 @@
-using System.IO;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Sounds;
@@ -8,7 +7,7 @@ using TombLib.Wad.Catalog;
 namespace TombLib.Tests.LevelData.Analysis.Sounds;
 
 /// <summary>
-/// The sounds of a level as the sound list of the level settings window and <c>sounds.list</c> show them: each id once, from the first loaded catalog that holds it, the selected sounds
+/// The sounds of a level as the sound list of the level settings window shows them: each id once, from the first loaded catalog that holds it, the selected sounds
 /// that no catalog holds named by the engine catalog, ordered by id and filtered by a part of the name in any case.
 /// </summary>
 [TestClass]

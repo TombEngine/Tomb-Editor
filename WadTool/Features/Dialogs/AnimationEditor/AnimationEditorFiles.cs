@@ -14,6 +14,7 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
 using WadTool.Operations;
+using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -73,7 +74,13 @@ public sealed partial class AnimationEditorFiles
     }
 
     [RelayCommand]
-    private void ImportAnimation()
+    private void ImportAnimation() => ImportAnimation(false);
+
+    /// <summary>Takes only the key frames of a file, so that the current animation keeps its name, state, speeds, state changes, commands and links.</summary>
+    [RelayCommand]
+    private void ImportFrames() => ImportAnimation(true);
+
+    private void ImportAnimation(bool framesOnly)
     {
         if (_context.TrackBar is not { } trackBar || Editor.CurrentAnim is null)
             return;
@@ -84,7 +91,7 @@ public sealed partial class AnimationEditorFiles
             return;
 
         // The files of animations have the parameters too, a model only the frames.
-        string extension = Path.GetExtension(path);
+        string extension = Path.GetExtension(path).ToLowerInvariant();
         bool hasParameters = extension is ".anim" or ".trw";
         WadAnimation? animation;
 
@@ -93,7 +100,7 @@ public sealed partial class AnimationEditorFiles
             animation = extension switch
             {
                 ".anim" => AnimationFilePrompts.ImportXml(_context.Notifications, path),
-                ".trw" => WadAnimationFiles.ReadTrw(path, Editor.CurrentAnim.Index),
+                ".trw" => WadAnimationFiles.ReadTrw(path, Editor.CurrentAnim.Index).Animation,
                 _ => AnimationFilePrompts.ImportFromModel(_context.Configuration, _context.Notifications, _context.Owner, Editor.Moveable.Bones.Count, path)
             };
         }
@@ -116,25 +123,41 @@ public sealed partial class AnimationEditorFiles
             return;
         }
 
-        Editor.CheckAnimationIntegrity(animation);
-        Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
+        IReadOnlyList<string> notes = [];
+        bool takesAll = hasParameters && !framesOnly;
 
-        if (hasParameters)
+        if (!takesAll)
         {
+            try
+            {
+                WadAnimationImport.RequireLength(Editor.CurrentAnim.WadAnimation, animation, hasParameters);
+            }
+            catch (ArgumentException exception)
+            {
+                _context.ShowPopup(exception.Message, PopupType.Error);
+                return;
+            }
+        }
+
+        if (takesAll)
+        {
+            Editor.CheckAnimationIntegrity(animation);
+            Editor.UndoManager.PushAnimationChanged(Editor, Editor.CurrentAnim);
             Editor.CurrentAnim.WadAnimation = animation;
+            Editor.CurrentAnim.DirectXAnimation = Animation.FromWad2(Editor.Moveable.Bones, animation);
         }
         else
         {
-            Editor.CurrentAnim.WadAnimation.KeyFrames.Clear();
-            Editor.CurrentAnim.WadAnimation.KeyFrames.AddRange(animation.KeyFrames);
-            Editor.CurrentAnim.WadAnimation.EndFrame = animation.EndFrame;
+            notes = _edits.ImportFrames(Editor.CurrentAnim, animation, hasParameters);
         }
 
-        Editor.CurrentAnim.DirectXAnimation = Animation.FromWad2(Editor.Moveable.Bones, animation);
         ReloadDialogs();
         _list.UpdateLabel();
         trackBar.Value = 0;
         _list.Show(Editor.CurrentAnim);
+
+        if (notes.Count > 0)
+            _context.ShowPopup(string.Join("\n", notes), PopupType.Info);
     }
 
     [RelayCommand]
@@ -147,6 +170,19 @@ public sealed partial class AnimationEditorFiles
 
         if (path is not null && !WadAnimationFiles.WriteXml(Editor.GetSavedAnimation(Editor.CurrentAnim), path))
             _context.ShowPopup(AnimationEditorContext.Localize("MsgExportXmlFailed"), PopupType.Error);
+    }
+
+    /// <summary>Writes the model with the selected or all animations, with the edits that are not saved yet, to a 3D file.</summary>
+    [RelayCommand]
+    private void ExportModel()
+    {
+        var saved = Editor.Animations.ToDictionary(static node => node, Editor.GetSavedAnimation);
+        var moveable = new WadMoveable(Editor.Moveable.Id) { Skin = Editor.Moveable.Skin };
+
+        moveable.Bones.AddRange(Editor.Moveable.Bones);
+        moveable.Animations.AddRange(Editor.Animations.Select(node => saved[node]));
+
+        ModelFilePrompts.Export(Editor.Wad, moveable, [.. _list.Selection.Shown.Select(node => saved[node])], _context.Configuration, _context.Notifications, _context.Owner);
     }
 
     [RelayCommand]

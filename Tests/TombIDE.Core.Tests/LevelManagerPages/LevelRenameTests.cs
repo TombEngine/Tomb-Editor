@@ -234,6 +234,27 @@ public class LevelRenameTests
 	}
 
 	[TestMethod]
+	public async Task ALevelThatTheScriptsCannotRename_HasTheNewName_AndTheUserIsTold()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_scripts.Status = new LevelScriptStatus(true, true);
+		_scripts.CanRename = false;
+		page.List.SelectedRow = Row(page, "Moss Garden");
+		_parts.Dialogs.LevelRenameAnswer = dialog =>
+		{
+			dialog.Name = "Moss Terrace";
+
+			return true;
+		};
+
+		await page.List.RenameCommand.ExecuteAsync(null);
+
+		Assert.AreEqual("Moss Terrace", page.List.SelectedRow?.Name);
+		StringAssert.Contains(_parts.Prompts.Errors.Single(), "ScriptNoPlace(Moss Garden");
+	}
+
+	[TestMethod]
 	public async Task RenamingRenamesTheFolderAndTheProjectEntryAndSelectsTheLevel()
 	{
 		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
@@ -387,11 +408,14 @@ public class LevelRenameTests
 		public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 			=> Task.FromResult(new LevelScriptStatus(true, true));
 
-		public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
-			=> Task.CompletedTask;
+		public Task<bool> RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
+			=> Task.FromResult(true);
 
-		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+		public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("The studio is busy.");
+
+		public Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
+			=> Task.FromResult((true, false));
 
 		public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
 			=> Task.FromResult(false);

@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.QuickPick;
 using TombIDE.Presentation.Shell.CommandCenter;
 using TombIDE.Presentation.Shell.Commands;
@@ -62,6 +63,14 @@ public class ShortcutTests
 		await _parts.Shell.ShowShortcutsCommand.ExecuteAsync(null);
 
 		Assert.AreSame(_parts.Shell, _parts.Shortcuts.Opened.Single(), "Help > Keyboard Shortcuts opens the shared table, owned by the shell.");
+	}
+
+	[TestMethod]
+	public async Task TheExtensionsCommandOfTheHelpMenuOpensTheirDialog()
+	{
+		await ((IAsyncRelayCommand)_parts.TitleBar.ShowExtensionsCommand).ExecuteAsync(null);
+
+		Assert.AreSame(_parts.Shell, _parts.Extensions.Opened.Single());
 	}
 
 	[TestMethod]

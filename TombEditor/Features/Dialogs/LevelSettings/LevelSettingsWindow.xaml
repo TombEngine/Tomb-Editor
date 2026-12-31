@@ -12,7 +12,6 @@
 
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
-    xmlns:workbench="clr-namespace:TombLib.Workbench.Wpf.Controls;assembly=TombLib.Workbench.Wpf"
     d:DataContext="{d:DesignInstance Type=local:LevelSettingsWindowViewModel}"
     Background="{DynamicResource Brush_Surface}"
     mc:Ignorable="d"
@@ -753,8 +752,8 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!--  Gameplay  -->
-            <TabItem Header="{tombLib:Localize TabGameplay}" HorizontalContentAlignment="Stretch">
+            <!--  Reachability limits  -->
+            <TabItem Header="{tombLib:Localize TabReachability}" HorizontalContentAlignment="Stretch">
                 <ScrollViewer Margin="6" VerticalScrollBarVisibility="Auto">
                     <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
                         <GroupBox DataContext="{Binding PlayerMovement}" Header="{tombLib:Localize PlayerMovementGroup}">
@@ -765,7 +764,7 @@
                                     HorizontalAlignment="Left"
                                     ColumnDefinitions="Auto,100,Auto"
                                     ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}"
-                                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                     RowSpacing="{StaticResource Metric_TinyThicknessWidth}">
                                     <Label Grid.Row="0" VerticalAlignment="Center" Content="{tombLib:Localize StepHeightLabel}" />
                                     <controls:NumericUpDown
@@ -891,6 +890,52 @@
                                         Minimum="0"
                                         Value="{Binding JumpGrabRise, Mode=TwoWay}" />
                                     <Label Grid.Row="11" Grid.Column="2" VerticalAlignment="Center" Content="{tombLib:Localize UnitsLabel}" />
+
+                                    <Label
+                                        Grid.Row="12"
+                                        VerticalAlignment="Center"
+                                        Content="{tombLib:Localize RopeGapLabel}"
+                                        ToolTip="{tombLib:Localize RopeGapTooltip}"
+                                        Visibility="{Binding HasRopesAndPoles, Converter={StaticResource BoolToVis}}" />
+                                    <controls:NumericUpDown
+                                        Grid.Row="12"
+                                        Grid.Column="1"
+                                        FormatString="F2"
+                                        Increment="0.25"
+                                        Maximum="{x:Static local:PlayerMovementViewModel.MaxGap}"
+                                        Minimum="0"
+                                        ToolTip="{tombLib:Localize RopeGapTooltip}"
+                                        Visibility="{Binding HasRopesAndPoles, Converter={StaticResource BoolToVis}}"
+                                        Value="{Binding RopeGap, Mode=TwoWay}" />
+                                    <Label
+                                        Grid.Row="12"
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        Content="{tombLib:Localize SectorsLabel}"
+                                        Visibility="{Binding HasRopesAndPoles, Converter={StaticResource BoolToVis}}" />
+
+                                    <Label
+                                        Grid.Row="13"
+                                        VerticalAlignment="Center"
+                                        Content="{tombLib:Localize PoleGapLabel}"
+                                        ToolTip="{tombLib:Localize PoleGapTooltip}"
+                                        Visibility="{Binding HasRopesAndPoles, Converter={StaticResource BoolToVis}}" />
+                                    <controls:NumericUpDown
+                                        Grid.Row="13"
+                                        Grid.Column="1"
+                                        FormatString="F2"
+                                        Increment="0.25"
+                                        Maximum="{x:Static local:PlayerMovementViewModel.MaxGap}"
+                                        Minimum="0"
+                                        ToolTip="{tombLib:Localize PoleGapTooltip}"
+                                        Visibility="{Binding HasRopesAndPoles, Converter={StaticResource BoolToVis}}"
+                                        Value="{Binding PoleGap, Mode=TwoWay}" />
+                                    <Label
+                                        Grid.Row="13"
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        Content="{tombLib:Localize SectorsLabel}"
+                                        Visibility="{Binding HasRopesAndPoles, Converter={StaticResource BoolToVis}}" />
                                 </spaced:SpacedGrid>
 
                                 <TextBlock Text="{Binding JumpHeights}" TextWrapping="Wrap" />
@@ -904,22 +949,8 @@
                                     ToolTip="{tombLib:Localize ResetMovementTooltip}" />
                             </spaced:SpacedStackPanel>
                         </GroupBox>
-
-                        <GroupBox Header="{tombLib:Localize AgentBuildingGroup}">
-                            <CheckBox
-                                Content="{tombLib:Localize OnlySquareSurfaces}"
-                                IsChecked="{Binding OnlySquareSurfaces, Mode=TwoWay}"
-                                IsEnabled="{Binding HasTriangles}"
-                                ToolTip="{tombLib:Localize OnlySquareSurfacesTooltip}"
-                                ToolTipService.ShowOnDisabled="True" />
-                        </GroupBox>
                     </spaced:SpacedStackPanel>
                 </ScrollViewer>
-            </TabItem>
-
-            <!--  Agents  -->
-            <TabItem Header="{tombLib:Localize TabAgents}" HorizontalContentAlignment="Stretch">
-                <workbench:AgentNotesBox Margin="6" Document="{Binding Notes.Document}" />
             </TabItem>
 
             <!--  Misc -->

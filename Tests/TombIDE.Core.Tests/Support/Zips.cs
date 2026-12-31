@@ -60,6 +60,25 @@ internal static class Zips
 	}
 
 	/// <summary>
+	/// Marks every entry of a zip file as made on Unix, where a backslash is a character of a name like any other.
+	/// </summary>
+	public static string MarkAsUnix(string path)
+	{
+		byte[] bytes = File.ReadAllBytes(path);
+
+		// The list of entries has a record for each: a signature of four bytes, the version, and the system that made the entry.
+		for (int i = 0; i + 5 < bytes.Length; i++)
+		{
+			if (bytes.AsSpan(i, 4).SequenceEqual("PK\u0001\u0002"u8))
+				bytes[i + 5] = 3;
+		}
+
+		File.WriteAllBytes(path, bytes);
+
+		return path;
+	}
+
+	/// <summary>
 	/// Makes an archive in memory that the test reads from; dispose it when done.
 	/// </summary>
 	public static ZipArchive InMemory(params string[] entryNames)

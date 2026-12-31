@@ -4,7 +4,7 @@ rooms: 9
   0 West:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=56 fnv=3c47caedd0ab6f13
-    Buckets: n=4 fnv=c28ced3d048cf169
+    Buckets: n=4 fnv=ce953f63b347d101
     Portals: n=1 fnv=481c4b176dbe51a4
       {AdjoiningRoom=1 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=0 Z=4096}, {X=7168 Y=-3072 Z=4096}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 5
@@ -21,7 +21,7 @@ rooms: 9
   1 East:
     Info: {X=6144 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=56 fnv=d5a1ffab749ccaf7
-    Buckets: n=4 fnv=92d611ec427939cf
+    Buckets: n=4 fnv=5189dc4f33f56ad0
     Portals: n=1 fnv=3b6f4bf6cdeb18ee
       {AdjoiningRoom=0 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=4096}, {X=1023 Y=0 Z=4096}] Direction=WallNegativeX}
     NumZSectors: 5
@@ -38,7 +38,7 @@ rooms: 9
   2 South:
     Info: {X=20480 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=60 fnv=d55e735b03664260
-    Buckets: n=4 fnv=71c67d52b4790d01
+    Buckets: n=4 fnv=f68b80c78c24f0ee
     Portals: n=1 fnv=4115efa1a3ea714a
       {AdjoiningRoom=3 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=7168}, {X=4096 Y=-3072 Z=7168}, {X=4096 Y=0 Z=7168}, {X=1024 Y=0 Z=7168}] Direction=WallPositiveZ}
     NumZSectors: 8
@@ -55,7 +55,7 @@ rooms: 9
   3 North:
     Info: {X=20480 Z=6144 YBottom=-256 YTop=-3072}
     Vertices: n=56 fnv=6430a57630331be3
-    Buckets: n=4 fnv=14ea53aa61556bc7
+    Buckets: n=4 fnv=b72b43a582c1acc9
     Portals: n=1 fnv=615411e53bcb671a
       {AdjoiningRoom=2 Normal={X=0 Y=0 Z=1} Vertices=[{X=4096 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=4096 Y=0 Z=1023}] Direction=WallNegativeZ}
     NumZSectors: 8
@@ -72,7 +72,7 @@ rooms: 9
   4 SolidWest:
     Info: {X=0 Z=18432 YBottom=0 YTop=-3072}
     Vertices: n=56 fnv=902aa941283fc323
-    Buckets: n=4 fnv=72e7d5cde9f1f860
+    Buckets: n=4 fnv=b39652fe71824c14
     Portals: n=1 fnv=48575d2357776c98
       {AdjoiningRoom=5 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=0 Z=4096}, {X=7168 Y=-3072 Z=4096}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 5
@@ -89,7 +89,7 @@ rooms: 9
   5 SolidEast:
     Info: {X=6144 Z=18432 YBottom=0 YTop=-3072}
     Vertices: n=56 fnv=d5a1ffab749ccaf7
-    Buckets: n=4 fnv=92d611ec427939cf
+    Buckets: n=4 fnv=5189dc4f33f56ad0
     Portals: n=1 fnv=e7be27022f2cf992
       {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=4096}, {X=1023 Y=0 Z=4096}] Direction=WallNegativeX}
     NumZSectors: 5
@@ -106,7 +106,7 @@ rooms: 9
   6 Corner:
     Info: {X=20480 Z=18432 YBottom=0 YTop=-3072}
     Vertices: n=50 fnv=16266f0edb564081
-    Buckets: n=4 fnv=c2d82819705dd444
+    Buckets: n=4 fnv=bc20db26b8b14b25
     Portals: n=2 fnv=75582dc81115d924
       {AdjoiningRoom=7 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}] Direction=WallPositiveX}
       {AdjoiningRoom=8 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=0 Z=5120}, {X=1024 Y=0 Z=5120}] Direction=WallPositiveZ}
@@ -124,7 +124,7 @@ rooms: 9
   7 CornerEast:
     Info: {X=24576 Z=18432 YBottom=0 YTop=-3072}
     Vertices: n=50 fnv=4abb185b6c13f0e1
-    Buckets: n=4 fnv=b44a0bd331a31e38
+    Buckets: n=4 fnv=a6b2b978998e0eeb
     Portals: n=1 fnv=d37139f88ee9547a
       {AdjoiningRoom=6 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}] Direction=WallNegativeX}
     NumZSectors: 6
@@ -141,7 +141,7 @@ rooms: 9
   8 CornerNorth:
     Info: {X=20480 Z=22528 YBottom=0 YTop=-3072}
     Vertices: n=50 fnv=f2b7fa7077d6dffb
-    Buckets: n=4 fnv=25ae42ff166df2fe
+    Buckets: n=4 fnv=6495df2cafb4454e
     Portals: n=1 fnv=92ff670b963e4898
       {AdjoiningRoom=6 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}] Direction=WallNegativeZ}
     NumZSectors: 6

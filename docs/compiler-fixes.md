@@ -58,6 +58,23 @@ engines it affects and what changes in an existing level when it is compiled aga
   apex instead of the tilt of the wall's subdivision, and the floor or ceiling height of the sector can change with
   it; every other sector is unchanged.
 
+## TR1 and TR2: the floor beside a diagonal wall is that of the open half
+
+- Issue: none (found by comparing compiled random sectors with the drawn ones).
+- Engines: TR1 and TR2. The base floor data of TR1X and TR2X stays as it was, because those engines read the
+  triangles beside it.
+- Cause: the section "The flat half of a diagonal step has flat collision" made the one slope of these games
+  describe the open half only where the two halves are a different height apart at the two ends of the diagonal. With
+  the same height at both ends, the corner values stayed those of the solid half with a step, for which these games
+  have no place. By the direction of the diagonal, the floor was then at the height of the solid half or tilted. This
+  is the usual shape: "Set diagonal wall" on a sector with one raised corner makes it.
+- Fix: `SectorShapeRules.OneSlope`, the rules of the classic compiler for an engine without triangles, always writes
+  the open half beside a diagonal wall.
+- What changes in existing levels: only sectors with a diagonal wall whose solid half has other heights, and sectors where
+  a ghost block has such a wall.
+- What stays: these games have one floor and one ceiling for a whole sector, so the solid half is not solid. The status
+  bar, the level check for diagonal steps and walls and the report of the build say so.
+
 ## Floor and ceiling portals keep the height of each plane
 
 - Issue: none (found by reading the code).
@@ -149,7 +166,7 @@ engines it affects and what changes in an existing level when it is compiled aga
 - Engines: TombEngine.
 - Cause: the TombEngine compiler joins the portals of a room to one adjoining room through the floor (or the ceiling)
   into one level quad over the box that holds them all, at the lowest point of a floor and the highest point of a
-  ceiling (`MergePortals`). The joined quad kept the normal of the first portal. When that portal was sloped, a level
+  ceiling (`TombEngineRoomPortals`). The joined quad kept the normal of the first portal. When that portal was sloped, a level
   quad stood with a tilted normal; TombEngine tests a portal with its normal and its first corner, so the tilt let it
   skip the joined portal for a camera above the level quad, off to the side toward which the first plane rises.
 - Fix: a joined floor portal gets the normal `(0, -1, 0)` and a joined ceiling portal `(0, 1, 0)`.
@@ -198,6 +215,22 @@ engines it affects and what changes in an existing level when it is compiled aga
   the parts and not the whole frames. TRNG finds the settings of a part by its set and has room for 1024 sequences; the
   parts come after all other sequences, and the compiler warns when there are more. Every other level compiles to the same bytes; no golden
   changes.
+
+## A turned part of an animated frame keeps its turn
+
+- Issue: none (found by reading the code).
+- Engines: all (TR1 to TR5, TRNG, the TRX targets and TombEngine).
+- Cause: a face shares a texture info with faces that show the same area turned, and its vertices are turned to make up
+  for it (`FaceCorners`). For a part of an animated frame, `TextureAnimations.FindPart` looked for the texture info with
+  the corners already in their canonical order, from the top left one on, and not with those of the face. The match then
+  said that nothing is turned, so the first vertex of the face always got the first corner of the texture info. A face
+  whose texture starts at another corner showed the part turned. That is the usual case, because the texture map starts
+  a selection at the lower left corner. The 3D view asks the same code, so "Animate textures and effects" showed the same fault.
+- Fix: the part is still cut in the canonical order, but the lookup takes the corners of the face, as for whole frames.
+- What changes in existing levels: only the order of the vertices of such faces (in TombEngine also what is computed
+  from it, such as the tangents). The texture infos, the sequences and the pages are the same, because turned faces
+  shared them before too. Two goldens change, `Animations.packing` and `ManyFaces.packing`, and only in the turn of the
+  faces that show a part of a frame turned or mirrored.
 
 ## A picture at the edge of its image that is spread over several faces is not black
 

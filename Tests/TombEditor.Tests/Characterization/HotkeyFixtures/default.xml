@@ -29,6 +29,7 @@
     <HotkeySet CommandName="AddTrigger" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AddTriggerWithBookmark" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AddWad" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="AnimateTexturesAndEffects" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ApplyRoomProperties" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AssignAndClipboardScriptId" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AverageCeiling" Hotkeys="UseDefault" />
@@ -40,6 +41,7 @@
     <HotkeySet CommandName="BuildLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="CancelAnyAction" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ChangeTextureSelectionTileSize" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="CheckLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ClearAllTexturesInLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ClearAllTexturesInRoom" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ConvertCeilingToQuads" Hotkeys="UseDefault" />
@@ -63,7 +65,9 @@
     <HotkeySet CommandName="DrawAllRooms" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawBoundingBoxes" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawCardinalDirections" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="DrawEnemyReach" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawExtraBlendingModes" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="DrawFlyModeCrosshair" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawGhostBlocks" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawHorizon" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawIllegalSlopes" Hotkeys="UseDefault" />
@@ -97,6 +101,7 @@
     <HotkeySet CommandName="FlipFloorSplit" Hotkeys="UseDefault" />
     <HotkeySet CommandName="GenerateObjectNames" Hotkeys="UseDefault" />
     <HotkeySet CommandName="GetObjectStatistics" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="GizmoFollowsObject" Hotkeys="UseDefault" />
     <HotkeySet CommandName="GridWallsIn3" Hotkeys="UseDefault" />
     <HotkeySet CommandName="GridWallsIn3Squares" Hotkeys="UseDefault" />
     <HotkeySet CommandName="GridWallsIn5" Hotkeys="UseDefault" />
@@ -179,6 +184,7 @@
     <HotkeySet CommandName="NewRoomUp" Hotkeys="UseDefault" />
     <HotkeySet CommandName="OpenLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="Paste" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="PasteTextures" Hotkeys="UseDefault" />
     <HotkeySet CommandName="PopOut2DMap" Hotkeys="UseDefault" />
     <HotkeySet CommandName="PopOut3DView" Hotkeys="UseDefault" />
     <HotkeySet CommandName="PreviewCamera" Hotkeys="UseDefault" />
@@ -211,6 +217,7 @@
     <HotkeySet CommandName="ReloadWads" Hotkeys="UseDefault" />
     <HotkeySet CommandName="RelocateCamera" Hotkeys="UseDefault" />
     <HotkeySet CommandName="RemapTexture" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="RemoveAddedFaces" Hotkeys="UseDefault" />
     <HotkeySet CommandName="RemoveTextures" Hotkeys="UseDefault" />
     <HotkeySet CommandName="RemoveWads" Hotkeys="UseDefault" />
     <HotkeySet CommandName="RenameObject" Hotkeys="UseDefault" />
@@ -282,14 +289,19 @@
     <HotkeySet CommandName="SharpRandomFloorUp" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowCommandPalette" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowContentBrowser" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowDistanceFog" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowFlybyTimeline" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowFogBulbs" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowImportedGeometryBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowItemBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowItemProperties" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowLevelProblems" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowLighting" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowObjectList" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowPalette" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowParticleEffects" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowRealTintForObjects" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowRoomLightsOnObjects" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowRoomOptions" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowSectorOptions" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowStatistics" Hotkeys="UseDefault" />

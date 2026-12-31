@@ -14,6 +14,7 @@ describes the layers, the rules that keep them apart, and the main parts. The th
 | `TombIDE.Presentation` | view models for every slice on CommunityToolkit.Mvvm; no WPF types, so a second UI could reuse them | `TombIDE.Core` only |
 | `TombIDE` | the application: `Program`, the DI composition, the views, the studio adapter | both layers below, the shared WPF libraries (DarkUI.WPF, TombLib.WPF, TombLib.Theming.Wpf, TombLib.Icons, TombLib.Updates), the workbench libraries, the studio and its hosting contract |
 | `TombIDE.ScriptingStudio`, `.Hosting` | the script editor and its hosting contract | see `docs/scripting-studio.md` |
+| `TombIDE.Extensions` | what an extension can use in TombIDE alone; no UI and nothing of the program | `TombLib.Extensions` |
 | `TombIDE.REGSVR` | a small COM registration helper | |
 
 "UI-free" is a property of the sources and references, not of the target framework: Core and Presentation target the same Windows
@@ -31,7 +32,7 @@ files, the sources as syntax and the compiled assemblies:
 
 Everything is in vertical slices that appear as matching folders in Core and Presentation (and the views in the application): `StartPage`,
 `ProjectSetup`, `LevelManager`, `PluginManager`, `Publish`, `EngineUpdate`, `Shell` and `Game`. A slice adds its registrations to
-`AddTombIdeCore`, `AddTombIdeStudio` or `AddTombIdeShell` (`TombIdeServiceCollectionExtensions`), which build on the services that `WPFInitializer` registers
+`AddTombIdeCore`, `AddTombIdeStudio` or `AddTombIdeShell` (`TombIdeServiceCollectionExtensions`; the extensions have `AddTombIdeExtensions`), which build on the services that `WPFInitializer` registers
 (dialogs, message box, localization, theme). The container is built with `ValidateOnBuild`, with no generic host.
 
 ## Engines and packages
@@ -80,14 +81,14 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
 - **Title bar.** The logo button opens the project switcher (start page, open projects with their state, recent projects, create, open, import,
   close project, exit). It carries the Launch Game button, the project folder button, the Command Center box and Back and Forward over the session's
   navigation history (50 entries; nearby places in one document merge; going somewhere new drops Forward; an entry that cannot be shown is skipped),
-  and a Help menu (updates, About, keyboard shortcuts).
+  and a Help menu (updates, About, keyboard shortcuts, extensions). The menu Extensions before it is there while an extension has a command.
 - **Command Center.** A quick pick of the Toolkit shown over the box: no prefix goes to a page or file, `>` runs commands, `project ` searches the open and
   recent projects, `?` lists the modes. The studio adds its own modes while a studio is mounted. Commands come from one catalog (`ShellCommandCatalog`) that
   also feeds the key bindings.
 - **Sidebar.** One tile for each mode of the project in front: Levels, Script, VS Code (only for an engine whose scripts open in a code editor, from
   engine data), Plugins (only for an engine with plugins) and Game; then user shortcuts to the suite's programs (Tomb Editor, WadTool, SoundTool and others,
   reorderable, kept in `IdeSettings.json`), and FLEP for an engine that has it.
-- **Status bar.** The message, the agents that are connected, the number of open projects, and the engine and its installed version, which opens the engine
+- **Status bar.** The message, the agents that are connected, the items of the extensions, the number of open projects, and the engine and its installed version, which opens the engine
   update page. The bridge of the shell and the bridge of every running studio add their status to one list (`AgentStatusList`), which the bar shows with the
   indicator that every tool uses; a studio takes its status out when its project closes. The status bar of the studio does not show agents.
 - **Pages.** A mode page or sub-page is a `ShellPageViewModel` with an `ISessionPageFactory`; sub-pages have the heading with Back and a breadcrumb.
@@ -96,6 +97,48 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
 - **Keys.** The default shell keys are one table (`ShellShortcuts`); the user's changes are kept in `ShellKeyBindings.json` in the configuration folder
   and edited in a shortcuts dialog that refuses a key another command has. A command that cannot run lets its key fall through to the focused control.
   Studio keys are kept separately in `ScriptingStudioKeyBindings.json`.
+- **Extensions.** They add commands to TombIDE itself, as in the other programs (`docs/wpf-apps.md`), and are no plugins of a project. Help > Extensions turns them on (`ExtensionsDialogViewModel`);
+  the choice is in `IdeSettings.json`. Their keys are with those of the shell, and in the Scripting Studio they get only what the studio lets through (`StudioKeyGate`). Of the commands of the host
+  they see the ones of `ShellCommandCatalog`. `IOpenProjects` gives them the open projects with their levels, tells what changes, and opens and closes projects as the user does (`ProjectOpening`): the user is
+  asked about unsaved work and can keep the project open, and what cannot be done is a reason for the extension and never a box. `IProjectGame` starts the game of a project, stops one that TombIDE started (`GameRuns` knows them) and names the programs that ended, and
+  finds its logs. `IOpenProjects` also renames a project with the checks of the Rename Project dialog (`ProjectRenaming`), and reads the state of its engine with what an update would replace, its languages, the program that starts
+  the game, its main script, and the list of the start page; an extension updates no engine. `ProjectDetails` also has what the project lacks (`Project.FindProblem`), what keeps it from being changed, and whether the lock file holds it for
+  this TombIDE. `ProjectEngineStatus` has the texts of the Update Engine page: why the version cannot be installed and what is in the way of it now. The state of the engine is some seconds old at most times (`SessionEngineStatus`);
+  `readsAgain` reads it after the call, and then a failure is told and not covered by the older state.
+  The next points are about the levels, the archive, the plugins, the scripts, the builds and the project file. `--no-extensions` starts without them, and `--extension <folder>` starts one from that folder for this run; a relaunch does not hand the switches on.
+- **Levels for extensions.** `IProjectLevels` creates, imports, renames, moves and deletes levels, chooses their startup file, and reads, adds and removes their entries in the scripts. It takes the steps of the Level Manager
+  (`LevelSteps`, `LevelScriptSteps`), which the page has too. What cannot be done is refused before anything is written: a name that is taken, a project file that is read-only, a build or another change that runs, or a level that
+  Tomb Editor has open when its folder would be renamed or deleted (`OpenLevelFiles`). The folder that moves is searched with everything below it, and one that cannot be read is a reason to refuse. The user is asked before each
+  delete, and the folder goes to the recycle bin when the question said so (`LevelOutcome.IsRecycled` tells whether it did). A level whose folder stays in the levels folder comes back with the next scan, which the question and the outcome say. A failure half way says what is left. An import leaves the files of a level that stays in its place as they are, unless the extension asks for the change
+  of their game settings. `ReadScriptEntryAsync` also tells which kind of script has the entries, and why TombIDE could not rename or remove the entry: the studio works the edits out and drops them (`CheckLevelChangesAsync`).
+  `LevelOutcome.Scripts` tells whether the scripts followed a change, and why not. After an entry was added it is read again, and a part that is missing is told, as in the Level Manager. TombIDE only writes the values of an entry and does not read them, so the sound and the horizon of a level are not told.
+- **Archive for extensions.** `IProjectPublishing` reads what the release archive would have in it, and makes it with the steps of the Publish page (`PublishSteps`). TombIDE asks before a file is replaced, and a file that is there
+  stays as it was when the work fails or is canceled. A file that comes while the archive is written stays too, and the work fails.
+- **Plugins for extensions.** `IProjectPlugins` lists the TRNG plugins of a project as the Plugin Manager does and tells when they may be different (`PluginsChangedMessage`, which `PluginSteps` sends).
+  It also tells whether a zip file or a folder has a plugin that a project can take (`IPluginService.FindLibraryAsync`), installs it, and removes a plugin, with the service of the Plugin Manager. Each extension has a
+  `ProjectPluginChanges` of its own, because the user is asked before each change and the question names the extension. The question comes last: a source without a plugin, an engine without plugins, a project that is
+  busy and a game that runs are refused before it. The project and the game are looked at again after it, and the service refuses a source that has another library by then (`PluginSource.ExpectedLibrary`). A plugin that cannot be removed gets its library in the engine folder back. TombIDE knows no list of plugins that could be installed.
+- **Scripts for extensions.** An extension works with the script files through the studio of the project (`IStudioAccess`, `OpenStudios`), which starts when it has to, so it sees what the user sees: `IProjectScripts` lists the
+  files of the classic scripts, of Lua and of the game flow of TRX, reads their texts with what is not saved yet, tells which file is in front with its selection, its caret and the lines on the screen, hears of changes and shows a place. A name outside of the script
+  folder finds nothing. `IScriptEdits` changes several files at once (`ScriptEditing` in the studio): the whole edit is one undo step; a text that had no unsaved changes is saved with it and one that had some keeps them unsaved;
+  an edit with `LeavesUnsaved` saves no text and opens a tab, behind the one in front, for each file that has none;
+  and an edit is refused whole, with the number of the change, when a text is not the one that was read (`ExpectedRevision`), a file is read-only, or a place is not there. When a file cannot be written, what was changed
+  before it is taken back. `CheckAsync` answers as the edit would and changes nothing; it does not find what the disk says only when a file is written, and the texts can change after it. `ReviewAsync` shows an edit of texts in the window for proposed changes
+  first and makes the places that the user chooses, unsaved unless the user agrees to save them. `ScriptReview.Description` is a longer text for the window, so that the title can be a short name for the undo step, and a review that is rejected as a whole names its files too. `DeleteAsync` asks the question of the File
+  Explorer and sends a file to the recycle bin (`ScriptEditOutcome.IsRecycled`), which is no undo step. Nothing is deleted for good: a file on a drive without a recycle bin is refused before the question, as in the File Explorer. `IProjectScripts.ShowLineAsync` scrolls to a line and leaves the caret where it is.
+- **Problems list.** `IScriptProblems` reads the Problems list of the studio and gives it lines of the extension, which have its name as their source and stay until the extension sets others or the project closes. A line keeps its
+  place when the text changes, so the extension sets its lines again after `IProjectScripts.Changed`. A read waits until the languages have checked the open files, for a few seconds or as long as the extension says, and names the files that were not
+  checked in time. The classic scripts do not say which text they have checked, so there the list has to stay the same for a moment, and a shorter wait is never taken as complete.
+  `CheckAsync` checks files that the extension names, open or not (`ScriptFileCheck` in the studio). The classic scripts are compiled as a whole with the unsaved texts (`IProjectCheck`), the game flows of TRX and of TR2 and TR3 are checked file
+  by file, and of Lua the open files are waited for. A closed Lua file is not checked: the language server does not tell when it is done with a file, and opening it there without a tab would take its lines out of the Problems list. Each file that was not checked is named with the reason, such as an error at which the compiler stopped.
+- **Builds.** `IProjectBuilds` builds all levels or some, in the build output of the Level Manager as "Rebuild" does (a build that runs is waited for), and the script as the Build command does. Every build that ran is told with
+  its end, also those of the user. The ends are those of all programs (`BuildEnd`): one that was cancelled by its token ends as `Cancelled` and does not throw. A build of levels that failed says
+  whether a level, the start of Tomb Editor or a crash was the reason (`LevelBuildFailure`), and which levels it did not come to. A build that the end of the IDE cancels is told before the IDE
+  ends (`ShellViewModel.AddEndingWork`). The IDE waits only when an extension asked for the build or listens to `LevelBuildEnded`, and opens no project meanwhile.
+- **Menu of the script editor.** A command with `ScriptMenus.Editor` stands in the menu of a right click in every text editor of the studio.
+- **Data in the project file.** `IOwnProjectData` keeps an `ExtensionData` of the extension in `extensionData` of the `.trproj`: the id, the name, the version and the bytes as Base64. Each extension reaches only its own, and what
+  belongs to an extension that does not run stays as it is; the status bar names such extensions when the project opens (`MissingExtensionNotice`). A project without such data has no `extensionData`. A rename of the project
+  takes it along.
 - **Closing.** The first close is canceled; the shell asks (a Close Projects review, then the studio of each project) and closes again once everyone agrees.
 
 **Start.** `Program` first checks for the agent relay switch (`--mcp-relay`, followed by `projects` for the bridge of the shell; it creates no window and loads no UI type), then resolves the
@@ -119,8 +162,8 @@ the two comes last (`DeferredStudioMount`).
   relocates a custom script or plugins folder, adds the music pack and original audio where the engine has them, applies the quirks, writes the launcher with
   its icon, and writes the `.trproj`. Import (`ProjectImporter`) detects the engine and suggests a levels folder, backs the `.prj2` files up and sets their game
   settings from the engine's level defaults. Opening a project with a missing folder offers browsing and the nearest existing folder.
-- **Level Manager.** The list of levels (reorder, remove to the recycle bin only inside the levels folder, choose the main `.prj2`), the details of a
-  level (files, latest file, health, resources of the main `.prj2`), New Level (folder, `.prj2` from a template, `project.trlvl`, project entry; a failed or
+- **Level Manager.** The list of levels (reorder, remove to the recycle bin only inside the levels folder and never a link, a folder behind one or a folder that another level is in too (`LevelRemovalPlan`; the scan of the levels folder lists such a level again, which the question says; it sets the game settings of a new level, and tells which files could not be set, and which levels behind a link have other settings than those of the project), choose the main `.prj2`), the details of a
+  level (files, latest file, health, resources of the main `.prj2`), New Level (folder, `.prj2` from a template, project entry; a failed or
   canceled creation is undone), Import Level (copy with progress, or keep in place), Rename Level (the folder, the file and the entry, with the script
   rename for the studio), the build output and log cleaning.
 - **Builds.** `BuildService` runs Tomb Editor in batch mode through a process runner and parses its standard output. Batch mode shows no window; it writes a tab-separated report
@@ -156,8 +199,6 @@ the two comes last (`DeferredStudioMount`).
   so that no level build, plugin, level, launcher or picture changes until it ends. The studio asks through its shell link before it builds the script
   (`IScriptingStudioShellLink.RefuseBuild`, answered by the session through `SessionBusyRequest`), also while a page runs an operation. Not covered: a script
   build that runs already when an operation starts, and a game that the user starts by hand meanwhile.
-  `levels.openInTombEditor` finds the editor window that has the level through the list of running instances (`AgentInstanceLookup`) and names it for the
-  `tombeditor` entry of the agent; it reads the agent switch of Tomb Editor and never changes it.
 
 ## The studio in TombIDE
 

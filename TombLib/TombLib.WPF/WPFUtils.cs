@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Interop;
 using TombLib.Services;
 
@@ -52,24 +51,6 @@ public static class WPFUtils
             return active;
 
         return Application.Current is { } application && application.CheckAccess() ? application.MainWindow : null;
-    }
-
-    public static IEnumerable<Control> AllSubControls(DependencyObject? depObj)
-    {
-        if (depObj is null)
-            yield break;
-
-        foreach (var child in LogicalTreeHelper.GetChildren(depObj))
-        {
-            if (child is DependencyObject dpo)
-            {
-                if (child is Control t)
-                    yield return t;
-
-                foreach (Control childOfChild in AllSubControls(dpo))
-                    yield return childOfChild;
-            }
-        }
     }
 
     private sealed record WindowOwner(IntPtr Handle) : IWindowOwner;

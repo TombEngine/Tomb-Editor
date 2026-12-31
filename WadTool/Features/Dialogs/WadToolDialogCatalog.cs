@@ -1,6 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Dialogs;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs;
@@ -12,11 +13,13 @@ public static class WadToolDialogCatalog
     /// <param name="catalog">The catalog that the dialog service finds its views in.</param>
     public static void Register(DialogCatalog catalog)
     {
-        _ = catalog
+        _ = catalog.AddExtensionDialogs()
             .Add<AnimEditor.AnimationEditorWindowViewModel, AnimEditor.AnimationEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 906.0, MinHeight = 600.0 })
             .Add<AnimationFixer.AnimationFixerWindowViewModel, AnimationFixer.AnimationFixerWindow>()
             .Add<AnimCommandsEditor.AnimCommandsEditorWindowViewModel, AnimCommandsEditor.AnimCommandsEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 397.0, MinHeight = 420.0 })
             .Add<BlendCurveEditor.BlendCurveEditorWindowViewModel, BlendCurveEditor.BlendCurveEditorWindow>()
+            .Add<ExportModel.ExportModelWindowViewModel, ExportModel.ExportModelWindow>()
+            .Add<ResizeModel.ResizeModelWindowViewModel, ResizeModel.ResizeModelWindow>()
             .Add<LuaProperties.LuaPropertiesWindowViewModel, LuaProperties.LuaPropertiesWindow>(new DialogOptions { CanResize = true, MinWidth = 500.0, MinHeight = 350.0 })
             .Add<MeshEditor.MeshEditorWindowViewModel, MeshEditor.MeshEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 1000.0, MinHeight = 640.0 })
             .Add<NewWad2.NewWad2WindowViewModel, NewWad2.NewWad2Window>()

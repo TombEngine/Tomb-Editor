@@ -1,7 +1,7 @@
 using System.Numerics;
-using System.Windows;
 using TestSupport;
 using TombEditor.Controls;
+using TombEditor.Documents;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Texturing;
@@ -11,7 +11,6 @@ using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.WPF.Controls;
 
@@ -36,29 +35,29 @@ public class PickedTexturePartTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            Editor editor = rig.Editor;
-            Room room = editor.SelectedRoom;
+            Workspace workspace = rig.Workspace;
+            Room room = workspace.Room;
 
-            editor.Level.Settings.GameVersion = version;
-            PickGroupedPart(editor);
-            Assert.AreEqual(room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor), editor.SelectedTexture);
+            workspace.Level.Settings.GameVersion = version;
+            PickGroupedPart(workspace);
+            Assert.AreEqual(room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor), workspace.Picks.Texture);
 
-            Assert.IsTrue(new FaceTexturing(editor).ApplyTexture(room, s_painted, SectorFace.Floor, editor.SelectedTexture));
+            Assert.IsTrue(workspace.Get<FaceTexturing>().ApplyTexture(room, s_painted, SectorFace.Floor, workspace.Picks.Texture));
 
             TextureArea painted = room.Sectors[5, 5].GetFaceTexture(SectorFace.Floor);
 
             Assert.AreEqual(room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor), painted);
-            Assert.AreEqual(3, CountAnimatedFrames(editor.Level, painted), "The face plays the three frames.");
+            Assert.AreEqual(3, CountAnimatedFrames(workspace.Level, painted), "The face plays the three frames.");
 
             // The keys that turn and mirror the selected texture, and the Fill tool.
-            editor.SelectedTexture = SelectedTextureEdits.Mirror(SelectedTextureEdits.Rotate(editor.SelectedTexture));
-            new FaceTexturing(editor).TexturizeAll(room, new SectorSelection { Region = new RectangleInt2(6, 6, 7, 7) }, editor.SelectedTexture, SectorFaceType.Floor);
+            workspace.Picks.SelectTexture(SelectedTextureEdits.Mirror(SelectedTextureEdits.Rotate(workspace.Picks.Texture)));
+            workspace.Get<FaceTexturing>().TexturizeAll(room, new SectorSelection { Region = new RectangleInt2(6, 6, 7, 7) }, workspace.Picks.Texture, SectorFaceType.Floor);
 
             TextureArea filled = room.Sectors[7, 7].GetFaceTexture(SectorFace.Floor);
 
             Assert.AreEqual(s_frame.Start, filled.ParentArea.Start);
             Assert.AreEqual(s_frame.End, filled.ParentArea.End);
-            Assert.AreEqual(3, CountAnimatedFrames(editor.Level, filled));
+            Assert.AreEqual(3, CountAnimatedFrames(workspace.Level, filled));
         });
 
     [TestMethod]
@@ -66,15 +65,15 @@ public class PickedTexturePartTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            Editor editor = rig.Editor;
+            Workspace workspace = rig.Workspace;
 
-            PickGroupedPart(editor);
+            PickGroupedPart(workspace);
 
-            TextureArea texture = editor.SelectedTexture;
+            TextureArea texture = workspace.Picks.Texture;
             texture.ParentArea = new Rectangle2(128.0f, 0.0f, 192.0f, 64.0f);
-            new FaceTexturing(editor).ApplyTexture(editor.SelectedRoom, s_painted, SectorFace.Floor, texture);
+            workspace.Get<FaceTexturing>().ApplyTexture(workspace.Room, s_painted, SectorFace.Floor, texture);
 
-            Assert.IsTrue(editor.SelectedRoom.Sectors[5, 5].GetFaceTexture(SectorFace.Floor).ParentArea.IsZero);
+            Assert.IsTrue(workspace.Room.Sectors[5, 5].GetFaceTexture(SectorFace.Floor).ParentArea.IsZero);
         });
 
     [TestMethod]
@@ -84,17 +83,17 @@ public class PickedTexturePartTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            Editor editor = rig.Editor;
+            Workspace workspace = rig.Workspace;
 
-            PickGroupedPart(editor);
+            PickGroupedPart(workspace);
 
-            TextureArea selected = Select(new WpfTextureMapView(), editor.SelectedTexture, isCornerDrag);
+            TextureArea selected = Select(new WpfTextureMapView().Reading(workspace), workspace.Picks.Texture, isCornerDrag);
 
             Assert.IsTrue(selected.ParentArea.IsZero);
 
-            editor.SelectedTexture = selected;
-            new FaceTexturing(editor).ApplyTexture(editor.SelectedRoom, s_painted, SectorFace.Floor, editor.SelectedTexture);
-            Assert.IsTrue(editor.SelectedRoom.Sectors[5, 5].GetFaceTexture(SectorFace.Floor).ParentArea.IsZero);
+            workspace.Picks.SelectTexture(selected);
+            workspace.Get<FaceTexturing>().ApplyTexture(workspace.Room, s_painted, SectorFace.Floor, workspace.Picks.Texture);
+            Assert.IsTrue(workspace.Room.Sectors[5, 5].GetFaceTexture(SectorFace.Floor).ParentArea.IsZero);
         });
 
     [TestMethod]
@@ -105,9 +104,9 @@ public class PickedTexturePartTests
         {
             using var rig = SurfaceRig.Create();
 
-            PickGroupedPart(rig.Editor);
+            PickGroupedPart(rig.Workspace);
 
-            TextureArea before = rig.Editor.SelectedTexture;
+            TextureArea before = rig.Workspace.Picks.Texture;
             TextureArea after = Select(new MeshTextureMap(), before, isCornerDrag);
 
             Assert.AreEqual(before.ParentArea.Start, after.ParentArea.Start);
@@ -115,9 +114,9 @@ public class PickedTexturePartTests
         });
 
     // Spreads the second frame of an animation over four floors and picks the part of the first one.
-    private static void PickGroupedPart(Editor editor)
+    private static void PickGroupedPart(Workspace workspace)
     {
-        LevelSettings settings = editor.Level.Settings;
+        LevelSettings settings = workspace.Level.Settings;
         var texture = new PictureTexture(settings);
         var set = new AnimatedTextureSet { Name = "Frames", AnimationType = AnimatedTextureAnimationType.Frames, Fps = 6.0f };
 
@@ -130,15 +129,15 @@ public class PickedTexturePartTests
 
         settings.Textures.Add(texture);
         settings.AnimatedTextureSets.Add(set);
-        editor.LoadedTexturesChange(texture, updateLevelSettingsFileWatcher: false);
+        workspace.Document.AnnounceLoadedTexturesChange(texture, watchFiles: false);
 
         var group = new SectorSelection { Region = new RectangleInt2(2, 2, 3, 3) };
 
-        new FaceTexturing(editor).TexturizeGroup(editor.SelectedRoom, group, group, Quad(texture, s_frame), SectorFace.Floor, subdivideWalls: false, unifyHeight: false);
-        new FaceTextureClicks(editor).Pick(editor.SelectedRoom, s_grouped, SectorFace.Floor);
+        workspace.Get<FaceTexturing>().TexturizeGroup(workspace.Room, group, group, Quad(texture, s_frame), SectorFace.Floor, subdivideWalls: false, unifyHeight: false);
+        workspace.Get<FaceTextureClicks>().Pick(workspace.Room, s_grouped, SectorFace.Floor);
 
-        Assert.AreSame(texture, editor.SelectedTexture.Texture);
-        Assert.AreEqual(s_frame.Start, editor.SelectedTexture.ParentArea.Start);
+        Assert.AreSame(texture, workspace.Picks.Texture.Texture);
+        Assert.AreEqual(s_frame.Start, workspace.Picks.Texture.ParentArea.Start);
     }
 
     private static TextureArea Quad(Texture texture, Rectangle2 area)

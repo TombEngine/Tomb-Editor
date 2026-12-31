@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.Analysis.Spatial;
 
 namespace TombLib.LevelData.Analysis.Playability;
@@ -73,7 +74,7 @@ public sealed record DoorReach(
     int? OpenedAt,
     PlayProblem Problem,
     QuestItem? Takes,
-    string? ScriptedIn = null,
+    FindingText? ScriptedIn = null,
     bool IsAssumed = false,
     IReadOnlyList<OpenerReach>? Mentions = null);
 
@@ -130,7 +131,7 @@ public sealed record ItemShortage(QuestItem Item, int Holes, int Count, Moveable
 /// <param name="Lara">The Lara whose start the check plays from, or <see langword="null"/> when the level has none.</param>
 /// <param name="Start">The place where she starts, or <see langword="null"/> without Lara or when she stands in a wall.</param>
 /// <param name="Profile">The movement limits that the moves were judged by: those of the level, for its game version.</param>
-/// <param name="Places">Every place of the level: the sectors of the rooms that Lara can stand or swim in, by room and then by sector.</param>
+/// <param name="Places">Every place of the level: the sectors of the rooms that Lara can stand or swim in, by room and then by sector, and after them those on bridges and trapdoors.</param>
 /// <param name="Reached">The places Lara reaches, each with its step.</param>
 /// <param name="Rooms">The rooms that have places, in the order of the level.</param>
 /// <param name="Items">The pickups, keys and puzzle items of the rooms that are no flip rooms.</param>
@@ -144,7 +145,6 @@ public sealed record ItemShortage(QuestItem Item, int Holes, int Count, Moveable
 /// Whether the check stopped at its limit of places before it could follow the whole level. What Lara reached by then still fires; the doors and holes that are not open or used
 /// then are <see cref="PlayProblem.NotJudged"/>.
 /// </param>
-/// <param name="Unfollowed">The ropes, poles and monkey swings that Lara gets to and that the check does not follow, without those where a link starts that the caller vouches for.</param>
 public sealed record PlayabilityReport(
     MoveableInstance? Lara,
     RoomCell? Start,
@@ -159,5 +159,21 @@ public sealed record PlayabilityReport(
     IReadOnlyList<TriggerReach> Finishes,
     IReadOnlyList<ItemShortage> Shortages,
     int Steps,
-    bool Exhausted,
-    IReadOnlyList<UnfollowedWay> Unfollowed);
+    bool Exhausted)
+{
+    /// <summary>Gets whether flip maps can be on in more sets than the check looks at, so that it left some out.</summary>
+    public bool LeftFlipMapsOut { get; init; }
+
+    /// <summary>Gets the triggers that lead on and that can be set off while Lara stands elsewhere, by their type and their room, where she does not get to them herself.</summary>
+    internal IReadOnlyList<(TriggerType Type, Room Room)> FarTriggers { get; init; } = [];
+
+    /// <summary>Gets the rooms where Lara takes a fall that hurts her, or could take one to a new place when the check does not let her.</summary>
+    internal IReadOnlyList<Room> HurtingFalls { get; init; } = [];
+
+    /// <summary>Gets the doors that Lara opened only with an item that the level does not have, as the second run of the check lets her.</summary>
+    internal IReadOnlyList<MoveableInstance> DoorsOfMissingItems { get; init; } = [];
+
+    /// <summary>Gets the holes that Lara gets to, but whose item the level does not have.</summary>
+    internal IEnumerable<LockReach> HolesOfMissingItems
+        => Locks.Where(static hole => hole.Problem == PlayProblem.ItemMissing && hole.Openers.Any(static opener => opener.ReachedSectors > 0));
+}

@@ -33,6 +33,14 @@ public sealed record WadRules
     /// <summary>Gets the moveables that are drawn as an overlay of the screen: the binoculars and the target view.</summary>
     public required IReadOnlyList<uint> OpticsSlots { get; init; }
 
+    /// <summary>Gets the moveables that nothing bumps into, whatever box their key frames have. Tomb Engine goes by the box, so a conversion to it empties the box.</summary>
+    public required IReadOnlyList<uint> SlotsWithoutCollision { get; init; }
+
+    /// <summary>
+    /// Gets the moveables that are 512 units wide and deep to the engine, whatever box their key frames have. Tomb Engine goes by the box, so a conversion to it writes this size into the box.
+    /// </summary>
+    public required IReadOnlyList<uint> SlotsWithFixedWidth { get; init; }
+
     /// <summary>Gets a value indicating whether a moveable can have a skinned mesh, one mesh over all its bones.</summary>
     public required bool HasSkinnedMeshes { get; init; }
 

@@ -19,7 +19,6 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.DockableViews.ContentBrowser;
@@ -92,10 +91,9 @@ public partial class ContentBrowserViewModel : ObservableObject
     // Cached lowered search text to avoid per-item allocation in FilterPredicate.
     private string _searchTextLower = string.Empty;
 
-    public ContentBrowserViewModel(ILocalizationService? localizationService = null)
+    public ContentBrowserViewModel(ILocalizationService localizationService)
     {
-        _localizationService = ServiceLocator.ResolveService(localizationService)
-            .WithKeysFor(this);
+        _localizationService = localizationService.WithKeysFor(this);
 
         _emptyMessage = _localizationService["~TombLib.LoadHint.Wad"];
         _allFilter = FilterOption.CreateTypeFilter(AssetCategory.All, _localizationService["FilterAll"]);

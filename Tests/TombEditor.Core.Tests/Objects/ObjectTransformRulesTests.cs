@@ -80,11 +80,15 @@ public sealed class ObjectTransformRulesTests
         => Assert.AreEqual(expected, ObjectSizes.LimitScale(scale, powersOf), 0.0001f);
 
     [TestMethod]
-    public void TheEdgesOfABoxAreRounded_AndStayAboveZero()
-    {
-        Assert.AreEqual(new Vector3(1024.0f, 1 / 64.0f, 1 / 64.0f), ObjectSizes.LimitSize(new Vector3(900.0f, 200.0f, -700.0f), 512.0));
-        Assert.AreEqual(new Vector3(3.0f, 4.0f, 5.0f), ObjectSizes.LimitSize(new Vector3(3.2f, 3.9f, 5.0f), 0.0), "The step is one unit at least.");
-    }
+    [DataRow(1024.0f, 1100.0f, 512.0f, 2048.0f, DisplayName = "Longer")]
+    [DataRow(1024.0f, -500.0f, 512.0f, 512.0f, DisplayName = "Shorter")]
+    [DataRow(700.0f, 200.0f, 512.0f, 700.0f, DisplayName = "Less than half a step changes nothing")]
+    [DataRow(700.0f, 300.0f, 512.0f, 1024.0f, DisplayName = "An edge off the grid goes to it")]
+    [DataRow(700.0f, 10.4f, 1.0f, 710.0f, DisplayName = "The smallest step")]
+    [DataRow(1024.0f, -9000.0f, 512.0f, 512.0f, DisplayName = "One step stays")]
+    [DataRow(100.0f, -9000.0f, 512.0f, 100.0f, DisplayName = "An edge below one step does not get shorter")]
+    public void AnEdgeOfABoxChangesInSteps(float edge, float distance, float step, float expected)
+        => Assert.AreEqual(expected, ObjectSizes.ChangeEdge(edge, distance, step));
 
     [TestMethod]
     public void TheRoomsOfTheLightsAreLit_EachOnce()

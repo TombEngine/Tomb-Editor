@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -18,7 +17,6 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
-using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Notifications;
@@ -33,7 +31,7 @@ namespace WadTool.Features.Dialogs.StaticEditor;
 /// (visibility / collision boxes, transform, lights, shatter attributes) using the WPF
 /// <see cref="PanelRenderingStaticEditor"/> 3D view, committing back to the wad on OK.
 /// </summary>
-public partial class StaticEditorWindowViewModel : DialogViewModel
+public partial class StaticEditorWindowViewModel : EditorDialogViewModel
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -43,6 +41,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     private readonly IEditorLauncher _editors;
     // Resolved only when the 3D panel attaches, so building the view model needs no Direct3D device.
     private readonly Wad2 _wad;
+    private readonly WadStatic _opened;
     private readonly WadStatic _static;
     private readonly EditorStateHistory<StaticState> _history;
 
@@ -57,6 +56,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     private StaticState? _lastState;
 
     // Transform
+    [ObservableProperty] private bool _keepProportions = true;
     [ObservableProperty] private double _positionX;
     [ObservableProperty] private double _positionY;
     [ObservableProperty] private double _positionZ;
@@ -95,6 +95,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     // Draw options
     [ObservableProperty] private bool _drawGrid = true;
     [ObservableProperty] private bool _drawGizmo = true;
+    [ObservableProperty] private bool _arrowsFollowObject;
     [ObservableProperty] private bool _drawLights = true;
     [ObservableProperty] private bool _drawNormals;
     [ObservableProperty] private bool _drawVisibilityBox;
@@ -117,6 +118,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _referenceLevel = referenceLevel;
         _editors = editors;
         _wad = session.Target.Wad;
+        _arrowsFollowObject = configuration.Gizmo_ArrowsFollowObject;
+        _opened = staticMesh;
         _static = staticMesh.Clone();
 
         // Clone shares the list of the lights, and its lights, with the object of the wad. The editor changes them in place, so the working copy gets lights of its own: Cancel then leaves
@@ -173,8 +176,9 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
             Shatter = _static.Shatter,
             ShatterSoundId = _static.ShatterSoundID,
             Mesh = _static.Mesh,
+            ScaleNote = _static.ScaleNote,
             LightingType = _static.Mesh.LightingType,
-            Transform = _panel is null ? (Vector3.Zero, Vector3.Zero, 1.0f) : (_panel.StaticPosition, _panel.StaticRotation, _panel.StaticScale),
+            Transform = _panel is null ? (Vector3.Zero, Vector3.Zero, Vector3.One) : (_panel.StaticPosition, _panel.StaticRotation, _panel.StaticScale),
             Lights = [.. _static.Lights.Select(static light => (light, light.Position, light.Radius, light.Intensity))],
             Normals = StaticState.Copy(_static.Mesh.VertexNormals, _lastState?.Normals),
             Colors = StaticState.Copy(_static.Mesh.VertexColors, _lastState?.Colors),
@@ -190,6 +194,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         _static.ShatterSoundID = state.ShatterSoundId;
 
         _static.Mesh = state.Mesh;
+        _static.ScaleNote = state.ScaleNote;
         _static.Mesh.LightingType = state.LightingType;
         _static.Mesh.VertexNormals = [.. state.Normals];
         _static.Mesh.VertexColors = [.. state.Colors];
@@ -586,8 +591,10 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
 
     // ---- Draw options ----
 
+    partial void OnKeepProportionsChanged(bool value) => SetDrawFlag(() => _panel!.KeepProportions = value);
     partial void OnDrawGridChanged(bool value) => SetDrawFlag(() => _panel!.DrawGrid = value);
     partial void OnDrawGizmoChanged(bool value) => SetDrawFlag(() => _panel!.DrawGizmo = value);
+    partial void OnArrowsFollowObjectChanged(bool value) => SetDrawFlag(() => _configuration.Gizmo_ArrowsFollowObject = value);
     partial void OnDrawLightsChanged(bool value) => SetDrawFlag(() => _panel!.DrawLights = value);
     partial void OnDrawNormalsChanged(bool value) => SetDrawFlag(() => _panel!.DrawNormals = value);
     partial void OnDrawVisibilityBoxChanged(bool value) => SetDrawFlag(() => _panel!.DrawVisibilityBox = value);
@@ -617,23 +624,8 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
     // Moves, turns and scales the mesh as the 3D view shows it.
     private void ApplyTransform()
     {
-        if (_panel?.GizmoTransform is { } transform && transform != Matrix4x4.Identity)
-        {
-            var mesh = _static.Mesh;
-            var rotation = _panel.NormalTransform;
-
-            for (int i = 0; i < mesh.VertexPositions.Count; i++)
-                mesh.VertexPositions[i] = Vector3.Transform(mesh.VertexPositions[i], transform);
-
-            for (int i = 0; i < mesh.VertexNormals.Count; i++)
-                mesh.VertexNormals[i] = Vector3.TransformNormal(mesh.VertexNormals[i], rotation);
-
-            if (mesh.VertexPositions.Count > 0)
-                mesh.BoundingBox = mesh.CalculateBoundingBox();
-
-            var sphere = mesh.BoundingSphere;
-            mesh.BoundingSphere = new BoundingSphere(Vector3.Transform(sphere.Center, transform), sphere.Radius * _panel.StaticScale);
-        }
+        if (_panel is not null)
+            WadScaleMemory.Transform(_opened, _static, _panel.StaticTransform);
     }
 
     /// <summary>The working copy of the static, which the editor changes and Save puts into the wad.</summary>
@@ -675,21 +667,13 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (DialogResult == true || _openedState is null || GetState().Equals(_openedState))
             return true;
 
-        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.StaticEditor.MsgUnsavedChanges"],
-            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No))
-            return false;
-
-        if (answer == MessageBoxOutcome.Yes)
+        return AskToKeepChanges(Owner, AppLocalization.Instance["WadTool.StaticEditor.MsgUnsavedChanges"], () =>
         {
             ApplyTransform();
             PutIntoWad();
-        }
 
-        RecordResult(answer == MessageBoxOutcome.Yes);
-
-        return true;
+            return true;
+        });
     }
 
     [RelayCommand]
@@ -763,7 +747,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (_panel is null)
             return;
 
-        _panel.StaticScale = 1.0f;
+        _panel.StaticScale = Vector3.One;
         _panel.Invalidate();
         _history.Commit();
     }
@@ -826,7 +810,7 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (mesh is null)
             return;
 
-        _static.Mesh = mesh;
+        ReplaceMesh(mesh);
         SetVisibilityBox(BoxAroundMesh());
         SetCollisionBox(BoxAroundMesh());
         _static.Version = DataVersion.GetNext();
@@ -836,6 +820,13 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         SyncPositionFromPanel();
         UpdateLightUI();
         _history.Commit();
+    }
+
+    // Another mesh has its own original size.
+    internal void ReplaceMesh(WadMesh mesh)
+    {
+        _static.Mesh = mesh;
+        _static.ScaleNote = null;
     }
 
     [RelayCommand]

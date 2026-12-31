@@ -7,9 +7,12 @@
   SelectedRoomChanged Room 3
   ResetCamera
   RoomListChanged
+  RoomGeometryChanged Room 0
+  RoomGeometryChanged Room 2
   RoomGeometryChanged Room 3
   UndoStackChanged
   Message Info: The delete also removed 2 triggers in other rooms that pointed at it.
+  returns True
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 3] object nothing sectors none action none
   #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
@@ -29,6 +32,7 @@
   RoomGeometryChanged Room 0
   UndoStackChanged
   Message Info: The delete also removed 2 triggers in other rooms that pointed at them.
+  returns True
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 0] object nothing sectors none action none
   #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
@@ -40,6 +44,7 @@
   RoomListChanged
   RoomGeometryChanged Room 1
   UndoStackChanged
+  returns True
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 1] object nothing sectors none action none
   #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight True vertices 4212
@@ -53,6 +58,7 @@
   RoomListChanged
   RoomGeometryChanged Room 1
   UndoStackChanged
+  returns True
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 1] object nothing sectors none action none
   #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4212
@@ -71,7 +77,9 @@
   ResetCamera
   RoomListChanged
   RoomGeometryChanged Room 0
+  RoomGeometryChanged Room 2
   UndoStackChanged
+  returns True
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 0] object nothing sectors none action none
   #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
@@ -88,8 +96,11 @@
   ResetCamera
   RoomListChanged
   RoomGeometryChanged Room 0
+  RoomGeometryChanged Room 2
+  RoomGeometryChanged Room 2 (Flipped)
   UndoStackChanged
   Message Info: The delete also removed 2 triggers in other rooms that pointed at it.
+  returns True
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 0] object nothing sectors none action none
   #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
@@ -107,8 +118,10 @@
   ResetCamera
   RoomListChanged
   RoomGeometryChanged Room 0
+  RoomGeometryChanged Room 2
   UndoStackChanged
   Message Info: The delete also removed 2 triggers in other rooms that pointed at them.
+  returns True
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 0] object nothing sectors none action none
   #0 changed 'Room 0' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight True vertices 4320
@@ -119,6 +132,8 @@
   #4 removed
 == all rooms
   Message Error: You must have at least one room in your level.
+  returns False
   selected rooms [Room 1] object nothing sectors none action none
 == no room
+  returns False
   selected rooms [Room 1] object nothing sectors none action none

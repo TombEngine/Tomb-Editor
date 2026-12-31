@@ -1,7 +1,9 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Numerics;
 using TombLib.LevelData.LevelOptions;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -33,15 +35,18 @@ internal static class Tr4
         {
             Types = [RoomType.Normal, RoomType.Water],
             HasLightEffect = true,
+            IgnoresLightEffect = false,
             HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = true,
             HasReverb = true,
+            Reverb = ReverbSupport.NotInOriginal,
             ReverbCount = static settings => (settings.GameEnableExtraReverbPresets ? StringEnums.ExtraReverberationTypes : StringEnums.ReverberationTypes).Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 9,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 9,
-            HasSkyAndOutsideInRoomPanel = true,
+            HasSkyAndOutside = true,
             HasLensFlareSwitch = true,
             HasCold = false,
             HasDamage = false,
@@ -62,24 +67,43 @@ internal static class Tr4
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
+            HasDiagonalXEqualsZAtHighX = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
+            HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
         },
 
         Lara = new()
         {
             CanCrawl = true,
-            StartsWithCrawling = true
+            StartsWithCrawling = true,
+            HasRopesAndPoles = true
         },
 
         Lights = new()
         {
             MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
+            // GAME_PIECE1. The creatures and the vehicles have the slots below it.
+            ObjectLighting = new Tr4ObjectLighting(firstProp: 108),
+            MaxFileIntensity = (ushort)short.MaxValue,
             DynamicShadowCasters = [],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Bits15,
+            BrightRoomLight = BrightLight.AddsQuarter,
+            MaxRoomLight = 2.0f,
             ObjectColorDepth = LightColorDepth.Bits15,
             HasFogBulbColor = false
+        },
+
+        Fog = new()
+        {
+            BulbFormula = FogBulbFormula.FadesAroundLineOfSight,
+            MaxVisibleBulbs = 5,
+            BulbReach = 20.0f,
+            DistanceFormula = DistanceFogFormula.FadesByDepth,
+            DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),
+            HasBulbsOrDistanceColor = true,
+            Script = FogScript.Tr4Script
         },
 
         Cameras = new()
@@ -149,8 +173,12 @@ internal static class Tr4
         {
             HasMoveableOcb = true,
             HasAiObjects = true,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1023,
             SlotsWithHolsterForHead = [3, 4, 5],
+            TeethSpikesSlot = 132,
             SleepingMoveables = SleepingSlots.OfTr4,
+            Emitters = EmitterSlots.OfTr4,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
@@ -178,6 +206,11 @@ internal static class Tr4
             HorizonSlot = 459,
             WaterfallSlots = [423, 424, 425],
             OpticsSlots = [461, 462],
+
+            // The fire rope and ANIMATING12 to ANIMATING16, and the switch that Lara turns.
+            SlotsWithoutCollision = [147, 449, 451, 453, 455, 457],
+            SlotsWithFixedWidth = [316],
+
             HasSkinnedMeshes = false,
             HasMeshLightingTypes = true,
             HasVertexColors = false,
@@ -200,6 +233,7 @@ internal static class Tr4
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey],
             TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera],
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.Tr4,
             HasFloodSound = true,
             HasPlugins = false,
@@ -241,7 +275,12 @@ internal static class Tr4
             HasWaterZones = false,
             PicksZoneByKind = true,
             ReadsHumanZone = true,
-            FlyersSearchEveryBox = true
+            FlyersSearchEveryBox = true,
+            BoxFlagBlocksFromStart = true,
+            RoomLookupHeight = 32,
+            RoomLookupHeightOfSwimmers = 32,
+            Movements = EnemyMovementTables.OfTr4,
+            EnemiesNotKnown = EnemyMovementTables.NotKnownInTr4
         }
     };
 }

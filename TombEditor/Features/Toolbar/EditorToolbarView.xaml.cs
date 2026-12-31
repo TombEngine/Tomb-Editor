@@ -1,13 +1,17 @@
 #nullable enable
 
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using System.Windows.Controls.Primitives;
+using TombEditor.Composition;
+using TombEditor.Events;
 using TombEditor.Features.Dialogs.ToolBarLayout;
+using TombEditor.Features.Extensions;
+using TombEditor.Sessions;
 using TombEditor.Settings;
-using TombLib.Icons;
-using TombLib.WPF.Dialogs;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.Toolbar;
 
@@ -19,6 +23,12 @@ namespace TombEditor.Features.Toolbar;
 /// </summary>
 public partial class EditorToolbarView : UserControl
 {
+    private ISettings? _settings;
+    private ViewMessages? _messages;
+    private ICurrent<LevelWindows>? _windows;
+    private readonly List<(string Token, ToolbarDropDown DropDown)> _dropDowns = [];
+    private ExtensionToolbarButtons? _extensionButtons;
+
     public EditorToolbarView()
     {
         InitializeComponent();
@@ -26,35 +36,57 @@ public partial class EditorToolbarView : UserControl
         Unloaded += OnUnloaded;
     }
 
+    /// <summary>Gives the toolbar its services. It builds its buttons and hears the messages each time that it is loaded, until it is unloaded.</summary>
+    /// <param name="settings">The settings, which hold the buttons.</param>
+    /// <param name="messages">Hands the messages to the toolbar.</param>
+    /// <param name="windows">Opens the window that chooses the buttons.</param>
+    /// <param name="extensionButtons">Makes the buttons of the commands of the extensions.</param>
+    internal void Attach(ISettings settings, ViewMessages messages, ICurrent<LevelWindows> windows, ExtensionToolbarButtons extensionButtons)
+    {
+        _settings = settings;
+        _messages = messages;
+        _windows = windows;
+        _extensionButtons = extensionButtons;
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        Editor.Instance.EditorEventRaised -= OnEditorEventRaised;
-        Editor.Instance.EditorEventRaised += OnEditorEventRaised;
+        // A move to another place of the layout loads the toolbar again.
+        _messages?.Stop(this);
+        _messages?.For(this).On<SettingsAppliedMessage>(static (toolbar, message) =>
+        {
+            if (message.UpdateToolbarLayout)
+                toolbar.BuildToolbar();
+        });
+
         BuildToolbar();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
-        => Editor.Instance.EditorEventRaised -= OnEditorEventRaised;
-
-    private void OnEditorEventRaised(IEditorEvent obj)
     {
-        if (obj is Editor.ConfigurationChangedEvent { UpdateToolbarLayout: true })
-            BuildToolbar();
+        _messages?.Stop(this);
+        CloseMenus();
     }
 
-    /// <summary>Gets the dropdown that draws objects, once the toolbar was built with its button, or <see langword="null"/>.</summary>
-    internal ContextMenu? DrawObjectsMenu { get; private set; }
+    /// <summary>Gets the menu of a button, or <see langword="null"/> while the toolbar has no such button.</summary>
+    /// <param name="token">The token of the button.</param>
+    internal ContextMenu? FindMenu(string token)
+        => _dropDowns.FirstOrDefault(entry => entry.Token == token).DropDown?.Menu;
 
     internal void BuildToolbar()
     {
+        if (_settings is null)
+            return;
+
+        CloseMenus();
         ToolBarTray.ToolBars.Clear();
-        DrawObjectsMenu = null;
+        _dropDowns.Clear();
 
         // A single tool bar with real separators (one tool bar per group would give every group its own gripper).
         var toolBar = new ToolBar();
         ToolBarTray.ToolBars.Add(toolBar);
 
-        foreach (var token in Editor.Instance.Settings.Get(UiStateSettings.ToolbarButtons))
+        foreach (var token in _settings.Get(UiStateSettings.ToolbarButtons))
         {
             if (token == ToolbarButtonRegistry.SeparatorToken)
             {
@@ -62,71 +94,43 @@ public partial class EditorToolbarView : UserControl
                 continue;
             }
 
-            if (!ToolbarButtonRegistry.TryGet(token, out var spec))
-                continue;
-
-            FrameworkElement? element = spec.Kind == ToolbarButtonKind.DrawObjectsMenu
-                ? CreateDrawObjectsMenu()
-                : ToolbarButtonRegistry.CreateButton(spec);
-
-            if (element is not null)
+            if (CreateElement(token) is { } element)
                 toolBar.Items.Add(element);
         }
     }
-    private FrameworkElement CreateDrawObjectsMenu()
+
+    private FrameworkElement? CreateElement(string token)
     {
-        // A Menu hosted in a ToolBar gets restyled with the system ToolBar.MenuStyleKey style
-        // (white popup, immune to the DarkUI theme). Use a regular toolbar Button that opens a
-        // ContextMenu instead - ContextMenus pick up the DarkUI implicit style everywhere.
-        // Icon + small down-arrow (same glyph the DarkUI ComboBox uses), so the button reads as
-        // a dropdown.
-        var arrow = new System.Windows.Shapes.Path
-        {
-            Width = 7,
-            Stretch = Stretch.Uniform,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(3, 0, 0, 0),
-        };
-        arrow.SetResourceReference(System.Windows.Shapes.Path.DataProperty, "WideArrowDown");
-        arrow.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Brush_Text");
+        // A button that the editor does not know is the one of an extension. It is left out while the extension does not run.
+        if (!ToolbarButtonRegistry.TryGet(token, out var spec))
+            return _extensionButtons?.Create(token);
 
-        var button = new Button
-        {
-            ToolTip = "Draw objects",
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Children =
-                {
-                    new Image { Source = IconSources.LoadLive("Actions/DrawObjects") },
-                    arrow,
-                },
-            },
-        };
+        return spec.Menu is { } menu ? CreateDropDown(token, menu) : ToolbarButtonRegistry.CreateButton(spec);
+    }
 
-        var menu = new ContextMenu
-        {
-            PlacementTarget = button,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
-        };
+    private ButtonBase CreateDropDown(string token, ToolbarMenuSpec menu)
+    {
+        var dropDown = new ToolbarDropDown(menu);
 
-        foreach (var (command, _) in ToolbarButtonRegistry.DrawObjectsItems)
-        {
-            var item = new MenuItem();
-            EditorMenu.SetCommand(item, command);
-            menu.Items.Add(item);
-        }
+        _dropDowns.Add((token, dropDown));
+        return dropDown.Button;
+    }
 
-        DrawObjectsMenu = menu;
-        button.Click += (_, _) => menu.IsOpen = true;
-        return button;
+    // An open menu would stay behind without its button.
+    private void CloseMenus()
+    {
+        foreach ((_, ToolbarDropDown dropDown) in _dropDowns)
+            dropDown.Menu.IsOpen = false;
     }
 
     private void CustomizeToolbar_Click(object sender, RoutedEventArgs e)
     {
-        // Edit the live UI_ToolbarButtons. Applying raises ConfigurationChangedEvent(UpdateToolbarLayout:
-        // true), which rebuilds this toolbar. The dialog universe is the set of known toolbar tokens.
-        var vm = new ToolBarLayoutWindowViewModel(Editor.Instance, ToolbarButtonRegistry.AllTokens.ToList());
-        DialogHost.Show(vm, Window.GetWindow(this));
+        // Edits the setting of the toolbar buttons; the message of the applied settings rebuilds this toolbar. It offers the buttons of the editor and those of the extensions.
+        if (_windows?.Value is not { } windows)
+            return;
+
+        ToolBarLayoutEntry[] buttons = [.. ToolbarButtonRegistry.AllTokens.Select(static token => new ToolBarLayoutEntry(token)), .. _extensionButtons?.GetEntries() ?? []];
+
+        windows.Show(windows.Create<ToolBarLayoutWindowViewModel>([buttons]), Window.GetWindow(this));
     }
 }

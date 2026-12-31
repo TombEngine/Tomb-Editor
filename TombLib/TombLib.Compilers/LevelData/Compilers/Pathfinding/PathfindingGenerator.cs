@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -27,6 +28,9 @@ public sealed class PathfindingGenerator
     private readonly Dictionary<BoxKey, int> _boxIndexes = [];
     private readonly List<PathfindingOverlap> _overlaps = [];
 
+    // The boxes that a search for the reachable ones has found.
+    private bool[] _found = [];
+
     // The state of a floor probe.
     private Room _room;
     private bool _flipped;
@@ -37,22 +41,33 @@ public sealed class PathfindingGenerator
     private bool _crossedWallPortal;
     private bool _jump;
 
-    private PathfindingGenerator(PathfindingRules rules, IProgressReporter reporter, Room firstRoom)
+    // A probe that goes through more portals than there are rooms came back to a room and would never end, because the sector that it looks for stays the same.
+    private readonly int _roomCount;
+    private bool _reportedLoop;
+    private readonly HashSet<PathfindingPortalLoop> _portalLoops = [];
+
+    private readonly CancellationToken _cancellationToken;
+
+    private PathfindingGenerator(PathfindingRules rules, IProgressReporter reporter, Room firstRoom, int roomCount, CancellationToken cancellationToken)
     {
         _rules = rules;
         _reporter = reporter;
         _room = firstRoom;
+        _roomCount = roomCount;
+        _cancellationToken = cancellationToken;
     }
 
     /// <summary>Builds the pathfinding data of a set of rooms.</summary>
     /// <param name="rooms">The rooms in the order the engine numbers them; empty slots are <see langword="null"/>. The order decides the box numbers.</param>
     /// <param name="rules">The rules of the engine.</param>
     /// <param name="reporter">Gets the warnings about portals the generator cannot follow.</param>
+    /// <param name="cancellationToken">Ends the build early.</param>
     /// <returns>
     /// The data. When the boxes reach the box limit, the data has the boxes found so far and no overlaps; when the overlaps reach the overlap limit, it
     /// has the overlaps found so far, and the list of the last box has no end.
     /// </returns>
-    public static PathfindingData Generate(IReadOnlyList<Room?> rooms, PathfindingRules rules, IProgressReporter reporter)
+    /// <exception cref="OperationCanceledException">The build was ended early.</exception>
+    public static PathfindingData Generate(IReadOnlyList<Room?> rooms, PathfindingRules rules, IProgressReporter reporter, CancellationToken cancellationToken = default)
     {
         var sectorBoxes = new Dictionary<Room, int[,]>(ReferenceEqualityComparer.Instance);
         Room? firstRoom = null;
@@ -77,12 +92,12 @@ public sealed class PathfindingGenerator
         if (firstRoom is null)
             return new PathfindingData([], [], NewZones(rules, 0), sectorBoxes);
 
-        var generator = new PathfindingGenerator(rules, reporter, firstRoom);
+        var generator = new PathfindingGenerator(rules, reporter, firstRoom, sectorBoxes.Count, cancellationToken);
 
         if (generator.BuildBoxes(rooms, sectorBoxes))
             generator.BuildOverlaps();
 
-        return new PathfindingData(generator._boxes, generator._overlaps, generator.BuildZones(), sectorBoxes);
+        return new PathfindingData(generator._boxes, generator._overlaps, generator.BuildZones(), sectorBoxes) { PortalLoops = [.. generator._portalLoops] };
     }
 
     // Goes through the sectors of the rooms that exist while the flip maps are off, then through the flip rooms, and gives each sector the box that
@@ -102,6 +117,8 @@ public sealed class PathfindingGenerator
 
                 for (int z = 0; z < room.NumZSectors; z++)
                 {
+                    _cancellationToken.ThrowIfCancellationRequested();
+
                     for (int x = 0; x < room.NumXSectors; x++)
                     {
                         int boxIndex = PathfindingData.NoBox;
@@ -337,6 +354,7 @@ public sealed class PathfindingGenerator
         int localX;
         int localZ;
         Sector sector;
+        int followed = 0;
 
         while (NeedsClamping(x, z))
         {
@@ -358,11 +376,15 @@ public sealed class PathfindingGenerator
                 if (adjoiningRoom == lastRoom)
                 {
                     _reporter.ReportWarn("Recursive portal setup found in room " + room + " at sector (" + localX + "," + localZ + "). Remove invalid portal.");
+                    _portalLoops.Add(new PathfindingPortalLoop(room, new VectorInt2(localX, localZ)));
                     return false;
                 }
 
                 lastRoom = room;
             }
+
+            if (++followed > _roomCount)
+                return EndLoop(room);
 
             _room = adjoiningRoom;
             room = adjoiningRoom;
@@ -380,12 +402,16 @@ public sealed class PathfindingGenerator
 
         sector = room.Sectors[localX, localZ];
 
-        while (room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ), true).TraversableType == Room.RoomConnectionType.FullPortal)
+        while (PortalConnections.OfFloor(room, new VectorInt2(localX, localZ), true).TraversableType == RoomConnectionType.FullPortal)
         {
             Room adjoiningRoom = InState(sector.FloorPortal.AdjoiningRoom);
 
             if (room.Properties.Type == RoomType.Water != (adjoiningRoom.Properties.Type == RoomType.Water))
                 break;
+
+            // The wall portals before counted too.
+            if (++followed > 2 * _roomCount)
+                return EndLoop(room);
 
             _room = adjoiningRoom;
             room = adjoiningRoom;
@@ -395,6 +421,19 @@ public sealed class PathfindingGenerator
         }
 
         return true;
+    }
+
+    // Ends a probe that goes round in portals, which only a broken level has: the sector counts as out of reach. One such place is met by many probes, so only the first is told.
+    private bool EndLoop(Room room)
+    {
+        if (!_reportedLoop)
+        {
+            _reporter.ReportWarn("Portals that lead back to room " + room + " found while building the pathfinding data. Remove the invalid portals.");
+            _portalLoops.Add(new PathfindingPortalLoop(room, null));
+        }
+
+        _reportedLoop = true;
+        return false;
     }
 
     // The test of the original tools compares world sector coordinates with the size of the room.
@@ -423,10 +462,9 @@ public sealed class PathfindingGenerator
 
         int average = _rules.Average(xnZp + xpZp + xpZn + xnZn);
         int floor = average + _rules.Height(room.Position.Y);
-        int ceiling = _rules.Height(sector.GetCollisionSurface(floor: false).Max) + _rules.Height(room.Position.Y);
         bool waterRoom = room.Properties.Type == RoomType.Water;
 
-        if (_underwater && waterRoom && sector.CeilingPortal is not null && _rules.SurfaceOver(ceiling, average, floor) is WaterSurface waterSurface)
+        if (_underwater && waterRoom && sector.CeilingPortal is not null && _rules.SurfaceOver(Ceiling(room, sector), average, floor) is WaterSurface waterSurface)
         {
             Room roomAbove = InState(sector.CeilingPortal.AdjoiningRoom);
 
@@ -462,6 +500,9 @@ public sealed class PathfindingGenerator
 
         _monkey = _rules.SupportsMonkeySwings && (sector.Flags & SectorFlags.Monkey) != 0;
         return floor;
+
+        int Ceiling(Room room, Sector sector)
+            => _rules.Height(sector.GetCollisionSurface(floor: false).Max) + _rules.Height(room.Position.Y);
     }
 
     // Finds the sector whose floor enemies stand on at a world sector: the sector in the room of the probe, or behind the wall portal on it (which
@@ -501,15 +542,21 @@ public sealed class PathfindingGenerator
 
             localX = x - room.Position.X;
             localZ = z - room.Position.Z;
+
+            // A portal of a broken level can name a room that is somewhere else.
+            if (localX < 0 || localX > room.NumXSectors - 1 || localZ < 0 || localZ > room.NumZSectors - 1)
+                return false;
+
             sector = room.Sectors[localX, localZ];
         }
 
         sectorRoom = room;
+        int followed = 0;
 
         // The portals are those of the collision: a ghost block can close one, and enemies then stand on it as Lara does.
-        var connection = room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ), true);
+        var connection = PortalConnections.OfFloor(room, new VectorInt2(localX, localZ), true);
 
-        while (sector.FloorPortal is not null && connection.TraversableType != Room.RoomConnectionType.NoPortal)
+        while (sector.FloorPortal is not null && connection.TraversableType != RoomConnectionType.NoPortal)
         {
             Room roomBelow = InState(sector.FloorPortal.AdjoiningRoom);
 
@@ -519,12 +566,15 @@ public sealed class PathfindingGenerator
             if (sector.FloorPortal.Opacity == PortalOpacity.SolidFaces && sameWater)
                 break;
 
+            if (++followed > _roomCount)
+                return EndLoop(room);
+
             _room = roomBelow;
             room = roomBelow;
             localX = x - room.Position.X;
             localZ = z - room.Position.Z;
             sector = room.Sectors[localX, localZ];
-            connection = room.GetFloorRoomConnectionInfo(new VectorInt2(localX, localZ), true);
+            connection = PortalConnections.OfFloor(room, new VectorInt2(localX, localZ), true);
         }
 
         floorRoom = room;
@@ -575,18 +625,22 @@ public sealed class PathfindingGenerator
             }
         }
 
+        var grid = new PathfindingBoxGrid(_boxes);
+
         for (int i = 0; i < _boxes.Count; i++)
         {
             PathfindingBox box = _boxes[i];
             int count = _overlaps.Count;
+            IReadOnlyList<int> near = grid.GetNear(box);
 
+            _cancellationToken.ThrowIfCancellationRequested();
             box.OverlapIndex = PathfindingBox.NoOverlaps;
 
             if (box.Unflipped)
             {
                 _flipped = false;
 
-                for (int j = 0; j < _boxes.Count; j++)
+                foreach (int j in near)
                 {
                     if (i != j && _boxes[j].Unflipped && CheckOverlap(box, _boxes[j]) && !AddOverlap(i, j))
                         return;
@@ -597,7 +651,7 @@ public sealed class PathfindingGenerator
             {
                 _flipped = true;
 
-                for (int j = 0; j < _boxes.Count; j++)
+                foreach (int j in near)
                 {
                     PathfindingBox other = _boxes[j];
 
@@ -782,6 +836,8 @@ public sealed class PathfindingGenerator
     {
         int[][][] zones = NewZones(_rules, _boxes.Count);
 
+        _found = new bool[_boxes.Count];
+
         for (int flip = 0; flip < 2; flip++)
         {
             for (int zone = 0; zone < _rules.ZoneCount; zone++)
@@ -794,6 +850,7 @@ public sealed class PathfindingGenerator
                     if (boxZones[i] != _rules.UnassignedZone)
                         continue;
 
+                    _cancellationToken.ThrowIfCancellationRequested();
                     boxZones[i] = next;
 
                     foreach (int box in GetReachableBoxes(i, zone, flipped: flip == 1))
@@ -817,6 +874,7 @@ public sealed class PathfindingGenerator
         var stack = new Stack<int>();
         PathfindingBox startBox = _boxes[start];
 
+        Array.Clear(_found);
         stack.Push(start);
 
         while (stack.Count > 0)
@@ -840,13 +898,12 @@ public sealed class PathfindingGenerator
 
                 last = overlap.End;
 
-                if (!(flipped ? to.Flipped : to.Unflipped) || !_rules.CanCross(zone, startBox, from, overlap, to) || stack.Contains(overlap.Box))
+                if (!(flipped ? to.Flipped : to.Unflipped) || !_rules.CanCross(zone, startBox, from, overlap, to) || _found[overlap.Box])
                     continue;
 
-                if (!reachable.Contains(overlap.Box))
-                    stack.Push(overlap.Box);
-
+                stack.Push(overlap.Box);
                 reachable.Add(overlap.Box);
+                _found[overlap.Box] = true;
             }
         }
 

@@ -8,7 +8,7 @@ rooms: 1
   0 Crossing:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=456 fnv=52b56ad44a2b1e34
-    Buckets: n=6 fnv=2c38186eed48c872
+    Buckets: n=6 fnv=b3234ade737bb36a
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 13
     NumXSectors: 11

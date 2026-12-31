@@ -13,14 +13,20 @@ namespace TombEditor.Objects;
 /// </summary>
 internal static class FlipRoomObjects
 {
-    /// <summary>What the user and the agent read when a flip room does not take an object.</summary>
+    /// <summary>What the user reads when a flip room does not take an object.</summary>
     public const string Refusal = "You can't add moveables to a flipped room.";
 
     /// <summary>Gets whether a room takes an object, or every object of a group.</summary>
     /// <param name="room">The room.</param>
     /// <param name="instance">The object, or a group.</param>
     public static bool Takes(Room room, ObjectInstance instance)
-        => !room.IsAlternate || !(instance is ObjectGroup group ? group.Any(IsMoveable) : IsMoveable(instance));
+        => Takes(room.IsAlternate, instance);
+
+    /// <summary>Gets whether a room that is or becomes a flip room takes an object, or every object of a group.</summary>
+    /// <param name="isFlipRoom">Whether the room is a flip room.</param>
+    /// <param name="instance">The object, or a group.</param>
+    public static bool Takes(bool isFlipRoom, ObjectInstance instance)
+        => !isFlipRoom || !(instance is ObjectGroup group ? group.Any(IsMoveable) : IsMoveable(instance));
 
     /// <summary>Refuses an object that the room does not take.</summary>
     /// <param name="room">The room.</param>

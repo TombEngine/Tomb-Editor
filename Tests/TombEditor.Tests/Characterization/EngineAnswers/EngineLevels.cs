@@ -17,7 +17,7 @@ internal static class EngineLevels
     {
         instance.Position = bench.Handles.Hall.GetFloorMidpointPosition(6, 6);
         bench.Handles.Hall.AddObject(bench.Level, instance);
-        bench.Editor.SelectedObject = instance;
+        bench.Workspace.Selection.SelectObject(instance);
 
         return instance;
     }

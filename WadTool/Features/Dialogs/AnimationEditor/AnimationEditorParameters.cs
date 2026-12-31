@@ -46,15 +46,10 @@ public sealed partial class AnimationEditorParameters : ObservableObject
     {
         _context = context;
 
-        for (uint i = 0; i < AnimationListFilter.MaxStateId; i++)
+        foreach ((_, string name) in TrCatalog.GetStateNames(Editor.Wad.GameVersion, Editor.Moveable.Id.TypeId))
         {
-            string name = GetStateName(i);
-
-            if (!name.Contains("Unknown"))
-            {
-                StateNames.Add(name);
-                StateNameChoices.Add(name);
-            }
+            StateNames.Add(name);
+            StateNameChoices.Add(name);
         }
     }
 

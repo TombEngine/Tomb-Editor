@@ -7,7 +7,6 @@ using DarkUI.WPF.Theming;
 using TestSupport;
 using TombEditor.Features.Map2D;
 using TombEditor.Settings;
-using TombEditor.Tests.Infrastructure;
 using TombLib.Rendering;
 using TombLib.Theming.Wpf;
 using TombLib.WPF.Theming;

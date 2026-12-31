@@ -90,6 +90,9 @@ WadTool and SoundTool use the same catalog, router and palette; they do not use 
 - `Editing`, `Navigation`, `Features`: editor commands and key bindings, indentation, the find widget, back and forward over places, and the panes: Explorer,
   Find in Files, Outline, Output, Problems, References, Results, Command palette and the Script Catalog (the reference browser of commands, plugins and
   mnemonics, with descriptions).
+- `Features/ChangeReview`: the window that shows a proposed change of script files line by line, where the user chooses the places to change. Whoever proposes the change hands in its name, a description and the new texts
+  (`IChangeReviewer`, `ChangeProposal`); `ChooseAsync` gives back the choice, and `ReviewAsync` also makes it, unsaved and as one undo step. A text that is another one than the user saw refuses the whole change.
+  One window is open at a time in the whole program, and never over another one: whoever has the `ChangeReviewTurn` keeps it from the comparison of the texts until the change is made.
 - `Building`: the build service and build on save. Only an explicit save by the user builds; an autosave or an automation save never does, bursts
   coalesce into one build, a running build is canceled by the next one, and a builder that cannot build on save (NG Center, external compilers) builds nothing.
 - `Automation`: `ScriptRequestRouter` answers the requests of the host (register a level, rename a level, remove a level, add a plugin entry or string, plugins
@@ -131,7 +134,9 @@ view models use `IUiDispatcher`, the neutral editor layout and the command catal
   Script Catalog, tab size) to the host's palette and shows no palette of its own, and its back and forward use the host's history;
 - **refuses builds** through the same link (`RefuseBuild`) while it works in the folders of the project itself: the Build command, a build on save and
   the agent's `build.start` then write nothing, and the host tells the user why;
-- listens to `ExitRequested` and `ExternalContentChanged`.
+- **works with the scripts** through `Scripts` (`IStudioScripts`: the files, their texts, the one in front, edits of several files as one undo step, a trial of them and a look at them by the user, the delete of a file) and with the Problems list through `Problems` (`IStudioProblems`, which also checks files that are named);
+  `StartAndWaitAsync` starts the studio for it when nobody did;
+- listens to `ExitRequested`, `ExternalContentChanged`, `Started`, `ScriptBuilt` and `EditorMenuOpening`, whose menu takes entries of the host.
 
 The studio reads the project model only at one boundary (the host's `IScriptingStudioProjectSource` adapter and the workspace factory).
 TombIDE's adapter (`ProjectSessionScriptingSource`, `ScriptingSessionStudio`) is described in `docs/tombide.md`.

@@ -32,7 +32,6 @@ public sealed class TrxScriptIntegration : IEngineScriptIntegration
 	private readonly IDocumentSnapshotSource _snapshots;
 	private readonly ILogger _logger;
 	private readonly TrxScriptWriter _writer = new();
-	private readonly TRXDocumentService _documents = new(new TRXLineService());
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="TrxScriptIntegration"/> class.
@@ -56,10 +55,7 @@ public sealed class TrxScriptIntegration : IEngineScriptIntegration
 	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken)
 	{
 		ITextSnapshot? script = await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false);
-		bool defined = script is not null && IsDefined(script, levelName);
-
-		if (script is not null && !defined && await _snapshots.GetSnapshotAsync(StringsFile, cancellationToken).ConfigureAwait(false) is { } strings)
-			defined = _documents.IsLevelScriptDefined(strings, levelName);
+		bool defined = script is not null && _writer.HasLevel(script, await _snapshots.GetSnapshotAsync(StringsFile, cancellationToken).ConfigureAwait(false), levelName);
 
 		return new LevelScriptStatus(defined, defined);
 	}
@@ -131,23 +127,8 @@ public sealed class TrxScriptIntegration : IEngineScriptIntegration
 		TrxRegistrationResult result = _writer.RemoveLevel(DocumentUri.FromLocalPath(ScriptFile), script, DocumentUri.FromLocalPath(StringsFile), strings, levelName);
 
 		if (result.Edit is null)
-			_logger.LogWarning("The level {Level} was not removed from {File}: {Reason}", levelName, ScriptFile, result.Failure);
+			_logger.LogDebug("The level {Level} cannot be removed from {File}: {Reason}", levelName, ScriptFile, result.Failure);
 
 		return result.Edit ?? new WorkspaceEdit([]);
-	}
-
-	// A level is named by its title property or, as the template of the engine does, by the comment above it.
-	private bool IsDefined(ITextSnapshot script, string levelName)
-	{
-		if (_documents.IsLevelScriptDefined(script, levelName))
-			return true;
-
-		foreach (ITextLine line in script.Lines)
-		{
-			if (TRXLevelNameParser.ReadLevelComment(script.GetText(line.Offset, line.Length)) == levelName)
-				return true;
-		}
-
-		return false;
 	}
 }

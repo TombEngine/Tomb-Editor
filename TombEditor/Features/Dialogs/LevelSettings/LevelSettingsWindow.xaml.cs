@@ -9,6 +9,7 @@ using DarkUI.WPF.Extensions;
 using TombEditor.Features.Dialogs.TexturePreview;
 using TombEditor.Features.Dialogs.WadPreview;
 using TombEditor.Settings;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.LevelSettings;
@@ -23,7 +24,6 @@ public partial class LevelSettingsWindow : DialogView
     public LevelSettingsWindow()
     {
         InitializeComponent();
-        Loaded += (_, _) => SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "LevelSettings");
         Closed += (_, _) =>
         {
             _preview?.Close();
@@ -73,19 +73,19 @@ public partial class LevelSettingsWindow : DialogView
         if (PathVariablesGrid.SelectedCells is not [{ Item: PathVariableRow row } cell, ..])
             return;
 
-        Clipboard.SetText(cell.Column == PathVariablesGrid.Columns[0] ? row.Variable : row.Value);
+        ClipboardText.TrySetText(cell.Column == PathVariablesGrid.Columns[0] ? row.Variable : row.Value);
     }
 
     private void ShowTexturePreview_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: TextureRow row })
-            ShowPreview(sender, new TexturePreviewWindow { DataContext = new TexturePreviewWindowViewModel(row.Texture) });
+        if (sender is FrameworkElement { DataContext: TextureRow row } && DataContext is LevelSettingsWindowViewModel viewModel)
+            ShowPreview(sender, new TexturePreviewWindow { DataContext = viewModel.MakePreview(row.Texture) });
     }
 
     private void ShowWadPreview_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: WadRow { Wad.Wad: { } wad } })
-            ShowPreview(sender, new WadPreviewWindow(Editor.Instance) { DataContext = new WadPreviewWindowViewModel(wad) });
+        if (sender is FrameworkElement { DataContext: WadRow { Wad.Wad: { } wad } } && DataContext is LevelSettingsWindowViewModel viewModel)
+            ShowPreview(sender, new WadPreviewWindow(viewModel.MakePreview(wad)));
     }
 
     /// <summary>Shows a preview next to the clicked cell; it closes when it loses focus and replaces any previous one.</summary>
@@ -107,6 +107,7 @@ public partial class LevelSettingsWindow : DialogView
         };
 
         _preview = preview;
+        BlockedWindowClicks.CloseOnClick(preview);
         preview.Show();
     }
 

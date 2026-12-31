@@ -5,12 +5,18 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Navigation;
+using TombEditor.Picks;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Texturing;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.FindTextures;
@@ -23,11 +29,16 @@ public sealed record FindTextureResult(Room Room, VectorInt2 Position)
     public string Coordinates => $"{Position.X}, {Position.Y}";
 }
 
-public partial class FindTexturesWindowViewModel : DialogViewModel
+internal partial class FindTexturesWindowViewModel : DialogViewModel
 {
     private const uint MaxEntries = 1000;
 
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<IPickService> _picks;
+    private readonly ICurrent<RoomNavigation> _navigation;
+    private readonly ICameraRequests _camera;
     private readonly ILocalizationService _localizationService;
     private bool _suppressNavigation = true;
     private bool _disposed;
@@ -44,11 +55,21 @@ public partial class FindTexturesWindowViewModel : DialogViewModel
     public ObservableCollection<FindTextureResult> Results { get; } = new();
 
     public FindTexturesWindowViewModel(
-        Editor? editor = null,
-        ILocalizationService? localizationService = null)
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<ISelectionService> selection,
+        ICurrent<IPickService> picks,
+        ICurrent<RoomNavigation> navigation,
+        ICameraRequests camera,
+        ILocalizationService localizationService)
     {
-        _editor = editor ?? Editor.Instance;
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _messages = messages;
+        _sessions = sessions;
+        _selection = selection;
+        _picks = picks;
+        _navigation = navigation;
+        _camera = camera;
+        _localizationService = localizationService.WithKeysFor(this);
 
         SearchTypes = new List<TextureSearchTypeItem>
         {
@@ -62,8 +83,12 @@ public partial class FindTexturesWindowViewModel : DialogViewModel
 
         _selectedSearchType = SearchTypes[0];
 
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        messages.For(this)
+            .On<LevelOpenedMessage>(static (window, _) => window.RunSearch())
+            .On<RoomListChangedMessage>(static (window, _) => window.RemoveMissingRooms());
     }
+
+    private Level Level => _sessions.Current!.Level;
 
     [RelayCommand]
     private void Close() => RequestClose(false);
@@ -74,35 +99,27 @@ public partial class FindTexturesWindowViewModel : DialogViewModel
             return;
 
         _disposed = true;
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    private void RemoveMissingRooms()
     {
-        if (obj is Editor.LevelChangedEvent)
-        {
-            RunSearch();
-            return;
-        }
-
-        if (obj is Editor.RoomListChangedEvent)
-        {
-            // Prune entries pointing at rooms that no longer exist.
-            var alive = Results.Where(r => _editor.Level.Rooms.Contains(r.Room)).ToList();
-            Results.Clear();
-            foreach (FindTextureResult result in alive)
-                Results.Add(result);
-        }
+        // Prune entries pointing at rooms that no longer exist.
+        var alive = Results.Where(r => Level.Rooms.Contains(r.Room)).ToList();
+        Results.Clear();
+        foreach (FindTextureResult result in alive)
+            Results.Add(result);
     }
 
     [RelayCommand]
     private void RunSearch()
     {
-        TextureArea canonical = _editor.SelectedTexture.GetCanonicalTexture(_editor.SelectedTexture.TextureIsTriangle);
+        TextureArea texture = _picks.Value.Texture;
+        TextureArea canonical = texture.GetCanonicalTexture(texture.TextureIsTriangle);
 
         IReadOnlyList<(Room Room, VectorInt2 Sector)> hits = TextureSearch.Find(
-            OnlySelectedRooms ? _editor.SelectedRooms : _editor.Level.ExistingRooms,
-            _editor.Level.Settings,
+            OnlySelectedRooms ? _selection.Value.Rooms : Level.ExistingRooms,
+            Level.Settings,
             SelectedSearchType.Type,
             canonical,
             MaxEntries,
@@ -139,13 +156,15 @@ public partial class FindTexturesWindowViewModel : DialogViewModel
 
         var entry = SelectedResult;
 
-        if (_editor.Level.Rooms.Contains(entry.Room))
-            _editor.SelectRoom(entry.Room);
+        if (Level.Rooms.Contains(entry.Room))
+            _navigation.Value.SelectRoom(entry.Room);
 
-        if (_editor.SelectedRoom is not null && !_editor.SelectedRoom.CoordinateInvalid(entry.Position))
-            _editor.SelectedSectors = new SectorSelection { Start = entry.Position, End = entry.Position };
+        ISelectionService selection = _selection.Value;
 
-        _editor.MoveCameraToSector(entry.Position);
+        if (selection.Room is not null && !selection.Room.CoordinateInvalid(entry.Position))
+            selection.SelectSectors(new SectorSelection { Start = entry.Position, End = entry.Position });
+
+        _camera.MoveCameraToSector(entry.Position);
     }
 
     partial void OnSelectedResultChanged(FindTextureResult? value) => NavigateTo();

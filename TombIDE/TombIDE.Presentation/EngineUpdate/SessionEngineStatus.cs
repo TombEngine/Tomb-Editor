@@ -39,7 +39,7 @@ public sealed class SessionEngineStatus : ObservableObject
 	// A state that was read less than this long ago is used again by the places that do not force a read.
 	private const long FreshMilliseconds = 10_000;
 
-	private Task _refreshing = Task.CompletedTask;
+	private Task<bool> _refreshing = Task.FromResult(false);
 	private long _readAt;
 	private int _refreshes;
 	private EngineStatusKind _kind;
@@ -126,6 +126,17 @@ public sealed class SessionEngineStatus : ObservableObject
 	/// <summary>Gets a value indicating whether the engine has an update page: the engine item opens it. An engine that the IDE cannot update (it has no update rules) has none.</summary>
 	public bool CanOpenUpdatePage => _session.Session.Project.Engine.Update is not null;
 
+	/// <summary>
+	/// Gets why the IDE has no version to install, as the Update Engine page says it, or <see langword="null"/> when it has one or the state was not read yet.
+	/// </summary>
+	public string? NotUpdatableReason => _status is not { } status ? null : _kind switch
+	{
+		EngineStatusKind.UpdateAvailable or EngineStatusKind.Latest => null,
+		EngineStatusKind.ManualUpdate or EngineStatusKind.NewerThanIde => _notice?.Message ?? string.Empty,
+		EngineStatusKind.PackageUnavailable => _text.Format("TombIDE.Shell.EngineUpdate.Page.NoPackage", status.Engine.DisplayName),
+		_ => _text.Format("TombIDE.Shell.EngineUpdate.Page.NotSupported", status.Engine.DisplayName)
+	};
+
 	/// <summary>Gets the notice that the state of the engine adds under the heading of the Level Manager, or <see langword="null"/> when the status bar item is enough.</summary>
 	public EngineNoticeViewModel? Notice => _notice;
 
@@ -156,6 +167,20 @@ public sealed class SessionEngineStatus : ObservableObject
 		_refreshing = RefreshCoreAsync();
 
 		return _refreshing;
+	}
+
+	/// <summary>
+	/// Reads the state of the engine as it is after this call: a read that runs already can have seen what was there before, so it is waited for and not shared.
+	/// </summary>
+	/// <returns><see langword="false"/> when the state could not be read, or the read was dropped; the former state stays then.</returns>
+	public async Task<bool> ReadAgainAsync()
+	{
+		_ = await Task.WhenAny(_refreshing);
+
+		// Another caller that waited too can have begun the next read, which is as new as this one needs.
+		_ = RefreshAsync(force: true);
+
+		return await _refreshing;
 	}
 
 	/// <summary>
@@ -202,7 +227,7 @@ public sealed class SessionEngineStatus : ObservableObject
 	public string DescribeBlocker(UpdateBlocker blocker, bool brief = false)
 		=> _text.Format("TombIDE.Shell.EngineUpdate." + (brief ? "BlockerShort." : "Blocker.") + blocker.Kind, blocker.Detail ?? string.Empty);
 
-	private async Task RefreshCoreAsync()
+	private async Task<bool> RefreshCoreAsync()
 	{
 		int generation = ++_refreshes;
 
@@ -218,17 +243,21 @@ public sealed class SessionEngineStatus : ObservableObject
 			string? hidden = await _notices.GetHiddenAsync(_session.Session.Project.Root, ProjectNotices.EngineUpdate);
 
 			if (generation != _refreshes)
-				return;
+				return false;
 
 			_hiddenUpdate = hidden;
 
 			Apply(status, blockers);
 
 			_readAt = Environment.TickCount64;
+
+			return true;
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or EngineUpdateException)
 		{
 			s_logger.Warn(exception, "The state of the engine of {0} could not be read.", _session.Name);
+
+			return false;
 		}
 	}
 

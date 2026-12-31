@@ -4,7 +4,7 @@ using System.Windows.Input;
 using Nickelony.Toolkit.MessageBox;
 using TestSupport;
 using TombEditor.Features.Map2D;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.Map2D;
@@ -20,9 +20,9 @@ public class DepthBarTests
     public void UndoPutsADraggedRoomBack() => StaUiThread.Run(() =>
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var bar = new DepthBar(editor) { MinDepth = -100.0f, MaxDepth = 100.0f };
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var bar = new DepthBar(workspace.MakePanel<MapRooms>()) { MinDepth = -100.0f, MaxDepth = 100.0f };
+        var room = workspace.Room;
         var before = room.Position;
         var size = new Size(400.0, 1064.0);
         Rect area = bar.GetBarArea(size);
@@ -36,7 +36,7 @@ public class DepthBarTests
 
         Assert.AreEqual(before.Y + Clicks.ToWorld(20), room.Position.Y);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(before, room.Position);
     });
@@ -45,9 +45,9 @@ public class DepthBarTests
     public void ADragOfALockedRoom_GoesOnAfterTheUnlock_AndEndsWithOneMove() => StaUiThread.Run(() =>
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
-        var bar = new DepthBar(editor) { MinDepth = -100.0f, MaxDepth = 100.0f, AskToUnlock = static _ => MessageBoxOutcome.Yes };
-        var room = editor.SelectedRoom;
+        using var workspace = Workspace.Create();
+        var bar = new DepthBar(workspace.MakePanel<MapRooms>()) { MinDepth = -100.0f, MaxDepth = 100.0f, AskToUnlock = static _ => MessageBoxOutcome.Yes };
+        var room = workspace.Room;
         var before = room.Position;
         var size = new Size(400.0, 1064.0);
         Rect area = bar.GetBarArea(size);
@@ -65,12 +65,12 @@ public class DepthBarTests
 
         Assert.AreEqual(before.Y + Clicks.ToWorld(20), room.Position.Y);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual(before, room.Position);
         Assert.IsFalse(room.Properties.Locked);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.IsTrue(room.Properties.Locked);
     });

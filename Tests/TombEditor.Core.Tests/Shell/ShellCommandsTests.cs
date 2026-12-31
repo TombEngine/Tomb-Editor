@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using TestSupport;
 using TombEditor.Composition;
@@ -16,7 +17,7 @@ public sealed class ShellCommandsTests
     [TestMethod]
     public void ARequestReachesTheAttachedWindow_AndNothingHappensWithoutOne()
     {
-        using ServiceProvider services = new ServiceCollection().AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        using ServiceProvider services = CreateServices();
         var shell = services.GetRequiredService<IShellCommands>();
         var window = new RecordingShellWindow();
 
@@ -31,12 +32,40 @@ public sealed class ShellCommandsTests
             shell.SuspendRendering();
             shell.ResumeRendering();
             shell.ShowTexture(TextureArea.None);
+            shell.ResetPalette();
         }
 
         shell.Quit();
 
         CollectionAssert.AreEqual(
-            new[] { "tool window TexturePanel", "layout -1", "default control ItemBrowser", "palette", "suspend", "resume", "texture" },
+            new[] { "tool window TexturePanel", "layout -1", "default control ItemBrowser", "palette", "suspend", "resume", "texture", "reset palette" },
             window.Requests);
     }
+
+    [TestMethod]
+    public void AToolWindowAndALayoutAreAnnouncedBeforeTheWindowHearsOfThem_AndAlsoWithoutAWindow()
+    {
+        using ServiceProvider services = CreateServices();
+        var shell = services.GetRequiredService<IShellCommands>();
+        var window = new RecordingShellWindow();
+        var messenger = services.GetRequiredService<IMessenger>();
+
+        messenger.Register<RecordingShellWindow, ToolWindowToggleRequestedMessage>(window, static (recorder, message) => recorder.Requests.Add(message.Name + " announced"));
+        messenger.Register<RecordingShellWindow, LayoutSwitchRequestedMessage>(window, static (recorder, message) => recorder.Requests.Add(message.LayoutIndex + " announced"));
+
+        using (services.GetRequiredService<ShellCommands>().Attach(window))
+        {
+            shell.ToggleToolWindow("TexturePanel");
+            shell.SwitchLayout(2);
+        }
+
+        shell.SwitchLayout(3);
+
+        CollectionAssert.AreEqual(
+            new[] { "TexturePanel announced", "tool window TexturePanel", "2 announced", "layout 2", "3 announced" },
+            window.Requests);
+    }
+
+    private static ServiceProvider CreateServices()
+        => new ServiceCollection().AddTombEditorMessenger().AddTombEditorShell().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 }

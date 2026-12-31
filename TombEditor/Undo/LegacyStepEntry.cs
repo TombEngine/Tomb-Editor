@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor;
@@ -22,7 +23,8 @@ namespace TombEditor;
 /// </para>
 /// <para>
 /// After a play the entry holds the steps of the opposite direction (the legacy manager moved them to the other stack), so the same object serves undo and redo again and again. A step
-/// that is not valid any more when its turn comes ends the play: the older steps of the run are dropped with the message of the legacy manager, as it dropped the step that was invalid.
+/// that is not valid any more when its turn comes ends the play: the steps that played before it are played back, and the entry is dropped with the message of the legacy manager, as it dropped the step
+/// that was invalid. Only when one of them has no way back, it stays played and the rest is dropped.
 /// </para>
 /// </remarks>
 internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
@@ -42,15 +44,15 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// <param name="bridge">The bridge that holds the history of the entry.</param>
     /// <param name="description">The text of the step, which the menu shows as "Undo" and this text.</param>
     /// <param name="steps">The steps, oldest first.</param>
-    /// <param name="author">Who made the step: the user or an agent (<see cref="IUndoEntry.Author"/>).</param>
-    /// <param name="commandId">The id of the command whose run made the step, or <see langword="null"/> for a step that no command run made.</param>
-    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps, string author, string? commandId = null)
+    /// <param name="owner">What the entry is a part of, or <see langword="null"/>.</param>
+    /// <param name="author">The id of the extension that made the whole step, or <see langword="null"/>.</param>
+    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps, object? owner = null, string? author = null)
     {
+        Owner = owner;
+        Author = author;
         _bridge = bridge;
         Description = description;
         _steps = steps;
-        Author = author;
-        CommandId = commandId;
     }
 
     /// <inheritdoc />
@@ -59,14 +61,11 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// <inheritdoc />
     public string? Author { get; }
 
-    /// <summary>Gets the id of the command whose run made the step, or <see langword="null"/> for a step that no command run made (a gesture, a dialog, a panel).</summary>
-    public string? CommandId { get; }
-
-    /// <summary>Gets the steps that the entry holds now, oldest first: the instances of the undo while the entry is on the undo list, of the redo while it is on the redo list.</summary>
-    public IReadOnlyList<IReadOnlyList<UndoRedoInstance>> Steps => _steps;
-
     /// <inheritdoc />
     public long EstimatedBytes => 0;
+
+    /// <summary>Gets what the entry is a part of, whose next change may still join it (<see cref="LegacyUndoBridge.RunWhole"/>), or <see langword="null"/>. An entry that was played has none.</summary>
+    public object? Owner { get; private set; }
 
     /// <summary>
     /// Gets the instances of the step that plays first on an undo (the newest one), or <see langword="null"/> when the entry holds none.
@@ -88,6 +87,22 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// </summary>
     public bool CanRedo
         => _lostCounterOnUndo is { } lost ? !lost && _steps.Count > 0 : IsReversible;
+
+    /// <summary>Finds the rooms that the undo or the redo of the entry changes, each once.</summary>
+    /// <returns>The rooms, also those that are not in the level now.</returns>
+    public IEnumerable<Room> FindRooms()
+        => FindRooms(_steps);
+
+    /// <summary>Finds the rooms that steps change, each once.</summary>
+    /// <param name="steps">The steps.</param>
+    /// <returns>The rooms, also those that are not in the level now.</returns>
+    public static IEnumerable<Room> FindRooms(IEnumerable<List<UndoRedoInstance>> steps)
+        => steps.SelectMany(static step => step).OfType<EditorUndoRedoInstance>().SelectMany(static instance => instance.FindRooms()).Distinct();
+
+    /// <summary>Adds the steps of a change that continues the one of the entry (<see cref="UndoStepJoin"/>).</summary>
+    /// <param name="steps">The steps, oldest first.</param>
+    public void Extend(List<List<UndoRedoInstance>> steps)
+        => UndoStepJoin.Append(_steps, steps);
 
     /// <inheritdoc />
     public ValueTask<UndoReadiness> CheckUndoAsync(CancellationToken cancellationToken)
@@ -164,7 +179,9 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
         List<List<UndoRedoInstance>> order = undo ? [.. _steps.AsEnumerable().Reverse()] : [.. _steps];
         List<List<UndoRedoInstance>> produced = [];
         bool lostCounter = false;
+        bool canPlayBack = true;
 
+        Owner = null;
         _bridge.BeginPlayback();
 
         try
@@ -175,12 +192,21 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 
                 if (i > 0 && !IsValid(step))
                 {
+                    if (canPlayBack)
+                    {
+                        PlayBack(produced);
+
+                        throw new UndoRefusedException(UndoReadiness.Obsolete(_bridge.Texts.Get(undo ? "UndoIgnored" : "RedoIgnored")));
+                    }
+
                     _bridge.Warn(_bridge.Texts.Get(undo ? "UndoIgnored" : "RedoIgnored"));
                     break;
                 }
 
                 // The instances of the other direction are built before any action of the step runs, so they capture the state that the action is about to change.
                 var counter = BuildCounter(step, isFirst: i == 0);
+
+                canPlayBack &= counter.Count == step.Count;
 
                 if (counter.Count > 0)
                     produced.Add(counter);
@@ -207,6 +233,13 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
             _bridge.EndUndoListAfterPlay();
     }
 
+    // Half of an entry would leave a level that never was, so nothing of it stays.
+    private static void PlayBack(List<List<UndoRedoInstance>> played)
+    {
+        foreach (UndoRedoInstance instance in played.AsEnumerable().Reverse().SelectMany(static step => step))
+            instance.UndoAction?.Invoke();
+    }
+
     // The first step is built before anything has changed, so a failure there refuses the play. The refusal is final: a factory that throws for a state throws again, and an entry that
     // stayed on top would block every older step. The history drops an obsolete entry without a barrier, as the legacy manager lost the step that it had popped. A failure in a later
     // step comes after the changes of the earlier ones, and the history ends: the exception goes on.
@@ -226,23 +259,4 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 
     private static bool IsValid(List<UndoRedoInstance> step)
         => step.All(static item => item.Valid is null || item.Valid());
-
-    /// <summary>
-    /// Tells whether a step still fits the level, for a play outside an entry (the revert of a batch); a check that throws is logged and answers that the step does not fit.
-    /// </summary>
-    /// <param name="step">The instances of the step.</param>
-    /// <returns><see langword="true"/> when every instance of the step can be played.</returns>
-    internal static bool IsStillValid(List<UndoRedoInstance> step)
-    {
-        try
-        {
-            return IsValid(step);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            s_logger.Error(exception, "The check of a step against the level failed.");
-
-            return false;
-        }
-    }
 }

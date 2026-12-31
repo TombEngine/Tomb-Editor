@@ -16,8 +16,10 @@ using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
+using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -49,10 +51,6 @@ internal static class Program
         UserSettingsMigration.CopyLatestWhenMissing();
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
-        // An agent starts WadTool.exe --mcp-relay to reach the running program. The relay creates no window and must come before anything that looks at the other instances.
-        if (AgentBridgeRelay.TryRun(args, AgentTools.WadTool, SuiteUserData.AgentSettingsFile))
-            return;
 
         var initialEvents = new List<LogEventInfo>();
 
@@ -88,9 +86,8 @@ internal static class Program
         Run(application, provider, args, log);
         application.Shutdown();
 
-        // The container ends before the process does, and before the log, because the exit below skips the end of this scope: the agent bridge waits for its stop and withdraws
-        // this window from the list of the running instances. The message loop is over, so the disposal waits without the context of the UI thread. The settings are written
-        // at the close of the window already.
+        // The container ends before the process does, and before the log, because the exit below skips the end of this scope. The message
+        // loop is over, so the disposal waits without the context of the UI thread. The settings are written at the close of the window already.
         _ = provider.DisposeAtExit();
         log.Dispose();
 
@@ -105,6 +102,12 @@ internal static class Program
 
         void ReportException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
+            if (provider.GetRequiredService<ExtensionFaults>().TryHandle(e.Exception))
+            {
+                e.Handled = true;
+                return;
+            }
+
             log.HandleException(e.Exception);
             messages.ShowError(e.Exception.ToString(), "WadTool - unhandled exception");
             e.Handled = true;
@@ -114,6 +117,9 @@ internal static class Program
         try
         {
             var startup = ParseArguments(args);
+            var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(provider);
+            extensions.Start(args);
+
             var mainWindow = provider.GetRequiredService<MainWindow>();
 
             // An update that another tool runs asks WadTool to save and close. The slot stays taken until the process ends.
@@ -123,18 +129,16 @@ internal static class Program
                 // The themes folder is read and watched once the window is up.
                 themes.StartWatching();
 
-                // The agent bridge starts when the user turned it on in Options, and the keys load without blocking the window; a failure of either is logged and the menus and buttons work.
-                _ = WadToolStartup.StartAsync(provider, mainWindow);
+                // The keys load without blocking the window; a failure is logged and the menus and buttons work.
+                _ = WindowKeys.StartAsync(provider, mainWindow);
+                extensions.ShowFailures();
 
-                // The loads can show a box, and the agent bridge is open already: they are the user's work, so the runs of an agent wait.
-                using (provider.GetRequiredService<UserRunActivity>().BeginUserRun())
-                {
-                    if (startup.ReferenceLevel is not null)
-                        provider.GetRequiredService<IReferenceLevelService>().Load(startup.ReferenceLevel);
-                    if (startup.Wad is not null)
-                        provider.GetRequiredService<WadToolShell>().Load(WadArea.Destination, startup.Wad);
-                }
+                if (startup.ReferenceLevel is not null)
+                    provider.GetRequiredService<IReferenceLevelService>().Load(startup.ReferenceLevel);
+                if (startup.Wad is not null)
+                    provider.GetRequiredService<WadToolShell>().Load(WadArea.Destination, startup.Wad);
             };
+            extensions.Follow(mainWindow);
             application.Run(mainWindow);
         }
         catch (Exception exception)

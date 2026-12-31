@@ -1,25 +1,30 @@
 #nullable enable
 
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
 
 namespace TombEditor.Features.DockableViews.RoomOptionsPanel;
 
 public partial class RoomOptionsView : UserControl
 {
-    private readonly RoomOptionsViewModel _viewModel;
+    private RoomOptionsViewModel? _viewModel;
 
     public RoomOptionsView()
     {
         InitializeComponent();
         RoomSearchComboBox.IsSearchable = static item => item is RoomListItem { IsEmpty: false };
-        _viewModel = new RoomOptionsViewModel(Editor.Instance);
-        DataContext = _viewModel;
-        tagsBox.IsKeyboardFocusWithinChanged += (_, _) => _viewModel.EndTagInput();
+        tagsBox.IsKeyboardFocusWithinChanged += (_, _) => _viewModel?.EndTagInput();
+    }
+
+    /// <summary>Shows the options of the selected room from now on.</summary>
+    /// <param name="viewModel">The view model, which the panel ends.</param>
+    internal void Attach(RoomOptionsViewModel viewModel)
+    {
+        _viewModel = viewModel;
+        DataContext = viewModel;
+        viewModel.ShowLevel();
     }
 
     public void FocusRoomSearch() => RoomSearchComboBox.OpenAndFocusSearch();
 
-    public void Cleanup() => _viewModel.Cleanup();
+    public void Cleanup() => _viewModel?.Cleanup();
 }

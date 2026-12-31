@@ -1,5 +1,5 @@
 using TombEditor.Features.Dialogs.Static;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.Dialogs.Static;
@@ -19,10 +19,10 @@ public class StaticWindowViewModelTests
     public void OkWithoutAnEditKeepsTheOcb(short ocb)
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TRNG);
+        using var workspace = Workspace.Create(TRVersion.Game.TRNG);
         var instance = new StaticInstance { Ocb = ocb };
-        editor.SelectedRoom.AddObject(editor.Level, instance);
-        var viewModel = new StaticWindowViewModel(instance, editor);
+        workspace.Room.AddObject(workspace.Level, instance);
+        var viewModel = workspace.MakeWindow<StaticWindowViewModel>(instance);
 
         Assert.AreEqual(ocb.ToString(), viewModel.OcbText);
 
@@ -35,10 +35,12 @@ public class StaticWindowViewModelTests
     public void ACheckBoxChangesOnlyItsFlag()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor(TRVersion.Game.TRNG);
+        using var workspace = Workspace.Create(TRVersion.Game.TRNG);
         var instance = new StaticInstance { Ocb = -32768 };
-        editor.SelectedRoom.AddObject(editor.Level, instance);
-        var viewModel = new StaticWindowViewModel(instance, editor) { DisableCollision = true };
+        workspace.Room.AddObject(workspace.Level, instance);
+        var viewModel = workspace.MakeWindow<StaticWindowViewModel>(instance);
+
+        viewModel.DisableCollision = true;
 
         viewModel.ConfirmCommand.Execute(null);
 

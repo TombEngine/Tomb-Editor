@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using TombEditor.Documents;
 using TombEditor.Lighting;
 using TombLib.LevelData;
 
@@ -42,15 +43,8 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
     /// </summary>
     public int ObjectCount => _record.ObjectCount;
 
-    /// <summary>
-    /// Gets the number of objects and triggers that the deletion removes.
-    /// </summary>
-    internal int DeletedCount => _record.Count;
-
-    /// <summary>
-    /// Gets the rooms that the deleted objects and triggers were part of.
-    /// </summary>
-    internal IEnumerable<Room> DeletedFrom => _record.Rooms;
+    internal override IEnumerable<Room> FindRooms()
+        => _record.Rooms;
 
     /// <summary>
     /// Records the objects (the children of a group instead of the group) and triggers among the given instances, which must still be
@@ -106,12 +100,12 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
 
     private void Restore()
     {
-        var restored = _record.Restore(Parent.Level, Parent.Changes);
+        var restored = _record.Restore(Parent.Level, Parent.Document);
 
         foreach (var instance in restored)
         {
             Parent.Lighting.UpdateRooms(LitRooms.Of(instance));
-            Parent.Changes.ObjectChange(instance, ObjectChangeType.Change);
+            Parent.Document.AnnounceObjectChange(instance, ObjectChangeType.Change);
         }
 
         if (restored.Count > 0)
@@ -128,6 +122,6 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
         if (Parent.Selection.Object is { } selected && _record.Contains(selected))
             Parent.Selection.Forget(selected);
 
-        _record.Delete(Parent.Level, Parent.Changes, Parent.Lighting);
+        _record.Delete(Parent.Level, Parent.Document, Parent.Lighting);
     }
 }

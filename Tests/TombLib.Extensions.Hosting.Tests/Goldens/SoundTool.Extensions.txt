@@ -1,0 +1,126 @@
+SoundTool.Extensions 1.0.0
+
+public sealed record SoundTool.Extensions.AddSound : SoundChange
+    public AddSound(CatalogSound Sound)
+    public CatalogSound Sound { get; init; }
+
+public sealed record SoundTool.Extensions.CatalogNotice
+    public CatalogNotice(long Revision)
+    public bool IsOwn { get; init; }
+    public long Revision { get; init; }
+
+public sealed record SoundTool.Extensions.CatalogSound
+    public CatalogSound(int Id)
+    public int Chance { get; init; }
+    public bool DisablePanning { get; init; }
+    public bool Equals(CatalogSound? other)
+    public override int GetHashCode()
+    public bool Global { get; init; }
+    public int Id { get; init; }
+    public bool Indexed { get; init; }
+    public SoundLoop Loop { get; init; }
+    public string Name { get; init; }
+    public int Pitch { get; init; }
+    public bool RandomPitch { get; init; }
+    public bool RandomVolume { get; init; }
+    public int Range { get; init; }
+    public IReadOnlyList<string> Samples { get; init; }
+    public int Volume { get; init; }
+
+public sealed record SoundTool.Extensions.ChangeSoundId : SoundChange
+    public ChangeSoundId(int Id, int NewId)
+    public int Id { get; init; }
+    public int NewId { get; init; }
+
+public sealed record SoundTool.Extensions.DeleteSound : SoundChange
+    public DeleteSound(int Id)
+    public int Id { get; init; }
+
+public interface SoundTool.Extensions.ICatalogFiles
+    Task<SoundFileOutcome> CreateAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<SoundFileOutcome> OpenAsync(string file, CancellationToken cancellationToken = default(CancellationToken))
+    Task<SoundFileOutcome> SaveAsync(string? file = null, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface SoundTool.Extensions.IMainSfxFiles
+    Task<MainSfxOutcome> BuildAsync(string file, string engine, string sampleFolder, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+    Task<MainSfxOutcome> UnpackAsync(string file, string sampleFolder, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface SoundTool.Extensions.IOpenCatalog
+    event Func<CatalogNotice, Task> Changed
+    string? FileName { get; }
+    event Func<CatalogNotice, Task> Opened
+    Task<SoundCatalog> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
+    long Revision { get; }
+    event Func<CatalogNotice, Task> Saved
+
+public interface SoundTool.Extensions.ISampleFiles
+    Task<SampleSearch?> FindAsync(IEnumerable<string> names, CancellationToken cancellationToken = default(CancellationToken))
+    Task<SoundFileOutcome> LoadReferenceAsync(string file, CancellationToken cancellationToken = default(CancellationToken))
+    event Func<ReferenceNotice, Task> ReferenceChanged
+    Task<SoundFileOutcome> UnloadReferenceAsync(CancellationToken cancellationToken = default(CancellationToken))
+
+public interface SoundTool.Extensions.ISoundEdits
+    Task<SoundEditOutcome> ApplyAsync(SoundEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<SoundEditOutcome> CheckAsync(SoundEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<UndoStep>> ReadUndoStepsAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task RunGroupAsync(string title, Func<Task> work)
+    Task<SoundEditOutcome> UndoOwnAsync(long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface SoundTool.Extensions.ISoundSelection
+    event Func<SoundSelectionNotice, Task> Changed
+    IReadOnlyList<int> Get()
+    void Select(IReadOnlyList<int> sounds)
+
+public sealed record SoundTool.Extensions.MainSfxOutcome : Outcome
+    public MainSfxOutcome(OutcomeKind Kind)
+    public int SampleCount { get; init; }
+    public IReadOnlyList<string> SilentSamples { get; init; }
+    public int SoundCount { get; init; }
+
+public sealed record SoundTool.Extensions.ReferenceNotice
+    public ReferenceNotice(string? ReferenceProject)
+    public string? ReferenceProject { get; init; }
+
+public sealed record SoundTool.Extensions.SampleSearch
+    public SampleSearch(string ReferenceProject, IReadOnlyList<string> Folders, IReadOnlyDictionary<string, string?> Files)
+    public IReadOnlyDictionary<string, string?> Files { get; init; }
+    public IReadOnlyList<string> Folders { get; init; }
+    public string ReferenceProject { get; init; }
+
+public sealed record SoundTool.Extensions.SetSound : SoundChange
+    public SetSound(CatalogSound Sound)
+    public CatalogSound Sound { get; init; }
+
+public sealed record SoundTool.Extensions.SoundCatalog
+    public SoundCatalog(IReadOnlyList<CatalogSound> Sounds, long Revision)
+    public string? FileName { get; init; }
+    public bool HasUnsavedChanges { get; init; }
+    public long Revision { get; init; }
+    public IReadOnlyList<CatalogSound> Sounds { get; init; }
+
+public abstract record SoundTool.Extensions.SoundChange
+
+public sealed record SoundTool.Extensions.SoundEdit
+    public SoundEdit(string Title, IReadOnlyList<SoundChange> Changes)
+    public IReadOnlyList<SoundChange> Changes { get; init; }
+    public long? ExpectedRevision { get; init; }
+    public string Title { get; init; }
+
+public sealed record SoundTool.Extensions.SoundEditOutcome : EditOutcome
+    public SoundEditOutcome(OutcomeKind Kind, long Revision)
+
+public sealed record SoundTool.Extensions.SoundFileOutcome : Outcome
+    public SoundFileOutcome(OutcomeKind Kind)
+
+public enum SoundTool.Extensions.SoundLoop : int
+    None = 0
+    OneShotWait = 1
+    OneShotRewound = 2
+    Looped = 3
+
+public static class SoundTool.Extensions.SoundMenus
+    public static ContextMenuPlace Sound { get; }
+
+public sealed record SoundTool.Extensions.SoundSelectionNotice
+    public SoundSelectionNotice(IReadOnlyList<int> Sounds)
+    public IReadOnlyList<int> Sounds { get; init; }

@@ -93,7 +93,7 @@ public class WadToolStaticEditorTests
             try
             {
                 panel.StaticPosition = new Vector3(100, 0, 0);
-                panel.StaticScale = 2.0f;
+                panel.StaticScale = new Vector3(2.0f);
                 panel.StaticRotation = new Vector3(0, 0, MathF.PI / 2.0f);
                 panel.UpdateLights();
                 Assert.AreEqual(0.75f, panel.Static.Mesh.VertexColors[0].X, 0.0001f);

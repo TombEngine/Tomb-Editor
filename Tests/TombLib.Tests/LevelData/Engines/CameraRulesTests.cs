@@ -45,7 +45,7 @@ public class CameraRulesTests
     public void ACopiedRoomKeepsItsFlybySequence_WhenItIsFreeAndTheEngineHasIt(TRVersion.Game version, ushort sequence, ushort expected)
     {
         var settings = new LevelSettings { GameVersion = version };
-        var args = new Room.CopyDependentLevelSettingsArgs([new FlybyCameraInstance { Sequence = 5 }], settings, settings, false);
+        var args = new CopyDependentLevelSettingsArgs([new FlybyCameraInstance { Sequence = 5 }], settings, settings, false);
 
         Assert.AreEqual(expected, args.ReassociateFlyBySequence(sequence));
     }

@@ -4,17 +4,19 @@ using TombLib.LevelData;
 
 namespace TombEditor.Controls.Panel3D;
 
-public partial class Panel3D
+internal partial class Panel3D
 {
     private bool TryGetSelectedFlybySequence(out int sequence)
     {
-        if (_editor.SelectedObject is FlybyCameraInstance flyby)
+        ObjectInstance? selected = _selection.Value.Object;
+
+        if (selected is FlybyCameraInstance flyby)
         {
             sequence = flyby.Sequence;
             return true;
         }
 
-        if (_editor.SelectedObject is ObjectGroup group)
+        if (selected is ObjectGroup group)
         {
             bool hasFlyby = false;
             int selectedSequence = 0;

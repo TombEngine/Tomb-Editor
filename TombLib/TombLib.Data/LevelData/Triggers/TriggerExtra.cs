@@ -1,5 +1,7 @@
 #nullable enable
 
+using TombLib.LevelData.Analysis;
+
 namespace TombLib.LevelData.Triggers;
 
 /// <summary>
@@ -13,11 +15,14 @@ public static class TriggerExtra
 
     private const int EndOfSector = 0x80;
 
+    private static readonly FindingFormat s_misread = new("Triggers.ExtraMisread", "The extra value of the trigger '{0}' is {1}, but {2} reads it as {3}: it has room for a number from 0 to {4}.");
+    private static readonly FindingFormat s_misreadAndCut = new("Triggers.ExtraMisreadAndCut", "The extra value of the trigger '{0}' is {1}, but {2} reads it as {3} and leaves out the triggers that follow it in its sector: it has room for a number from 0 to {4}.");
+
     /// <summary>Says what the engine makes of an extra value that has no room.</summary>
     /// <param name="settings">The settings of the level.</param>
     /// <param name="trigger">The trigger.</param>
     /// <returns>A sentence, or <see langword="null"/> when the extra value fits or the trigger has none.</returns>
-    public static string? DescribeMisread(LevelSettings settings, TriggerInstance trigger)
+    public static FindingText? DescribeMisread(LevelSettings settings, TriggerInstance trigger)
     {
         if (!settings.Engine.Triggers.HasExtraValue || trigger.TriggerType == TriggerType.ConditionNg || trigger.TargetType is not (TriggerTargetType.FlipEffect or TriggerTargetType.ActionNg)
             || trigger.Extra is not TriggerParameterUshort { Key: > MaxValue } extra)
@@ -25,9 +30,9 @@ public static class TriggerExtra
             return null;
         }
 
-        string lost = (extra.Key & EndOfSector) != 0 ? " and leaves out the triggers that follow it in its sector" : string.Empty;
+        FindingFormat format = (extra.Key & EndOfSector) != 0 ? s_misreadAndCut : s_misread;
 
         // A negative value is stored in all 16 bits.
-        return $"The extra value of the trigger '{trigger}' is {unchecked((short)extra.Key)}, but {settings.Engine.Name} reads it as {extra.Key & MaxValue}{lost}: it has room for a number from 0 to {MaxValue}.";
+        return format.With(trigger, unchecked((short)extra.Key), settings.Engine.Name, extra.Key & MaxValue, MaxValue);
     }
 }

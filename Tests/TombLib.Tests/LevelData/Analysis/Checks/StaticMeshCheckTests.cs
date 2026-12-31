@@ -25,7 +25,42 @@ public class StaticMeshCheckTests
         LevelFinding finding = new StaticMeshCheck().Run(builder.Build()).Single();
 
         Assert.AreEqual((room.Room, new VectorInt2(2, 3)), (finding.Room, finding.Sector));
-        StringAssert.Contains(finding.Message, "99328 units");
+        StringAssert.Contains(finding.Message.ToString(), "99328 units");
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 49u, 0)]
+    [DataRow(TRVersion.Game.TR1, 50u, 1)]
+    [DataRow(TRVersion.Game.TR1X, 50u, 0)]
+    [DataRow(TRVersion.Game.TR2, 50u, 0)]
+    public void AStaticInASlotThatTr1DoesNotHaveIsOneFinding(TRVersion.Game version, uint slot, int expected)
+    {
+        LevelBuilder builder = Level(out RoomBuilder room, Static(slot, new BoundingBox(Vector3.Zero, new Vector3(100))));
+        builder.Level.Settings.GameVersion = version;
+        Place(room, slot, 2, 3);
+        Place(room, slot, 4, 3);
+
+        LevelFinding[] findings = [.. new StaticMeshCheck().Run(builder.Build())];
+
+        Assert.AreEqual(expected, findings.Length);
+        Assert.IsTrue(expected == 0 || findings[0].Message.ToString().Contains("in the slot 50, but TR1 has places for 0 to 49", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, false, 1)]
+    [DataRow(TRVersion.Game.TR1, true, 0)]
+    [DataRow(TRVersion.Game.TR1X, false, 0)]
+    public void StaticsInSuchSlotsThatAreNotPlacedAreOneFindingOfTheLevel_UnlessTheLevelLeavesThemOut(TRVersion.Game version, bool removesUnused, int expected)
+    {
+        var bounds = new BoundingBox(Vector3.Zero, new Vector3(100));
+        LevelBuilder builder = Level(out _, Static(49, bounds), Static(58, bounds), Static(70, bounds));
+        builder.Level.Settings.GameVersion = version;
+        builder.Level.Settings.RemoveUnusedObjects = removesUnused;
+
+        LevelFinding[] findings = [.. new StaticMeshCheck().Run(builder.Build())];
+
+        Assert.AreEqual(expected, findings.Length);
+        Assert.IsTrue(expected == 0 || (findings[0].Room is null && findings[0].Message.ToString().Contains("in the slots 58, 70, but TR1", StringComparison.Ordinal)));
     }
 
     [TestMethod]
@@ -47,7 +82,31 @@ public class StaticMeshCheckTests
         LevelFinding[] findings = [.. new StaticMeshCheck().Run(builder.Build())];
 
         CollectionAssert.AreEqual(new[] { new VectorInt2(2, 3), new VectorInt2(5, 5) }, findings.Select(static finding => finding.Sector).ToArray());
-        StringAssert.Contains(findings[0].Message, "(car), 1750 x 540 x 700 units");
+        StringAssert.Contains(findings[0].Message.ToString(), "(car), 1750 x 540 x 700 units");
+        Assert.IsTrue(findings.All(static finding => finding.Severity == LevelFindingSeverity.Information), "A light beam or a bush is as large and meant so.");
+    }
+
+    [TestMethod]
+    public void TheFindingOfAStaticNamesEveryRoomWhereItIsOne()
+    {
+        WadStatic hill = Static(Hill, new BoundingBox(new Vector3(39936, 500, 0), new Vector3(99328, 0, 100)));
+        LevelBuilder builder = Level(out RoomBuilder room, hill, Body(1, "wardrobe", new Vector3(-250, 0, -200), new Vector3(250, 850, 200)));
+        RoomBuilder second = builder.AddRoom("Second", 8, 8, new VectorInt3(20, 0, 0));
+        RoomBuilder third = builder.AddRoom("Third", 8, 8, new VectorInt3(40, 0, 0));
+
+        foreach (RoomBuilder place in new[] { room, second, second, third })
+            Place(place, Hill, 2, 3);
+
+        // In the second room it is too small to matter.
+        Place(room, 1, 3, 3);
+        Place(third, 1, 3, 3);
+        second.Add(new StaticInstance { WadObjectId = new WadStaticId(1), Position = new Vector3(3584, 0, 3584), Scale = 0.1f });
+
+        LevelFinding[] findings = [.. new StaticMeshCheck().Run(builder.Build())];
+
+        Assert.AreEqual(2, findings.Length);
+        CollectionAssert.AreEqual(new[] { room.Room, second.Room, third.Room }, findings[0].Rooms.ToArray());
+        CollectionAssert.AreEqual(new[] { room.Room, third.Room }, findings[1].Rooms.ToArray());
     }
 
     [TestMethod]

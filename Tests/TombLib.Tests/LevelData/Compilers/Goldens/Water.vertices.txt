@@ -1,8 +1,8 @@
 == TombEngine ==
-room Shore: vertices n=56 fnv=aaeb770ab9660b39, polygons n=59 fnv=1159e476613b5b5b
-room Lagoon: vertices n=56 fnv=d686b9cdae147ccd, polygons n=59 fnv=833f33ec81ccfa96
-room Beach: vertices n=56 fnv=aaeb770ab9660b39, polygons n=59 fnv=1159e476613b5b5b
-room Pool: vertices n=74 fnv=92a0150d08f4cd3d, polygons n=80 fnv=d191d844616cd72d
+room Shore: vertices n=56 fnv=aaeb770ab9660b39, polygons n=59 fnv=07f2b63316c262a5
+room Lagoon: vertices n=56 fnv=d686b9cdae147ccd, polygons n=59 fnv=abba402041eef28c
+room Beach: vertices n=56 fnv=aaeb770ab9660b39, polygons n=59 fnv=07f2b63316c262a5
+room Pool: vertices n=74 fnv=92a0150d08f4cd3d, polygons n=80 fnv=0ebc2d253de53d0f
 == TR5 ==
 room Shore: vertices n=56 fnv=b24d220f250c5aee
 room Lagoon: vertices n=56 fnv=d5a8343298793d65

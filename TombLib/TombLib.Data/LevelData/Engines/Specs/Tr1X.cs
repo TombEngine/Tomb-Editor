@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Numerics;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 
@@ -19,9 +20,10 @@ internal static class Tr1X
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasReverb = true,
-            MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
-            MaxFlipGroupInRoomPanel = 14,
-            HasSkyAndOutsideInRoomPanel = true,
+            MaxFlipGroup = static _ => 9,
+            FlipsAllRooms = static settings => !settings.TrxUseAlternateGroups,
+            MaxFlipGroupInRoomPanel = 9,
+            HasSkyAndOutside = true,
             HasCold = true,
             HasDamage = true,
             HasVerticalPortalsToEveryRoom = true,
@@ -35,12 +37,23 @@ internal static class Tr1X
             HasBeetle = true,
             HasTriggerTriggerer = true,
             HasMineCart = true,
-            HasTriangles = true
+            HasTriangles = true,
+            HasSlidesInQuicksand = false
         },
 
         Lara = Tr1.Spec.Lara with
         {
             CanCrawl = true
+        },
+
+        Fog = Tr1.Spec.Fog with
+        {
+            DistanceFormula = DistanceFogFormula.FadesByDistance,
+
+            // What the options of the player start with.
+            DefaultDistance = new(Vector3.Zero, 22.0f, 30.0f),
+            Script = FogScript.TrxGameFlow,
+            ScriptGame = 1
         },
 
         Cameras = Tr1.Spec.Cameras with
@@ -71,6 +84,8 @@ internal static class Tr1X
 
         Objects = Tr1.Spec.Objects with
         {
+            MaxStaticSlot = null,
+            NeedsLightForSpritePickups = false,
             HasLuaNames = true,
             HasLuaProperties = true
         },
@@ -85,8 +100,14 @@ internal static class Tr1X
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
             MisreadTypes = [],
             TargetTypes = [.. Tr1.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
-            MaxFlipMap = null,
-            HasSignedTimer = true
+            HarmlessFlipEffects = null,
+            NeedsFlipForEffects = false,
+            IgnoresTimerOfEffects = false,
+            HasSignedTimer = true,
+
+            // The number names a level of the script, and 0 stands for the next one.
+            FinishesToNextLevelOnly = false,
+            HasFixedLevelOrder = false
         },
 
         Sounds = Tr1.Spec.Sounds with

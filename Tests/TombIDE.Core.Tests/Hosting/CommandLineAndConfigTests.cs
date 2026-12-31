@@ -45,6 +45,28 @@ public class CommandLineAndConfigTests
 	}
 
 	[TestMethod]
+	public void TheSwitchThatLeavesTheExtensionsOutIsNoFile()
+	{
+		CommandLineOptions options = CommandLineOptions.Parse(["--No-Extensions", "game.trproj"]);
+
+		Assert.IsTrue(options.NoExtensions);
+		CollectionAssert.AreEqual(new[] { "game.trproj" }, options.Files.ToArray());
+		Assert.IsFalse(CommandLineOptions.Parse(["game.trproj"]).NoExtensions);
+	}
+
+	[TestMethod]
+	public void TheFolderOfAnExtensionIsNoFile_AndIsNotHandedOver()
+	{
+		string[] args = ["--extension", "Backup", "game.trproj", "--extension=Other"];
+		CommandLineOptions options = CommandLineOptions.Parse(args);
+
+		CollectionAssert.AreEqual(new[] { "Backup", "Other" }, options.Extensions.ToArray());
+		CollectionAssert.AreEqual(new[] { "game.trproj" }, options.Files.ToArray());
+		Assert.AreEqual(1, IdeInstance.HandOverArguments(args).Count);
+		Assert.AreEqual(string.Empty, CommandLineOptions.Parse(["--extension"]).Extensions.Single());
+	}
+
+	[TestMethod]
 	public void ASwitchWithoutAValueNamesNothingAndIsNotAFile()
 	{
 		CommandLineOptions options = CommandLineOptions.Parse(["--config-dir"]);

@@ -13,13 +13,6 @@ public static class PointerState
     /// <summary>Restores the native pointer after a matching hide operation.</summary>
     public static void Show() => ShowCursor(true);
 
-    /// <summary>Gets or sets the cursor used while a pointer gesture is active.</summary>
-    public static Cursor? CurrentCursor
-    {
-        get => Mouse.OverrideCursor;
-        set => Mouse.OverrideCursor = value;
-    }
-
     /// <summary>Applies a WPF system cursor to a native rendering surface.</summary>
     public static void ApplyCursor(Cursor? cursor)
     {

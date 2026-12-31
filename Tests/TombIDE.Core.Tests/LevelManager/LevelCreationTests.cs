@@ -71,7 +71,7 @@ public class LevelCreationTests
 	}
 
 	[TestMethod]
-	public async Task ANewLevelHasItsFolderItsLevelFileItsProjectFileAndAnEntryInTheProject()
+	public async Task ANewLevelHasItsFolderItsPrj2FileAndAnEntryInTheProject()
 	{
 		(FixtureProject fixture, Project project) = CreateProject(EngineIds.Trle);
 
@@ -79,9 +79,7 @@ public class LevelCreationTests
 
 		Assert.AreEqual("Levels/Tide Pool", fixture.Relative(result.Level.Directory));
 		Assert.IsFalse(result.Level.IsExternal);
-		Assert.IsTrue(result.Level.IsListed);
-		Assert.IsTrue(File.Exists(fixture.Absolute("Levels/Tide Pool/tide_pool.prj2")));
-		StringAssert.Contains(File.ReadAllText(fixture.Absolute("Levels/Tide Pool/project.trlvl")), "<Name>Tide Pool</Name>");
+		CollectionAssert.AreEqual(new[] { "tide_pool.prj2" }, Directory.GetFiles(result.Level.Directory).Select(Path.GetFileName).ToArray());
 		Assert.IsNull(result.Registration, "No script section is generated unless it is asked for");
 		Assert.AreEqual(new LevelEntry("Tide Pool", "Levels/Tide Pool", null), result.Project.Document.Levels[^1]);
 		Assert.AreEqual(4, result.Project.ListLevels().Count);

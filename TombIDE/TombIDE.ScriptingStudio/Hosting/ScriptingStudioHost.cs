@@ -13,8 +13,12 @@ using System.Windows;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Automation;
 using TombIDE.ScriptingStudio.Building;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Editing;
+using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Scripting.Building;
 using TombLib.Workbench.Palette;
 
@@ -69,6 +73,18 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	/// <inheritdoc/>
 	public event EventHandler? ExitRequested;
 
+	/// <inheritdoc/>
+	public event EventHandler? Started;
+
+	/// <inheritdoc/>
+	public event EventHandler<StudioEditorMenuEventArgs>? EditorMenuOpening;
+
+	/// <inheritdoc/>
+	public event EventHandler<StudioScriptBuiltEventArgs>? ScriptBuilt;
+
+	/// <inheritdoc/>
+	public bool HasStarted => _isStarted && !_stopped && Startup.IsCompletedSuccessfully;
+
 	/// <summary>
 	/// Gets the task of the startup steps, which <see cref="Start"/> starts and does not wait for; <see cref="Task.CompletedTask"/> before the studio is started.
 	/// </summary>
@@ -104,6 +120,15 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 	/// <inheritdoc/>
 	public IScriptingStudioRequests Requests => _scope.ServiceProvider.GetRequiredService<ScriptRequestRouter>();
+
+	/// <inheritdoc/>
+	public IStudioScripts Scripts => _scope.ServiceProvider.GetRequiredService<StudioScripts>();
+
+	/// <inheritdoc/>
+	public IStudioProblems Problems => _scope.ServiceProvider.GetRequiredService<StudioProblems>();
+
+	/// <inheritdoc/>
+	public IStudioPanes Panes => _scope.ServiceProvider.GetRequiredService<ExtensionPanes>();
 
 	/// <inheritdoc/>
 	public bool IsMounted => _decorator is not null;
@@ -158,6 +183,21 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		Startup = RunStartupStepsAsync();
 
 		_projectScope.SetStartup(Startup);
+
+		_ = TellStartedAsync();
+	}
+
+	/// <inheritdoc/>
+	public async Task<bool> StartAndWaitAsync(CancellationToken cancellationToken = default)
+	{
+		if (_stopped)
+			return false;
+
+		Start();
+
+		await Startup.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		return !_stopped;
 	}
 
 	/// <inheritdoc/>
@@ -218,15 +258,8 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 	/// <inheritdoc/>
 	public async Task<ScriptBuildReport> BuildScriptAsync(CancellationToken cancellationToken = default)
 	{
-		if (_stopped)
-			return new ScriptBuildReport(ScriptBuildOutcome.NotRun, [], TimeSpan.Zero);
-
-		Start();
-
 		// The builders read the settings and the documents that the startup steps load.
-		await Startup.WaitAsync(cancellationToken).ConfigureAwait(true);
-
-		if (_stopped)
+		if (!await StartAndWaitAsync(cancellationToken).ConfigureAwait(true))
 			return new ScriptBuildReport(ScriptBuildOutcome.NotRun, [], TimeSpan.Zero);
 
 		BuildService build = _scope.ServiceProvider.GetRequiredService<BuildService>();
@@ -234,13 +267,16 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		if (!build.HasBuilders)
 			return new ScriptBuildReport(ScriptBuildOutcome.NoBuilder, [], TimeSpan.Zero);
 
-		BuildOutcome? outcome = await build.BuildAsync(cancellationToken, ScriptBuildTrigger.Agent).ConfigureAwait(true);
+		BuildOutcome? outcome = await build.BuildAsync(cancellationToken, ScriptBuildTrigger.Program).ConfigureAwait(true);
 
 		if (outcome is null)
 			return new ScriptBuildReport(ScriptBuildOutcome.NotRun, [], TimeSpan.Zero);
 
-		return new ScriptBuildReport(outcome.Succeeded ? ScriptBuildOutcome.Succeeded : ScriptBuildOutcome.Failed, outcome.Problems, outcome.Duration);
+		return Report(outcome);
 	}
+
+	private static ScriptBuildReport Report(BuildOutcome outcome)
+		=> new(outcome.Succeeded ? ScriptBuildOutcome.Succeeded : ScriptBuildOutcome.Failed, outcome.Problems, outcome.Duration);
 
 	/// <inheritdoc/>
 	public bool HasUnsavedWork
@@ -399,6 +435,23 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 			logger.LogDebug("The startup step {Step} took {Milliseconds} ms.", name, clock.ElapsedMilliseconds);
 		}
+	}
+
+	private async Task TellStartedAsync()
+	{
+		await ObserveAsync(Startup).ConfigureAwait(true);
+
+		if (!HasStarted)
+			return;
+
+		// A studio that was put together without its editors or its builders has nothing to tell of them.
+		if (_scope.ServiceProvider.GetService<EditorContextMenus>() is { } menus)
+			menus.Opening += (_, e) => EditorMenuOpening?.Invoke(this, e);
+
+		if (_scope.ServiceProvider.GetService<BuildService>() is { } builds)
+			builds.Finished += (_, e) => ScriptBuilt?.Invoke(this, new StudioScriptBuiltEventArgs(Report(e.Outcome), e.Outcome.Trigger == ScriptBuildTrigger.Save));
+
+		Started?.Invoke(this, EventArgs.Empty);
 	}
 
 	private async Task RunStopStepsAsync()

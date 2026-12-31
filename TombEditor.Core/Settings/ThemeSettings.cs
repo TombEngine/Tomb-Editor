@@ -121,6 +121,14 @@ public static class ThemeSettings
         "viewColors.slideDirection", View, ColorText.Format(ColorScheme.Default.ColorSlideDirection),
         "Slide direction", "The arrows of the direction that a slope slides Lara to.");
 
+    public static SettingDescriptor<string> EnemyReach { get; } = Color(
+        "viewColors.enemyReach", View, ColorText.Format(ColorScheme.Default.ColorEnemyReach),
+        "Enemy reach", "The floor that the selected enemy can get to.");
+
+    public static SettingDescriptor<string> EnemyReachBox { get; } = Color(
+        "viewColors.enemyReachBox", View, ColorText.Format(ColorScheme.Default.ColorEnemyReachBox),
+        "Enemy reach - Box sectors", "The sectors with the Box flag that the selected enemy can get to while nothing blocks them.");
+
     public static SettingDescriptor<string> RoomsAbove2D { get; } = Color(
         "viewColors.roomsAbove2D", View, ColorText.Format(ColorScheme.Default.Color2DRoomsAbove),
         "2D map - rooms above current", "The rooms above the current room on the 2D map.");
@@ -169,6 +177,8 @@ public static class ThemeSettings
         new(IllegalSlope, nameof(ColorScheme.ColorIllegalSlope)),
         new(SeamCrack, nameof(ColorScheme.ColorSeamCrack)),
         new(SlideDirection, nameof(ColorScheme.ColorSlideDirection)),
+        new(EnemyReach, nameof(ColorScheme.ColorEnemyReach)),
+        new(EnemyReachBox, nameof(ColorScheme.ColorEnemyReachBox)),
         new(RoomsAbove2D, nameof(ColorScheme.Color2DRoomsAbove)),
         new(RoomsBelow2D, nameof(ColorScheme.Color2DRoomsBelow)),
         new(RoomsMoved2D, nameof(ColorScheme.Color2DRoomsMoved))

@@ -1,16 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Nickelony.Toolkit.UserPipes;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using TestSupport;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
-using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -29,8 +25,7 @@ using WadTool.Tests.Infrastructure;
 namespace WadTool.Tests;
 
 /// <summary>
-/// The composition root of WadTool over fake dialogs and message boxes and settings in memory, with the file of the key bindings and the agent settings of the suite in a folder of
-/// its own. The dialog host of TombLib.WPF is registered as <c>WPFInitializer</c> registers it, over a catalog of the views that a test gives (the views of the program with
+/// The composition root of WadTool over fake dialogs and message boxes and settings in memory, with the file of the key bindings in a folder of its own. The dialog host of TombLib.WPF is registered as <c>WPFInitializer</c> registers it, over a catalog of the views that a test gives (the views of the program with
 /// <c>realDialogs</c>).
 /// It must be built on the UI thread of the test application (<c>StaUiThread</c>), where the command host takes its dispatcher.
 /// </summary>
@@ -42,25 +37,12 @@ internal sealed class WadToolTestHost : IDisposable
     public WadToolTestHost(
         WadToolSettingsSession? session = null,
         WadHistoryOptions? history = null,
-        string? agentBridgeName = null,
-        bool useRealPrompt = false,
-        bool agentEnabled = false,
-        string? agentSettingsFile = null,
         bool realDialogs = false,
         TombEngineReferenceWad? referenceWad = null,
-        Action<DialogCatalog>? registerDialogs = null)
+        Action<DialogCatalog>? registerDialogs = null,
+        Action<IServiceCollection>? configure = null)
     {
         Directory.CreateDirectory(_folder);
-
-        AgentSettingsFile = agentSettingsFile ?? Path.Combine(_folder, "AgentSettings.json");
-
-        if (agentEnabled)
-        {
-            using var seed = new SuiteAgentSettingsStore(AgentSettingsFile);
-
-            seed.Load();
-            _ = seed.Update(AgentTools.WadToolId, static current => current with { Enabled = true });
-        }
 
         // The program sets the synchronization context of the UI thread before it builds the container, and the services that post to it find it there.
         SynchronizationContext.SetSynchronizationContext(new SynchronizationContext());
@@ -70,7 +52,6 @@ internal sealed class WadToolTestHost : IDisposable
 
         var services = new ServiceCollection();
 
-        services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(new CapturingLoggerProvider(LogLines)));
         services.AddSingleton<IMessageService>(Messages);
         services.AddSingleton<IMessageBoxService>(Messages);
         services.AddDialogHost(registerDialogs ?? (realDialogs ? WadToolDialogCatalog.Register : null));
@@ -84,10 +65,6 @@ internal sealed class WadToolTestHost : IDisposable
 
         services.AddSingleton<IPreviewPanelFactory, TestPreviewPanelFactory>();
         services.AddTransient<ILocalizationService, LocalizationService>();
-        if (!useRealPrompt)
-            services.AddSingleton<IAgentApprovalPrompt>(Prompt);
-
-        AgentBridgeName = agentBridgeName ?? "t" + Guid.NewGuid().ToString("N")[..20];
 
         if (history is not null)
             services.AddSingleton(history);
@@ -95,24 +72,14 @@ internal sealed class WadToolTestHost : IDisposable
         if (referenceWad is not null)
             services.AddSingleton(referenceWad);
 
-        services.AddWadTool(Session, KeyBindingsFile, AgentBridgeName, AgentSettingsFile);
+        configure?.Invoke(services);
+        services.AddWadTool(Session, KeyBindingsFile);
 
         // A dependency cycle through the factories of the program throws with its path instead of hanging the test run, as it hangs the start of the program.
         services.GuardFactoryCycles();
 
         Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         Wads = new TestWads(Provider);
-    }
-
-    /// <summary>The lines that the bridge and the library logged, as "Level: message". Read it through <see cref="LogSnapshot"/>: the bridge logs from its own threads.</summary>
-    public List<string> LogLines { get; } = [];
-
-    /// <summary>Copies the logged lines under the lock of the list.</summary>
-    /// <returns>The lines so far.</returns>
-    public string[] LogSnapshot()
-    {
-        lock (LogLines)
-            return [.. LogLines];
     }
 
     public TestWadToolDialogs Dialogs { get; } = new();
@@ -123,14 +90,6 @@ internal sealed class WadToolTestHost : IDisposable
     public TestMessages Messages { get; } = new();
 
     public WadToolSettingsSession Session { get; }
-
-    public FakeAgentPrompt Prompt { get; } = new();
-
-    /// <summary>The name of the agent bridge, which is unique for every host of a test, so no test touches the pipe of a running program.</summary>
-    public string AgentBridgeName { get; }
-
-    /// <summary>The name of the pipe of the agent bridge.</summary>
-    public string PipeName => UserPipeOperations.PipeName("nmcp", AgentBridgeName);
 
     /// <summary>Gets the undo history of the destination wad.</summary>
     public Nickelony.Toolkit.Undo.UndoHistory History => WadHistory.History;
@@ -148,6 +107,12 @@ internal sealed class WadToolTestHost : IDisposable
         return WadEditorSessions.Of(destination).Open(new WadObjectTarget(destination, id));
     }
 
+    /// <summary>Removes objects of the destination wad as one step, as the Delete command does after its question; a test opens the wad first.</summary>
+    /// <param name="ids">The objects.</param>
+    /// <returns>The number of objects that were removed.</returns>
+    public int RemoveObjects(params IWadObjectId[] ids)
+        => Shell.RemoveObjects(ids);
+
     /// <summary>Selects objects in the tree of a wad, as the tree of the main window reports what the user selected; a test opens the wad first.</summary>
     /// <param name="area">The tree.</param>
     /// <param name="ids">The ids, in the order of the tree.</param>
@@ -155,13 +120,6 @@ internal sealed class WadToolTestHost : IDisposable
         => WadTreeSelection.Of(Workspace.Get(area) ?? throw new InvalidOperationException("The test has not opened a wad in the " + area + " role.")).Set(ids);
 
     public string KeyBindingsFile { get; }
-
-    /// <summary>The agent settings of the suite of this host; a test that plays two windows of one user gives both the same file.</summary>
-    public string AgentSettingsFile { get; }
-
-    public SuiteAgentSettingsStore AgentSettings => Provider.GetRequiredService<SuiteAgentSettingsStore>();
-
-    public AgentToolController AgentController => Provider.GetRequiredService<AgentToolController>();
 
     public ServiceProvider Provider { get; }
 
@@ -173,6 +131,9 @@ internal sealed class WadToolTestHost : IDisposable
 
     public CommandHost Host => Provider.GetRequiredService<CommandHost>();
 
+    /// <summary>Gets the operations of the main window, which the commands run.</summary>
+    public WadToolShell Shell => Provider.GetRequiredService<WadToolShell>();
+
     public void Dispose()
     {
         Provider.Dispose();
@@ -180,28 +141,5 @@ internal sealed class WadToolTestHost : IDisposable
 
         if (Directory.Exists(_folder))
             Directory.Delete(_folder, recursive: true);
-    }
-}
-
-internal sealed class CapturingLoggerProvider(List<string> lines) : ILoggerProvider
-{
-    public ILogger CreateLogger(string categoryName)
-        => new CapturingLogger(lines);
-
-    public void Dispose() { }
-
-    private sealed class CapturingLogger(List<string> lines) : ILogger
-    {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
-            => null;
-
-        public bool IsEnabled(LogLevel logLevel)
-            => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            lock (lines)
-                lines.Add($"{logLevel}: {formatter(state, exception)}" + (exception is null ? string.Empty : " | " + exception.Message));
-        }
     }
 }

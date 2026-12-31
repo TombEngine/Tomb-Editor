@@ -1,0 +1,10 @@
+{
+  "id": "TombEditor.TriggerLinks",
+  "name": "Trigger links",
+  "version": "1.0",
+  "author": "Tomb Engine Team",
+  "description": "Draws arrows in the 3D view from a trigger to the objects that it acts on, for the triggers and objects that you select.",
+  "programs": {
+    "TombEditor": "TombEditor.TriggerLinks.dll"
+  }
+}

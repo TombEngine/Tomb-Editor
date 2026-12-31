@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Documents;
 using TombLib.LevelData;
 
 namespace TombEditor;
@@ -37,6 +38,9 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
         RedoInstance = () => new LuaNamesUndoInstance(Parent, _objects, _undoneNames, _currentNames);
     }
 
+    internal override IEnumerable<Room> FindRooms()
+        => _objects.Select(static instance => instance.Room).OfType<Room>();
+
     /// <summary>
     /// Gives every object that supports a Lua name and has none a generated name, and pushes one undo step that restores the
     /// previous names. Pushes nothing when no name changed. Returns the number of objects that were offered a name.
@@ -47,12 +51,12 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
     /// <summary>
     /// Gives an object that has no Lua name a generated one, in one undo step, and announces the change. An object with a name stays as it is.
     /// </summary>
-    /// <param name="editor">The editor that has the level of the object open.</param>
+    /// <param name="undo">The undo history of the level of the object.</param>
     /// <param name="target">The object.</param>
-    public static void GenerateMissing(Editor editor, PositionAndScriptBasedObjectInstance target)
+    public static void GenerateMissing(EditorUndoManager undo, PositionAndScriptBasedObjectInstance target)
     {
-        if (GenerateMissing(editor.UndoManager, [target]) > 0)
-            editor.ObjectChange(target, ObjectChangeType.Change);
+        if (GenerateMissing(undo, [target]) > 0)
+            undo.Document.AnnounceObjectChange(target, ObjectChangeType.Change);
     }
 
     private static int GenerateMissing(EditorUndoManager undo, IEnumerable<PositionAndScriptBasedObjectInstance> objects)
@@ -105,6 +109,6 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
         for (int index = 0; index < _objects.Count; index++)
             _objects[index].LuaName = _undoneNames[index];
 
-        Parent.Changes.ObjectChange(_objects, ObjectChangeType.Change);
+        Parent.Document.AnnounceObjectChange(_objects, ObjectChangeType.Change);
     }
 }

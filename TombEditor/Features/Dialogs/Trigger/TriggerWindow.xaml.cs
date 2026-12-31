@@ -4,7 +4,6 @@ using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.NG;
 using TombLib.WPF.Dialogs;
@@ -34,7 +33,6 @@ public partial class TriggerWindow : DialogView
         if (_vm is null)
             return;
 
-        SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "Trigger");
         Initialize(_vm.Trigger);
 
         // The height is locked; only the width can be changed.

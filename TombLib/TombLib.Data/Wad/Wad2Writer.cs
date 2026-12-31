@@ -58,6 +58,7 @@ namespace TombLib.Wad
             WriteStatics(chunkIO, wad, textureTable);
             WriteMetadata(chunkIO, wad);
             WriteAnimatedTextures(chunkIO, wad.AnimatedTextureSets, textureTable);
+            wad.ExtensionParts.Write(chunkIO, Wad2Chunks.ExtensionData);
             chunkIO.WriteChunkEnd();
         }
 
@@ -428,6 +429,7 @@ namespace TombLib.Wad
 
                         // Write Lua properties (Level 1)
                         WriteLuaProperties(chunkIO, m.LuaProperties);
+                        Wad2ScaleNotes.Write(chunkIO, m.ScaleNote);
                     });
                 }
             });
@@ -476,6 +478,7 @@ namespace TombLib.Wad
 
                         // Write Lua properties (Level 1)
                         WriteLuaProperties(chunkIO, s.LuaProperties);
+                        Wad2ScaleNotes.Write(chunkIO, s.ScaleNote);
                     });
                 }
             });

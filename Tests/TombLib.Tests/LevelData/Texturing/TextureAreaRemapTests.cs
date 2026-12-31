@@ -8,7 +8,7 @@ using TombLib.Utils;
 namespace TombLib.Tests.LevelData.Texturing;
 
 /// <summary>
-/// The move of the texturing that uses one area of a texture to another area, which Remap texture of the editor and <c>textures.replace</c> share: the faces and frames whose corners lie inside
+/// The move of the texturing that uses one area of a texture to another area, as Remap texture of the editor makes it: the faces and frames whose corners lie inside
 /// the source area move to the destination, scaled, and the others stay.
 /// </summary>
 [TestClass]

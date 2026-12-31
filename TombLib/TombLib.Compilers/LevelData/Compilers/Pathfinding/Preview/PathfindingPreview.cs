@@ -2,9 +2,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 
@@ -14,7 +17,7 @@ namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 /// overlaps and zones are the ones the level file would get.
 /// </summary>
 /// <remarks>
-/// The preview reads the level when it is built and keeps no link to later changes: <see cref="PathfindingPreviewCache"/> builds it again when the level changes.
+/// The preview keeps no link to later changes of the level. Where the level goes on changing during the build, a <see cref="PathfindingSnapshot"/> builds it on another thread.
 /// Box heights are read in world units with Y up (<see cref="FloorOf"/>), whatever unit the engine stores.
 /// </remarks>
 public sealed class PathfindingPreview
@@ -24,34 +27,43 @@ public sealed class PathfindingPreview
 
     private readonly PathfindingRules _rules;
     private readonly HashSet<Room> _generatedRooms;
+    private readonly bool[][] _inWater;
+    private readonly Lazy<ILookup<int, PathfindingOverlap>> _overlapsTo;
 
-    private PathfindingPreview(TRVersion.Game gameVersion, IReadOnlyList<Room?> rooms, PathfindingRules rules, PathfindingData data, IReadOnlyList<string> warnings)
+    // The rooms and the data are those of the level, not of the copy that the data was built from; which boxes are in water comes from the copy.
+    private PathfindingPreview(TRVersion.Game gameVersion, ulong stamp, IReadOnlyList<Room?> rooms, PathfindingRules rules, PathfindingData data, bool[][] inWater, IReadOnlyList<PathfindingWarning> warnings)
     {
         GameVersion = gameVersion;
+        Stamp = stamp;
         Rooms = rooms;
         _rules = rules;
         Data = data;
-        Warnings = warnings;
-        Zones = EngineSpec.OfOrUnknown(gameVersion).Enemies.HasWaterZones ? s_tombEngineZones : s_classicZones;
+        Zones = HasWaterZones(gameVersion) ? s_tombEngineZones : s_classicZones;
         _generatedRooms = new HashSet<Room>(data.Rooms, ReferenceEqualityComparer.Instance);
+        _inWater = inWater;
+        Warnings = warnings;
+        _overlapsTo = new Lazy<ILookup<int, PathfindingOverlap>>(() => data.Overlaps.ToLookup(static overlap => overlap.Box));
     }
 
     /// <summary>Gets the game version the data was built for.</summary>
     public TRVersion.Game GameVersion { get; }
 
+    /// <summary>Gets the stamp of what the data was built from (<see cref="PathfindingInputStamp"/>).</summary>
+    internal ulong Stamp { get; }
+
     /// <summary>Gets the rooms in the order the compiler numbers them, empty slots included; the order decides the box numbers.</summary>
-    public IReadOnlyList<Room?> Rooms { get; }
+    internal IReadOnlyList<Room?> Rooms { get; }
 
     /// <summary>Gets the boxes, overlaps and zones.</summary>
     public PathfindingData Data { get; }
 
-    /// <summary>Gets the warnings the generator reported, such as portals it cannot follow.</summary>
-    public IReadOnlyList<string> Warnings { get; }
-
     /// <summary>Gets the kinds of enemy that get zones in the engine of the level, in the order the level stores them.</summary>
     public IReadOnlyList<EnemyZone> Zones { get; }
 
-    /// <summary>Gets a value that says whether the boxes reached the box limit of the engine; the generator then stops and builds no overlaps.</summary>
+    /// <summary>
+    /// Gets a value that says whether the boxes reached the box limit of the engine; the generator then stops and builds no overlaps, every box has a zone of its own, and no box is marked for the
+    /// flipped state. In TR3 to TR5 the last box is lost besides: its number means no box in the level file, so its sectors have none in the game.
+    /// </summary>
     public bool BoxLimitReached
         => Data.Boxes.Count >= _rules.BoxLimit;
 
@@ -59,15 +71,18 @@ public sealed class PathfindingPreview
     public bool OverlapLimitReached
         => Data.Overlaps.Count >= _rules.OverlapLimit;
 
-    /// <summary>Builds the pathfinding data of a level.</summary>
+    /// <summary>Gets what is wrong with the data, for which the level compilers have warnings of their own. Enemies do not find their ways there, or the game can crash.</summary>
+    public IReadOnlyList<PathfindingWarning> Warnings { get; }
+
+    /// <summary>Builds the pathfinding data of a level. Nothing may change the level meanwhile; <see cref="PathfindingSnapshot"/> is the way to build it where something can.</summary>
     /// <param name="level">The level.</param>
     /// <returns>The data, as the compiler of the engine of the level would build it.</returns>
     public static PathfindingPreview Build(Level level)
-        => Build(level, RoomsInEngineOrder(level));
+        => PathfindingSnapshot.Take(level).Build();
 
     /// <summary>Gets the rooms of a level in the order the compiler of its engine numbers them: rearranged for the classic engines, as they are for TombEngine.</summary>
     /// <param name="level">The level.</param>
-    public static IReadOnlyList<Room?> RoomsInEngineOrder(Level level)
+    internal static IReadOnlyList<Room?> RoomsInEngineOrder(Level level)
         => level.Settings.Engine.Options.IsUsed(LevelOption.RearrangeVerticalRooms) ? level.GetRearrangedRooms() : level.Rooms;
 
     /// <summary>
@@ -87,12 +102,10 @@ public sealed class PathfindingPreview
         return room;
     }
 
-    /// <summary>Gets a value that says whether the engine of the level has a zone for a kind of enemy.</summary>
-    /// <param name="zone">The kind of enemy.</param>
-    public bool Supports(EnemyZone zone)
-        => IndexOf(zone) >= 0;
-
-    /// <summary>Gets the zone of a box for a kind of enemy: boxes with the same zone are reachable from each other by that enemy. Zones start at 1.</summary>
+    /// <summary>
+    /// Gets the zone of a box for a kind of enemy. An enemy that keeps to its zone never gets to a box with another zone; whether it gets to a box with the same one, its own limits decide
+    /// (<see cref="EnemyReach"/>). Zones start at 1.
+    /// </summary>
     /// <param name="zone">The kind of enemy, one of <see cref="Zones"/>.</param>
     /// <param name="flipped">Whether the flip maps are on.</param>
     /// <param name="box">The index of the box.</param>
@@ -100,13 +113,18 @@ public sealed class PathfindingPreview
     public int ZoneOf(EnemyZone zone, bool flipped, int box)
         => Data.Zone(EngineIndexOf(zone), flipped, box);
 
-    /// <summary>Gets the box of a sector, or <see cref="PathfindingData.NoBox"/> when the sector is in no box or the room was not in the level.</summary>
+    /// <summary>
+    /// Gets the box of a sector, or <see cref="PathfindingData.NoBox"/> when the sector is in no box, or when the room was not in the level or had another size when the preview was built.
+    /// </summary>
     /// <param name="room">The room, as it stands in the level (a flip room has sectors of its own).</param>
     /// <param name="x">The sector on X, in the room.</param>
     /// <param name="z">The sector on Z, in the room.</param>
     public int BoxAt(Room room, int x, int z)
     {
-        if (!_generatedRooms.Contains(room) || x < 0 || z < 0 || x >= room.NumXSectors || z >= room.NumZSectors)
+        if (!_generatedRooms.Contains(room) || Data.SizeOf(room) != (room.NumXSectors, room.NumZSectors))
+            return PathfindingData.NoBox;
+
+        if (x < 0 || z < 0 || x >= room.NumXSectors || z >= room.NumZSectors)
             return PathfindingData.NoBox;
 
         return Data.SectorBox(room, x, z);
@@ -123,7 +141,21 @@ public sealed class PathfindingPreview
     public bool Exists(int box, bool flipped)
         => flipped ? Data.Boxes[box].Flipped : Data.Boxes[box].Unflipped;
 
-    /// <summary>Gets the overlaps of a box: the boxes an enemy can step to from it.</summary>
+    /// <summary>
+    /// Gets a value that says whether an enemy that stands in a box is in water: in a water room, and in TombEngine only where the water is not shallow. <see cref="PathfindingBox.Water"/> does not
+    /// say it for the classic engines, whose boxes at the bottom of a pool can count for the dry room above.
+    /// </summary>
+    /// <param name="box">The index of the box.</param>
+    /// <param name="flipped">Whether the flip maps are on.</param>
+    public bool IsInWater(int box, bool flipped)
+        => _inWater[flipped ? 1 : 0][box];
+
+    /// <summary>Gets the overlaps that lead to a box: the boxes they belong to are those that an enemy can step into from it.</summary>
+    /// <param name="box">The index of the box.</param>
+    public IEnumerable<PathfindingOverlap> OverlapsTo(int box)
+        => _overlapsTo.Value[box];
+
+    /// <summary>Gets the overlaps of a box: the boxes they lead to are those that an enemy can step into it from.</summary>
     /// <param name="box">The index of the box.</param>
     public IEnumerable<PathfindingOverlap> OverlapsOf(int box)
     {
@@ -141,30 +173,68 @@ public sealed class PathfindingPreview
         }
     }
 
-    /// <summary>
-    /// Gets a value that says whether the zone of a kind of enemy was built across an overlap: the rule of the generator for one step of the zone, measured
-    /// from the box the zone search starts in.
-    /// </summary>
-    /// <param name="zone">The kind of enemy, one of <see cref="Zones"/>.</param>
-    /// <param name="start">The index of the box the search starts in.</param>
-    /// <param name="overlap">The overlap.</param>
-    public bool CrossesInZone(EnemyZone zone, int start, PathfindingOverlap overlap)
-        => _rules.CanCross(EngineIndexOf(zone), Data.Boxes[start], Data.Boxes[overlap.From], overlap, Data.Boxes[overlap.Box]);
-
-    /// <summary>Builds the pathfinding data of a level from its rooms in the order the engine numbers them.</summary>
-    internal static PathfindingPreview Build(Level level, IReadOnlyList<Room?> rooms)
+    /// <summary>Builds the pathfinding data from copies of the rooms of a level.</summary>
+    /// <param name="version">The game version of the level.</param>
+    /// <param name="stamp">The stamp of the copies.</param>
+    /// <param name="copies">The copies in the order the engine numbers the rooms.</param>
+    /// <param name="roomOf">Gets the room of the level for each copy.</param>
+    /// <param name="cancellationToken">Ends the build early.</param>
+    internal static PathfindingPreview Build(TRVersion.Game version, ulong stamp, IReadOnlyList<Room?> copies, IReadOnlyDictionary<Room, Room> roomOf, CancellationToken cancellationToken)
     {
-        // The rooms are copied: the list of the level is the array the level keeps, and it changes with the level.
-        Room?[] order = [.. rooms];
-        TRVersion.Game version = level.Settings.GameVersion;
         PathfindingRules rules = PathfindingRules.ForGame(version);
-        var warnings = new WarningCollector();
-        PathfindingData data = PathfindingGenerator.Generate(order, rules, warnings);
+        PathfindingData data = PathfindingGenerator.Generate(copies, rules, new SilentReporter(), cancellationToken);
+        bool leavesOutShallow = HasWaterZones(version);
+        bool[][] inWater = [BoxesInWater(data, flipped: false, leavesOutShallow), BoxesInWater(data, flipped: true, leavesOutShallow)];
+        Room?[] rooms = [.. copies.Select(copy => copy is null ? null : roomOf[copy])];
 
-        return new PathfindingPreview(version, order, rules, data, warnings.Warnings);
+        PathfindingWarning[] warnings = [.. FindWarnings(version, rules, data).Select(warning => warning with { Room = warning.Room is null ? null : roomOf[warning.Room] })];
+
+        return new PathfindingPreview(version, stamp, rooms, rules, data.For(roomOf), inWater, warnings);
     }
 
-    private int IndexOf(EnemyZone zone)
+    private static IEnumerable<PathfindingWarning> FindWarnings(TRVersion.Game version, PathfindingRules rules, PathfindingData data)
+    {
+        foreach (PathfindingPortalLoop loop in data.PortalLoops)
+            yield return new PathfindingWarning(PathfindingWarningKind.PortalLoop, loop.Room, loop.Sector);
+
+        foreach (Room room in data.Rooms.Where(static room => room.Position.X < 0 || room.Position.Z < 0))
+            yield return new PathfindingWarning(PathfindingWarningKind.RoomOutsideMap, room);
+
+        if (data.Boxes.Count < EngineSpec.OfOrUnknown(version).LimitOf(Limit.BoxMinCount))
+            yield return new PathfindingWarning(PathfindingWarningKind.TooFewBoxes);
+
+        if (data.Boxes.Count >= rules.BoxLimit)
+            yield return new PathfindingWarning(PathfindingWarningKind.TooManyBoxes);
+
+        if (data.Overlaps.Count >= rules.OverlapLimit)
+            yield return new PathfindingWarning(PathfindingWarningKind.TooManyOverlaps);
+    }
+
+    private static bool HasWaterZones(TRVersion.Game version)
+        => EngineSpec.OfOrUnknown(version).Enemies.HasWaterZones;
+
+    private static bool[] BoxesInWater(PathfindingData data, bool flipped, bool leavesOutShallow)
+    {
+        var inWater = new bool[data.Boxes.Count];
+
+        foreach (Room room in data.Rooms.Where(room => room.Properties.Type == RoomType.Water && RoomIn(room, flipped) == room))
+        {
+            for (int x = 0; x < room.NumXSectors; x++)
+            {
+                for (int z = 0; z < room.NumZSectors; z++)
+                {
+                    int box = data.SectorBox(room, x, z);
+
+                    if (box != PathfindingData.NoBox && (data.Boxes[box].Water || !leavesOutShallow))
+                        inWater[box] = true;
+                }
+            }
+        }
+
+        return inWater;
+    }
+
+    private int EngineIndexOf(EnemyZone zone)
     {
         for (int index = 0; index < Zones.Count; index++)
         {
@@ -172,29 +242,13 @@ public sealed class PathfindingPreview
                 return index;
         }
 
-        return -1;
+        throw new ArgumentOutOfRangeException(nameof(zone), zone, $"The engine of {GameVersion} has no {zone} zone; its zones are {string.Join(", ", Zones)}.");
     }
 
-    private int EngineIndexOf(EnemyZone zone)
+    // The compiler reports the portals that the generator cannot follow; a preview is built too often for that.
+    private sealed class SilentReporter : IProgressReporter
     {
-        int index = IndexOf(zone);
-
-        if (index < 0)
-            throw new ArgumentOutOfRangeException(nameof(zone), zone, $"The engine of {GameVersion} has no {zone} zone; its zones are {string.Join(", ", Zones)}.");
-
-        return index;
-    }
-
-    // Keeps the warnings of the generator; it reports nothing else.
-    private sealed class WarningCollector : IProgressReporter
-    {
-        private readonly List<string> _warnings = [];
-
-        public IReadOnlyList<string> Warnings
-            => _warnings;
-
-        public void ReportWarn(string message)
-            => _warnings.Add(message);
+        public void ReportWarn(string message) { }
 
         public void ReportInfo(string message) { }
 

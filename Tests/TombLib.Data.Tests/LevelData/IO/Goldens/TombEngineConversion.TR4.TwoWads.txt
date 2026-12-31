@@ -1,0 +1,71 @@
+log
+  TombEngine Project Converter
+   
+  WARNING:     Slot VEHICLE_EXTRA is not supported by TombEngine and it will be remapped to ANIMATING33
+  VEHICLE_EXTRA -> [1232] ANIMATING33
+  SKELETON -> [255] SKELETON
+  WARNING:     Slot GUIDE_MIP is not supported by TombEngine and it will be remapped to ANIMATING34
+  GUIDE_MIP -> [1233] ANIMATING34
+  Moveable #470: -> [1234] Sprite sequence #1234
+  Saving <folder>/wad0.wad2 to <folder>/wad0_TombEngine.wad2
+  GUIDE -> [180] GUIDE
+  WARNING:     Slot GUIDE_MIP is not supported by TombEngine and it will be remapped to ANIMATING34
+  GUIDE_MIP -> [1233] ANIMATING34
+  WARNING:     Slot VON_CROY_MIP is not supported by TombEngine and it will be remapped to ANIMATING36
+  VON_CROY_MIP -> [1235] ANIMATING36
+  WARNING:     Slot SCALING_TRAPDOOR is not supported by TombEngine and it will be remapped to ANIMATING37
+  SCALING_TRAPDOOR -> [1236] ANIMATING37
+  Moveable #464: -> [1355] MISC_SPRITES
+  Moveable #470: -> [1234] Sprite sequence #1234
+  Saving <folder>/wad1.wad2 to <folder>/wad1_TombEngine.wad2
+   
+  Project was converted successfully!
+  Notes about the conversion:
+   
+     - Enemies now have MESHSWAP slots (e.g., BADDY2 -> MESHSWAP_BADDY2), use WadTool for remapping these slots.
+     - Some slots are not supported and were added as ANIMATING above 16.
+     - TEN uses different slots for every sprite (fire, smoke). They were added from a reference Wad2.
+     - Soundmap has been updated to the TombEngine map. Sounds are converted from their legacy counterparts automatically
+     - TRNG triggers are not supported and won't be compiled.
+     - TEN requires new LARA object which was copied from reference Wad2.
+     - Weapon anims and holsters objects have changed and were also converted.
+
+wad 0: TombEngine, notes "Autoconverted from palace.prj2"
+moveable 255 SKELETON: was 35
+moveable 1232 ANIMATING33: was 33
+moveable 1233 ANIMATING34: was 38
+sprites 1234 Sprite sequence #1234: was 470
+
+wad 1: TombEngine, notes "Autoconverted from palace.prj2"
+moveable 180 GUIDE: was 37
+moveable 1233 ANIMATING34: was 38
+moveable 1235 ANIMATING36: was 40
+moveable 1236 ANIMATING37: was 129
+sprites 1234 Sprite sequence #1234: was 470
+sprites 1355 MISC_SPRITES: was 464
+
+level: what changes (- before, + after)
+  - settings GameLevelFilePath='$(GameDirectory)/data/$(LevelName).tr4'
+  - settings GameVersion=TR4
+  + settings GameLevelFilePath='$(GameDirectory)/data/$(LevelName).ten'
+  + settings GameVersion=TombEngine
+  - settings LevelFilePath='<folder>/palace.prj2'
+  + settings LevelFilePath='<folder>/palace_TombEngine.prj2'
+  - settings RemapAnimatedTextures=true
+  + settings RemapAnimatedTextures=false
+  - settings wad[0] path='<folder>/wad0.wad2'
+  - settings wad[1] path='<folder>/wad1.wad2'
+  + settings wad[0] path='$(LevelDirectory)/wad0_TombEngine.wad2'
+  + settings wad[1] path='$(LevelDirectory)/wad1_TombEngine.wad2'
+  - room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(33.000,0.000,33.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#33
+  - room[0] obj[1] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(35.000,0.000,35.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#35
+  - room[0] obj[2] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(37.000,0.000,37.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#37
+  - room[0] obj[3] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(38.000,0.000,38.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#38
+  - room[0] obj[4] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(40.000,0.000,40.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#40
+  - room[0] obj[5] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName=null LuaProperties={} Ocb=0 Position=(129.000,0.000,129.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#129
+  + room[0] obj[0] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='animating33_0' LuaProperties={} Ocb=0 Position=(33.000,0.000,33.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1232
+  + room[0] obj[1] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='skeleton_1' LuaProperties={} Ocb=0 Position=(35.000,0.000,35.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#255
+  + room[0] obj[2] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='guide_2' LuaProperties={} Ocb=0 Position=(37.000,0.000,37.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#180
+  + room[0] obj[3] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='animating34_3' LuaProperties={} Ocb=0 Position=(38.000,0.000,38.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1233
+  + room[0] obj[4] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='animating36_4' LuaProperties={} Ocb=0 Position=(40.000,0.000,40.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1235
+  + room[0] obj[5] MoveableInstance ClearBody=false CodeBits=0 Color=(1.000,1.000,1.000) Invisible=false LuaName='animating37_5' LuaProperties={} Ocb=0 Position=(129.000,0.000,129.000) Roll=0.000 RotationX=0.000 RotationY=0.000 ScriptId=null WadObjectId=moveable#1236

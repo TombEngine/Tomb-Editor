@@ -25,15 +25,6 @@ public sealed record AgentTool(string Id, string DisplayName, string ExecutableN
 /// </summary>
 public static class AgentTools
 {
-    /// <summary>The id of Tomb Editor.</summary>
-    public const string TombEditorId = "tombeditor";
-
-    /// <summary>The id of WadTool.</summary>
-    public const string WadToolId = "wadtool";
-
-    /// <summary>The id of SoundTool.</summary>
-    public const string SoundToolId = "soundtool";
-
     /// <summary>The id of TombIDE: the bridge of its Scripting Studio, which serves the scripts of the open project.</summary>
     public const string TombIdeId = "tombide";
 
@@ -42,15 +33,6 @@ public static class AgentTools
 
     /// <summary>The argument after the relay switch that selects the bridge of the projects of TombIDE.</summary>
     public const string TombIdeProjectsRelayArgument = "projects";
-
-    /// <summary>Gets Tomb Editor.</summary>
-    public static AgentTool TombEditor { get; } = new(TombEditorId, "Tomb Editor", "TombEditor.exe");
-
-    /// <summary>Gets WadTool.</summary>
-    public static AgentTool WadTool { get; } = new(WadToolId, "WadTool", "WadTool.exe");
-
-    /// <summary>Gets SoundTool.</summary>
-    public static AgentTool SoundTool { get; } = new(SoundToolId, "SoundTool", "SoundTool.exe");
 
     /// <summary>Gets TombIDE, the bridge of its Scripting Studio.</summary>
     public static AgentTool TombIde { get; } = new(TombIdeId, "TombIDE", "TombIDE.exe");
@@ -62,5 +44,5 @@ public static class AgentTools
     };
 
     /// <summary>Gets every tool of the suite.</summary>
-    public static IReadOnlyList<AgentTool> All { get; } = [TombEditor, WadTool, SoundTool, TombIde, TombIdeProjects];
+    public static IReadOnlyList<AgentTool> All { get; } = [TombIde, TombIdeProjects];
 }

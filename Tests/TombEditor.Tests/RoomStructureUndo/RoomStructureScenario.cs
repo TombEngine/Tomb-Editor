@@ -16,14 +16,14 @@ internal sealed class RoomStructureScenario : IDisposable
 {
     private const short RoomSize = Room.DefaultRoomDimensions;
 
-    public RoomStructureScenario(TRVersion.Game game = TRVersion.Game.TRNG)
+    public RoomStructureScenario(TRVersion.Game game = TRVersion.Game.TRNG, SynchronizationContext? context = null)
     {
         // The merge operation asks the engine catalog for the maximum room size and shows a dialog if it is unknown.
         CatalogSetup.EnsureLoaded();
 
         var level = Level.CreateSimpleLevel(game);
         Level = level;
-        Editor = new Editor(new ImmediateSynchronizationContext(), TestSettings.Create(), level);
+        Workspace = new Workspace(TestSettings.Create(), level, context ?? new ImmediateSynchronizationContext());
 
         Room0 = level.Rooms[0];
         Room1 = AddRoom(1, RoomSize - 2);
@@ -53,10 +53,10 @@ internal sealed class RoomStructureScenario : IDisposable
         TriggerInRoom3 = new TriggerInstance(new RectangleInt2(3, 3, 3, 3)) { TargetType = TriggerTargetType.Camera, Target = Camera };
         Room3.AddObject(level, TriggerInRoom3);
 
-        Editor.SelectedRooms = [Room1];
+        Workspace.Selection.SelectRooms([Room1]);
     }
 
-    public Editor Editor { get; }
+    public Workspace Workspace { get; }
 
     public Level Level { get; }
 
@@ -82,7 +82,7 @@ internal sealed class RoomStructureScenario : IDisposable
 
     public string Fingerprint => LevelFingerprint.Of(Level);
 
-    public void Dispose() => Editor.Dispose();
+    public void Dispose() => Workspace.Dispose();
 
     /// <summary>
     /// Runs the operation, then checks undo, redo and undo again: the fingerprints match before and after, the
@@ -97,17 +97,17 @@ internal sealed class RoomStructureScenario : IDisposable
 
         var after = Fingerprint;
         Assert.AreNotEqual(before, after, "The operation did not change the level.");
-        Assert.IsTrue(Editor.UndoManager.UndoPossible, "The operation pushed no undo entry.");
+        Assert.IsTrue(Workspace.Undo.UndoPossible, "The operation pushed no undo entry.");
 
         for (int round = 0; round < 2; round++)
         {
-            Editor.UndoManager.Undo();
+            Workspace.Undo.Undo();
             Assert.AreEqual(before, Fingerprint, $"Undo (round {round + 1}) did not restore the level.");
             AssertSlots(slotsBefore);
-            Assert.IsFalse(Editor.UndoManager.UndoPossible, "The operation pushed more than one undo entry.");
-            Assert.IsTrue(Editor.UndoManager.RedoPossible);
+            Assert.IsFalse(Workspace.Undo.UndoPossible, "The operation pushed more than one undo entry.");
+            Assert.IsTrue(Workspace.Undo.RedoPossible);
 
-            Editor.UndoManager.Redo();
+            Workspace.Undo.Redo();
             Assert.AreEqual(after, Fingerprint, $"Redo (round {round + 1}) did not repeat the operation.");
         }
     }
@@ -118,14 +118,14 @@ internal sealed class RoomStructureScenario : IDisposable
     /// </summary>
     public Room AddFlipRoomWithoutTriggers(Room room, short group = 1)
     {
-        new FlipRooms(Editor).Make(room, group);
+        Workspace.Get<FlipRooms>().Make(room, group);
 
         var flip = room.AlternateRoom ?? throw new InvalidOperationException("The flip room was not created.");
 
         foreach (var trigger in flip.Triggers.ToList())
             flip.RemoveObjectAndSingularPortalAndKeepAlive(Level, trigger);
 
-        Editor.UndoManager.ClearAll();
+        Workspace.Undo.ClearAll();
         return flip;
     }
 
@@ -144,7 +144,7 @@ internal sealed class RoomStructureScenario : IDisposable
     /// The structure undo instance of the newest step of the history, which the bridge of the editor holds in place of the stacks of the legacy manager.
     /// </summary>
     public RoomStructureUndoInstance PeekUndoInstance()
-        => (Editor.UndoManager.Bridge.NewestUndoStep ?? throw new InvalidOperationException("There is no step to undo.")).OfType<RoomStructureUndoInstance>().Single();
+        => (Workspace.Undo.Bridge.NewestUndoStep ?? throw new InvalidOperationException("There is no step to undo.")).OfType<RoomStructureUndoInstance>().Single();
 
     public void AssertSlots(Room?[] expected)
     {
@@ -157,11 +157,5 @@ internal sealed class RoomStructureScenario : IDisposable
         var room = new Room(Level, RoomSize, RoomSize, Vector3.Zero, $"Room {index}") { Position = new VectorInt3(sectorX, 0, sectorZ) };
         Level.Rooms[index] = room;
         return room;
-    }
-
-    private sealed class ImmediateSynchronizationContext : SynchronizationContext
-    {
-        public override void Send(SendOrPostCallback callback, object? state)
-            => callback(state);
     }
 }

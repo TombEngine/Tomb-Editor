@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.Documents;
 using TombEditor.LevelBuild;
 using TombEditor.LevelFiles;
 using TombLib.LevelData;
@@ -19,18 +20,10 @@ namespace TombEditor.BatchBuild;
 /// Builds the levels of a batch list with the level editor's own loader and compiler. It opens the level project the way <see cref="LevelFileDialogs.Open"/> does and compiles it the way
 /// <see cref="LevelBuildDialogs.Build"/> does, except that it shows no window.
 /// </summary>
-public sealed class EditorLevelBuilder : IBatchLevelBuilder
+/// <param name="opener">Opens each level that is built, in place of the one before.</param>
+public sealed class EditorLevelBuilder(ILevelOpener opener) : IBatchLevelBuilder
 {
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
-
-    private readonly Editor _editor;
-
-    /// <summary>
-    /// Creates a builder.
-    /// </summary>
-    /// <param name="editor">The editor whose level is replaced by each level that is built.</param>
-    public EditorLevelBuilder(Editor editor)
-        => _editor = editor;
 
     /// <inheritdoc/>
     public BatchLevelResult Build(string prj2Path, string? outputFolder, IProgressReporter progress, CancellationToken cancellationToken)
@@ -70,7 +63,7 @@ public sealed class EditorLevelBuilder : IBatchLevelBuilder
         foreach (var wad in level.Settings.Wads.Where(static wad => wad.Wad?.HasDamagedData ?? false))
             progress.ReportWarn("Parts of the wad '" + wad.Path + "' are damaged and could not be read. They are missing from the compiled level.");
 
-        _editor.Level = level;
+        opener.Open(level);
 
         if (CheckResources(level.Settings) is { } missing)
             return missing;

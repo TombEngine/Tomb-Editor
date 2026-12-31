@@ -83,7 +83,7 @@ public class AgentRunGuardTests
         on.Begin(s_action)?.Dispose();
 
         Assert.AreEqual(Closed, Assert.ThrowsException<AgentCallRefusedException>(() => on.Begin(s_undo)).Message, "Only Full control reaches the undo of any step.");
-        Assert.IsTrue(_store!.Update(AgentTools.TombEditorId, static current => current with { Mode = AgentMode.FullControl }).IsSaved);
+        Assert.IsTrue(_store!.Update(AgentTools.TombIdeId, static current => current with { Mode = AgentMode.FullControl }).IsSaved);
         on.Begin(s_undo)?.Dispose();
     }
 
@@ -132,7 +132,7 @@ public class AgentRunGuardTests
         Assert.AreEqual(AgentApprovalDecision.AllowOnce, await waiting.WaitAsync(TimeSpan.FromSeconds(10)));
         Assert.AreEqual(1, inner.Requests.Count);
 
-        Assert.IsTrue(_store!.Update(AgentTools.TombEditorId, static current => current with { Enabled = false }).IsSaved);
+        Assert.IsTrue(_store!.Update(AgentTools.TombIdeId, static current => current with { Enabled = false }).IsSaved);
 
         await Assert.ThrowsExceptionAsync<AgentCallRefusedException>(() => prompt.AskAsync(request, CancellationToken.None));
         Assert.AreEqual(1, inner.Requests.Count, "The user is not asked while the switch is off.");
@@ -143,9 +143,9 @@ public class AgentRunGuardTests
         SuiteAgentSettingsStore store = _store ?? throw new InvalidOperationException("The store is made before each test.");
 
         if (switchOn)
-            Assert.IsTrue(store.Update(AgentTools.TombEditorId, static current => current with { Enabled = true }).IsSaved);
+            Assert.IsTrue(store.Update(AgentTools.TombIdeId, static current => current with { Enabled = true }).IsSaved);
 
-        var agentSwitch = new AgentToolSwitch(store, AgentTools.TombEditor, static () => AgentPermissionSet.FromCatalog([s_action, s_undo], [s_action.Id], [], [s_undo.Id]));
+        var agentSwitch = new AgentToolSwitch(store, AgentTools.TombIde, static () => AgentPermissionSet.FromCatalog([s_action, s_undo], [s_action.Id], [], [s_undo.Id]));
 
         return new AgentRunGuard(agentSwitch, activity, static () => Closed, static () => Busy, isUserBusy);
     }

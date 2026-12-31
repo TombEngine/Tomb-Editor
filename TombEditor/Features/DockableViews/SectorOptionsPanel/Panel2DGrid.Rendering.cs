@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
+using TombEditor.ExtensionHosting;
 using TombEditor.SectorEditing;
 using TombEditor.Settings;
 using TombLib;
@@ -12,6 +13,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 using TombLib.WPF;
+using TombLib.WPF.Theming;
 
 namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
 
@@ -19,6 +21,8 @@ namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
 // through SectorTileRenderer.
 public partial class Panel2DGrid
 {
+    private readonly FlatMarkPainter _markPainter = new();
+
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
@@ -28,10 +32,9 @@ public partial class Panel2DGrid
 
     protected override void OnRender(DrawingContext dc)
     {
-        var editor = _editor;
         var room = Room;
 
-        if (editor is null || room is null)
+        if (_actions is null || _settings is null || _coloring is null || room is null)
         {
             DrawDesignPlaceholder(dc);
             return;
@@ -50,7 +53,7 @@ public partial class Panel2DGrid
 
             var resources = new SectorTileRenderer.Resources();
             ColorScheme colors = _colors!.Value;
-            bool probeThroughPortals = editor.Settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
+            bool probeThroughPortals = _settings.Get(InterfaceSettings.ProbeAttributesThroughPortals);
             dc.DrawRectangle(resources.GetBrush(colors.Color2DBackground), null, totalArea);
 
             for (int x = 0; x < roomSize.X; x++)
@@ -63,18 +66,29 @@ public partial class Panel2DGrid
                         gridStep,
                         gridStep);
 
-                    SectorTileRenderer.PaintSectorTile(dc, editor, colors, probeThroughPortals, room, resources, tileRect, x, z);
+                    SectorTileRenderer.PaintSectorTile(dc, _coloring.Info, colors, probeThroughPortals, room, resources, tileRect, x, z);
                 }
             }
 
             DrawDetachedHalves(dc, room);
             DrawGridLines(dc, totalArea, gridDimensions);
-            DrawSelection(dc, editor, room, resources);
+            DrawSelection(dc, _actions, room, resources);
+
+            if (_marks?.OnGrid.TryGetValue(room, out LevelMarks.FlatMarks? marks) == true)
+                DrawMarks(dc, marks, colors, roomArea, gridStep);
         }
         catch (Exception exc)
         {
             logger.Error(exc, "An exception occurred while drawing the 2D grid.");
         }
+    }
+
+    private void DrawMarks(DrawingContext dc, LevelMarks.FlatMarks marks, ColorScheme colors, Rect roomArea, double gridStep)
+    {
+        Color floor = colors.ColorFloor.ToWPFColor();
+        Color usual = ColorContrast.GetRatio(Colors.Black, floor) >= ColorContrast.GetRatio(Colors.White, floor) ? Colors.Black : Colors.White;
+
+        _markPainter.Draw(dc, marks, point => new Point(roomArea.X + (point.X * gridStep), roomArea.Bottom - (point.Y * gridStep)), usual, new Rect(RenderSize), VisualTreeHelper.GetDpi(this));
     }
 
     // The step halves that are detached, which the sector colours do not tell apart from a flat step: a light tint over the triangle of a floor's step half and an outline of a
@@ -120,12 +134,12 @@ public partial class Panel2DGrid
         dc.DrawRectangleInside(BorderPen, totalArea);
     }
 
-    private void DrawSelection(DrawingContext dc, Editor editor, Room room, SectorTileRenderer.Resources resources)
+    private void DrawSelection(DrawingContext dc, SectorGridActions actions, Room room, SectorTileRenderer.Resources resources)
     {
-        if (editor.SelectedSectors.Valid)
+        if (actions.Sectors.Valid)
         {
             Vector4 color = _colors!.Value.ColorSelection;
-            SectorRegion region = editor.SelectedSectors.Region;
+            SectorRegion region = actions.Sectors.Region;
 
             if (region.IsWholeRectangle && !region.HasHalves)
                 dc.DrawRectangleInside(resources.GetPen(color, 2.0), ToVisualCoord(region.Bounds));
@@ -133,7 +147,7 @@ public partial class Panel2DGrid
                 DrawRegion(dc, region, room, color, resources);
         }
 
-        if (editor.SelectedObject is SectorBasedObjectInstance instance && instance.Room == room)
+        if (actions.SelectedObject is SectorBasedObjectInstance instance && instance.Room == room)
         {
             var pen = instance is PortalInstance ? SelectedPortalPen : SelectedTriggerPen;
             dc.DrawRectangleInside(pen, ToVisualCoord(instance.Area));

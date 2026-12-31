@@ -4,7 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Windows.Threading;
+using TombEditor.Documents;
 using TombEditor.Features.FlybyTimeline.Sequence;
+using TombEditor.FlybyCameras;
+using TombEditor.Notifications;
+using TombEditor.Sessions;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -15,10 +20,12 @@ namespace TombEditor.Features.FlybyTimeline.Preview;
 /// Scrubbing and playback are backed by a pre-calculated <see cref="FlybySequenceCache"/>;
 /// all time-to-frame mapping is a simple array lookup with linear interpolation.
 /// </summary>
-public sealed class FlybyPreviewController(Editor editor) : IDisposable
+/// <param name="document">The document of the open level.</param>
+/// <param name="viewport">Tells what the 3D view shows.</param>
+/// <param name="view">The requests to the 3D view, which shows the frames.</param>
+/// <param name="notifications">Shows the messages to the user.</param>
+internal sealed class FlybyPreviewController(ICurrent<ILevelDocument> document, IViewportService viewport, ICameraRequests view, INotificationService notifications) : IDisposable
 {
-    private readonly Editor _editor = editor;
-
     private FlybySequenceCache? _cache;
     private ushort? _cacheSequence;
     private FlybyCameraInstance[]? _cacheCameras;
@@ -26,12 +33,12 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
     private DispatcherTimer? _playbackTimer;
     private bool _isChangingPreview;
 
-    private bool UseSmoothPause => FlybyConstants.UseSmoothPause(_editor.Level);
+    private bool UseSmoothPause => FlybyConstants.UseSmoothPause(document.Value.Level);
 
     /// <summary>
     /// Gets whether the editor is currently in any camera preview mode.
     /// </summary>
-    public bool IsPreviewActive => _editor.CameraPreviewMode != CameraPreviewType.None;
+    public bool IsPreviewActive => viewport.CameraPreview != CameraPreviewType.None;
 
     /// <summary>
     /// Gets whether timed sequence playback is currently running.
@@ -79,7 +86,7 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
         if (!EnsureStaticPreviewActive())
             return;
 
-        _editor.CameraPreviewUpdated(camera);
+        view.ShowPreviewFrame(camera);
     }
 
     /// <summary>
@@ -92,14 +99,14 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
     {
         if (cameras.Count < 2)
         {
-            _editor.SendMessage("Flyby sequence needs at least 2 cameras to play.", PopupType.Info);
+            notifications.NotifyOrClear("Flyby sequence needs at least 2 cameras to play.", PopupType.Info);
             return;
         }
 
         if (!EnsureStaticPreviewActive())
             return;
 
-        var camera = _editor.ViewportCamera;
+        var camera = view.ViewCamera;
 
         if (camera is null)
             return;
@@ -172,7 +179,7 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
         {
             var sampledFrame = cache.SampleAtTime(timeSeconds);
 
-            _editor.CameraPreviewScrub(sampledFrame);
+            view.ShowPreviewFrame(sampledFrame);
             frame = sampledFrame;
         }
         else
@@ -181,7 +188,7 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
             int nearestIndex = FlybySequenceHelper.FindCameraIndexAtTime(cameras, timeSeconds, timing);
             var camera = cameras[nearestIndex];
 
-            _editor.CameraPreviewUpdated(camera);
+            view.ShowPreviewFrame(camera);
 
             if (camera.Room is not null)
                 frame = FlybyPreview.GetFrameForCamera(camera);
@@ -192,7 +199,7 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
     }
 
     /// <summary>
-    /// Called when an external preview exit is detected via editor event (e.g. ESC key).
+    /// Called when an external preview exit is announced by a message (e.g. ESC key).
     /// </summary>
     public void OnExternalPreviewExit()
     {
@@ -249,17 +256,17 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
     /// </summary>
     private bool EnsureStaticPreviewActive()
     {
-        if (_editor.FlyMode)
+        if (viewport.FlyMode)
             return false;
 
-        if (_editor.CameraPreviewMode == CameraPreviewType.Static)
+        if (viewport.CameraPreview == CameraPreviewType.Static)
             return true;
 
         if (IsPreviewActive)
             SetPreviewActive(false);
 
         SetPreviewActive(true);
-        return _editor.CameraPreviewMode == CameraPreviewType.Static;
+        return viewport.CameraPreview == CameraPreviewType.Static;
     }
 
     /// <summary>
@@ -271,7 +278,7 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
 
         try
         {
-            _editor.ToggleCameraPreview(enabled);
+            view.ToggleCameraPreview(enabled);
         }
         finally
         {
@@ -280,9 +287,9 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
     }
 
     /// <summary>
-    /// Advances playback and updates the editor preview frame.
+    /// Advances playback and shows its frame in the 3D view. The timer calls it.
     /// </summary>
-    private void OnPlaybackTick()
+    internal void OnPlaybackTick()
     {
         if (_playbackPreview is null)
         {
@@ -290,7 +297,7 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
             return;
         }
 
-        if (_editor.CameraPreviewMode != CameraPreviewType.Static)
+        if (viewport.CameraPreview != CameraPreviewType.Static)
         {
             OnExternalPreviewExit();
             return;
@@ -307,7 +314,7 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
             return;
         }
 
-        _editor.CameraPreviewScrub(frame);
+        view.ShowPreviewFrame(frame);
 
         SetPlayheadSeconds(_playbackPreview.GetCurrentTimeSeconds());
     }
@@ -383,16 +390,9 @@ public sealed class FlybyPreviewController(Editor editor) : IDisposable
 
         if (!cacheMatches)
         {
-            if (_editor.Level is null)
-            {
-                InvalidateCache();
-            }
-            else
-            {
-                _cache = FlybySequenceCache.Build(cameras, UseSmoothPause);
-                _cacheSequence = sequence;
-                _cacheCameras = [.. cameras];
-            }
+            _cache = FlybySequenceCache.Build(cameras, UseSmoothPause);
+            _cacheSequence = sequence;
+            _cacheCameras = [.. cameras];
         }
 
         cache = _cache;

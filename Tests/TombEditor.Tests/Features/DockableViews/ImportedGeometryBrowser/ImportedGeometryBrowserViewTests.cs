@@ -4,8 +4,11 @@ using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Controls;
+using TombEditor.Documents;
 using TombEditor.Features.DockableViews.ImportedGeometryBrowser;
 using TombEditor.Features.DockableViews.ResourcePreview;
+using TombEditor.Sessions;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -23,12 +26,12 @@ public sealed class ImportedGeometryBrowserViewTests
         => StaUiThread.Run(() =>
         {
             using var rig = SurfaceRig.Create();
-            var editor = rig.Editor;
-            var settings = editor.Level.Settings;
+            var workspace = rig.Workspace;
+            var settings = workspace.Level.Settings;
             var directory = Directory.CreateTempSubdirectory();
             settings.Wads.Clear();
             settings.ImportedGeometries.Clear();
-            editor.ChosenItems = [];
+            workspace.Picks.ChooseItems([]);
 
             try
             {
@@ -46,17 +49,21 @@ public sealed class ImportedGeometryBrowserViewTests
                 if (withItem)
                 {
                     InMemoryWad.AddLara(settings);
-                    editor.LoadedWadsChange(false);
+                    workspace.Document.AnnounceLoadedWadsChange(false);
                 }
 
-                editor.LoadedImportedGeometriesChange(false);
+                int activations = 0;
 
-                CommandHandler.GetCommand("AddImportedGeometry").Execute(new CommandArgs { Editor = editor });
-                var placed = (ImportedGeometryInstance)((EditorActionPlace)editor.Action).CreateInstance(editor.Level, editor.SelectedRoom);
-                editor.Action = null;
+                rig.Window.importedGeometryBrowserView.ActivationRequested += (_, _) => activations++;
+                workspace.Document.AnnounceLoadedImportedGeometriesChange(false);
+                Assert.AreEqual(0, activations, "Loading a model does not bring the panel to the front, also when its model is chosen.");
+
+                CommandHandler.GetCommand("AddImportedGeometry").Execute(new CommandArgs(null, workspace.Get<LevelSession>()));
+                var placed = (ImportedGeometryInstance)workspace.StartedAction<EditorActionPlace>().CreateInstance(workspace.Level, workspace.Room);
+                workspace.Modes.SetAction(null);
 
                 Assert.AreSame(geometry, placed.Model);
-                Assert.IsInstanceOfType(editor.ChosenItems.Single(), withItem ? typeof(WadMoveable) : typeof(ImportedGeometry));
+                Assert.IsInstanceOfType(workspace.Picks.ChosenItems.Single(), withItem ? typeof(WadMoveable) : typeof(ImportedGeometry));
             }
             finally
             {
@@ -75,12 +82,13 @@ public sealed class ImportedGeometryBrowserViewTests
         {
             using var rig = SurfaceRig.Create();
             var view = new ImportedGeometryBrowserView();
+            TestPanels.Of(rig.Workspace).Attach(view);
             var directory = Directory.CreateTempSubdirectory();
 
             try
             {
                 view.InitializeRendering();
-                var settings = rig.Editor.Level.Settings;
+                var settings = rig.Workspace.Level.Settings;
                 var preview = (EditorItemPreview)((Border)((ResourcePreviewView)view.FindName("PreviewView")).FindName("PreviewHost")).Child;
                 settings.ImportedGeometries.Clear();
                 ImageC.Red.SaveToFile(Path.Combine(directory.FullName, "red.png"));
@@ -109,28 +117,28 @@ public sealed class ImportedGeometryBrowserViewTests
                     Assert.IsNull(geometry.LoadException, geometry.LoadException?.ToString());
                 }
 
-                rig.Editor.LoadedImportedGeometriesChange(false);
+                rig.Workspace.Document.AnnounceLoadedImportedGeometriesChange(false);
                 var selected = settings.ImportedGeometries.Last();
-                rig.Editor.ChosenItems = [selected];
+                rig.Workspace.Picks.ChooseItems([selected]);
                 Assert.AreSame(selected, preview.CurrentObject);
                 Assert.IsNotNull(selected.LoadedModel);
 
                 // The list still shows the geometry after an item of another browser is chosen, and the button places what the list shows.
-                rig.Editor.ChosenItems = [new WadStatic(new WadStaticId(0))];
+                rig.Workspace.Picks.ChooseItems([new WadStatic(new WadStaticId(0))]);
                 ((ImportedGeometryBrowserViewModel)view.DataContext).AddCommand.Execute(null);
-                var placed = (ImportedGeometryInstance)((EditorActionPlace)rig.Editor.Action).CreateInstance(rig.Editor.Level, rig.Editor.SelectedRoom);
+                var placed = (ImportedGeometryInstance)rig.Workspace.StartedAction<EditorActionPlace>().CreateInstance(rig.Workspace.Level, rig.Workspace.Room);
                 Assert.AreSame(selected, placed.Model);
-                rig.Editor.Action = null;
+                rig.Workspace.Modes.SetAction(null);
 
                 var center = selected.LoadedModel.Meshes.Single().BoundingBox.Center;
                 Assert.AreEqual(center, preview.Camera.GetTarget());
 
                 preview.Camera.MoveCameraLinear(Vector3.UnitX * 100);
                 var panned = preview.Camera.GetTarget();
-                rig.Editor.ChosenItems = [new WadStatic(new WadStaticId(0))];
+                rig.Workspace.Picks.ChooseItems([new WadStatic(new WadStaticId(0))]);
                 Assert.AreEqual(panned, preview.Camera.GetTarget());
 
-                rig.Editor.ChosenItems = [selected];
+                rig.Workspace.Picks.ChooseItems([selected]);
                 Assert.AreEqual(center, preview.Camera.GetTarget());
             }
             finally

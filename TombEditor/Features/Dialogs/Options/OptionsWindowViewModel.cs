@@ -10,14 +10,14 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
+using TombEditor.Events;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Settings;
-using TombLib.Workbench.Wpf.AgentBridge;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Controls.Rendering;
@@ -35,7 +35,7 @@ namespace TombEditor.Features.Dialogs.Options
     /// written to the settings of the editor (<see cref="OptionItem.Setting"/>). A color of the view (<see cref="ThemeSettings.ViewColors"/>) is stored as text and
     /// shown as a color.
     /// </summary>
-    public partial class OptionsWindowViewModel : DialogViewModel, IDisposable
+    internal partial class OptionsWindowViewModel : DialogViewModel, IDisposable
     {
         // The field of the color scheme that each color of the view fills, which a preset is read from.
         private static readonly Dictionary<SettingDescriptor, string> s_viewColorFields = ThemeSettings.ViewColors.ToDictionary(static color => (SettingDescriptor)color.Descriptor, static color => color.FieldName);
@@ -44,15 +44,13 @@ namespace TombEditor.Features.Dialogs.Options
 
         private bool _isApplyingPreset;
 
-        private readonly Editor _editor;
+        private readonly ISettingsAnnouncer _announcer;
+        private readonly ViewMessages _messages;
         private readonly ISettings _settings;
         private readonly IColorPickerService _colorPickerService;
         private readonly ILocalizationService _localizationService;
 
         public ObservableCollection<OptionTab> Tabs { get; } = new();
-
-        /// <summary>Gets the settings that the window shows and writes, which keep the place of the window too.</summary>
-        internal ISettings Settings => _settings;
 
         /// <summary>Gets the theme picker of the "User interface" tab: selecting a theme previews it, OK and Apply store it, Cancel and closing show the stored one again.</summary>
         public ThemePickerViewModel ThemePicker { get; }
@@ -60,55 +58,49 @@ namespace TombEditor.Features.Dialogs.Options
         /// <summary>Gets the page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
         public FileTypesViewModel FileTypes { get; }
 
-        /// <summary>
-        /// Gets the page of the "Agents" tab: the switch, the mode and Advanced of Tomb Editor, which Apply and OK write to the agent settings of the suite, or
-        /// <see langword="null"/> when the program runs no agent bridge (the tab is left out).
-        /// </summary>
-        public AgentToolOptionsViewModel? Agents { get; }
+        /// <summary>Gets the page of the "Extensions" tab: the extensions of the editor and which of them are turned on.</summary>
+        public ExtensionsViewModel Extensions { get; }
 
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
 
         public OptionsWindowViewModel(
-            Editor editor,
-            IColorPickerService? colorPickerService = null,
-            ILocalizationService? localizationService = null,
-            AppThemeService? themes = null,
-            IFileTypesService? fileTypes = null,
-            AgentToolOptionsViewModel? agents = null)
+            ISettings settings,
+            ISettingsAnnouncer announcer,
+            ViewMessages messages,
+            ExtensionsViewModel extensions,
+            IColorPickerService colorPickerService,
+            ILocalizationService localizationService,
+            AppThemeService themes,
+            IFileTypesService? fileTypes = null)
         {
-            _editor = editor;
-            _settings = editor.Settings;
-            _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
+            _settings = settings;
+            _announcer = announcer;
+            _messages = messages;
+            _colorPickerService = colorPickerService;
 
-            _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+            _localizationService = localizationService.WithKeysFor(this);
 
             // The service keeps the keys of the view model that asked last, so the picker gets a service of its own.
-            ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+            ThemePicker = new ThemePickerViewModel(themes, ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+            Extensions = extensions;
             FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
-            Agents = agents ?? CreateAgentsFromServices();
 
             BuildSchema();
-            ReadSettingsIntoItems(_settings.GetValue);
+            ReadSettings();
             SelectedTab = Tabs.FirstOrDefault();
 
-            _editor.EditorEventRaised += OnEditorEventRaised;
+            // Keeps the displayed values in sync when the settings change from outside (Apply, other windows).
+            messages.For(this).On<SettingsAppliedMessage>(static (window, _) => window.ReadSettings());
         }
 
         /// <summary>Stops listening for configuration changes made elsewhere while the dialog is open, and shows the stored theme again when the window closes without a commit.</summary>
         public void Dispose()
         {
-            _editor.EditorEventRaised -= OnEditorEventRaised;
+            _messages.Stop(this);
 
             ThemePicker.Revert();
             ThemePicker.Dispose();
-        }
-
-        // Keeps the displayed values in sync when the settings change from outside (Apply, other windows).
-        private void OnEditorEventRaised(IEditorEvent editorEvent)
-        {
-            if (editorEvent is Editor.ConfigurationChangedEvent)
-                ReadSettingsIntoItems(_settings.GetValue);
         }
 
         // Commands.
@@ -137,23 +129,11 @@ namespace TombEditor.Features.Dialogs.Options
             await ThemePicker.CommitAsync();
             SettingsCommitResult commit = await SettingsCommit.WriteAsync(_settings, CollectValues());
 
-            _editor.ConfigurationChange();
+            _announcer.AnnounceApplied();
 
-            // The agent settings live in the file of the suite. The user is told why a write of the settings or of the agents failed.
-            string[] failures = [.. new[] { ReportCommit(commit), Agents?.Apply() }.OfType<string>()];
-
-            if (failures.Length > 0)
-                ServiceLocator.GetService<IMessageService>()?.ShowError(string.Join(Environment.NewLine, failures), "Tomb Editor");
-        }
-
-        // The page of the agents follows the bridge that the program runs; a window that is made without the services of the program (a test) has no such page.
-        private static AgentToolOptionsViewModel? CreateAgentsFromServices()
-        {
-            if (ServiceLocator.GetService<AgentToolController>() is not { } controller)
-                return null;
-
-            // The service keeps the keys of the view model that asked last, so the page gets a service of its own.
-            return new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), ServiceLocator.GetService<AgentBridgeUserRequest>());
+            // The user is told why a write of the settings failed.
+            if (ReportCommit(commit) is { } failure)
+                ServiceLocator.GetService<IMessageService>()?.ShowError(failure, "Tomb Editor");
         }
 
         [RelayCommand]
@@ -175,8 +155,8 @@ namespace TombEditor.Features.Dialogs.Options
             if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.ThemePicker))
                 ThemePicker.SelectDefault();
 
-            if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.Agents))
-                Agents?.ResetToDefaults();
+            if (SelectedTab.AllItems.Any(static item => item.Kind == OptionKind.Extensions))
+                Extensions.Options.ShowDefaults();
 
             ReadSettingsIntoItems(static descriptor => descriptor.DefaultValue, SelectedTab);
         }
@@ -204,6 +184,12 @@ namespace TombEditor.Features.Dialogs.Options
                 return value;
 
             return ColorText.TryParse(value as string, out Vector4 color) || ColorText.TryParse(setting.DefaultValue as string, out color) ? color : Vector4.Zero;
+        }
+
+        private void ReadSettings()
+        {
+            ReadSettingsIntoItems(_settings.GetValue);
+            Extensions.Options.Show(_settings.Get(ExtensionSettings.Options));
         }
 
         private void ReadSettingsIntoItems(Func<SettingDescriptor, object?> read, OptionTab? onlyTab = null)
@@ -270,6 +256,11 @@ namespace TombEditor.Features.Dialogs.Options
                 if (value != null)
                     values.Add(new SettingValue(setting, value));
             }
+
+            IReadOnlyList<string> turnedOn = _settings.Get(ExtensionSettings.TurnedOn);
+            values.Add(new SettingValue(ExtensionSettings.TurnedOn, Extensions.GetTurnedOn(turnedOn)));
+            values.Add(new SettingValue(ExtensionSettings.HiddenStatusItems, Extensions.GetHiddenStatusItems(_settings.Get(ExtensionSettings.HiddenStatusItems))));
+            values.Add(new SettingValue(ExtensionSettings.Options, Extensions.Options.Collect(_settings.Get(ExtensionSettings.Options))));
 
             return values;
         }
@@ -415,6 +406,8 @@ namespace TombEditor.Features.Dialogs.Options
                     Color("Opt_ColorIllegalSlope", ThemeSettings.IllegalSlope),
                     Color("Opt_ColorSeamCrack", ThemeSettings.SeamCrack),
                     Color("Opt_ColorSlideDirection", ThemeSettings.SlideDirection),
+                    Color("Opt_ColorEnemyReach", ThemeSettings.EnemyReach),
+                    Color("Opt_ColorEnemyReachBox", ThemeSettings.EnemyReachBox),
                     Color("Opt_Color2DRoomsAbove", ThemeSettings.RoomsAbove2D),
                     Color("Opt_Color2DRoomsBelow", ThemeSettings.RoomsBelow2D),
                     Color("Opt_Color2DRoomsMoved", ThemeSettings.RoomsMoved2D))));
@@ -465,7 +458,8 @@ namespace TombEditor.Features.Dialogs.Options
                     Bool("Opt_Rendering3D_InvertMouseZoom", ViewportSettings.InvertMouseZoom),
                     Bool("Opt_Rendering3D_CursorWarping", ViewportSettings.CursorWarping)),
                 Group(Loc("Group_Other"),
-                    Num("Opt_Rendering3D_FlyModeMoveSpeed", ViewportSettings.FlyModeMoveSpeed))));
+                    Num("Opt_Rendering3D_FlyModeMoveSpeed", ViewportSettings.FlyModeMoveSpeed),
+                    Bool("Opt_Rendering3D_ShowFlyModeCrosshair", ViewportSettings.ShowFlyModeCrosshair))));
 
             // Gizmo
             Tabs.Add(Tab(Loc("Tab_Gizmo"),
@@ -474,7 +468,8 @@ namespace TombEditor.Features.Dialogs.Options
                     Num("Opt_Gizmo_TranslationConeSize", GizmoSettings.TranslationConeSize, 0, 1000),
                     Num("Opt_Gizmo_CenterCubeSize", GizmoSettings.CenterCubeSize, 0, 1000),
                     Num("Opt_Gizmo_ScaleCubeSize", GizmoSettings.ScaleCubeSize, 0, 1000),
-                    Num("Opt_Gizmo_LineThickness", GizmoSettings.LineThickness, 0, 1000))));
+                    Num("Opt_Gizmo_LineThickness", GizmoSettings.LineThickness, 0, 1000),
+                    Bool("Opt_Gizmo_HasFixedSize", GizmoSettings.HasFixedSize))));
 
             // Item browser
             Tabs.Add(Tab(Loc("Tab_ItemBrowser"),
@@ -531,13 +526,9 @@ namespace TombEditor.Features.Dialogs.Options
                 Group(string.Empty,
                     FileTypesRow("Opt_FileTypes"))));
 
-            // Agents: the switch, the mode and Advanced of Tomb Editor in the agent settings of the suite, which the other tools and TombIDE share.
-            if (Agents is not null)
-            {
-                Tabs.Add(Tab(Loc("Tab_Agents"),
-                    Group(Loc("Group_Agents"),
-                        new OptionItem { Kind = OptionKind.Agents, Label = Loc("Opt_Agents") })));
-            }
+            Tabs.Add(Tab(Loc("Tab_Extensions"),
+                Group(string.Empty,
+                    ExtensionsRow("Opt_Extensions"))));
 
             // Apply the preset as soon as one is picked (the view binds the combo's SelectedItem to Value).
             foreach (var item in Tabs.SelectMany(t => t.AllItems).Where(i => i.Kind == OptionKind.ColorSchemePreset))
@@ -613,6 +604,10 @@ namespace TombEditor.Features.Dialogs.Options
         // The page of the file types; its model keeps its own state and has no setting.
         private OptionItem FileTypesRow(string labelKey)
             => new() { Kind = OptionKind.FileTypes, Label = Loc(labelKey) };
+
+        // The page of the extensions with their options. The page does not show the label, but the search reads it.
+        private OptionItem ExtensionsRow(string labelKey)
+            => new() { Kind = OptionKind.Extensions, Label = Extensions.GetSearchText(Loc(labelKey)) };
 
         // A checkbox followed by a numeric box on the same row.
         private OptionItem BoolWithNumber(string labelKey, SettingDescriptor boolSetting, SettingDescriptor numberSetting)

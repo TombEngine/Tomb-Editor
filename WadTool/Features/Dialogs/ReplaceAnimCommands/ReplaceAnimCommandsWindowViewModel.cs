@@ -166,9 +166,7 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
         _editor.UndoManager.PushAnimationChanged(_editor, animsToUndo);
 
         int count = 0;
-        int animCount = 0;
         int actionCount = 0;
-        bool alreadyFound;
 
         for (int i = 0; i < _editor.Animations.Count; i++)
         {
@@ -177,20 +175,11 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
 
             for (int j = 0; j < _editor.Animations[i].WadAnimation.AnimCommands.Count; j++)
             {
-                // NOTE: the flag is reset for every command, so animCount always ends up equal to actionCount; this behavior is kept unchanged.
-                alreadyFound = false;
-
                 WadAnimCommand ac = _editor.Animations[i].WadAnimation.AnimCommands[j];
                 if (WadAnimCommand.DistinctiveEquals(ac, _backupCommand, false))
                 {
                     if (Rows[count].Selected)
                     {
-                        if (!alreadyFound) // Increase counter for statistics
-                        {
-                            animCount++;
-                            alreadyFound = true;
-                        }
-
                         if (delete)
                             indicesToDelete.Add(j);
                         else
@@ -224,10 +213,10 @@ public partial class ReplaceAnimCommandsWindowViewModel : DialogViewModel
         StatusText = delete
             ? _localizationService.Format("StatusDeleteFinished",
                 FormatCount(actionCount, "AnimCommandSingular", "AnimCommandPlural"),
-                FormatCount(animCount, "AnimationSingular", "AnimationPlural"))
+                FormatCount(animsToUndo.Count, "AnimationSingular", "AnimationPlural"))
             : _localizationService.Format("StatusReplaceFinished",
                 FormatCount(actionCount, "ReplacementSingular", "ReplacementPlural"),
-                FormatCount(animCount, "AnimationSingular", "AnimationPlural"));
+                FormatCount(animsToUndo.Count, "AnimationSingular", "AnimationPlural"));
 
         // Run one more extra pass to show deselected results
         RunSearch(false);

@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.IO;
 using TombLib.LevelData.LevelOptions;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -28,15 +29,18 @@ internal static class TombEngine
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasLightEffect = true,
+            IgnoresLightEffect = false,
             HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = true,
             HasReverb = true,
+            Reverb = ReverbSupport.Played,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 254,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 254,
-            HasSkyAndOutsideInRoomPanel = true,
+            HasSkyAndOutside = true,
             HasLensFlareSwitch = true,
             HasCold = true,
             HasDamage = true,
@@ -60,25 +64,43 @@ internal static class TombEngine
             // FloorInfo::IsSurfaceDiagonalStep in Game/collision/floordata.cpp. Only the floor is asked: by the collision of Lara (Game/collision/collide_room.cpp) and by the traps that look for
             // their next sector (IsNextSectorValid in Game/misc.cpp).
             MissesStepsThatCrossInTheMiddle = true,
+            HasDiagonalXEqualsZAtHighX = true,
 
             SlideRule = Sector.SlopeCalculationMode.TombEngine,
+            HasSlidesInQuicksand = false,
             HeightGrain = 1
         },
 
         Lara = new()
         {
             CanCrawl = true,
-            StartsWithCrawling = true
+            StartsWithCrawling = true,
+            HasRopesAndPoles = true
         },
 
         Lights = new()
         {
             MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
+            ObjectLighting = new TombEngineObjectLighting(),
+            MaxFileIntensity = null,
             DynamicShadowCasters = [LightType.Point, LightType.Spot],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Full,
+            BrightRoomLight = BrightLight.BrightensTexture,
+            MaxRoomLight = 2.0f,
             ObjectColorDepth = LightColorDepth.Full,
             HasFogBulbColor = true
+        },
+
+        Fog = new()
+        {
+            BulbFormula = FogBulbFormula.AddsAlongLineOfSightByBrightness,
+            MaxVisibleBulbs = 32,
+            BulbReach = null,
+            DistanceFormula = DistanceFogFormula.FadesByDistanceAndBrightness,
+            DefaultDistance = null,
+            HasBulbsOrDistanceColor = false,
+            Script = FogScript.TombEngineGameFlow
         },
 
         Cameras = new()
@@ -138,8 +160,12 @@ internal static class TombEngine
         {
             HasMoveableOcb = true,
             HasAiObjects = true,
+            HasBridgesOfAnyAngle = true,
+            BridgeEdge = 1024,
             SlotsWithHolsterForHead = [],
+            TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTombEngine,
+            Emitters = EmitterSlots.OfTombEngine,
             HasStaticOcb = false,
             HasStaticScale = true,
             HasMoveableTilt = true,
@@ -167,6 +193,8 @@ internal static class TombEngine
             HorizonSlot = 1350,
             WaterfallSlots = [],
             OpticsSlots = [],
+            SlotsWithoutCollision = [],
+            SlotsWithFixedWidth = [],
             HasSkinnedMeshes = true,
             HasMeshLightingTypes = false,
             HasVertexColors = true,
@@ -189,6 +217,7 @@ internal static class TombEngine
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.TightRope, TriggerType.Crawl, TriggerType.Climb],
             TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera, TriggerTargetType.VolumeEvent, TriggerTargetType.GlobalEvent],
             MaxFlipMap = null,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
             HasFloodSound = false,
             HasPlugins = false,
@@ -230,7 +259,11 @@ internal static class TombEngine
             HasWaterZones = true,
             PicksZoneByKind = true,
             ReadsHumanZone = true,
-            FlyersSearchEveryBox = true
+            FlyersSearchEveryBox = true,
+            BoxFlagBlocksFromStart = true,
+            RoomLookupHeight = 1,
+            RoomLookupHeightOfSwimmers = 1,
+            Movements = EnemyMovementTables.OfTombEngine
         }
     };
 }

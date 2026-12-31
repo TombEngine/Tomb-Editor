@@ -9,8 +9,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using TombEditor.Features.FlybyTimeline.UI;
-using TombEditor.Services;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF.Input;
 
@@ -28,6 +28,7 @@ namespace TombEditor.Commands;
 /// <item><description><b>Camera preview mode.</b> Escape leaves the preview and is consumed. Every key but the keys of <c>PreviewCamera</c> and <c>ToggleFlyMode</c>, which end the preview too, is consumed.</description></item>
 /// <item><description><b>Reserved camera keys.</b> The plain arrow keys and PageUp and PageDown (<see cref="KeyboardInput.DirectionalCameraKeys"/>) are no hotkeys: the movement timer of the 3D view uses them.</description></item>
 /// <item><description><b>The text rule.</b> A key that a text input keeps (<see cref="IsTextRelevant"/>) is no hotkey while the focus is in a text box, a password box or a combo box. A combo box without a text field has no use for a key that holds Ctrl, so such a key runs its command there. It is the only place of this rule: every command is Global, so the rule is applied to each key and never to a command.</description></item>
+/// <item><description><b>The panels of extensions.</b> While the focus is inside the content of an extension, it keeps the keys without Ctrl and Alt and the ones that select, copy and delete, so Delete never deletes an object of the level from there. The other shortcuts run their command.</description></item>
 /// <item><description><b>The flyby timeline.</b> Delete, Back, Space and Ctrl+A belong to the timeline control while it has the focus.</description></item>
 /// <item><description><b>Lists.</b> Shift+Up and Shift+Down extend the selection of a list with several rows (the object list, the trigger list, the content browser) and run no command, or they would also rotate the objects that the rows select.</description></item>
 /// <item><description><b>Alt.</b> A key that holds Alt is consumed even when no command ran, so a command on Alt+key never opens the menu bar.</description></item>
@@ -51,7 +52,7 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     private const string ToggleFlyMode = "ToggleFlyMode";
     private const string PreviewCamera = "PreviewCamera";
 
-    private readonly Func<IEditorMode?> _getMode;
+    private readonly IKeyGateCamera _camera;
     private readonly WorkbenchKeyBindings _keys;
     private readonly IEditorFocusProbe _focus;
     private readonly Func<IInputElement?> _getFocusedElement;
@@ -59,13 +60,13 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     /// <summary>
     /// Initializes a new instance of the <see cref="TombEditorKeyGate"/> class.
     /// </summary>
-    /// <param name="getMode">Returns the mode of the editor, or <see langword="null"/> while there is no editor; with no editor there is no fly mode and no camera preview, and the other rules apply.</param>
+    /// <param name="camera">The camera of the 3D view, which tells whether it flies or previews.</param>
     /// <param name="keys">The key bindings, which tell whether a press is the key of <c>ToggleFlyMode</c> or of <c>PreviewCamera</c>.</param>
     /// <param name="focus">Tells whether the keyboard focus is outside a text input (<see cref="TombEditorEditingFocus"/>).</param>
     /// <param name="getFocusedElement">Returns the element that has the keyboard focus, or <see langword="null"/> for the keyboard focus (<see cref="Keyboard.FocusedElement"/>); a test gives its own.</param>
-    public TombEditorKeyGate(Func<IEditorMode?> getMode, WorkbenchKeyBindings keys, IEditorFocusProbe focus, Func<IInputElement?>? getFocusedElement = null)
+    public TombEditorKeyGate(IKeyGateCamera camera, WorkbenchKeyBindings keys, IEditorFocusProbe focus, Func<IInputElement?>? getFocusedElement = null)
     {
-        _getMode = getMode;
+        _camera = camera;
         _keys = keys;
         _focus = focus;
         _getFocusedElement = getFocusedElement ?? (static () => Keyboard.FocusedElement);
@@ -74,17 +75,16 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     /// <inheritdoc />
     public KeyGateDecision Check(KeyEventArgs e)
     {
-        IEditorMode? mode = _getMode();
         Keys keyData = EditorKeyData.From(e);
 
-        if (mode is { FlyMode: true } && !IsKeyOf(ToggleFlyMode, e))
+        if (_camera.FlyMode && !IsKeyOf(ToggleFlyMode, e))
             return keyData.HasFlag(Keys.Alt) ? KeyGateDecision.Handle : KeyGateDecision.Ignore;
 
-        if (mode is { } previewing && previewing.CameraPreviewMode != CameraPreviewType.None)
+        if (_camera.IsPreviewing)
         {
             if (keyData == Keys.Escape)
             {
-                previewing.ToggleCameraPreview(false);
+                _camera.EndPreview();
 
                 return KeyGateDecision.Handle;
             }
@@ -100,6 +100,9 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
         bool isChordInList = keyData.HasFlag(Keys.Control) && focused is ComboBox { IsEditable: false };
 
         if (IsTextRelevant(keyData) && !_focus.IsEditorFocused && !isChordInList)
+            return KeyGateDecision.Ignore;
+
+        if (ExtensionContent.TakesKey(e, focused as DependencyObject))
             return KeyGateDecision.Ignore;
 
         if (focused is FlybyTimelineControl && IsTimelineKey(keyData))

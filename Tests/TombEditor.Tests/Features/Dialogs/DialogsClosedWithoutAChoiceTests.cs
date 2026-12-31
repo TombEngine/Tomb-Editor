@@ -1,11 +1,12 @@
 using System.Numerics;
 using System.Windows.Input;
+using TombEditor.Documents;
 using TombEditor.Features.Dialogs.ImportedGeometryEditor;
 using TombEditor.Features.Dialogs.Moveable;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
 using TombEditor.Objects;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.WPF.Dialogs;
 
@@ -26,7 +27,7 @@ public sealed class DialogsClosedWithoutAChoiceTests
     public void AColorThatWasTriedOut_IsTakenBackAndDrawnAgain(string kind, bool isConfirmed)
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var before = new Vector3(0.5f, 1.0f, 1.5f);
         var tried = new Vector3(2.0f, 0.0f, 0.0f);
         PositionBasedObjectInstance instance = kind switch
@@ -37,26 +38,26 @@ public sealed class DialogsClosedWithoutAChoiceTests
         };
 
         ((IColorable)instance).Color = before;
-        _ = editor.SelectedRoom.AddObject(editor.Level, instance);
+        _ = workspace.Room.AddObject(workspace.Level, instance);
 
         DialogViewModel viewModel = instance switch
         {
-            MoveableInstance moveable => new MoveableWindowViewModel(moveable),
-            StaticInstance staticMesh => new StaticWindowViewModel(staticMesh, editor),
-            _ => new ImportedGeometryWindowViewModel((ImportedGeometryInstance)instance, editor.Level.Settings, editor: editor)
+            MoveableInstance moveable => workspace.MakeWindow<MoveableWindowViewModel>(moveable),
+            StaticInstance staticMesh => workspace.MakeWindow<StaticWindowViewModel>(staticMesh),
+            _ => workspace.MakeWindow<ImportedGeometryWindowViewModel>((ImportedGeometryInstance)instance, workspace.Level.Settings)
         };
 
-        new ObjectColors(editor).Apply((IColorable)instance, tried);
+        workspace.Get<ObjectColors>().Apply((IColorable)instance, tried);
 
         if (viewModel is ImportedGeometryWindowViewModel geometry)
             geometry.Color = System.Windows.Media.Color.FromRgb(255, 0, 0);
 
         List<Vector3> drawn = [];
-        editor.EditorEventRaised += change =>
+        workspace.Hear(change =>
         {
-            if (change is Editor.ObjectChangedEvent { Object: IColorable colorable })
+            if (change is ObjectChangedMessage { Object: IColorable colorable })
                 drawn.Add(colorable.Color);
-        };
+        });
 
         if (isConfirmed)
         {
@@ -83,9 +84,9 @@ public sealed class DialogsClosedWithoutAChoiceTests
     public void TheTestSoundOfASoundSource_StopsWhenTheWindowCloses()
     {
         using var services = new DialogServiceScope();
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         int stops = 0;
-        var viewModel = new SoundSourceWindowViewModel(new SoundSourceInstance(), editor, stopSound: () => stops++);
+        var viewModel = workspace.MakeWindow<SoundSourceWindowViewModel>(new SoundSourceInstance(), new Action(() => stops++));
 
         viewModel.OnClosed();
 

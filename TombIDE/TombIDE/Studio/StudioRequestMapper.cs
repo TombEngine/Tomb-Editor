@@ -51,7 +51,7 @@ public sealed class StudioRequestMapper : ISessionScriptRequests
 	}
 
 	/// <inheritdoc/>
-	public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
+	public Task<bool> RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
 	{
 		return OnStudioThreadAsync(() => _requests.RegisterLevelAsync(
 			new StudioLevelRegistration(registration.LevelName, registration.DataFileName, registration.AmbientSoundId, registration.Horizon),
@@ -59,8 +59,12 @@ public sealed class StudioRequestMapper : ISessionScriptRequests
 	}
 
 	/// <inheritdoc/>
-	public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+	public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 		=> OnStudioThreadAsync(() => _requests.RenameLevelAsync(oldName, newName, cancellationToken));
+
+	/// <inheritdoc/>
+	public Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
+		=> OnStudioThreadAsync(() => _requests.CheckLevelChangesAsync(levelName, cancellationToken));
 
 	/// <inheritdoc/>
 	public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)

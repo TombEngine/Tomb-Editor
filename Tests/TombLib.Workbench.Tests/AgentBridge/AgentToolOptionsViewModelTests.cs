@@ -36,7 +36,7 @@ public class AgentToolOptionsViewModelTests
         using var store = Open();
         using var other = Open();
 
-        _ = store.Update(AgentTools.WadToolId, static current => current with { Enabled = true });
+        _ = store.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = true });
 
         var options = Create(store);
 
@@ -44,7 +44,7 @@ public class AgentToolOptionsViewModelTests
         Assert.IsTrue(options.IsAuto, "A switch that was just turned on is in Auto.");
 
         // Another window turns the switch off meanwhile; this one lets Auto save without asking and keeps the switch as it showed it.
-        _ = other.Update(AgentTools.WadToolId, static current => current with { Enabled = false });
+        _ = other.Update(AgentTools.TombIdeProjectsId, static current => current with { Enabled = false });
         store.Reload();
 
         options.AutoCommands.Single(static item => item.Permission.CommandId == "file.save").IsAllowedInAuto = true;
@@ -52,7 +52,7 @@ public class AgentToolOptionsViewModelTests
         Assert.IsTrue(options.HasChanges);
         Assert.IsNull(options.Apply());
 
-        AgentToolSettings written = store.ReadFresh(AgentTools.WadToolId)!;
+        AgentToolSettings written = store.ReadFresh(AgentTools.TombIdeProjectsId)!;
 
         Assert.IsFalse(written.Enabled, "The switch that the user left alone keeps the choice of the other window.");
         Assert.IsTrue(written.AutoChoices["file.save"]);
@@ -66,7 +66,7 @@ public class AgentToolOptionsViewModelTests
         options.IsFullControl = true;
         Assert.IsFalse(options.IsAuto);
         Assert.IsNull(options.Apply());
-        Assert.AreEqual(AgentMode.FullControl, store.ReadFresh(AgentTools.WadToolId)?.Mode);
+        Assert.AreEqual(AgentMode.FullControl, store.ReadFresh(AgentTools.TombIdeProjectsId)?.Mode);
         Assert.IsFalse(options.HasChanges);
     }
 
@@ -75,7 +75,7 @@ public class AgentToolOptionsViewModelTests
     {
         using var store = Open();
 
-        _ = store.Update(AgentTools.WadToolId, static current => current with
+        _ = store.Update(AgentTools.TombIdeProjectsId, static current => current with
         {
             Enabled = true,
             Mode = AgentMode.FullControl,
@@ -95,7 +95,7 @@ public class AgentToolOptionsViewModelTests
 
         Assert.IsNull(options.Apply());
 
-        AgentToolSettings written = store.ReadFresh(AgentTools.WadToolId)!;
+        AgentToolSettings written = store.ReadFresh(AgentTools.TombIdeProjectsId)!;
 
         Assert.IsFalse(written.Enabled);
         Assert.AreEqual(AgentMode.Auto, written.Mode);
@@ -114,7 +114,7 @@ public class AgentToolOptionsViewModelTests
 
         AgentPermissionSet permissions = AgentPermissionSet.FromCatalog(catalog, ["doc.read", "edit.insert", "file.save"], ["file.save"], ["edit.undo"]);
 
-        return new AgentToolOptionsViewModel(store, AgentTools.WadTool, permissions, new LocalizationService(), copyText: static _ => true);
+        return new AgentToolOptionsViewModel(store, AgentTools.TombIdeProjects, permissions, new LocalizationService(), copyText: static _ => true);
     }
 
     private SuiteAgentSettingsStore Open()

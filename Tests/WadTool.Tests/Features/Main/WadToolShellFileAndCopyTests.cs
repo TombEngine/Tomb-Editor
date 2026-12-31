@@ -7,10 +7,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.WPF;
 using WadTool.Documents;
 using WadTool.Features.Main;
 using WadTool.History;
@@ -26,6 +28,10 @@ namespace WadTool.Tests.Features.Main;
 [TestClass]
 public sealed class WadToolShellFileAndCopyTests
 {
+    [ClassInitialize]
+    public static void LoadTexts(TestContext _)
+        => AppLocalization.Instance.LoadLanguage("EN");
+
     [TestMethod]
     public void AnOpenedDestinationIsMarkedUnsavedByTheReplace_ThenSaved_AndTheMarksComeInThatOrder()
     {
@@ -140,7 +146,7 @@ public sealed class WadToolShellFileAndCopyTests
         Assert.AreEqual(TRVersion.Game.TR4, scope.Wads.Destination.GameVersion);
         Assert.IsTrue(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges, "The title shows the wad as unsaved, and closing asks about it.");
 
-        files.CreateNew(TRVersion.Game.TR2, discardUnsavedChanges: true);
+        files.CreateNew(TRVersion.Game.TR2);
 
         Assert.AreEqual(TRVersion.Game.TR2, scope.Wads.Destination.GameVersion);
         Assert.IsFalse(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
@@ -238,7 +244,7 @@ public sealed class WadToolShellFileAndCopyTests
 
         // The first save of a wad without a file reads it back.
         dialogs.SavePath = Path.Combine(folder.Path, "new.wad2");
-        scope.Services.GetRequiredService<WadFileService>().CreateNew(TRVersion.Game.TR4, discardUnsavedChanges: true);
+        scope.Services.GetRequiredService<WadFileService>().CreateNew(TRVersion.Game.TR4);
         scope.Shell.Save(saveAs: false);
         scope.Shell.Save(saveAs: false);
 
@@ -512,6 +518,127 @@ public sealed class WadToolShellFileAndCopyTests
         Assert.AreEqual(new WadMoveableId(1200), Plan(destination, new WadMoveableId(1200)).Items[1].To);
         Assert.AreEqual(magnums, Plan(new Wad2 { GameVersion = TRVersion.Game.TR1 }, null).Items[1].To, "Between wads of the older games the object keeps its slot.");
     }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TR3)]
+    public void AMoveableOfTombEngine_GoesToTheSlotThatTheOlderGameHasForIt(TRVersion.Game game)
+    {
+        var dialogs = new TestWadToolDialogs();
+        var source = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        var destination = new Wad2 { GameVersion = game };
+        string[] names = ["LARA", "FLARE_ANIM", "SMALLMEDI_ITEM", "FLAME_EMITTER"];
+        IWadObjectId[] ids = [.. names.Select(FindSlotOfTombEngine)];
+
+        foreach (WadMoveableId id in ids)
+            source.Add(id, WadFixture.BareMoveable(id.TypeId, WadFixture.GradientTexture(16, 16)));
+
+        var requests = CopyQuestions.AskSlots(source, destination, ids, alwaysChooseId: false, dialogs);
+
+        Assert.IsNotNull(requests);
+        Assert.AreEqual(0, dialogs.Requests.Count, string.Join(" | ", dialogs.Told));
+
+        CopyPlan plan = WadObjectCopy.Plan(source, destination, [.. ids.Select(static id => new CopyRequest(id, null))], replace: false, useReferenceLara: false, string.Empty);
+
+        CollectionAssert.AreEqual(requests.Select(static request => request.To).ToArray(), plan.Items.Select(static item => item.To).ToArray(), "The command chooses the slots of the window.");
+        Assert.IsNull(plan.ReferenceWad, "The reference wad belongs to the way to TombEngine.");
+
+        foreach (var (id, item) in ids.Zip(plan.Items))
+            CollectionAssert.Contains(TrCatalog.GetMoveableTombEngineSlots(game, ((WadMoveableId)item.To).TypeId).ToArray(), ((WadMoveableId)id).TypeId);
+    }
+
+    [TestMethod]
+    public void AMoveableThatOnlyTombEngineHas_AsksForItsSlotInTheOlderGame()
+    {
+        var dialogs = new TestWadToolDialogs();
+        var source = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        var destination = new Wad2 { GameVersion = TRVersion.Game.TR4 };
+        var id = FindSlotOfTombEngine("SNOWMOBILE");
+        var chosen = new WadMoveableId(35);
+
+        source.Add(id, WadFixture.BareMoveable(id.TypeId, WadFixture.GradientTexture(16, 16)));
+        dialogs.SlotAnswers.Enqueue(chosen);
+
+        var requests = CopyQuestions.AskSlots(source, destination, [id], alwaysChooseId: false, dialogs);
+
+        Assert.AreEqual(new CopyRequest(id, chosen), requests?.Single());
+        Assert.AreEqual(id.ToString(source.GameVersion) + " has no counterpart in TR4. Choose the slot that it goes to, or cancel to copy nothing.", dialogs.Told.Single());
+        Assert.AreEqual(chosen, WadObjectCopy.Plan(source, destination, requests!, replace: false, useReferenceLara: false, string.Empty).Items[0].To);
+    }
+
+    [TestMethod]
+    public void AMoveableOfTombEngine_CanStillGoToAnySlotOfTheOlderGame()
+    {
+        var dialogs = new TestWadToolDialogs();
+        var source = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        var destination = new Wad2 { GameVersion = TRVersion.Game.TR4 };
+        var id = FindSlotOfTombEngine("FLAME_EMITTER");
+        var chosen = new WadMoveableId(35);
+
+        source.Add(id, WadFixture.BareMoveable(id.TypeId, WadFixture.GradientTexture(16, 16)));
+        dialogs.SlotAnswers.Enqueue(chosen);
+
+        var requests = CopyQuestions.AskSlots(source, destination, [id], alwaysChooseId: true, dialogs);
+
+        Assert.AreEqual(chosen, WadObjectCopy.Plan(source, destination, requests!, replace: false, useReferenceLara: false, string.Empty).Items.Single().To);
+    }
+
+    [TestMethod]
+    public void ACopyOutOfTombEngine_KeepsTheSoundsAndTheFeet_AndLeavesTheSourceAsItIs()
+    {
+        var source = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        var destination = new Wad2 { GameVersion = TRVersion.Game.TR3 };
+
+        source.Add(WadMoveableId.Lara, WithCommands(new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter2 = 875 }, new WadAnimCommand { Type = WadAnimCommandType.FlipEffect, Parameter2 = 33 }));
+        CopyLara(source, destination, useReferenceLara: false);
+
+        Assert.AreEqual("PlaySound 38 0, FlipEffect 32 " + (int)WadFootstepFlipeffectCondition.RightFoot, DescribeCommands(destination));
+        Assert.AreEqual("PlaySound 875 0, FlipEffect 33 0", DescribeCommands(source));
+    }
+
+    [TestMethod]
+    public void LaraOfAnOlderGame_GetsTheSoundsAndTheFeetOfTombEngine_AndKeepsHerMeshes()
+    {
+        var source = new Wad2 { GameVersion = TRVersion.Game.TR3 };
+        var destination = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        var condition = (short)WadFootstepFlipeffectCondition.RightFoot;
+
+        source.Add(WadMoveableId.Lara, WithCommands(new WadAnimCommand { Type = WadAnimCommandType.PlaySound, Parameter2 = 38 }, new WadAnimCommand { Type = WadAnimCommandType.FlipEffect, Parameter2 = 32, Parameter3 = condition }));
+        CopyLara(source, destination, useReferenceLara: false);
+
+        Assert.AreEqual("PlaySound 875 0, FlipEffect 33 0", DescribeCommands(destination));
+        Assert.AreEqual("PlaySound 38 0, FlipEffect 32 " + condition, DescribeCommands(source));
+        CollectionAssert.AreEqual(CornersOf(source), CornersOf(destination));
+
+        static Vector3[] CornersOf(Wad2 wad)
+            => [.. wad.Moveables[WadMoveableId.Lara].Meshes.SelectMany(static mesh => mesh.VertexPositions)];
+    }
+
+    private static void CopyLara(Wad2 source, Wad2 destination, bool useReferenceLara)
+    {
+        CopyPlan plan = WadObjectCopy.Plan(source, destination, [new CopyRequest(WadMoveableId.Lara, null)], replace: false, useReferenceLara, string.Empty);
+        WadObjectCopy.Copy(source, destination, plan, useReferenceLara);
+    }
+
+    private static WadMoveable WithCommands(params WadAnimCommand[] commands)
+    {
+        WadMoveable moveable = WadFixture.BareMoveable(WadMoveableId.Lara.TypeId, WadFixture.GradientTexture(16, 16));
+        WadAnimation animation = WadFixture.Animation("Walk", 1, 0, 2, moveable.Bones.Count, 0, 0);
+
+        animation.AnimCommands.Clear();
+        animation.AnimCommands.AddRange(commands);
+        moveable.Animations.Clear();
+        moveable.Animations.Add(animation);
+
+        return moveable;
+    }
+
+    private static string DescribeCommands(Wad2 wad)
+        => string.Join(", ", wad.Moveables[WadMoveableId.Lara].Animations[0].AnimCommands.Select(static command => $"{command.Type} {command.Parameter2} {command.Parameter3}"));
+
+    private static WadMoveableId FindSlotOfTombEngine(string name)
+        => new(TrCatalog.GetItemIndex(TRVersion.Game.TombEngine, name, out _) ?? throw new ArgumentException("TombEngine has no " + name + "."));
 
     // A wolf, which the newer engine has too, and the animations of the magnums, which it does not have.
     private static Wad2 SourceWithAnObjectWithoutACounterpart(out WadMoveableId wolf, out WadMoveableId magnums)

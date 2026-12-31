@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TestSupport;
 using TombEditor.Controls;
+using TombEditor.Documents;
 using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
@@ -52,10 +53,10 @@ public class WpfTextureMapViewTests
             var map = (MainTextureMapView)view.FindName("MapView");
             var overlay = (EmptyState)VisualTreeHelper.GetChild(map, 0);
             var path = Path.Combine(Path.GetTempPath(), new string('M', 100), "default.png");
-            var texture = new LevelTexture(rig.Editor.Level.Settings, path);
-            var available = rig.Editor.Level.Settings.Textures.First(item => item.IsAvailable);
-            rig.Editor.Level.Settings.Textures.Add(texture);
-            rig.Editor.LoadedTexturesChange(texture, updateLevelSettingsFileWatcher: false);
+            var texture = new LevelTexture(rig.Workspace.Level.Settings, path);
+            var available = rig.Workspace.Level.Settings.Textures.First(item => item.IsAvailable);
+            rig.Workspace.Level.Settings.Textures.Add(texture);
+            rig.Workspace.Document.AnnounceLoadedTexturesChange(texture, watchFiles: false);
 
             // The window of the test is never shown, so nothing lays out the map but these calls.
             void LayOut(Size size)
@@ -97,21 +98,21 @@ public class WpfTextureMapViewTests
             var view = (TexturePanelView)rig.Window.FindName("texturePanelView");
             var model = (TexturePanelViewModel)view.DataContext;
             var list = (SearchableComboBox)view.FindName("TexturesCombo");
-            var settings = rig.Editor.Level.Settings;
+            var settings = rig.Workspace.Level.Settings;
             var texture = new LevelTexture(settings, Path.Combine(Path.GetTempPath(), "missing", "old.png"));
 
             // The view gets its view model after its controls are made, so WPF connects their bindings when the dispatcher runs.
             SurfaceRig.Pump();
 
             settings.Textures.Add(texture);
-            rig.Editor.LoadedTexturesChange(texture, updateLevelSettingsFileWatcher: false);
+            rig.Workspace.Document.AnnounceLoadedTexturesChange(texture, watchFiles: false);
             SurfaceRig.Pump();
             Assert.AreSame(texture, model.SelectedTexture);
             Assert.AreSame(model.SelectedEntry, list.SelectedItem, "The list is connected to the view model.");
             StringAssert.StartsWith(list.SelectionBoxItem.ToString(), "old (at ");
 
             texture.SetPath(settings, Path.Combine(Path.GetTempPath(), "missing", "new.png"));
-            rig.Editor.LoadedTexturesChange(updateLevelSettingsFileWatcher: false);
+            rig.Workspace.Document.AnnounceLoadedTexturesChange(watchFiles: false);
             SurfaceRig.Pump();
 
             Assert.AreSame(texture, model.SelectedTexture, "The replaced texture stays selected.");

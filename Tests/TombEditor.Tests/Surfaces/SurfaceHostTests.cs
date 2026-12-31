@@ -7,13 +7,10 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using TestSupport;
 using TombEditor.Commands;
-using TombEditor.Composition;
+using TombEditor.Sessions;
 using TombEditor.Settings;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.KeyBindings;
 using TombLib.WPF.Services;
-using TombLib.Workbench.Commands;
-using TombLib.Workbench.Wpf.AgentBridge;
 
 namespace TombEditor.Tests.Surfaces;
 
@@ -35,38 +32,14 @@ public class SurfaceHostTests
             // The menu item of the save command is dimmed while nothing changed, and so is the item of a sector command with no sectors selected; a key still ran both before.
             MenuItem save = rig.Menu.Single(static entry => entry.Command == "SaveLevel").Item;
 
-            rig.Editor.HasUnsavedChanges = false;
+            rig.Workspace.Document.MarkSaved();
             SurfaceRig.Pump();
 
-            Assert.IsFalse(rig.Editor.HasUnsavedChanges, "The level has no unsaved changes.");
+            Assert.IsFalse(rig.Workspace.Document.HasUnsavedChanges, "The level has no unsaved changes.");
             Assert.IsFalse(save.Command.CanExecute(null), "The command of the item says no.");
             Assert.IsTrue(rig.Host.CanRun("SaveLevel"), "A key press asks the host, which does not know the rule of the menu.");
             Assert.IsTrue(rig.Host.CanRun("SmoothFloor"));
             Assert.IsTrue(rig.Host.CanRun("AddSprite"), "A command that the menu hides in this engine still runs from its key.");
-        });
-    }
-
-    [TestMethod]
-    public void TheStatusOfAnAgentIsInTheStatusBar_AndTheMenuRowStaysAsItIs()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var rig = SurfaceRig.Create();
-            var content = (FrameworkElement)rig.Window.Content;
-            var status = rig.Provider.GetRequiredService<AgentStatusViewModel>();
-            StatusBar bar = LogicalTreeHelper.GetChildren(rig.Window.statusBarView).OfType<StatusBar>().Single();
-
-            content.Measure(new Size(1000.0, 600.0));
-            content.Arrange(new Rect(0.0, 0.0, 1000.0, 600.0));
-            content.UpdateLayout();
-
-            double menuRowHeight = rig.Window.menuRow.ActualHeight;
-            double menuWidth = rig.Window.mainMenu.ActualWidth;
-
-            AgentStatusChecks.FitTheBar(content, bar, 1000.0, status);
-
-            Assert.AreEqual(menuRowHeight, rig.Window.menuRow.ActualHeight, "The menu row does not know about the agent.");
-            Assert.AreEqual(menuWidth, rig.Window.mainMenu.ActualWidth);
         });
     }
 
@@ -101,7 +74,7 @@ public class SurfaceHostTests
                 Assert.IsFalse(undo.IsEnabled);
                 Assert.IsFalse(paste.IsEnabled);
 
-                rig.Editor.HasUnsavedChanges = true;
+                rig.Workspace.Document.MarkChanged();
                 rig.Clipboard.Objects = true;
                 rig.Provider.GetRequiredService<CommandStateRelay>().NotifyClipboardChanged();
                 SurfaceRig.Pump();
@@ -110,7 +83,7 @@ public class SurfaceHostTests
                 Assert.IsTrue(paste.IsEnabled, "The notice of the clipboard reached the item.");
                 Assert.IsFalse(undo.IsEnabled);
 
-                rig.Editor.HasUnsavedChanges = false;
+                rig.Workspace.Document.MarkSaved();
                 SurfaceRig.Pump();
 
                 Assert.IsFalse(save.IsEnabled);
@@ -133,14 +106,14 @@ public class SurfaceHostTests
             rig.Host.CommandRunCompleted += (_, e) => completed.Add(e.Request.CommandId + ":" + e.Result.Outcome);
 
             MenuItem item = rig.Menu.Single(static entry => entry.Command == "DrawWhiteTextureLightingOnly").Item;
-            bool before = rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
+            bool before = rig.Workspace.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
 
             item.Command.Execute(null);
             SurfaceRig.Pump();
 
             Assert.AreEqual(1, completed.Count);
             Assert.AreEqual("DrawWhiteTextureLightingOnly:Completed", completed[0]);
-            Assert.AreNotEqual(before, rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly), "The command flipped the flag.");
+            Assert.AreNotEqual(before, rig.Workspace.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly), "The command flipped the flag.");
             Assert.AreEqual(!before, item.IsChecked, "The check mark follows the flag by the notice of the configuration change.");
         });
     }
@@ -166,7 +139,7 @@ public class SurfaceHostTests
             {
                 SurfaceRig.Pump();
 
-                bool before = rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
+                bool before = rig.Workspace.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
 
                 Assert.AreEqual(before, lighting.IsChecked);
                 Assert.IsTrue(geometry.IsChecked, "The editor starts in the geometry mode.");
@@ -175,14 +148,14 @@ public class SurfaceHostTests
                 SurfaceTriggerTests.Invoke(lighting);
                 SurfaceRig.Pump();
 
-                Assert.AreEqual(!before, rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly), "The command ran.");
+                Assert.AreEqual(!before, rig.Workspace.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly), "The command ran.");
                 Assert.AreEqual(!before, lighting.IsChecked);
 
                 // A toggle that changes nothing: the click flips the item and the mode stays, so no event says so, and the mark must come back.
                 SurfaceTriggerTests.Invoke(geometry);
                 SurfaceRig.Pump();
 
-                Assert.AreEqual(EditorMode.Geometry, rig.Editor.Mode);
+                Assert.AreEqual(EditorMode.Geometry, rig.Workspace.Modes.Mode);
                 Assert.IsTrue(geometry.IsChecked, "The item of the mode that is active stays checked.");
             }
             finally
@@ -202,7 +175,7 @@ public class SurfaceHostTests
             ToggleButton lighting = ToggleOf(toolbar, "DrawWhiteTextureLightingOnly");
             ToggleButton geometry = ToggleOf(toolbar, "SwitchGeometryMode");
 
-            bool before = rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
+            bool before = rig.Workspace.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
 
             Assert.AreEqual(before, lighting.IsChecked);
             Assert.IsTrue(geometry.IsChecked);
@@ -210,14 +183,14 @@ public class SurfaceHostTests
             Click(lighting);
             SurfaceRig.Pump();
 
-            Assert.AreEqual(!before, rig.Editor.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly), "The command ran.");
+            Assert.AreEqual(!before, rig.Workspace.Settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly), "The command ran.");
             Assert.AreEqual(!before, lighting.IsChecked);
 
             // A click flips the button before the command runs, and the mode does not change, so no event of the editor puts the mark back.
             Click(geometry);
             SurfaceRig.Pump();
 
-            Assert.AreEqual(EditorMode.Geometry, rig.Editor.Mode);
+            Assert.AreEqual(EditorMode.Geometry, rig.Workspace.Modes.Mode);
             Assert.IsTrue(geometry.IsChecked, "The button of the active mode stays pressed.");
         });
     }
@@ -246,7 +219,7 @@ public class SurfaceHostTests
 
             bool before = portals.IsChecked();
 
-            _ = rig.Editor.Settings.SetAsync(ViewportSettings.ShowPortals, !before).Result;
+            _ = rig.Workspace.Settings.SetAsync(ViewportSettings.ShowPortals, !before).Result;
 
             Assert.AreEqual(!before, portals.IsChecked());
 
@@ -268,7 +241,7 @@ public class SurfaceHostTests
 
             rig.Host.CommandRunCompleted += (_, e) => completed.Add(e.Request.CommandId);
 
-            ICommand command = HostedCommands.GetCommand("SwitchLightingMode", rig.Editor);
+            ICommand command = HostedCommands.GetCommand("SwitchLightingMode", rig.Workspace.Get<ILevelSessionHost>());
 
             command.Execute(null);
 
@@ -281,12 +254,12 @@ public class SurfaceHostTests
             {
                 (typeof(ServiceLocator).GetProperty(nameof(ServiceLocator.Current)) ?? throw new InvalidOperationException("The service locator has no Current property.")).SetValue(null, null);
                 completed.Clear();
-                rig.Editor.Mode = EditorMode.Map2D;
+                rig.Workspace.Modes.SwitchMode(EditorMode.Map2D);
 
-                HostedCommands.GetCommand("SwitchGeometryMode", rig.Editor).Execute(null);
+                HostedCommands.GetCommand("SwitchGeometryMode", rig.Workspace.Get<ILevelSessionHost>()).Execute(null);
 
                 Assert.AreEqual(0, completed.Count, "The host did not run it.");
-                Assert.AreEqual(EditorMode.Geometry, rig.Editor.Mode, "The interactive command ran.");
+                Assert.AreEqual(EditorMode.Geometry, rig.Workspace.Modes.Mode, "The interactive command ran.");
             }
             finally
             {

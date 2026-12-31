@@ -1,7 +1,9 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Numerics;
 using TombLib.LevelData.LevelOptions;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -24,15 +26,18 @@ internal static class Tr2
         {
             Types = [RoomType.Normal, RoomType.Water],
             HasLightEffect = true,
+            IgnoresLightEffect = false,
             HasFlickerAndSunset = true,
             GlowsWaterItself = true,
             HasVertexEffects = false,
             HasReverb = false,
+            Reverb = ReverbSupport.Played,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 0,
+            FlipsAllRooms = static _ => true,
             MaxFlipGroupInRoomPanel = 0,
-            HasSkyAndOutsideInRoomPanel = true,
+            HasSkyAndOutside = true,
             HasLensFlareSwitch = false,
             HasCold = false,
             HasDamage = false,
@@ -53,24 +58,43 @@ internal static class Tr2
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
+            HasDiagonalXEqualsZAtHighX = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
+            HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
         },
 
         Lara = new()
         {
             CanCrawl = false,
-            StartsWithCrawling = false
+            StartsWithCrawling = false,
+            HasRopesAndPoles = false
         },
 
         Lights = new()
         {
             MoveableLights = [LightType.Point],
+            ObjectLighting = new Tr2ObjectLighting(),
+            MaxFileIntensity = (ushort)short.MaxValue,
             DynamicShadowCasters = [],
             HasColor = false,
             RoomLightDepth = static _ => LightColorDepth.Gray,
+            BrightRoomLight = BrightLight.BrightensTexture,
+            // The old game draws its textures no brighter than they are.
+            MaxRoomLight = 1.0f,
             ObjectColorDepth = LightColorDepth.Gray,
             HasFogBulbColor = false
+        },
+
+        Fog = new()
+        {
+            BulbFormula = FogBulbFormula.None,
+            MaxVisibleBulbs = 0,
+            BulbReach = null,
+            DistanceFormula = DistanceFogFormula.LowersLightByDepth,
+            DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),
+            HasBulbsOrDistanceColor = false,
+            Script = FogScript.None
         },
 
         Cameras = new()
@@ -133,8 +157,12 @@ internal static class Tr2
         {
             HasMoveableOcb = false,
             HasAiObjects = false,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1024,
             SlotsWithHolsterForHead = [3, 6, 7, 8],
+            TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr2,
+            Emitters = EmitterSlots.OfTr2,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
@@ -162,6 +190,8 @@ internal static class Tr2
             HorizonSlot = 254,
             WaterfallSlots = [],
             OpticsSlots = [],
+            SlotsWithoutCollision = [],
+            SlotsWithFixedWidth = [],
             HasSkinnedMeshes = false,
             HasMeshLightingTypes = true,
             HasVertexColors = false,
@@ -184,7 +214,11 @@ internal static class Tr2
             Types = TriggerRules.ClassicTypes,
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
+            FlippingEffects = [13],
+            // The big bowl of the Ice Palace.
+            FlippingSlots = [71],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,
@@ -225,7 +259,11 @@ internal static class Tr2
             HasWaterZones = false,
             PicksZoneByKind = false,
             ReadsHumanZone = true,
-            FlyersSearchEveryBox = false
+            FlyersSearchEveryBox = false,
+            BoxFlagBlocksFromStart = false,
+            RoomLookupHeight = 512,
+            RoomLookupHeightOfSwimmers = 0,
+            Movements = EnemyMovementTables.OfTr2
         }
     };
 }

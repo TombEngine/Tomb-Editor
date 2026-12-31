@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.CompilerServices;
+using TestSupport;
 using TombLib.LevelData;
 using TombLib.WPF.CustomControls;
 using WadTool.Features.Dialogs.AnimEditor;

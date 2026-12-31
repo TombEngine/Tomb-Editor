@@ -2,16 +2,23 @@ using TombLib.Utils;
 
 namespace TestSupport;
 
-/// <summary>A progress reporter that keeps the warnings a level compiler reports, so a test can check them.</summary>
+/// <summary>A progress reporter that keeps what a compiler or a conversion reports, so a test can check it.</summary>
 internal sealed class CollectingProgressReporter : IProgressReporter
 {
     /// <summary>Gets the warnings in the order they were reported.</summary>
     public List<string> Warnings { get; } = [];
 
-    public void ReportWarn(string message)
-        => Warnings.Add(message);
+    /// <summary>Gets the messages and the warnings together, in the order they were reported. A warning starts with <c>WARNING: </c>.</summary>
+    public List<string> Log { get; } = [];
 
-    public void ReportInfo(string message) { }
+    public void ReportWarn(string message)
+    {
+        Warnings.Add(message);
+        Log.Add("WARNING: " + message);
+    }
+
+    public void ReportInfo(string message)
+        => Log.Add(message);
 
     public void ReportProgress(float progress, string message) { }
 

@@ -199,7 +199,6 @@ public class LevelFormPagesTests
 		string folder = Path.Combine(session.Session.Project.LevelsDirectory, "Root Cellars");
 
 		Assert.IsTrue(File.Exists(Path.Combine(folder, "Root_Cellars.prj2")), "The level file is made from the template of the engine.");
-		Assert.IsTrue(File.Exists(Path.Combine(folder, "project.trlvl")));
 		Assert.AreEqual("Root Cellars", session.Session.Project.Document.Levels[^1].Name, "The level is at the end of the list.");
 		Assert.AreEqual(ShellPageIds.Levels, session.Navigation.Current?.PageId, "The page went back to the Level Manager.");
 		Assert.AreSame(levels, session.CurrentPage);
@@ -222,7 +221,7 @@ public class LevelFormPagesTests
 
 		await page.CreateCommand.ExecuteAsync(null);
 
-		CollectionAssert.AreEqual(new[] { "register Root Cellars" }, _scripts.Calls);
+		CollectionAssert.AreEqual(new[] { "register Root Cellars", "status Root Cellars" }, _scripts.Calls);
 	}
 
 	[TestMethod]
@@ -255,6 +254,22 @@ public class LevelFormPagesTests
 		Assert.AreEqual("Root Cellars", session.Session.Project.Document.Levels[^1].Name);
 		Assert.AreEqual(1, _parts.Prompts.Errors.Count);
 		StringAssert.StartsWith(_parts.Prompts.Errors[0], "TombIDE.Shell.LevelManager.Script.RegisterFailed(Root Cellars");
+	}
+
+	[TestMethod]
+	[DataRow(true, "ScriptIncomplete(Root Cellars")]
+	[DataRow(false, "ScriptNoPlace(Root Cellars")]
+	public async Task ALevelThatTheScriptsTakeOnlyInPart_OrNotAtAll_IsThereAndTheUserIsTold(bool canRegister, string message)
+	{
+		(ProjectSessionViewModel session, _, NewLevelPageViewModel page) = await OpenNewLevelAsync();
+
+		_scripts.CanRegister = canRegister;
+		_scripts.RegisteredStatus = new LevelScriptStatus(true, false);
+		page.LevelName = "Root Cellars";
+		await page.CreateCommand.ExecuteAsync(null);
+
+		Assert.AreEqual("Root Cellars", session.Session.Project.Document.Levels[^1].Name);
+		StringAssert.Contains(_parts.Prompts.Errors.Single(), message);
 	}
 
 	[TestMethod]
@@ -517,6 +532,33 @@ public class LevelFormPagesTests
 		Assert.IsTrue(File.Exists(Path.Combine(folder, "Glass Observatory.prj2")));
 	}
 
+	[TestMethod]
+	[DataRow(true, true)]
+	[DataRow(true, false)]
+	[DataRow(false, true)]
+	[DataRow(false, false)]
+	public async Task AnImportThatEndsEarlyNamesTheFilesOfTheUserThatItChanged(bool isInPlace, bool isCanceled)
+	{
+		(ProjectSessionViewModel session, _, ImportLevelPageViewModel opened, _) = await OpenImportAsync();
+		var importer = new EndingImporter(isCanceled ? new OperationCanceledException() : new IOException("Disk full."));
+		var page = new ImportLevelPageViewModel(session, _parts.LevelServices with { Importer = importer }, opened.SourceFile) { KeepInPlace = isInPlace };
+		string before = page.SummaryText;
+		string changed = "TombIDE.Shell.Extensions.Levels.LeftChanged(" + opened.SourceFile + ")";
+
+		await page.ImportCommand.ExecuteAsync(null);
+
+		Assert.IsFalse(page.IsBusy);
+		Assert.AreEqual(!isCanceled, page.SummaryIsError);
+
+		if (isInPlace)
+			StringAssert.EndsWith(page.SummaryText, changed);
+		else
+			Assert.IsFalse(page.SummaryText.Contains(changed, StringComparison.Ordinal), "The copies are removed.");
+
+		if (isCanceled && !isInPlace)
+			Assert.AreEqual(before, page.SummaryText);
+	}
+
 	// An importer that reports two of five files and then waits for the cancel.
 	private sealed class BlockingImporter : ILevelImporter
 	{
@@ -542,10 +584,13 @@ public class LevelFormPagesTests
 		public Task<TombIDE.Core.LevelManager.LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("no studio");
 
-		public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
+		public Task<bool> RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("The studio is not ready.");
 
-		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+		public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+			=> throw new InvalidOperationException("no studio");
+
+		public Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("no studio");
 
 		public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)

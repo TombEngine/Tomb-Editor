@@ -46,7 +46,9 @@ public class Prj2GoldenTests
         LandingGap: 1.75f,
         GrabGap: 3.15f,
         JumpLandingRise: 128,
-        JumpGrabRise: 640);
+        JumpGrabRise: 640,
+        RopeGap: 3.5f,
+        PoleGap: 1.25f);
 
     public static IEnumerable<object[]> Versions
         => Enum.GetValues<TRVersion.Game>().Select(version => new object[] { version });
@@ -131,6 +133,9 @@ public class Prj2GoldenTests
     /// settings chunk with its sizes but without checksums, and the settings that come back are shown as their difference from new settings; the bytes of
     /// the settings chunk are those of a whole level, which the goldens of the saved fixture level lock.
     /// </para>
+    /// <para>
+    /// A copy with a model has the game folder of its level in full, which is another one on each machine, so it is compared here and left out of the text.
+    /// </para>
     /// </remarks>
     private static string DescribeObjectsRoundTrip(Level level, IReadOnlyList<ObjectInstance> objects)
     {
@@ -147,11 +152,17 @@ public class Prj2GoldenTests
         using (var stream = new MemoryStream(file, writable: false))
             loaded = Prj2Loader.LoadFromPrj2OnlyObjects(FileName, level, stream, new Prj2Loader.Settings { IgnoreTextures = true, IgnoreWads = true });
 
+        bool hasModel = objects.OfType<ImportedGeometryInstance>().Any();
+        string newGameFolder = new LevelSettings().GameDirectory;
+
+        Assert.AreEqual(hasModel ? level.Settings.GetVariable(VariableType.GameDirectory) : newGameFolder, loaded.Settings.GameDirectory);
+        loaded.Settings.GameDirectory = newGameFolder;
+
         string pasted = LevelTextDump.Create(Paste(loaded, level.Settings.GameVersion));
         var text = new StringBuilder();
 
         text.Append(Invariant.I(objects.Count)).Append(" objects saved, ").Append(Invariant.I(loaded.Objects.Count)).Append(" loaded\n");
-        text.Append(MaskRunDependentDetails(Tree(file, maxDepth: null)));
+        text.Append(MaskRunDependentDetails(Tree(file, maxDepth: null), hasModel));
         text.Append('\n');
 
         text.Append("loaded settings: the level dump changes (- new settings, + loaded settings)\n");
@@ -169,23 +180,9 @@ public class Prj2GoldenTests
     {
         (Level level, _) = FixtureLevel.CreateLevel(version);
 
-        PinPathSeparators(level.Settings);
+        // As a level saved on Windows has them.
+        DefaultPathSeparators.Pin(level.Settings, '\\');
         return level;
-    }
-
-    /// <summary>Writes the default paths that a new level builds with the separator of the platform with the Windows separator, as a level saved on Windows has them.</summary>
-    private static void PinPathSeparators(LevelSettings settings)
-    {
-        static string Pin(string path)
-            => path.Replace(Path.DirectorySeparatorChar, '\\');
-
-        settings.GameDirectory = Pin(settings.GameDirectory);
-        settings.GameLevelFilePath = Pin(settings.GameLevelFilePath);
-        settings.GameExecutableFilePath = Pin(settings.GameExecutableFilePath);
-        settings.TenLuaScriptFile = Pin(settings.TenLuaScriptFile);
-
-        foreach (WadSoundPath soundPath in settings.WadSoundPaths)
-            soundPath.Path = Pin(soundPath.Path);
     }
 
     private static Level Paste(Prj2Loader.LoadedObjects loaded, TRVersion.Game version)
@@ -205,7 +202,9 @@ public class Prj2GoldenTests
     /// Leaves out what the chunk tree of a file of objects does not have in common across runs and platforms: the checksums inside the settings chunk, the
     /// sizes and checksums of the objects chunk and of every chunk inside it, and the length of the file.
     /// </summary>
-    private static string MaskRunDependentDetails(string tree)
+    /// <param name="tree">The chunk tree.</param>
+    /// <param name="hasGameFolder">Whether the game folder is that of the machine, whose length the sizes of its chunk and of the settings chunk have in them.</param>
+    private static string MaskRunDependentDetails(string tree, bool hasGameFolder)
     {
         var text = new StringBuilder();
         string topChunk = string.Empty;
@@ -223,6 +222,8 @@ public class Prj2GoldenTests
             else if (line.StartsWith("end at=", StringComparison.Ordinal))
                 text.Append("end at=*");
             else if (topChunk == Prj2Chunks.Objects.Name && size >= 0)
+                text.Append(line[..size]).Append(" size=*");
+            else if (hasGameFolder && size >= 0 && (line[..size] == topChunk && topChunk == Prj2Chunks.Settings.Name || line[..size].Trim() == Prj2Chunks.GameDirectory.Name))
                 text.Append(line[..size]).Append(" size=*");
             else if (topChunk == Prj2Chunks.Settings.Name && data >= 0)
                 text.Append(line[..data]);

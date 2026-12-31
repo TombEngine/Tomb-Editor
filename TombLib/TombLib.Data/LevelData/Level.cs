@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using TombLib.IO;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
@@ -38,6 +40,16 @@ namespace TombLib.LevelData
         /// What the loader changed in this level because the version that saved it used it differently, as a text for the user, or <see langword="null"/> when it changed nothing.
         /// </summary>
         public string? RepairMessage { get; set; }
+
+        /// <summary>
+        /// What else was left out or could not be used when this level was read, as texts for the user, or <see langword="null"/> for a level that was not opened or imported by the user, such as a new one.
+        /// </summary>
+        public IReadOnlyList<string>? LoadWarnings { get; set; }
+
+        /// <summary>
+        /// What extensions keep in the level file, also those that are not installed. It belongs to the file and not to a room or an object.
+        /// </summary>
+        public ExtensionParts ExtensionParts { get; set; } = ExtensionParts.None;
 #nullable restore
 
         public List<Room> ExistingRooms => Rooms.Where(r => r != null).ToList();
@@ -284,12 +296,15 @@ namespace TombLib.LevelData
 
         /// <summary>
         /// Points the triggers of every room that hold one of the given rooms through their target, timer or extra at the room that replaces
-        /// it: a room that is merged into another one, or a room that a rotation or mirror replaces with a new instance. Returns the rooms that
-        /// hold a trigger that changed.
+        /// it: a room that is merged into another one, or a room that a rotation or mirror replaces with a new instance. What the extensions keep
+        /// follows too. Returns the rooms that hold a trigger that changed.
         /// </summary>
         public List<Room> ReplaceRoomReferences(IReadOnlyDictionary<Room, Room> replacements)
         {
             var changed = new HashSet<Room>();
+
+            foreach (var (old, current) in replacements)
+                ExtensionParts = ExtensionParts.Follow(old, current);
 
             foreach (var room in Rooms)
             {
@@ -381,9 +396,9 @@ namespace TombLib.LevelData
             LevelSettings newSettings = applyLevelSettings == null ? Settings : Settings.Clone();
             newSettings.Textures = Settings.Textures.ToList(); // Make sure the same references are used.
             newSettings.ImportedGeometries = Settings.ImportedGeometries.ToList();
-            var copyInstance = new Room.CopyDependentLevelSettingsArgs(oldObjects, newSettings, otherLevel.Settings, unifyData);
+            var copyInstance = new CopyDependentLevelSettingsArgs(oldObjects, newSettings, otherLevel.Settings, unifyData);
             foreach (Room room in otherRooms)
-                room.CopyDependentLevelSettings(copyInstance);
+                DependentLevelSettings.Copy(room, copyInstance);
             applyLevelSettings?.Invoke(newSettings);
 
             // The objects are new here, so they bring no ID that the game does not use.
@@ -400,7 +415,6 @@ namespace TombLib.LevelData
         {
             roomsToRotate = roomsToRotate.SelectMany(room => room.Versions).Distinct();
             Room[] oldRooms = roomsToRotate.ToArray();
-            var worldCenter = new VectorInt3(center.X, 0, center.Y) * (int)SectorSizeUnit;
 
             // Copy rooms and sectors
             var newRooms = new Room[oldRooms.Length];
@@ -410,19 +424,17 @@ namespace TombLib.LevelData
 
                 // Create room
                 var newSize = transformation.QuadrantRotation % 2 == 0 ? oldRoom.SectorSize : new VectorInt2(oldRoom.NumZSectors, oldRoom.NumXSectors);
-                var newRoom = oldRoom.Clone(this, obj => false); // This is a waste of computing power: All sectors are copied and immediately afterwards thrown away because the room needs to get resized.
-                newRoom.Resize(this, new RectangleInt2(0, 0, newSize.X - 1, newSize.Y - 1));
+                var newRoom = RoomCopy.Create(oldRoom, this, obj => false); // This is a waste of computing power: All sectors are copied and immediately afterwards thrown away because the room needs to get resized.
+                RoomArea.Resize(newRoom, this, new RectangleInt2(0, 0, newSize.X - 1, newSize.Y - 1));
 
                 // The new room takes the place of the old one. Both rooms of a flip pair are transformed, so each keeps the group that the triggers flip it with.
                 newRoom.Name = oldRoom.Name;
                 newRoom.AlternateGroup = oldRoom.AlternateGroup;
 
-                // Assign position
-                var roomCenter = oldRoom.WorldPos + new VectorInt3(oldRoom.NumXSectors, 0, oldRoom.NumZSectors) * 512;
-                roomCenter -= worldCenter;
-                roomCenter = transformation.TransformVecInt3(roomCenter, oldRoom.NumXSectors, oldRoom.NumZSectors);
-                roomCenter += worldCenter;
-                newRoom.WorldPos = roomCenter - new VectorInt3(newSize.X, 0, newSize.Y) * 512;
+                // Assign position. The way from the center of the turn to the center of the room is in half sectors, because a room of an odd size has its center in the middle of a sector.
+                // With the size of one sector, the transformation turns around (0, 0).
+                VectorInt2 toRoomCenter = transformation.Transform((oldRoom.SectorPos - center) * 2 + oldRoom.SectorSize, VectorInt2.One);
+                newRoom.SectorPos = center + (toRoomCenter - newSize) / 2;
 
                 // Copy sectors
                 for (int z = 0; z < oldRoom.NumZSectors; ++z)
@@ -431,7 +443,7 @@ namespace TombLib.LevelData
                         VectorInt2 newSectorPosition = transformation.Transform(new VectorInt2(x, z), oldRoom.SectorSize);
                         newRoom.Sectors[newSectorPosition.X, newSectorPosition.Y] = oldRoom.Sectors[x, z].Clone();
                         newRoom.Sectors[newSectorPosition.X, newSectorPosition.Y].Transform(transformation, null,
-                            oldFace => oldRoom.GetFaceShape(x, z, oldFace), oldFace => oldRoom.RoomGeometry.IsCutAlongXEqualsZ(x, z, oldFace));
+                            oldFace => oldRoom.GetFaceShape(x, z, oldFace), oldFace => oldRoom.Plain.IsCutAlongXEqualsZ(x, z, oldFace));
                     }
                 newRooms[i] = newRoom;
             }
@@ -498,11 +510,14 @@ namespace TombLib.LevelData
             var limit = Settings.Engine.LimitOf(Limit.RoomSafeCount);
 
             // Don't sort anything if option is disabled or room count is less than limit
-            if (!Settings.RearrangeVerticalRooms || ExistingRooms.Count < limit)
+            List<Room> existingRooms = ExistingRooms;
+            if (!Settings.RearrangeVerticalRooms || existingRooms.Count < limit)
                 return Rooms;
 
+            HashSet<Room> verticallyConnectedRooms = VerticallyConnectedRooms.ToHashSet();
+
             // Count last index of vertically connected room and sort only if it goes beyond limit
-            var lastIndex = ExistingRooms.IndexOf(r => r == ExistingRooms.LastOrDefault(rm => rm.Portals.Any(p => p.Direction == PortalDirection.Floor || p.Direction == PortalDirection.Ceiling)));
+            var lastIndex = existingRooms.FindLastIndex(verticallyConnectedRooms.Contains);
             if (lastIndex < limit)
             {
                 // If no any room gets beyond the limit, don't sort anything
@@ -511,27 +526,36 @@ namespace TombLib.LevelData
             else
             {
                 // Warn user if last vertically connected room index is beyond limit
-                progressReporter?.ReportInfo("Level has " + ExistingRooms.Count + " rooms. Vertically connected rooms were sorted.");
+                progressReporter?.ReportInfo("Level has " + existingRooms.Count + " rooms. Vertically connected rooms were sorted.");
             }
 
             // Warn user if portal count is beyond absolute limit
-            if (VerticallyConnectedRooms.Count >= limit && !Settings.Engine.Rooms.HasVerticalPortalsToEveryRoom)
-                progressReporter?.ReportWarn("Level contains " + VerticallyConnectedRooms.Count + " vertically connected rooms, while maximum is " + limit + ". Some vertical portals won't be added.");
+            if (verticallyConnectedRooms.Count >= limit && !Settings.Engine.Rooms.HasVerticalPortalsToEveryRoom)
+                progressReporter?.ReportWarn("Level contains " + verticallyConnectedRooms.Count + " vertically connected rooms, while maximum is " + limit + ". Some vertical portals won't be added.");
 
             // Put all vertically connected rooms to the beginning of the list
-            return Rooms.OrderBy(r => !VerticallyConnectedRooms.Contains(r)).ToArray();
+            return Rooms.OrderBy(r => !verticallyConnectedRooms.Contains(r)).ToArray();
         }
 
-        public void RemoveTextures(Predicate<LevelTexture> askIfTextureToRemove)
+        /// <summary>Removes textures from the faces, the animated textures and the default texture.</summary>
+        /// <param name="askIfTextureToRemove">Tells whether a texture goes.</param>
+        /// <returns>The rooms whose faces lost a texture.</returns>
+        public IReadOnlyList<Room> RemoveTextures(Predicate<LevelTexture> askIfTextureToRemove)
         {
             // Clean up default texture first, in case removed texture set contains it
             if (Settings.DefaultTexture.Texture != null && askIfTextureToRemove(Settings.DefaultTexture.Texture as LevelTexture))
                 Settings.DefaultTexture = TextureArea.None;
 
+            List<Room> rooms = ExistingRooms;
+            bool[] isChanged = new bool[rooms.Count];
+
             // Remove all texture occurences from room faces
-            Parallel.ForEach(ExistingRooms, room =>
+            Parallel.For(0, rooms.Count, index =>
             {
+                Room room = rooms[index];
+
                 foreach (Sector sector in room.Sectors)
+                {
                     foreach (SectorFace face in sector.GetFaceTextures().Keys)
                     {
                         TextureArea currentTextureArea = sector.GetFaceTexture(face);
@@ -539,8 +563,14 @@ namespace TombLib.LevelData
                         if (currentTexture != null && askIfTextureToRemove(currentTexture))
                         {
                             sector.SetFaceTexture(face, TextureArea.None);
+                            isChanged[index] = true;
                         }
                     }
+
+                    if (sector.Looks.ChangeAddedTextures(texture => askIfTextureToRemove((LevelTexture)texture.Texture!) ? TextureArea.None : texture) > 0)
+                        isChanged[index] = true;
+                }
+
                 room.Rebuild(relight: true, highQualityLighting: true);
             });
 
@@ -549,9 +579,15 @@ namespace TombLib.LevelData
 
             // Clean up empty texture sets as well
             Settings.AnimatedTextureSets.RemoveAll(set => set.Frames.Count == 0);
+
+            return [.. rooms.Where((_, index) => isChanged[index])];
         }
 
-        public void ApplyNewLevelSettings(LevelSettings newSettings, Action<ObjectInstance> objectChangedNotification)
+        /// <summary>Gives the level other settings. The wads, textures, models and sound catalogs that it has already stay the same objects, and what used one that is gone lets go of it.</summary>
+        /// <param name="newSettings">The settings.</param>
+        /// <param name="objectChangedNotification">Hears of each object that lost its model.</param>
+        /// <param name="roomChangedNotification">Hears of each room whose faces lost a texture.</param>
+        public void ApplyNewLevelSettings(LevelSettings newSettings, Action<ObjectInstance> objectChangedNotification, Action<Room> roomChangedNotification = null)
         {
             LevelSettings oldSettings = Settings;
             Settings = newSettings;
@@ -647,7 +683,8 @@ namespace TombLib.LevelData
 
                 // Reset level texture objects if any objects are now missing
                 if (oldLookup.Count != 0)
-                    RemoveTextures(texture => oldLookup.ContainsKey(texture.UniqueID));
+                    foreach (Room room in RemoveTextures(texture => oldLookup.ContainsKey(texture.UniqueID)))
+                        roomChangedNotification?.Invoke(room);
             }
         }
         public void ApplyNewLevelSettings(LevelSettings newSettings) => ApplyNewLevelSettings(newSettings, s => { });

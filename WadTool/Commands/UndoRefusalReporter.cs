@@ -13,8 +13,7 @@ namespace WadTool.Commands;
 /// leaves the menu with nothing visible happening would look like a lost key.
 /// </summary>
 /// <remarks>
-/// <see cref="CommandHost.CommandRunCompleted"/> is the history of the runs of the menus, buttons and keys; an agent run goes through a runner of its own and gets the refusal in its answer.
-/// The history marks the wad unsaved at the refusal itself (<see cref="History.WadHistory"/>), for every runner.
+/// The history marks the wad unsaved at the refusal itself (<see cref="History.WadHistory"/>).
 /// </remarks>
 public sealed class UndoRefusalReporter
 {

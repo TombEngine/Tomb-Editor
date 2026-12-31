@@ -8,7 +8,6 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Commands;
-using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -25,7 +24,7 @@ namespace TombEditor.Features.Map2D
     /// Drawing happens through a <see cref="DrawingContext"/> and input is fed from the hosting
     /// element's mouse handlers.
     /// </summary>
-    public class DepthBar
+    internal class DepthBar
     {
         public float MinDepth
         {
@@ -59,8 +58,7 @@ namespace TombEditor.Features.Map2D
         private const float _selectionMaxPixelDistanceForMove = 8.0f;
         private const float _minDepthDifferenceBetweenIndependentlyMergedSequences = 12.0f;
 
-        private readonly Editor _editor;
-        private readonly RoomMoves _roomMoves;
+        private readonly MapRooms _rooms;
 
         private float _selectedLimit0 { get; set; }
         private float _selectedLimit1 { get; set; }
@@ -117,10 +115,11 @@ namespace TombEditor.Features.Map2D
         }
         private SelectionMode _selectionMode = SelectionMode.None;
 
-        public DepthBar(Editor editor)
+        /// <summary>Initializes a new instance of the <see cref="DepthBar"/> class.</summary>
+        /// <param name="rooms">The rooms of the open level, which the bar shows, selects and moves.</param>
+        public DepthBar(MapRooms rooms)
         {
-            _editor = editor;
-            _roomMoves = new RoomMoves(editor);
+            _rooms = rooms;
         }
 
         public Rect GetBarArea(Size parentControlSize)
@@ -208,7 +207,9 @@ namespace TombEditor.Features.Map2D
                                                 _roomMouseOffset = mouseDepth - Clicks.FromWorld(_roomMouseClicked.Position.Y);
 
                                                 // If multiple rooms are selected, don't reset selection.
-                                                if (_editor.SelectedRooms.Count <= 1 || !_editor.SelectedRooms.Contains(_roomMouseClicked))
+                                                IReadOnlyList<Room> selected = _rooms.Selected;
+
+                                                if (selected.Count <= 1 || !selected.Contains(_roomMouseClicked))
                                                     SelectedRoom?.Invoke(new[] { _roomMouseClicked });
 
                                                 InvalidateParent?.Invoke();
@@ -283,19 +284,20 @@ namespace TombEditor.Features.Map2D
                     if (_roomsToMove == null)
                     {
                         HashSet<Room> roomsToMove = new();
+                        IReadOnlyList<Room> selected = _rooms.Selected;
 
                         // If multiple rooms are selected, build a list of rooms to move based on that.
                         // Otherwise, use only room which was clicked before.
-                        if (_editor.SelectedRooms.Count > 1)
-                            foreach (var room in _editor.SelectedRooms)
-                                roomsToMove.UnionWith(_editor.Level.GetConnectedRooms(room));
+                        if (selected.Count > 1)
+                            foreach (var room in selected)
+                                roomsToMove.UnionWith(_rooms.Level.GetConnectedRooms(room));
                         else
-                            roomsToMove = _editor.Level.GetConnectedRooms(_roomMouseClicked);
+                            roomsToMove = _rooms.Level.GetConnectedRooms(_roomMouseClicked);
 
 
                         bool wasLocked = roomsToMove.Any(static room => room.Properties.Locked);
 
-                        if (new LockedRooms(_editor).StopMove(roomsToMove, AskToUnlock ?? (static question => RoomInteractiveCommands.AskToUnlock(WPFUtils.GetWindowOwner(), question))))
+                        if (_rooms.StopMove(roomsToMove, AskToUnlock ?? (static question => RoomInteractiveCommands.AskToUnlock(WPFUtils.GetWindowOwner(), question))))
                         {
                             _roomsToMove = null;
                             _selectionMode = SelectionMode.None;
@@ -330,10 +332,11 @@ namespace TombEditor.Features.Map2D
                             for (int j = 0; j < roomSequences[i].Count; ++j)
                                 roomsInGroup.Add(roomSequences[i][j].Room);
 
-                        int highestGroupPoint = _editor.Level.GetHighestRoomGroupPoint(_roomsToMove);
-                        int lowestGroupPoint = _editor.Level.GetLowestRoomGroupPoint(_roomsToMove);
+                        Level level = _rooms.Level;
+                        int highestGroupPoint = level.GetHighestRoomGroupPoint(_roomsToMove);
+                        int lowestGroupPoint = level.GetLowestRoomGroupPoint(_roomsToMove);
 
-                        Room nearbyRoom = _editor.Level.GetNearbyRoomBelow(_roomsToMove, roomsInGroup, lowestGroupPoint, _snappingMargin);
+                        Room nearbyRoom = level.GetNearbyRoomBelow(_roomsToMove, roomsInGroup, lowestGroupPoint, _snappingMargin);
 
                         if (nearbyRoom != null)
                         {
@@ -349,7 +352,7 @@ namespace TombEditor.Features.Map2D
                         }
                         else
                         {
-                            nearbyRoom = _editor.Level.GetNearbyRoomAbove(_roomsToMove, roomsInGroup, highestGroupPoint, 5);
+                            nearbyRoom = level.GetNearbyRoomAbove(_roomsToMove, roomsInGroup, highestGroupPoint, 5);
                             if (nearbyRoom != null)
                             {
                                 if (Math.Abs(delta) <= _snappingMargin)
@@ -369,7 +372,7 @@ namespace TombEditor.Features.Map2D
                     if (delta != 0)
                     {
                         _overallDelta += delta;
-                        _roomMoves.Move(_roomsToMove, new VectorInt3(0, Clicks.ToWorld(delta), 0));
+                        _rooms.Move(_roomsToMove, new VectorInt3(0, Clicks.ToWorld(delta), 0));
                     }
                     break;
             }
@@ -384,7 +387,7 @@ namespace TombEditor.Features.Map2D
             _selectionMode = SelectionMode.None;
             if (_roomsToMove != null)
             {
-                _editor.UndoManager.PushRoomsMoved(_roomsToMove.ToList(), new VectorInt3(0, Clicks.ToWorld(_overallDelta), 0));
+                _rooms.RecordMove(_roomsToMove, new VectorInt3(0, Clicks.ToWorld(_overallDelta), 0));
                 InvalidateParent?.Invoke();
                 _roomsToMove = null;
             }
@@ -588,7 +591,7 @@ namespace TombEditor.Features.Map2D
             bool shouldCheckRoomsToMove = groupIndex == DepthProbes.Count && _roomsToMove != null;
 
             // Iterate over all rooms under the cursor and add them to the room sequences
-            IEnumerable<Room> sortedRoomList = _editor.Level.GetVerticallyAscendingRoomList(room =>
+            IEnumerable<Room> sortedRoomList = _rooms.Level.GetVerticallyAscendingRoomList(room =>
             {
                 Vector2 roomLocal = probePos - room.SectorPos;
                 bool CollidesWithProbe = roomLocal.X >= 1 && roomLocal.Y >= 1 && roomLocal.X < room.NumXSectors - 1 && roomLocal.Y < room.NumZSectors - 1;

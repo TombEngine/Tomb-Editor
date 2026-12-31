@@ -12,8 +12,9 @@ public interface ITRXDocumentService
 	/// <summary>
 	/// Returns <see langword="true"/> when a level with the given
 	/// <paramref name="levelName"/> is defined in <paramref name="source"/>.
-	/// Matches against <c>"title"</c> JSON properties, applying the
-	/// JSON name normalization (<c>.Trim().TrimEnd(',').Trim('"')</c>).
+	/// Compares the whole name with the text of each <c>title</c> property,
+	/// wherever it is on its line, with its escaped quotes and backslashes
+	/// taken as what they stand for. A title in a comment does not count.
 	/// </summary>
 	bool IsLevelScriptDefined(ITextSnapshot source, string levelName);
 

@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using TombEditor.Documents;
 using TombLib.LevelData;
 
 namespace TombEditor;
@@ -33,10 +34,10 @@ public sealed class ObjectStateUndoInstance : EditorUndoRedoInstance
         {
             _before.Restore();
 
-            Parent.Changes.ObjectChange(instance, ObjectChangeType.Change);
+            Parent.Document.AnnounceObjectChange(instance, ObjectChangeType.Change);
 
             if (instance is SectorBasedObjectInstance && instance.Room is { } room)
-                Parent.Changes.RoomSectorPropertiesChange(room);
+                Parent.Document.AnnounceRoomSectorPropertiesChange(room);
         };
 
         RedoInstance = () => new ObjectStateUndoInstance(Parent, instance, capture);

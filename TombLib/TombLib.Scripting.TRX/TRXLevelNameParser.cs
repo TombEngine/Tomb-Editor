@@ -1,10 +1,13 @@
+using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.TRX.Resources;
+using TombLib.Scripting.TRX.Services;
 
 namespace TombLib.Scripting.TRX;
 
 /// <summary>
-/// Parses level names from TRX title property lines.
+/// Finds the names of levels in TRX files.
 /// </summary>
 public static class TRXLevelNameParser
 {
@@ -15,6 +18,37 @@ public static class TRXLevelNameParser
 	public static readonly Regex LevelPropertyRegex = new(TrxPatterns.LevelProperty, RegexOptions.IgnoreCase);
 
 	private static readonly Regex s_levelCommentRegex = new(@"^\s*//\s*(?:Level\s+)?\d+\s*[:.]\s*(?<name>.+?)\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+	private static readonly Regex s_escapeRegex = new(@"\\(?<character>[\\""'])", RegexOptions.CultureInvariant);
+
+	/// <summary>
+	/// Finds the <c>title</c> properties whose value is a text, however they are laid out: on a line of their own, with the braces of their object on one line, or several on a line. What is in a comment is left out.
+	/// </summary>
+	/// <param name="text">The text of a file, or a part of it.</param>
+	/// <returns>The name of each title, and where its value is in the text, with its quotes.</returns>
+	internal static IEnumerable<(string Name, int Start, int Length)> FindTitles(string text)
+	{
+		List<TrxToken> tokens = TrxTokenizer.Tokenize(text).FindAll(static token => !token.IsComment);
+
+		for (int i = 0; i + 2 < tokens.Count; i++)
+		{
+			TrxToken value = tokens[i + 2];
+
+			if (tokens[i].Kind != TrxTokenKind.Punctuation && value.Kind == TrxTokenKind.String && text[tokens[i + 1].Start] == ':'
+				&& TrxLevelsLocator.Unquote(text.Substring(tokens[i].Start, tokens[i].Length)).Equals("title", StringComparison.OrdinalIgnoreCase))
+			{
+				yield return (Unescape(TrxLevelsLocator.Unquote(text.Substring(value.Start, value.Length))), value.Start, value.Length);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Gets the text that a string of a file stands for, as far as names have it: with its quotes and backslashes.
+	/// </summary>
+	/// <param name="value">What is between the quotes of the string.</param>
+	/// <returns>The text.</returns>
+	internal static string Unescape(string value)
+		=> s_escapeRegex.Replace(value, "${character}");
 
 	/// <summary>
 	/// Extracts the level name from a title property line, e.g. <c>"title": "MyLevel",</c>

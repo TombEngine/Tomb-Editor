@@ -164,12 +164,11 @@ internal sealed class ExplorerFileOperations
 	}
 
 	/// <summary>
-	/// Deletes files and folders after the user agreed: to the recycle bin, or for good on a drive that has none (asked first), and with a warning for a file the
-	/// engine needs.
+	/// Moves files and folders to the recycle bin after the user agreed, with a warning for a file the engine needs. When the drive of one of them has no recycle bin, the user is told and nothing is deleted.
 	/// </summary>
 	/// <param name="paths">The items to delete.</param>
 	/// <param name="cancellationToken">A token that cancels the delete.</param>
-	/// <returns><see langword="true"/> when the items were deleted; <see langword="false"/> when the user declined or it failed (the failure was shown).</returns>
+	/// <returns><see langword="true"/> when the items were deleted; <see langword="false"/> when the user declined or it was not possible (the reason was shown).</returns>
 	public async Task<bool> DeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
 	{
 		IReadOnlyList<string> roots = RootsOf(paths);
@@ -177,9 +176,14 @@ internal sealed class ExplorerFileOperations
 		if (roots.Count == 0)
 			return false;
 
-		IReadOnlyList<string> withoutBin = [.. roots.Where(path => !CanRecycle(path))];
+		if (roots.Where(path => !CanRecycle(path)).ToArray() is { Length: > 0 } withoutBin)
+		{
+			await _prompts.ShowNoRecycleBinAsync(withoutBin, cancellationToken).ConfigureAwait(true);
 
-		if (!await _prompts.ConfirmDeleteAsync(roots, FindRequiredFiles(roots), withoutBin, cancellationToken).ConfigureAwait(true))
+			return false;
+		}
+
+		if (!await ConfirmDeleteAsync(roots, cancellationToken).ConfigureAwait(true))
 			return false;
 
 		FileOperationResult result = await Service.DeleteAsync(roots, cancellationToken).ConfigureAwait(true);
@@ -188,10 +192,19 @@ internal sealed class ExplorerFileOperations
 	}
 
 	/// <summary>
+	/// Asks whether to delete files and folders, with a warning for those that the engine needs.
+	/// </summary>
+	/// <param name="paths">The items, none of them in another one.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> when the user agreed.</returns>
+	public Task<bool> ConfirmDeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
+		=> _prompts.ConfirmDeleteAsync(paths, FindRequiredFiles(paths), cancellationToken);
+
+	/// <summary>
 	/// Determines whether a deleted item goes to the recycle bin, so the user can bring it back.
 	/// </summary>
 	/// <param name="path">The full path of a file or folder.</param>
-	/// <returns><see langword="false"/> on a drive that has no bin, where a delete is for good.</returns>
+	/// <returns><see langword="false"/> on a drive that has no bin, where nothing is deleted.</returns>
 	public bool CanRecycle(string path)
 		=> _recycleBin.CanRecycle(path);
 

@@ -251,7 +251,7 @@ namespace TombLib
                 if (sinp > 0)
                     return new Vector3((float)Math.PI * 0.5f, 0, 2.0f * (float)Math.Atan2(x, w));
                 else
-                    return new Vector3((float)-Math.PI * 0.5f, 0, -2.0f * (float)Math.Atan2(x, w));
+                    return new Vector3((float)-Math.PI * 0.5f, 0, 2.0f * (float)Math.Atan2(x, w));
 
             // Roll (x-axis rotation)
             double sinr = 2 * (w * x + y * z);

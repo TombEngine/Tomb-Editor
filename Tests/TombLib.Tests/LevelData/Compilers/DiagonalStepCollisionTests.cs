@@ -2,8 +2,10 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
+using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Compilers;
-using TombLib.LevelData.Compilers.Collision;
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorCollision;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -17,7 +19,8 @@ namespace TombLib.Tests.LevelData.Compilers;
 /// a detached step half is drawn and collides at its own heights. TombEngine stores a plane per triangle and writes both halves exactly. The classic
 /// triangle encoding shares the corner values of the two triangles, so it has one step for both ends of the diagonal: on a diagonal wall it writes the
 /// walkable half exactly; a step that differs between the two ends keeps its main half exact and warns. TR1 and TR2 write one quad per surface: on a
-/// diagonal wall it is the walkable half, and a detached step half elsewhere warns.
+/// diagonal wall it is the walkable half or, for some shapes, a slope through the corners of the solid one, which the level check for bent floors
+/// finds. A detached step half elsewhere warns.
 /// </summary>
 [TestClass]
 public class DiagonalStepCollisionTests
@@ -426,6 +429,135 @@ public class DiagonalStepCollisionTests
 
     // FloorInfo::IsSurfaceDiagonalStep of the engine takes two halves of a floor for a step when their planes have different heights in the middle of the sector.
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void TheChecksFindEverySurfaceThatOneSlopeDoesNotHold(TRVersion.Game game)
+    {
+        (int Held, int Bent, int Steps) open = default, walls = default;
+
+        foreach (DiagonalSplit split in s_splits.Append(DiagonalSplit.None))
+        {
+            Room room = BuildRoom(game, static _ => { });
+            Sector sector = room.Sectors[X, Z];
+
+            foreach ((bool isCeiling, bool isWall, bool isDetached) in Kinds(split))
+            {
+                for (int shape = 0; shape < 3 * 3 * 3 * 3 * 2; shape++)
+                {
+                    SectorSurface surface = new Corners(5 + (shape % 3), 5 + (shape / 3 % 3), 5 + (shape / 9 % 3), 5 + (shape / 27 % 3)).ToSurface(Click) with { DiagonalSplit = split };
+                    SectorSurface other = new Corners(12, 12, 12, 12).ToSurface(isCeiling ? 0 : Click) with { DiagonalSplit = isWall ? split : DiagonalSplit.None };
+
+                    if (isDetached)
+                        surface.SetStepDiagonal(5 * Click, 6 * Click);
+
+                    (sector.Floor, sector.Ceiling) = isCeiling ? (other, surface) : (surface, other);
+                    sector.Type = isWall ? SectorType.Wall : SectorType.Floor;
+
+                    // The offsets of a ghost block count as well: they bend a flat surface, and flatten a bent one.
+                    sector.GhostBlock = shape < 81 ? null : new GhostBlockInstance { Floor = { XpZn = Click }, Ceiling = { XpZn = Click } };
+
+                    DiagonalStepIssue issue = DiagonalStepIssues.Find(room, new VectorInt2(X, Z), floor: !isCeiling);
+                    bool isStep = issue is not (DiagonalStepIssue.None or DiagonalStepIssue.OpenWall);
+                    bool isBent = BentSurfacesCheck.IsBent(room, new VectorInt2(X, Z), floor: !isCeiling);
+                    bool isHeld = CollisionHolds(game, room, isCeiling);
+
+                    Assert.AreEqual(isHeld, !isStep && !isBent, $"{split}, {(isCeiling ? "ceiling" : "floor")}, wall {isWall}, detached {isDetached}, shape {shape}: step {isStep}, bent {isBent}.");
+                    Assert.IsFalse(isStep && isBent, "One finding is enough.");
+                    Assert.AreEqual(isWall && !isCeiling, issue == DiagonalStepIssue.OpenWall, "The solid half of a diagonal wall is not solid, whatever its shape.");
+
+                    ref (int Held, int Bent, int Steps) counts = ref isWall ? ref walls : ref open;
+                    counts = (counts.Held + (isHeld ? 1 : 0), counts.Bent + (isBent ? 1 : 0), counts.Steps + (isStep ? 1 : 0));
+                }
+            }
+        }
+
+        Assert.IsTrue(open is { Held: > 0, Bent: > 0, Steps: > 0 }, open.ToString());
+        Assert.IsTrue(walls is { Held: > 0, Bent: 0, Steps: 0 }, walls.ToString());
+
+        static IEnumerable<(bool IsCeiling, bool IsWall, bool IsDetached)> Kinds(DiagonalSplit split)
+        {
+            bool[] both = [false, true], no = [false];
+
+            return from isCeiling in both
+                   from isWall in split == DiagonalSplit.None ? no : both
+                   from isDetached in isWall ? both : no
+                   select (isCeiling, isWall, isDetached);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void TheFloorBesideADiagonalWallIsNeverTakenFromTheSolidHalf(TRVersion.Game game)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            // The corner of the solid half was raised by four clicks before the sector became a diagonal wall, which raises the two corners on the diagonal with it. The floor beside the wall is drawn at 0.
+            Corners drawn = new Corners(4, 4, 4, 4).With(Apex(split), 0);
+            Room room = BuildRoom(game, builder => builder
+                .DiagonalWall(X, Z, split)
+                .FloorCorners(X, Z, drawn.XnZp * Click, drawn.XpZp * Click, drawn.XpZn * Click, drawn.XnZn * Click, split));
+
+            Assert.AreEqual(new Corners(0, 0, 0, 0), WrittenFloor(room, game), split.ToString());
+            Assert.IsFalse(BentSurfacesCheck.IsBent(room, new VectorInt2(X, Z), floor: true), split.ToString());
+        }
+    }
+
+    [TestMethod]
+    public void TR2HangsTheSlopeOfThreeCornersAtTheHighestCorner()
+    {
+        // Only the corner that the slope does not know is raised: the whole floor is flat at its height.
+        AssertFloor(new Corners(0, 1, 0, 0), DiagonalSplit.None, new Corners(1, 1, 1, 1));
+
+        // Any other corner makes a slope that is not there at the fourth corner.
+        AssertFloor(new Corners(1, 0, 0, 0), DiagonalSplit.None, new Corners(1, 1, 0, 0));
+
+        // A flat step collides at the height of the main half, at that of the step half or at neither, by the direction of its diagonal.
+        AssertFloor(new Corners(3, 1, 3, 3), DiagonalSplit.XnZn, new Corners(3, 3, 3, 3));
+        AssertFloor(new Corners(3, 3, 3, 1), DiagonalSplit.XpZp, new Corners(1, 1, 1, 1));
+        AssertFloor(new Corners(1, 3, 3, 3), DiagonalSplit.XpZn, new Corners(-1, 1, 1, -1));
+
+        static void AssertFloor(Corners drawn, DiagonalSplit split, Corners expected)
+        {
+            Room room = BuildRoom(TRVersion.Game.TR2, builder => builder.FloorCorners(X, Z, drawn.XnZp * Click, drawn.XpZp * Click, drawn.XpZn * Click, drawn.XnZn * Click, split));
+
+            Assert.AreEqual(expected, WrittenFloor(room, TRVersion.Game.TR2), $"{drawn}, {split}");
+            Assert.IsTrue(BentSurfacesCheck.IsBent(room, new VectorInt2(X, Z), floor: true));
+        }
+    }
+
+    /// <summary>Gets the heights of the one slope that TR1 or TR2 has for the floor of the test sector, about which the build says nothing.</summary>
+    private static Corners WrittenFloor(Room room, TRVersion.Game game)
+    {
+        var reporter = new CollectingProgressReporter();
+        Func<Vector3, Vector2, float> collision = ClassicCollision(game, room, isCeiling: false, reporter);
+        var written = new Corners(At(SectorEdge.XnZp), At(SectorEdge.XpZp), At(SectorEdge.XpZn), At(SectorEdge.XnZn));
+
+        Assert.AreEqual(0, reporter.Warnings.Count, "The build says nothing.");
+        return written;
+
+        int At(SectorEdge corner) => (int)MathF.Round(collision(VertexAt(corner), new Vector2(0.5f, 0.5f)) / Click);
+    }
+
+    /// <summary>Gets whether the classic collision of the test sector has the height of each corner of both halves of its surface, or of the open half beside a diagonal wall.</summary>
+    private static bool CollisionHolds(TRVersion.Game game, Room room, bool isCeiling)
+    {
+        SectorSurface surface = room.Sectors[X, Z].GetCollisionSurface(!isCeiling);
+        Func<Vector3, Vector2, float> collision = ClassicCollision(game, room, isCeiling, new CollectingProgressReporter());
+
+        bool isWall = room.Sectors[X, Z].IsAnyWall;
+
+        return Enum.GetValues<SectorEdge>().Where(edge => edge < SectorEdge.Count && !(isWall && edge == surface.DiagonalSplit.GetMainCorner()))
+            .All(corner => (isWall || Holds(corner, SurfaceHalf.Main)) && Holds(corner, SurfaceHalf.Step));
+
+        bool Holds(SectorEdge corner, SurfaceHalf half)
+            => Math.Abs(collision(VertexAt(corner), new Vector2(0.5f, 0.5f)) - surface.GetHeight(corner, half)) < 0.5f;
+    }
+
+    private static Vector3 VertexAt(SectorEdge corner)
+        => new((X + CornerPosition(corner).X) * Level.SectorSizeUnit, 0.0f, (Z + CornerPosition(corner).Y) * Level.SectorSizeUnit);
+
+    [TestMethod]
     [DataRow(0)]
     [DataRow(21)]
     public void TombEngineMissesOnlyStepsThatTheCheckNames(int roomClicks)
@@ -448,7 +580,7 @@ public class DiagonalStepCollisionTests
                 floor.SetStepDiagonal(stepLow * Click, stepHigh * Click);
                 room.Sectors[X, Z].Floor = floor;
 
-                var collision = new RoomSectorShape(room.Sectors[X, Z], true, Room.RoomConnectionType.NoPortal, false, SectorShapeRules.TombEngine);
+                var collision = new RoomSectorShape(room.Sectors[X, Z], true, RoomConnectionType.NoPortal, false, SectorShapeRules.TombEngine);
                 bool isStep = (low, high) != (stepLow, stepHigh);
                 bool isMissed = isStep && collision.GetSplitPlane(true, roomClicks * Click).Z == collision.GetSplitPlane(false, roomClicks * Click).Z;
                 DiagonalStepIssue issue = DiagonalStepIssues.Find(room, new VectorInt2(X, Z), floor: true);
@@ -504,7 +636,7 @@ public class DiagonalStepCollisionTests
 
         if (game == TRVersion.Game.TombEngine)
         {
-            var shape = new RoomSectorShape(sector, !isCeiling, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.TombEngine);
+            var shape = new RoomSectorShape(sector, !isCeiling, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.TombEngine);
             Vector3 first = shape.GetSplitPlane(true, room.Position.Y);
             Vector3 second = shape.GetSplitPlane(false, room.Position.Y);
             return ($"{shape.IsSplit} {first} {second} {shape.GetPlane(room.Position.Y)}", []);
@@ -512,15 +644,15 @@ public class DiagonalStepCollisionTests
 
         var reporter = new CollectingProgressReporter();
         var compiler = new LevelCompilerClassicTR(room.Level, "level." + (game == TRVersion.Game.TR2 ? "tr2" : "tr4"), reporter);
-        var floorShape = new RoomSectorShape(sector, true, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
-        var ceilingShape = new RoomSectorShape(sector, false, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var floorShape = new RoomSectorShape(sector, true, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
+        var ceilingShape = new RoomSectorShape(sector, false, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
         var shapeOfSurface = isCeiling ? ceilingShape : floorShape;
         int oppositeExtreme = isCeiling ? floorShape.Min : ceilingShape.Max;
         var floorData = new List<ushort>();
         int lastFunction = -1;
 
         compiler.BuildFloorDataCollision(shapeOfSurface, oppositeExtreme, isCeiling, floorData, ref lastFunction, room, new VectorInt2(X, Z), game);
-        int height = compiler.GetBalancedRealHeight(shapeOfSurface, oppositeExtreme, isCeiling);
+        int height = LevelCompilerClassicTR.SectorHeightOf(shapeOfSurface, isCeiling);
         return ($"{height}: {string.Join(" ", floorData.Select(word => word.ToString("x4")))}", reporter.Warnings);
     }
 
@@ -593,7 +725,7 @@ public class DiagonalStepCollisionTests
     private static Func<Vector3, Vector2, float> TombEngineCollision(Room room, bool isCeiling)
     {
         Sector sector = room.Sectors[X, Z];
-        var shape = new RoomSectorShape(sector, !isCeiling, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.TombEngine);
+        var shape = new RoomSectorShape(sector, !isCeiling, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.TombEngine);
         var center = new Vector2(X + 0.5f, Z + 0.5f) * Level.SectorSizeUnit;
 
         return (vertex, inside) =>
@@ -612,15 +744,15 @@ public class DiagonalStepCollisionTests
     {
         Sector sector = room.Sectors[X, Z];
         var compiler = new LevelCompilerClassicTR(room.Level, "level." + (game == TRVersion.Game.TR2 ? "tr2" : "tr4"), reporter);
-        var floorShape = new RoomSectorShape(sector, true, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
-        var ceilingShape = new RoomSectorShape(sector, false, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var floorShape = new RoomSectorShape(sector, true, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
+        var ceilingShape = new RoomSectorShape(sector, false, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
         var shape = isCeiling ? ceilingShape : floorShape;
         int oppositeExtreme = isCeiling ? floorShape.Min : ceilingShape.Max;
         var floorData = new List<ushort>();
         int lastFunction = -1;
 
         compiler.BuildFloorDataCollision(shape, oppositeExtreme, isCeiling, floorData, ref lastFunction, room, new VectorInt2(X, Z), game);
-        int surfaceHeight = -compiler.GetBalancedRealHeight(shape, oppositeExtreme, isCeiling);
+        int surfaceHeight = -LevelCompilerClassicTR.SectorHeightOf(shape, isCeiling);
 
         return (vertex, inside) => Click * ClassicSurfaceReader.HeightAt(surfaceHeight, floorData, isCeiling,
             vertex.X / Level.SectorSizeUnit - X, vertex.Z / Level.SectorSizeUnit - Z, inside.X, inside.Y);
@@ -629,18 +761,19 @@ public class DiagonalStepCollisionTests
     private static List<Vector3[]> DrawnTriangles(Room room, bool isCeiling)
     {
         room.BuildGeometry();
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
         var triangles = new List<Vector3[]>();
 
-        for (int i = 0; i < geometry.TriangleSectorInfo.Count; i++)
+        foreach ((RoomFace face, int vertex) in faces.GetTriangles())
         {
-            SectorFaceIdentity identity = geometry.TriangleSectorInfo[i];
+            Assert.IsTrue(face.Id.TryGetSector(out SectorFaceIdentity identity));
+
             bool isSurface = isCeiling
                 ? identity.Face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2
                 : identity.Face is SectorFace.Floor or SectorFace.Floor_Triangle2;
 
             if (identity.Position == new VectorInt2(X, Z) && isSurface)
-                triangles.Add([geometry.VertexPositions[3 * i], geometry.VertexPositions[3 * i + 1], geometry.VertexPositions[3 * i + 2]]);
+                triangles.Add([faces.Positions[vertex], faces.Positions[vertex + 1], faces.Positions[vertex + 2]]);
         }
 
         return triangles;

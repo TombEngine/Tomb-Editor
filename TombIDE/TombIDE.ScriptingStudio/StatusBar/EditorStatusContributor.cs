@@ -3,7 +3,6 @@ using Nickelony.CodeKit.LanguageFeatures.SignatureHelp;
 using Nickelony.CodeKit.Text.Diagnostics;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -11,10 +10,10 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
-using TombIDE.ScriptingStudio.Icons;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Palette;
+using TombLib.WPF.Controls.Problems;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.StatusBar;
@@ -49,8 +48,8 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 	private readonly StackPanel _problemPanel = new() { Orientation = Orientation.Horizontal };
 	private readonly Button _errorsButton;
 	private readonly Button _warningsButton;
-	private readonly TextBlock _errorsCount;
-	private readonly TextBlock _warningsCount;
+	private readonly SeverityCount _errorsCount;
+	private readonly SeverityCount _warningsCount;
 	private readonly Button _zoom = StatusBarItems.CreateButton();
 	private readonly ArgumentHintBox _hint = new() { MinWidth = 40.0 };
 
@@ -79,8 +78,8 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 		_position.Click += (_, _) => _commands.Start(PaletteModes.Line.CommandId);
 
 		// A click on a count opens the Problems list limited to that kind. The icons carry the severity, so the buttons show the number only.
-		_errorsButton = StatusBarItems.CreateCounter(StudioIcon.Error, out _errorsCount);
-		_warningsButton = StatusBarItems.CreateCounter(StudioIcon.Warning, out _warningsCount);
+		_errorsButton = StatusBarItems.CreateCounter(ProblemSeverity.Error, out _errorsCount);
+		_warningsButton = StatusBarItems.CreateCounter(ProblemSeverity.Warning, out _warningsCount);
 		_errorsButton.ToolTip = localization["~TombIDE.StatusBar.ShowErrors"];
 		_warningsButton.ToolTip = localization["~TombIDE.StatusBar.ShowWarnings"];
 		_errorsButton.Click += (_, _) => _problemList.ShowOnly(DiagnosticSeverity.Error);
@@ -203,8 +202,8 @@ internal sealed class EditorStatusContributor : IStatusBarContributor, IDisposab
 
 	private void UpdateProblems()
 	{
-		_errorsCount.Text = _problems.Errors.ToString(CultureInfo.CurrentCulture);
-		_warningsCount.Text = _problems.Warnings.ToString(CultureInfo.CurrentCulture);
+		_errorsCount.Count = _problems.Errors;
+		_warningsCount.Count = _problems.Warnings;
 
 		// A screen reader says the kind with the number.
 		AutomationProperties.SetName(_errorsButton, _localization.Format("~TombIDE.StatusBar.ProblemsErrors", _problems.Errors));

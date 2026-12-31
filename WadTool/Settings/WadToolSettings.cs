@@ -219,6 +219,9 @@ public sealed record WadToolSettings
     /// <summary>Gets the thickness of the lines of the gizmo of the animation editor.</summary>
     public float GizmoAnimationEditorLineThickness { get; init; } = 6.0f;
 
+    /// <summary>Gets a value indicating whether the arrows of a gizmo point along the axes of the object that it moves instead of those of the world.</summary>
+    public bool GizmoArrowsFollowObject { get; init; }
+
     // Geometry import and export.
 
     /// <summary>Gets the name of the preset that the last import of geometry used, or <see langword="null"/> for none.</summary>
@@ -246,6 +249,20 @@ public sealed record WadToolSettings
     /// replaces its entry with a newer one. <see cref="WadToolSettingsSession.RecentFiles"/> gives the paths, the newest first.
     /// </remarks>
     public IReadOnlyList<RecentFileEntry> RecentFiles { get; init; } = [];
+
+    // Extensions.
+
+    /// <summary>Gets the ids of the extensions that the user turned on. It has no counterpart in <see cref="Configuration"/>.</summary>
+    public IReadOnlyList<string> ExtensionsTurnedOn { get; init; } = [];
+
+    /// <summary>Gets the ids of the extensions whose item in the status bar the user has hidden. It has no counterpart in <see cref="Configuration"/>.</summary>
+    public IReadOnlyList<string> ExtensionsHiddenInStatusBar { get; init; } = [];
+
+    /// <summary>Gets the options of the extensions that differ from their defaults, as texts under the id of the extension and the name of the option. It has no counterpart in <see cref="Configuration"/>.</summary>
+    public IReadOnlyDictionary<string, string> ExtensionOptions { get; init; } = FrozenDictionary<string, string>.Empty;
+
+    /// <summary>Gets where the panels and windows of the extensions were and which panels were open, as texts by the key of each. It has no counterpart in <see cref="Configuration"/>.</summary>
+    public IReadOnlyDictionary<string, string> ExtensionWindows { get; init; } = FrozenDictionary<string, string>.Empty;
 }
 
 /// <summary>

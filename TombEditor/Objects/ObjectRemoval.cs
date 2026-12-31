@@ -1,22 +1,25 @@
 #nullable enable
 
 using System;
+using TombEditor.Documents;
+using TombEditor.Lighting;
 using TombEditor.Rooms;
-using TombEditor.Services;
 using TombLib.LevelData;
 
 namespace TombEditor.Objects;
 
 /// <summary>Takes an object out of its room, with the triggers that point at it, and tells the views. It makes no undo step.</summary>
-/// <param name="changes">Announces what changed.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
 /// <param name="relight">Updates the lighting of a room.</param>
 /// <param name="rebuild">Builds the geometry of a room again.</param>
-public sealed class ObjectRemoval(IEditorChanges changes, Action<Room> relight, Action<Room> rebuild)
+public sealed class ObjectRemoval(ILevelDocument document, Action<Room> relight, Action<Room> rebuild)
 {
-    /// <summary>Initializes a new instance of the <see cref="ObjectRemoval"/> class for the level of an editor.</summary>
-    /// <param name="editor">The editor.</param>
-    public ObjectRemoval(Editor editor)
-        : this(editor, editor.UpdateRoomLighting, new RoomRebuild(editor).Rebuild)
+    /// <summary>Initializes a new instance of the <see cref="ObjectRemoval"/> class.</summary>
+    /// <param name="document">The document of the level, which announces what changed.</param>
+    /// <param name="lighting">Lights the room of a removed light again.</param>
+    /// <param name="roomRebuild">Builds the geometry of the rooms again.</param>
+    public ObjectRemoval(ILevelDocument document, ILevelLighting lighting, RoomRebuild roomRebuild)
+        : this(document, lighting.UpdateRoom, roomRebuild.Rebuild)
     { }
 
     /// <summary>Removes an object.</summary>
@@ -29,13 +32,13 @@ public sealed class ObjectRemoval(IEditorChanges changes, Action<Room> relight, 
         room.RemoveObject(room.Level, instance);
 
         foreach (Room affected in room.Level.DeleteTriggersForObject(instance))
-            changes.RoomSectorPropertiesChange(affected);
+            document.AnnounceRoomSectorPropertiesChange(affected);
 
         // The selection lets go of the object here.
-        changes.ObjectChange(instance, ObjectChangeType.Remove, room);
+        document.AnnounceObjectChange(instance, ObjectChangeType.Remove, room);
 
         if (instance is SectorBasedObjectInstance)
-            changes.RoomSectorPropertiesChange(room);
+            document.AnnounceRoomSectorPropertiesChange(room);
 
         if (instance is LightInstance)
             relight(room);
@@ -60,6 +63,6 @@ public sealed class ObjectRemoval(IEditorChanges changes, Action<Room> relight, 
             return;
 
         rebuild(room);
-        changes.RoomSectorPropertiesChange(room);
+        document.AnnounceRoomSectorPropertiesChange(room);
     }
 }

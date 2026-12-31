@@ -80,31 +80,31 @@ namespace TombEditor.Features.Map2D
             switch (_moveKey)
             {
                 case Key.Down:
-                    ViewPosition += new Vector2(0.0f, -_editor.Settings.Get(Map2DSettings.NavigationSpeedKeyMove) / ViewScale * _moveMultiplier);
+                    ViewPosition += new Vector2(0.0f, -_settings.Get(Map2DSettings.NavigationSpeedKeyMove) / ViewScale * _moveMultiplier);
                     LimitPosition();
                     InvalidateVisual();
                     break;
                 case Key.Up:
-                    ViewPosition += new Vector2(0.0f, _editor.Settings.Get(Map2DSettings.NavigationSpeedKeyMove) / ViewScale * _moveMultiplier);
+                    ViewPosition += new Vector2(0.0f, _settings.Get(Map2DSettings.NavigationSpeedKeyMove) / ViewScale * _moveMultiplier);
                     LimitPosition();
                     InvalidateVisual();
                     break;
                 case Key.Left:
-                    ViewPosition += new Vector2(-_editor.Settings.Get(Map2DSettings.NavigationSpeedKeyMove) / ViewScale * _moveMultiplier, 0.0f);
+                    ViewPosition += new Vector2(-_settings.Get(Map2DSettings.NavigationSpeedKeyMove) / ViewScale * _moveMultiplier, 0.0f);
                     LimitPosition();
                     InvalidateVisual();
                     break;
                 case Key.Right:
-                    ViewPosition += new Vector2(_editor.Settings.Get(Map2DSettings.NavigationSpeedKeyMove) / ViewScale * _moveMultiplier, 0.0f);
+                    ViewPosition += new Vector2(_settings.Get(Map2DSettings.NavigationSpeedKeyMove) / ViewScale * _moveMultiplier, 0.0f);
                     LimitPosition();
                     InvalidateVisual();
                     break;
                 case Key.PageDown:
-                    ViewScale *= (float)Math.Exp(-_editor.Settings.Get(Map2DSettings.NavigationSpeedKeyZoom) * _moveMultiplier);
+                    ViewScale *= (float)Math.Exp(-_settings.Get(Map2DSettings.NavigationSpeedKeyZoom) * _moveMultiplier);
                     InvalidateVisual();
                     break;
                 case Key.PageUp:
-                    ViewScale *= (float)Math.Exp(_editor.Settings.Get(Map2DSettings.NavigationSpeedKeyZoom) * _moveMultiplier);
+                    ViewScale *= (float)Math.Exp(_settings.Get(Map2DSettings.NavigationSpeedKeyZoom) * _moveMultiplier);
                     InvalidateVisual();
                     break;
             }

@@ -37,6 +37,6 @@ public sealed class AssimpImporterTests
     {
         string[] meshes = ["Arm", "Bone_1", "Bone_2", "Bone_10", "ForeArm", "Leg", "RightLeg"];
 
-        Assert.AreEqual(expected, string.Join(' ', AssimpImporter.FindMeshesOfChannel(meshes, nodeName).Select(index => meshes[index])));
+        Assert.AreEqual(expected, string.Join(' ', AssimpAnimationReader.FindMeshesOfChannel(meshes, nodeName).Select(index => meshes[index])));
     }
 }

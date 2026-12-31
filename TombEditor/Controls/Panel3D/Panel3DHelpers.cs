@@ -7,7 +7,7 @@ using TombLib.LevelData;
 
 namespace TombEditor.Controls.Panel3D
 {
-    public partial class Panel3D
+    internal partial class Panel3D
     {
         private static int GetFloorHeight(Room room, Vector3 position)
         {
@@ -21,7 +21,7 @@ namespace TombEditor.Controls.Panel3D
         /// <summary>Uses the sampled frame during preview and the selected camera during editing.</summary>
         internal (Vector4 CenterRange, Vector4 DirectionDistance, Vector4 ColorStrength)? BuildDofOverlay()
         {
-            if (!_editor.Level.Settings.Engine.Cameras.HasDepthOfField)
+            if (!_document.Value.Level.Settings.Engine.Cameras.HasDepthOfField)
                 return null;
 
             if (_viewport.CameraPreview != CameraPreviewType.None)
@@ -39,7 +39,7 @@ namespace TombEditor.Controls.Panel3D
                 return CreateDofOverlay(frame.Position, direction, frame.DofDistance, frame.DofRange, frame.DofStrength, frame.DofMode);
             }
 
-            if (_editor.SelectedObject is not FlybyCameraInstance flyby || flyby.Room is null || flyby.DofMode == DofMode.None)
+            if (_selection.Value.Object is not FlybyCameraInstance flyby || flyby.Room is null || flyby.DofMode == DofMode.None)
                 return null;
 
             return CreateDofOverlay(flyby.WorldPosition, flyby.GetDirection(), flyby.DofDistance, flyby.DofRange, flyby.DofStrength, flyby.DofMode);
@@ -67,7 +67,7 @@ namespace TombEditor.Controls.Panel3D
         protected override bool Antialias => View.Antialias;
 
         protected override Vector4 ClearColor =>
-            _editor.SelectedRoom?.AlternateBaseRoom is not null ?
+            _selection.Value.Room?.AlternateBaseRoom is not null ?
                 View.Colors.ColorFlipRoom :
                 ShowHorizon ? new Vector4(0) : View.Colors.Color3DBackground;
     }

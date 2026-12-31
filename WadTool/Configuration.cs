@@ -81,6 +81,7 @@ namespace WadTool
         public float GizmoAnimationEditor_CenterCubeSize { get; set; } = 24.0f;
         public float GizmoAnimationEditor_ScaleCubeSize { get; set; } = 24.0f;
         public float GizmoAnimationEditor_LineThickness { get; set; } = 6.0f;
+        public bool Gizmo_ArrowsFollowObject { get; set; } = false;
 
         public string? GeometryIO_LastUsedGeometryImportPresetName { get; set; }
         public string? GeometryIO_LastUsedGeometryExportPresetName { get; set; }

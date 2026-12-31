@@ -80,6 +80,17 @@ namespace TombLib.LevelData
                 ResizeGridsToImage();
         }
 
+        /// <summary>
+        /// Takes over the file of another texture, its path and the picture as the other one reads it, and stays the same one for everything that uses it.
+        /// </summary>
+        public void AssignFile(LevelTexture other)
+        {
+            Path = other.Path;
+            Convert512PixelsToDoubleRows = other.Convert512PixelsToDoubleRows;
+            ReplaceMagentaWithTransparency = other.ReplaceMagentaWithTransparency;
+            AssignContent(other);
+        }
+
         public bool Equals(LevelTexture other)
         {
             if (other is null)
@@ -135,24 +146,9 @@ namespace TombLib.LevelData
             // Load image
             try
             {
-                ImageC image = ImageC.FromFile(settings.MakeAbsolute(Path));
+                ImageC image = Convert(ImageC.FromFile(settings.MakeAbsolute(Path)), Convert512PixelsToDoubleRows, ReplaceMagentaWithTransparency);
 
-                if (Convert512PixelsToDoubleRows && image.Width == 512)
-                {
-                    ImageC newImage = ImageC.CreateNew(256, image.Height * 2);
-                    newImage.FileName = image.FileName;
-                    for (int oldY = 0; oldY < image.Height; oldY += 64)
-                    {
-                        newImage.CopyFrom(0, oldY * 2, image, 0, oldY, 256, 64);
-                        newImage.CopyFrom(0, oldY * 2 + 64, image, 256, oldY, 256, 64);
-                    }
-                    image = newImage;
-                }
-
-                if (ReplaceMagentaWithTransparency)
-                    image.ReplaceColor(new ColorC(255, 0, 255, 255), new ColorC(0, 0, 0, 0));
-
-                image.CalculatePalette();
+                image.PreparePalette();
                 Image = image;
                 ResizeGridsToImage();
             }
@@ -162,6 +158,33 @@ namespace TombLib.LevelData
                 Image = UnloadedPlaceholder;
                 LoadException = exc;
             }
+        }
+
+        /// <summary>
+        /// Brings the picture of a file into the form in which the level shows it.
+        /// </summary>
+        /// <param name="image">The picture of the file, whose pixels this can change.</param>
+        /// <param name="convert512PixelsToDoubleRows">Whether a page that is 512 pixels wide is split into rows of 256 pixels.</param>
+        /// <param name="replaceMagentaWithTransparency">Whether magenta is transparent.</param>
+        /// <returns>The picture of the texture.</returns>
+        public static ImageC Convert(ImageC image, bool convert512PixelsToDoubleRows, bool replaceMagentaWithTransparency)
+        {
+            if (convert512PixelsToDoubleRows && image.Width == 512)
+            {
+                ImageC newImage = ImageC.CreateNew(256, image.Height * 2);
+                newImage.FileName = image.FileName;
+                for (int oldY = 0; oldY < image.Height; oldY += 64)
+                {
+                    newImage.CopyFrom(0, oldY * 2, image, 0, oldY, 256, 64);
+                    newImage.CopyFrom(0, oldY * 2 + 64, image, 256, oldY, 256, 64);
+                }
+                image = newImage;
+            }
+
+            if (replaceMagentaWithTransparency)
+                image.ReplaceColor(new ColorC(255, 0, 255, 255), new ColorC(0, 0, 0, 0));
+
+            return image;
         }
 
         // The footstep sounds and the bump levels are grids over the picture.

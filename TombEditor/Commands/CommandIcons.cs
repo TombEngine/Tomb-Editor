@@ -27,6 +27,7 @@ internal static class CommandIcons
         ["BuildAndPlay"] = "Actions/play",
         ["BuildAndPlayPreview"] = "Actions/play_fast",
         ["BuildLevel"] = "Actions/compile",
+        ["CheckLevel"] = "General/Warning",
 
         // Edit
         ["Undo"] = "General/undo",
@@ -46,6 +47,7 @@ internal static class CommandIcons
         ["SwitchLightingMode"] = "Actions/light_on",
         ["ResetCamera"] = "Actions/center_direction",
         ["ToggleFlyMode"] = "General/airplane",
+        ["GizmoFollowsObject"] = "General/axis",
 
         // What the views draw and pick
         ["DrawPortals"] = "Actions/DrawPortals",
@@ -58,9 +60,16 @@ internal static class CommandIcons
         ["BilinearFilter"] = "General/blur",
         ["DrawWhiteTextureLightingOnly"] = "Actions/DrawUntexturedLights",
         ["ShowRealTintForObjects"] = "Actions/StaticTint",
+        ["ShowRoomLightsOnObjects"] = "Objects/LightPoint",
+        ["ShowFogBulbs"] = "Objects/Fog",
+        ["ShowDistanceFog"] = "Actions/DistanceFog",
+        ["ShowParticleEffects"] = "Actions/Flame",
         ["DrawIllegalSlopes"] = "General/Warning",
-        ["DrawSeamCracks"] = "Misc/wireframe",
+        ["DrawSeamCracks"] = "Actions/DrawSeamCracks",
         ["DrawSlideDirections"] = "Actions/Slide",
+        ["DrawEnemyReach"] = "Actions/EnemyReach",
+        ["AnimateTexturesAndEffects"] = "Misc/animations",
+        ["DrawFlyModeCrosshair"] = "General/target",
         ["DisableGeometryPicking"] = "Actions/HideCustomGeometry_1",
         ["DisableHiddenRoomPicking"] = "Actions/HideHiddenRooms",
 

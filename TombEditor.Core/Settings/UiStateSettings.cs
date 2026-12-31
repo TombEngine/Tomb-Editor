@@ -39,11 +39,10 @@ public static class UiStateSettings
     [
         "2D", "3D", "FaceEdit", "ObjectPlacement", "LightingMode", "DrawWhiteLighting", "|",
         "Undo", "Redo", "|",
-        "CenterCamera", "ToggleFlyMode", "|",
+        "CenterCamera", "ToggleFlyMode", "GizmoFollowsObject", "|",
         "DrawPortals", "DrawAllRooms", "DrawHorizon",
         "DrawRoomNames", "DrawCardinalDirections",
-        "DrawExtraBlendingModes", "HideTransparentFaces", "BilinearFilter", "DrawStaticTint",
-        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|",
+        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "DrawEnemyReach", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawEffects", "DrawObjects", "|",
         "FlipMap", "|",
         "Copy", "Paste", "Stamp", "|",
         "OpacityNone", "OpacitySolidFaces", "OpacityTraversableFaces", "Mirror", "|",
@@ -104,8 +103,13 @@ public static class UiStateSettings
         "state.layout.activeName", Windows, string.Empty,
         "Active layout", "The name of the saved layout that is in use; empty for the built-in one.");
 
+    /// <summary>Gets the buttons of the main toolbar.</summary>
+    /// <remarks>
+    /// Everybody starts with the new buttons of version 3.0, so the buttons of older versions are not imported, and the id is not <c>state.toolbar.buttons</c>, under which earlier builds of 3.0
+    /// saved theirs.
+    /// </remarks>
     public static SettingDescriptor<IReadOnlyList<string>> ToolbarButtons { get; } = State<IReadOnlyList<string>>(
-        "state.toolbar.buttons", Windows, s_defaultToolbarButtons,
+        "state.toolbar.mainButtons", Windows, s_defaultToolbarButtons,
         "Toolbar buttons", "The buttons of the main toolbar, in order, by the name of their command; | is a separator.",
         NoNullEntry);
 

@@ -69,6 +69,77 @@ public class EngineGuideTests
     }
 
     [TestMethod]
+    public void EveryEngineNameReadsTheGuideOfThatEngine_FromAnyLevel()
+    {
+        foreach (TRVersion.Game game in Enum.GetValues<TRVersion.Game>())
+        {
+            foreach (string name in new[] { game.ToString(), game.ToString().ToLowerInvariant() })
+            {
+                EngineGuideAnswer answer = EngineGuideAnswer.Of(TRVersion.Game.TR4, null, name);
+
+                Assert.AreEqual(game, answer.Engine, name);
+                Assert.AreEqual(EngineGuide.Of(game)?.Whole, answer.Text, name);
+            }
+        }
+
+        Assert.AreEqual(TRVersion.Game.TombEngine, EngineGuideAnswer.Of(TRVersion.Game.TRNG, null, "ten").Engine, "TombIDE calls TombEngine ten.");
+    }
+
+    [DataTestMethod]
+    [DataRow("TR9")]
+    [DataRow("16")]
+    [DataRow("")]
+    public void AnUnknownEngineIsRefusedWithTheListOfTheEngines(string name)
+    {
+        ArgumentException exception = Assert.ThrowsException<ArgumentException>(() => EngineGuideAnswer.Of(TRVersion.Game.TRNG, null, name));
+
+        foreach (string known in Enum.GetNames<TRVersion.Game>())
+            StringAssert.Contains(exception.Message, known);
+    }
+
+    [DataTestMethod]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TRNGCE)]
+    public void TheFirstPartOfTheGuideOnTrngNamesTheSecond(TRVersion.Game game)
+    {
+        EngineGuideAnswer first = EngineGuideAnswer.Of(game, null);
+        EngineGuideAnswer second = EngineGuideAnswer.Of(game, null, scripting: true);
+
+        Assert.IsFalse(first.Scripting);
+        StringAssert.Contains(first.More, "scripting true");
+        Assert.IsTrue(second.Scripting);
+        Assert.IsNull(second.More);
+        Assert.AreEqual(game, second.Engine);
+        StringAssert.StartsWith(second.Text, "# TRNG: scripting in depth\n");
+    }
+
+    [TestMethod]
+    public void EverySectionOfTheSecondPartReadsOnItsOwn()
+    {
+        GuideText guide = EngineGuide.OfScripting(TRVersion.Game.TRNG)!;
+        List<string> ids = [.. guide.Sections.Select(static section => section.Id)];
+
+        CollectionAssert.AllItemsAreUnique(ids);
+        CollectionAssert.IsSubsetOf(new[] { "triggergroup-in-depth", "globaltrigger-in-depth", "parameters", "customize", "what-goes-wrong-most-often" }, ids);
+
+        foreach (GuideSection section in guide.Sections)
+            StringAssert.StartsWith(EngineGuideAnswer.Of(TRVersion.Game.TRNG, section.Id, scripting: true).Text, "## " + section.Title + "\n");
+
+        Assert.ThrowsException<ArgumentException>(static () => EngineGuideAnswer.Of(TRVersion.Game.TRNG, "common-practice", scripting: true));
+    }
+
+    [TestMethod]
+    public void AGuideWithoutASecondPartNamesNoneAndRefusesIt()
+    {
+        Assert.IsNull(EngineGuideAnswer.Of(TRVersion.Game.TombEngine, null).More);
+
+        ArgumentException exception = Assert.ThrowsException<ArgumentException>(static () => EngineGuideAnswer.Of(TRVersion.Game.TombEngine, null, scripting: true));
+
+        StringAssert.Contains(exception.Message, "no second part");
+        Assert.IsFalse(EngineGuideAnswer.Of(TRVersion.Game.TR4, null, scripting: true).HasGuide);
+    }
+
+    [TestMethod]
     public void TheSectionsOfATextAreItsSecondLevelHeadings()
     {
         var guide = new GuideText("# Title\r\nIntro\r\n## One: two\r\na\r\n### Part\r\n## Last\r\nb");

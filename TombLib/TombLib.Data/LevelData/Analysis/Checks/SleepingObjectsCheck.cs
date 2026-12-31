@@ -18,6 +18,12 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class SleepingObjectsCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_idle = new("Sleeping.Idle", "The moveable {0} sleeps until something sets it off, and nothing does, so it does nothing in the game. {1}");
+    private static readonly FindingFormat s_idleOrScript = new("Sleeping.IdleOrScript", "The moveable {0} sleeps until something sets it off, and nothing does, so it does nothing in the game, unless the script of the level sets it off. {1}") { Kind = "Sleeping.Idle" };
+    private static readonly FindingFormat s_still = new("Sleeping.Still", "The moveable {0} sleeps until something sets it off, and nothing does, so it stands still in the game. {1}");
+    private static readonly FindingFormat s_stillOrScript = new("Sleeping.StillOrScript", "The moveable {0} sleeps until something sets it off, and nothing does, so it stands still in the game, unless the script of the level sets it off. {1}") { Kind = "Sleeping.Still" };
+    private static readonly FindingFormat s_setOff = new("Sleeping.SetOff", "Add a trigger that names the object, or set all five activation code bits of the object, which set it off when the level starts.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "sleeping";
 
@@ -25,9 +31,11 @@ public sealed class SleepingObjectsCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Sleeping objects: placed enemies, emitters, lights and hidden traps (spikes, ropes) that nothing sets off, so they do nothing in the game and most of them are not even seen. A trigger, a script, an event set "
-            + "and the activation code bits, all five set, count. Traps and statues that only stand still are information. Each kind of object is one finding per room.";
+    public FindingText Name { get; } = new FindingFormat("Sleeping.Name", "Objects that nothing sets off");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("Sleeping.Description",
+        "Looks for objects that wait for a trigger, such as enemies, traps, emitters and lights, and that no trigger names. It does not look at doors.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -58,7 +66,7 @@ public sealed class SleepingObjectsCheck : ILevelCheck
     }
 
     private static bool IsNamed(MoveableInstance moveable, ScriptedNames names, LevelSettings settings)
-        => names.PlaceOf(moveable.LuaName) is not null || names.PlaceOfSlot(PlayRoles.SlotName(settings.GameVersion, moveable.WadObjectId.TypeId)) is not null;
+        => names.PlaceOf(moveable, settings.GameVersion) is not null;
 
     private static HashSet<ObjectInstance> TriggeredObjects(Level level)
     {
@@ -88,12 +96,15 @@ public sealed class SleepingObjectsCheck : ILevelCheck
     private static LevelFinding Finding(LevelSettings settings, IReadOnlyList<MoveableInstance> objects, bool idle)
     {
         // Nothing here reads the scripts of TRNG, which can set off an object by its ID.
-        string exception = settings.Engine.Objects.HasScriptIds ? ", unless the script of the level sets it off" : string.Empty;
-
-        string effect = idle ? "it does nothing in the game" : "it stands still in the game";
+        FindingFormat format = (idle, settings.Engine.Objects.HasScriptIds) switch
+        {
+            (true, false) => s_idle,
+            (true, true) => s_idleOrScript,
+            (false, false) => s_still,
+            _ => s_stillOrScript
+        };
 
         return new LevelFinding(CheckId, idle ? LevelFindingSeverity.Warning : LevelFindingSeverity.Information, objects[0].Room, objects[0].SectorPosition,
-            $"The moveable {objects[0].ItemType} sleeps until something sets it off, and nothing does, so {effect}{exception}. {PlacedObjects.Describe(objects)}",
-            "Add a trigger that names the object, or set all five activation code bits of the object, which set it off when the level starts.");
+            format.With(objects[0].ItemType, PlacedObjects.Describe(objects)), s_setOff) { Object = objects[0], Places = PlacedObjects.Places(objects) };
     }
 }

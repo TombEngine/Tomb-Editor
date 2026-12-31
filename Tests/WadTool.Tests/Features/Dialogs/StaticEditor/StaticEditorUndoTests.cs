@@ -45,6 +45,7 @@ public sealed class StaticEditorUndoTests
                 () => Drag(editor, panel, static panel => panel.SelectedLight!.Position += Vector3.UnitY),
                 () => Drag(editor, panel, static panel => panel.StaticRotation += Vector3.UnitX),
                 () => Drag(editor, panel, static panel => panel.StaticScale *= 1.5f),
+                () => Drag(editor, panel, static panel => panel.StaticScale *= new Vector3(1.0f, 2.0f, 1.0f)),
                 () => Delete(editor),
                 () => editor.LightingTypeIndex = 0,
                 () => editor.LightingTypeIndex = 1,
@@ -100,6 +101,35 @@ public sealed class StaticEditorUndoTests
             Assert.AreSame(light, panel.SelectedLight);
             Assert.AreSame(light, editor.SelectedLight?.Light);
             Assert.AreEqual(light.Radius, editor.Radius);
+        });
+    }
+
+    [TestMethod]
+    public void AcceptingAScaleRemembersIt_AndAnotherMeshForgetsIt()
+    {
+        Run((host, editor, panel, _, _) =>
+        {
+            var before = editor.WorkingStatic.Mesh;
+
+            Drag(editor, panel, static panel => panel.StaticScale *= 2.0f);
+            editor.SaveCommand.Execute(null);
+
+            var saved = host.Wads.Destination!.Statics[editor.WorkingStatic.Id];
+            Assert.AreEqual(new Vector3(4.0f), saved.ScaleNote!.Factors);
+            Assert.AreEqual(before.VertexPositions[0] * 4.0f, saved.Mesh.VertexPositions[0]);
+        });
+
+        Run((_, editor, _, _, _) =>
+        {
+            editor.WorkingStatic.ScaleNote = new WadScaleNote { Factors = new Vector3(4.0f) };
+            editor.CalculateVisibilityBoxCommand.Execute(null);
+
+            editor.ReplaceMesh(WadMesh.Empty.Clone());
+            editor.CalculateCollisionBoxCommand.Execute(null);
+            Assert.IsNull(editor.WorkingStatic.ScaleNote);
+
+            editor.History.UndoCommand.Execute(null);
+            Assert.AreEqual(new Vector3(4.0f), editor.WorkingStatic.ScaleNote!.Factors);
         });
     }
 

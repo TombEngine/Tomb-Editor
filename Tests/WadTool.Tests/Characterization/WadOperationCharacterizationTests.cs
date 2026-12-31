@@ -7,7 +7,7 @@ using System.Linq;
 using System.Numerics;
 using TestSupport;
 using TombLib;
-using TombLib.Graphics;
+using TombLib.GeometryIO;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -430,9 +430,8 @@ public class WadOperationCharacterizationTests
     [TestMethod]
     public void ImportMesh_ObjFileAsStatic()
     {
-        // The static that a 3D file becomes through WadContentService.ImportStatic, the core of the static.import command: the import step of
-        // the mesh import of the editors (WadMesh.ImportFromExternalModel with the untextured faces kept), the first free slot and boxes at the bounds of the mesh.
-        // The preset keeps the scale of the file (1), so the case reads the same file as the import step at the default settings of the dialog: the
+        // A static with a mesh of a 3D file: the import step of the mesh import of the editors (WadMeshImporter with the untextured faces kept) and boxes at the bounds of
+        // the mesh. The preset keeps the scale of the file (1), so the case reads the same file as the import step at the default settings of the dialog: the
         // faces are untextured, so the V flip of the preset changes nothing.
         using var scope = Begin();
         string path = Path.Combine(Path.GetTempPath(), "WadToolCharacterization-" + Guid.NewGuid().ToString("N") + ".obj");
@@ -443,10 +442,14 @@ public class WadOperationCharacterizationTests
 
         try
         {
-            var expectedId = scope.Wads.Destination.GetFirstFreeStaticMesh();
-            var id = scope.Content.ImportStatic(path, slot: null, preset: "Metasequoia MQO unscaled");
+            var wad = scope.Wads.Destination;
+            var settings = IOSettingsPresets.GeometryImportSettingsPresets.Single(static preset => preset.Name == "Metasequoia MQO unscaled").Settings with { ImportWadMesh = true, ProcessUntexturedGeometry = true };
+            var mesh = WadMeshFiles.Read(wad, path, settings) ?? throw new AssertFailedException("The file has a mesh.");
+            var box = mesh.CalculateBoundingBox(Matrix4x4.Identity);
+            var id = wad.GetFirstFreeStaticMesh();
 
-            Assert.AreEqual(expectedId, id, "The static takes the first free slot.");
+            scope.Content.Commit("StepCreateObject", wad, new WadStatic(id) { Mesh = mesh, VisibilityBox = box, CollisionBox = box });
+
             Verify(nameof(ImportMesh_ObjFileAsStatic), scope);
         }
         finally

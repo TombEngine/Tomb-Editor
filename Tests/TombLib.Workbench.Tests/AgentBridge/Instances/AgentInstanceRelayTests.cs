@@ -32,8 +32,8 @@ public class AgentInstanceRelayTests
     {
         var registry = new AgentInstanceRegistry(_folder);
 
-        await using AgentBridgeTestKit wadTool = StartBridge(registry, AgentTools.WadToolId, "/wads/cellar.wad2");
-        await using RelayRig relay = RelayRig.Start(AgentTools.WadTool, registry);
+        await using AgentBridgeTestKit projects = StartBridge(registry, AgentTools.TombIdeProjectsId, "/projects/cellar");
+        await using RelayRig relay = RelayRig.Start(AgentTools.TombIdeProjects, registry);
 
         JsonObject initialized = await relay.InitializeAsync();
 
@@ -48,7 +48,7 @@ public class AgentInstanceRelayTests
 
         Assert.IsFalse(IsError(answer), TextOf(answer));
         StringAssert.Contains(TextOf(answer), "the text");
-        Assert.AreEqual(1, wadTool.RunsOf("doc.read"));
+        Assert.AreEqual(1, projects.RunsOf("doc.read"));
 
         Assert.AreEqual(0, await relay.EndAsync(), "An agent that closes its input ends the relay.");
     }
@@ -58,10 +58,10 @@ public class AgentInstanceRelayTests
     {
         var registry = new AgentInstanceRegistry(_folder);
 
-        await using AgentBridgeTestKit cellar = StartBridge(registry, AgentTools.WadToolId, "/wads/cellar.wad2");
-        await using AgentBridgeTestKit attic = StartBridge(registry, AgentTools.WadToolId, "/wads/attic.wad2");
-        await using AgentBridgeTestKit editor = StartBridge(registry, AgentTools.TombEditorId, "/levels/attic.prj2");
-        await using RelayRig relay = RelayRig.Start(AgentTools.WadTool, registry);
+        await using AgentBridgeTestKit cellar = StartBridge(registry, AgentTools.TombIdeProjectsId, "/projects/cellar");
+        await using AgentBridgeTestKit attic = StartBridge(registry, AgentTools.TombIdeProjectsId, "/projects/attic");
+        await using AgentBridgeTestKit studio = StartBridge(registry, AgentTools.TombIdeId, "/projects/attic");
+        await using RelayRig relay = RelayRig.Start(AgentTools.TombIdeProjects, registry);
 
         _ = await relay.InitializeAsync();
 
@@ -76,18 +76,18 @@ public class AgentInstanceRelayTests
         JsonArray instances = list["instances"]!.AsArray();
 
         Assert.AreEqual(3, instances.Count, "Every running tool of the suite is listed.");
-        Assert.AreEqual("Tomb Editor", instances[0]?["toolName"]?.GetValue<string>(), "The tools come in the order of the Agents page.");
-        Assert.IsTrue(instances[0]?["selectable"]?.GetValue<bool>() is false, "The relay of WadTool cannot reach Tomb Editor.");
+        Assert.AreEqual("TombIDE", instances[0]?["toolName"]?.GetValue<string>(), "The tools come in the order of the Agents page.");
+        Assert.IsTrue(instances[0]?["selectable"]?.GetValue<bool>() is false, "The relay of the projects cannot reach the Scripting Studio.");
         Assert.AreEqual(Environment.ProcessId, instances[1]?["processId"]?.GetValue<int>());
 
-        JsonObject refused = await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = editor.Name });
+        JsonObject refused = await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = studio.Name });
 
         StringAssert.StartsWith(TextOf(refused), "Refused:");
 
         JsonObject picked = await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = attic.Name });
 
         Assert.IsFalse(IsError(picked), TextOf(picked));
-        Assert.AreEqual("/wads/attic.wad2", JsonNode.Parse(TextOf(picked))?["document"]?.GetValue<string>());
+        Assert.AreEqual("/projects/attic", JsonNode.Parse(TextOf(picked))?["document"]?.GetValue<string>());
         Assert.IsTrue(relay.Notifications.Contains("notifications/tools/list_changed"), "The agent reads the tools of the window it picked.");
 
         _ = await relay.CallAsync("query_command", new JsonObject { ["id"] = "doc.read" });
@@ -107,26 +107,27 @@ public class AgentInstanceRelayTests
     {
         var registry = new AgentInstanceRegistry(_folder);
 
-        await using AgentBridgeTestKit wadTool = StartBridge(registry, AgentTools.WadToolId, null);
-        await using RelayRig relay = RelayRig.Start(AgentTools.WadTool, registry);
+        await using AgentBridgeTestKit projects = StartBridge(registry, AgentTools.TombIdeProjectsId, null);
+        await using RelayRig relay = RelayRig.Start(AgentTools.TombIdeProjects, registry);
 
         _ = await relay.InitializeAsync();
         _ = await relay.CallAsync("query_command", new JsonObject { ["id"] = "doc.read" });
 
         relay.Notifications.Clear();
-        await wadTool.Host.StopAsync();
+        await projects.Host.StopAsync();
         await relay.WaitForNotificationAsync("notifications/tools/list_changed");
 
-        Assert.AreEqual(AgentBridgeStartOutcome.Started, wadTool.Host.Start().Outcome);
+        Assert.AreEqual(AgentBridgeStartOutcome.Started, projects.Host.Start().Outcome);
 
         JsonObject afterStop = await relay.CallAsync("query_command", new JsonObject { ["id"] = "doc.read" });
 
         StringAssert.StartsWith(TextOf(afterStop), "NoInstance:", "The user stopped the agents: the relay does not go back by itself.");
+        StringAssert.Contains(TextOf(afterStop), "\"instance\": \"" + projects.Name + "\"", "The answer names the only window that runs, so the agent needs no list.");
 
-        _ = await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = wadTool.Name });
+        _ = await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = projects.Name });
 
         Assert.IsFalse(IsError(await relay.CallAsync("query_command", new JsonObject { ["id"] = "doc.read" })));
-        Assert.AreEqual(2, wadTool.RunsOf("doc.read"));
+        Assert.AreEqual(2, projects.RunsOf("doc.read"));
     }
 
     [TestMethod]
@@ -136,13 +137,13 @@ public class AgentInstanceRelayTests
 
         var registry = new AgentInstanceRegistry(_folder);
 
-        await using RelayRig relay = RelayRig.Start(AgentTools.WadTool, registry);
+        await using RelayRig relay = RelayRig.Start(AgentTools.TombIdeProjects, registry);
 
         JsonObject initialized = await relay.InitializeAsync();
 
-        StringAssert.Contains(initialized["instructions"]?.GetValue<string>() ?? string.Empty, "No WadTool is selected now.");
+        StringAssert.Contains(initialized["instructions"]?.GetValue<string>() ?? string.Empty, "No TombIDE projects is selected now.");
 
-        await using AgentBridgeTestKit wadTool = StartBridge(registry, AgentTools.WadToolId, null, BridgeInstructions);
+        await using AgentBridgeTestKit projects = StartBridge(registry, AgentTools.TombIdeProjectsId, null, BridgeInstructions);
 
         CollectionAssert.Contains(await relay.ListToolNamesAsync(), "query_command", "The relay connected by itself to the window that started.");
         Assert.IsTrue(relay.Notifications.Contains("notifications/tools/list_changed"), "The agent reads the tools of the window that started.");
@@ -159,10 +160,10 @@ public class AgentInstanceRelayTests
 
         Assert.AreEqual(1, second["content"]!.AsArray().Count, "The instructions come once.");
 
-        JsonObject selected = JsonNode.Parse(TextOf(await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = wadTool.Name })))!.AsObject();
+        JsonObject selected = JsonNode.Parse(TextOf(await relay.CallAsync(RelayTools.Select, new JsonObject { ["instance"] = projects.Name })))!.AsObject();
 
         Assert.IsNull(selected["instructions"], "Picking the same window again does not repeat instructions the agent has read.");
-        Assert.AreEqual(2, wadTool.RunsOf("doc.read"));
+        Assert.AreEqual(2, projects.RunsOf("doc.read"));
     }
 
     private static AgentBridgeTestKit StartBridge(AgentInstanceRegistry registry, string toolId, string? document, string? instructions = null)

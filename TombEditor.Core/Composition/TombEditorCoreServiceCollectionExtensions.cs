@@ -5,19 +5,23 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombEditor.Documents;
-using TombEditor.Events;
+using TombEditor.ExtensionHosting;
+using TombEditor.LevelProblems;
 using TombEditor.Lighting;
 using TombEditor.Modes;
+using TombEditor.Navigation;
 using TombEditor.Notifications;
+using TombEditor.Pathfinding;
 using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Shell;
 using TombEditor.Statistics;
+using TombEditor.Undo;
 using TombEditor.Viewport;
+using TombLib.LevelData.Analysis.Checks;
 using TombLib.Workbench.DependencyInjection;
-using TombLib.Workbench.Settings;
 
 namespace TombEditor.Composition;
 
@@ -31,7 +35,7 @@ namespace TombEditor.Composition;
 public static class TombEditorCoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the messenger of the editor: one strong-reference messenger for the whole run, through which the services announce what changed. Nobody uses the static default of
+    /// Registers the messenger of the program: one strong-reference messenger for the whole run, through which the services announce what changed. Nobody uses the static default of
     /// the toolkit. A recipient registers in its constructor and unregisters when it ends, because a strong messenger keeps it alive until then.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -44,21 +48,8 @@ public static class TombEditorCoreServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the hub of the legacy events of the editor (<see cref="IEditorEvents"/>, one for the program): the subscribers that still listen to the events hear them there,
-    /// and the editor raises its events on it.
-    /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <returns>The service collection.</returns>
-    public static IServiceCollection AddTombEditorEvents(this IServiceCollection services)
-    {
-        services.TryAddSingleton<IEditorEvents, EditorEventHub>();
-
-        return services;
-    }
-
-    /// <summary>
     /// Registers the notifications (one for the program): the messages for the user belong to no level, and the parts of the program that post them outlive a level or run before
-    /// the first one.
+    /// the first one. They are announced on the UI thread when the container has an <see cref="IUiDispatcher"/>.
     /// </summary>
     /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
@@ -87,8 +78,7 @@ public static class TombEditorCoreServiceCollectionExtensions
 
     /// <summary>
     /// Registers the state of the 3D view and the requests to it (one each for the program): the view outlives a level, and it leaves the fly mode and the preview itself when
-    /// another level is opened. The view attaches itself to <see cref="CameraRequests"/>, which is also registered as <see cref="ICameraRequests"/>, and to <see cref="ViewReader"/>, which
-    /// is also registered as <see cref="IViewReader"/>.
+    /// another level is opened. The view attaches itself to <see cref="CameraRequests"/>, which is also registered as <see cref="ICameraRequests"/>.
     /// </summary>
     /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
@@ -97,8 +87,6 @@ public static class TombEditorCoreServiceCollectionExtensions
         services.TryAddSingleton<IViewportService, ViewportService>();
         services.TryAddSingleton<CameraRequests>();
         services.TryAddSingleton<ICameraRequests>(static provider => provider.GetRequiredService<CameraRequests>());
-        services.TryAddSingleton<ViewReader>();
-        services.TryAddSingleton<IViewReader>(static provider => provider.GetRequiredService<ViewReader>());
 
         return services;
     }
@@ -107,7 +95,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     /// Registers the requests to the main window (one for the program). The window attaches itself to <see cref="ShellCommands"/>, which is also registered as
     /// <see cref="IShellCommands"/>.
     /// </summary>
-    /// <param name="services">The service collection.</param>
+    /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorShell(this IServiceCollection services)
     {
@@ -119,23 +107,25 @@ public static class TombEditorCoreServiceCollectionExtensions
 
     /// <summary>
     /// Registers the level session host (one for the program) and the services that hold the state of one level (one per session): the session itself, which the services of the
-    /// session take for its level, the selection and the picks.
+    /// session take for its level, the selection and the picks, which announce what is no longer selected and picked when another level replaces the open one. Code that lives as long
+    /// as the program takes a handle on a service of the open session (<see cref="ICurrent{T}"/>).
     /// </summary>
     /// <param name="services">The service collection, with the messenger of <see cref="AddTombEditorMessenger"/>.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddLevelSessionServices(this IServiceCollection services)
     {
         services.TryAddSingleton<ILevelSessionHost, LevelSessionHost>();
+        services.TryAddSingleton(typeof(ICurrent<>), typeof(CurrentSessionService<>));
         services.AddSessionSlot<LevelSession>();
         services.TryAddScoped<ISelectionService, SelectionService>();
         services.TryAddScoped<IPickService, PickService>();
 
-        return services;
+        return services.AddLevelSessionHandover<SelectionHandover>().AddLevelSessionHandover<PicksHandover>();
     }
 
     /// <summary>
-    /// Registers the repair of the selection of a level (<see cref="SelectionRepair"/>, one per level session): it follows the changes of the level of its session, so the code
-    /// that takes a session resolves it once to start it.
+    /// Registers the repair of the selection of a level (<see cref="SelectionRepair"/>, one per level session): it follows the changes of the level of its session, so it
+    /// starts with the session.
     /// </summary>
     /// <param name="services">
     /// The service collection, with the messenger, the level session services and the requests to the 3D view of <see cref="AddTombEditorMessenger"/>,
@@ -146,22 +136,41 @@ public static class TombEditorCoreServiceCollectionExtensions
     {
         services.TryAddScoped<SelectionRepair>();
 
+        return services.AddStartedWithLevelSession<SelectionRepair>();
+    }
+
+    /// <summary>
+    /// Registers the way to the rooms and objects of a level (<see cref="RoomNavigation"/>, one per level session): it selects them and frames them with the camera.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the requests to the 3D view of <see cref="AddTombEditorMessenger"/>,
+    /// <see cref="AddLevelSessionServices"/> and <see cref="AddTombEditorViewport"/>, and the settings.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorRoomNavigation(this IServiceCollection services)
+    {
+        services.TryAddScoped<RoomNavigation>();
+
         return services;
     }
 
     /// <summary>
     /// Registers the level document: the opener of levels (one for the program, <see cref="ILevelOpener"/>), which every path that replaces the level takes, and the document of
     /// each level (one per level session, <see cref="ILevelDocument"/>), which holds whether the level has unsaved changes and applies new level settings.
+    /// The notes of what happened to each level (<see cref="LevelHistoryLog"/>) are beside it.
     /// </summary>
     /// <param name="services">
-    /// The service collection, with the messenger, the level session services and the mode service of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/>
-    /// and <see cref="AddTombEditorModes"/>, and the settings.
+    /// The service collection, with the messenger, the level session services, the mode service, the requests to the 3D view and the lighting of
+    /// <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/>, <see cref="AddTombEditorModes"/>, <see cref="AddTombEditorViewport"/> and
+    /// <see cref="AddTombEditorLighting"/>, and the settings.
     /// </param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorDocuments(this IServiceCollection services)
     {
         services.TryAddSingleton<ILevelOpener, LevelOpener>();
         services.TryAddScoped<ILevelDocument, LevelDocument>();
+        services.TryAddSingleton<LevelIds>();
+        services.TryAddScoped<LevelHistoryLog>();
 
         return services;
     }
@@ -179,6 +188,44 @@ public static class TombEditorCoreServiceCollectionExtensions
     {
         services.TryAddScoped<ILevelStatistics, LevelStatisticsService>();
 
+        return services.AddStartedWithLevelSession<ILevelStatistics>();
+    }
+
+    /// <summary>
+    /// Registers the picture of where the enemies of a level can get to (<see cref="IEnemyReachService"/>) and the boxes that it is made from (<see cref="PathfindingBoxes"/>), one of each per level session. The picture follows
+    /// the selection and the changes of the level of its session.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger and the level session services of <see cref="AddTombEditorMessenger"/> and <see cref="AddLevelSessionServices"/>, the state of the 3D view and the
+    /// settings.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorEnemyReach(this IServiceCollection services)
+    {
+        services.TryAddScoped<PathfindingBoxes>();
+        services.TryAddScoped<IEnemyReachService, EnemyReachService>();
+
+        return services.AddStartedWithLevelSession<IEnemyReachService>();
+    }
+
+    /// <summary>
+    /// Registers the list of the problems of a level (<see cref="ILevelProblemList"/>) and the way to their places (<see cref="LevelProblemNavigation"/>), one of each per level session, so a new level starts
+    /// unchecked. The list runs the checks of every registered <see cref="ILevelCheckSource"/>; this registers the one of the program, with every registered <see cref="ILevelCheck"/>, all of <see cref="LevelChecks.All"/> among them.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the documents of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/> and
+    /// <see cref="AddTombEditorDocuments"/>, and the way to the rooms (<see cref="AddTombEditorRoomNavigation"/>).
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorLevelProblems(this IServiceCollection services)
+    {
+        foreach (ILevelCheck check in LevelChecks.All)
+            services.TryAddEnumerable(ServiceDescriptor.Singleton(typeof(ILevelCheck), check));
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ILevelCheckSource, ProgramCheckSource>());
+        services.TryAddScoped<ILevelProblemList, LevelProblemList>();
+        services.TryAddScoped<LevelProblemNavigation>();
+
         return services;
     }
 
@@ -194,6 +241,35 @@ public static class TombEditorCoreServiceCollectionExtensions
     public static IServiceCollection AddTombEditorLighting(this IServiceCollection services)
     {
         services.TryAddScoped<ILevelLighting, LevelLightingService>();
+
+        return services.AddStartedWithLevelSession<ILevelLighting>();
+    }
+
+    /// <summary>
+    /// Registers the reading of the fog of a level (<see cref="ILevelFogReading"/>, one per level session), which the 3D view shows.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger and the level session services of <see cref="AddTombEditorMessenger"/> and <see cref="AddLevelSessionServices"/>, and the settings.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorLevelFog(this IServiceCollection services)
+    {
+        services.TryAddScoped<ILevelFogReading, LevelFogReading>();
+
+        return services.AddStartedWithLevelSession<ILevelFogReading>();
+    }
+
+    /// <summary>
+    /// Registers the announcer of applied settings (<see cref="ISettingsAnnouncer"/>, one for the program).
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the lighting of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/> and
+    /// <see cref="AddTombEditorLighting"/>.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorSettingsAnnouncer(this IServiceCollection services)
+    {
+        services.TryAddSingleton<ISettingsAnnouncer, SettingsAnnouncer>();
 
         return services;
     }

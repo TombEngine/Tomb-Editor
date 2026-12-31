@@ -1,4 +1,3 @@
-using System.IO;
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
@@ -95,6 +94,8 @@ public partial class EngineRulesGoldenTests
         table.Ask("name of the slot of the horizon", static game => EngineSpec.Of(game).Wads.HorizonSlot is { } slot ? new WadMoveableId(slot).ShortName(game) : null);
         table.Ask("slots that are waterfalls", static game => SlotsThat(id => EngineSpec.Of(game).Wads.WaterfallSlots.Contains(id.TypeId)));
         table.Ask("slots that are binoculars or a target view", static game => SlotsThat(id => EngineSpec.Of(game).Wads.OpticsSlots.Contains(id.TypeId)));
+        table.Ask("slots that nothing bumps into", static game => SlotsThat(id => EngineSpec.Of(game).Wads.SlotsWithoutCollision.Contains(id.TypeId)));
+        table.Ask("slots that are 512 units wide and deep", static game => SlotsThat(id => EngineSpec.Of(game).Wads.SlotsWithFixedWidth.Contains(id.TypeId)));
         table.Ask("slot of the skin of Lara", static game => TrCatalog.GetMoveableSkin(game, 0));
         table.Ask("slots of AI objects", static game => SlotsThat(id => TrCatalog.IsMoveableAI(game, id.TypeId)));
         table.Ask("slot of the 3D form of the object in slot 99", static game => TrCatalog.GetSubstituteID(game, ClassicPistols));
@@ -109,9 +110,6 @@ public partial class EngineRulesGoldenTests
         table.AskEach("part that it plays in the way through a level: {0}", s_slots, static (game, name) => SlotLike(game, name) is { } id ? PlayRoles.Of(game, id) : (PlayRole?)null);
         table.AskEach("quest item: {0}", s_slots, static (game, name) => SlotLike(game, name) is { } id ? QuestItem.Of(game, id) : null);
         table.AskEach("type of a new trigger for {0}", s_slots, static (game, name) => SlotLike(game, name) is { } id ? TriggerTypeDefaults.OfMoveable(game, id) : null);
-        table.Ask("Tomb Engine slot of the sprite sequence in slot 463", static game => PlaceableCategories.TombEngineSpriteSlotOf(game, WadFixture.SpriteSequenceId));
-        table.AskEach("group of the static mesh in slot {0}", new uint[] { 5, 50 }, static (game, id) => PlaceableCategories.OfStatic(game, StaticThat(id, shatters: false)));
-        table.AskEach("group of the static mesh in slot {0} that shatters in the wad", new uint[] { 5, 50 }, static (game, id) => PlaceableCategories.OfStatic(game, StaticThat(id, shatters: true)));
 
         table.Section("Wads: what is reported as a problem");
         table.Ask("largest size of a sprite, in pixels", static game => WadValidator.MaxSpriteSize(game));
@@ -150,11 +148,11 @@ public partial class EngineRulesGoldenTests
             room.Add(new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = new Vector3(1.5f * Level.SectorSizeUnit, 0.0f, 2.5f * Level.SectorSizeUnit) });
             return PlayabilityAnalysis.Run(room.Room.Level).Reached.ContainsKey(new RoomCell(room.Room, 7, 2));
         });
-        table.Ask("message when no trigger finishes the level", static game => PlayabilityText.NoFinish(game).Message);
+        table.Ask("message when no trigger finishes the level", static game => PlayabilityText.NoFinish(game).Message.ToString());
         table.Ask("message about a door that no trigger names",
-            static game => PlayabilityText.Of(new DoorReach(MoveableOf(3), PlayRole.Door, false, [], null, PlayProblem.NoTrigger, null), game)?.Message);
+            static game => PlayabilityText.Of(new DoorReach(MoveableOf(3), PlayRole.Door, false, [], null, PlayProblem.NoTrigger, null), game)?.Message.ToString());
         table.Ask("message about a hole that no trigger names",
-            static game => PlayabilityText.Of(new LockReach(MoveableOf(3), PlayRole.KeyHole, null, [], null, PlayProblem.NoTrigger, []), game)?.Message);
+            static game => PlayabilityText.Of(new LockReach(MoveableOf(3), PlayRole.KeyHole, null, [], null, PlayProblem.NoTrigger, []), game)?.Message.ToString());
     }
 
     private static void AskAboutLimits(EngineTable table)
@@ -163,20 +161,24 @@ public partial class EngineRulesGoldenTests
         table.AskEach("{0}", Enum.GetValues<Limit>(), static (game, limit) => TrCatalog.GetLimit(game, limit));
 
         table.Section("Limits, as a level is measured against them");
-        table.Ask("size of a room, in sectors", static game => EngineSpec.Of(game).Limits.RoomSize);
-        table.Ask("rooms", static game => EngineSpec.Of(game).Limits.RoomCount);
-        table.Ask("rooms joined by floor portals", static game => EngineSpec.Of(game).Limits.VerticalRoomCount);
-        table.Ask("moveables", static game => EngineSpec.Of(game).Limits.MoveableCount);
-        table.Ask("moveables without trouble", static game => EngineSpec.Of(game).Limits.MoveableSafeCount);
-        table.Ask("lights in a room", static game => EngineSpec.Of(game).Limits.RoomLightCount);
-        table.Ask("vertices in a room", static game => EngineSpec.Of(game).Limits.RoomVertexCount);
-        table.Ask("faces in a room", static game => EngineSpec.Of(game).Limits.RoomFaceCount);
-        table.Ask("height of a floor", static game => EngineSpec.Of(game).Limits.FloorHeight);
-        table.Ask("boxes", static game => EngineSpec.Of(game).Limits.BoxCount);
-        table.Ask("overlaps of boxes", static game => EngineSpec.Of(game).Limits.OverlapCount);
-        table.Ask("texture pages", static game => EngineSpec.Of(game).Limits.TexturePages);
-        table.Ask("texture infos", static game => EngineSpec.Of(game).Limits.TextureInfos);
+        table.Ask("size of a room, in sectors", static game => LimitOf(game, Limit.RoomDimensions));
+        table.Ask("rooms", static game => Math.Min(LimitOf(game, Limit.RoomMaxCount) ?? Level.MaxNumberOfRooms, Level.MaxNumberOfRooms));
+        table.Ask("rooms joined by floor portals", static game => EngineSpec.Of(game).Rooms.HasVerticalPortalsToEveryRoom ? null : LimitOf(game, Limit.RoomSafeCount));
+        table.Ask("moveables", static game => LimitOf(game, Limit.ItemMaxCount));
+        table.Ask("moveables without trouble", static game => LimitOf(game, Limit.ItemSafeCount));
+        table.Ask("lights in a room", static game => LimitOf(game, Limit.RoomLightCount));
+        table.Ask("vertices in a room", static game => LimitOf(game, Limit.RoomVertexCount));
+        table.Ask("faces in a room", static game => LimitOf(game, Limit.RoomFaceCount));
+        table.Ask("height of a floor", static game => LimitOf(game, Limit.FloorHeight));
+        table.Ask("boxes", static game => LimitOf(game, Limit.BoxLimit));
+        table.Ask("overlaps of boxes", static game => LimitOf(game, Limit.OverlapLimit));
+        table.Ask("texture pages", static game => LimitOf(game, Limit.TexPages));
+        table.Ask("texture infos", static game => LimitOf(game, Limit.TexInfos));
     }
+
+    // The catalogs write int.MaxValue for no limit, and a catalog that lacks the limit gives int.MinValue.
+    private static int? LimitOf(TRVersion.Game game, Limit limit)
+        => EngineSpec.Of(game).LimitOf(limit) is var value && value is int.MaxValue or int.MinValue ? null : value;
 
     private static bool IsOffered(BlendMode mode, LevelSettings settings)
         => settings.Engine.Textures.BlendModes(settings).Contains(mode);
@@ -186,9 +188,6 @@ public partial class EngineRulesGoldenTests
         uint[] slots = [.. Enumerable.Range(0, 2000).Select(static id => (uint)id).Where(id => matches(new WadMoveableId(id)))];
         return slots.Length == 0 ? null : string.Join(" ", slots);
     }
-
-    private static WadStatic StaticThat(uint id, bool shatters)
-        => new(new WadStaticId(id)) { Shatter = shatters };
 
     private static HashSet<WadProblemKind> Problems(TRVersion.Game game, IWadObject wadObject)
     {

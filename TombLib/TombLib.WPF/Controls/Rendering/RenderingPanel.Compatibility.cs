@@ -2,7 +2,6 @@
 
 using DrawingPoint = System.Drawing.Point;
 using System;
-using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
@@ -10,7 +9,6 @@ using System.Windows.Threading;
 using TombLib.Input;
 using TombLib.Services;
 using TombLib.WPF.Input;
-using WpfDragDrop = System.Windows.DragDrop;
 using WpfDragDropEffects = System.Windows.DragDropEffects;
 using WpfDragEventArgs = System.Windows.DragEventArgs;
 using WpfPoint = System.Windows.Point;
@@ -55,9 +53,6 @@ public partial class RenderingPanel : IWindowOwner
         return new DrawingPoint(native.X, native.Y);
     }
 
-    /// <summary>Converts viewport bounds to device pixel screen bounds.</summary>
-    public Rectangle RectangleToScreen(Rectangle rectangle) => new(PointToScreen(rectangle.Location), rectangle.Size);
-
     /// <summary>Draws a pending frame synchronously.</summary>
     public void Update() => RenderFrame();
 
@@ -72,7 +67,7 @@ public partial class RenderingPanel : IWindowOwner
 
     /// <summary>Starts an OLE drag operation using WPF's native data transfer.</summary>
     public TransferEffects DoDragDrop(object data, TransferEffects allowedEffects)
-        => (TransferEffects)WpfDragDrop.DoDragDrop(this, data is WpfDataTransfer transfer ? transfer.Data : data, (WpfDragDropEffects)allowedEffects);
+        => (TransferEffects)DragOperation.Run(this, data is WpfDataTransfer transfer ? transfer.Data : data, (WpfDragDropEffects)allowedEffects);
 
     protected virtual void OnPreviewKeyDown(PreviewEditorKeyEventArgs e) { }
     protected virtual void OnLostFocus(EventArgs e) { }

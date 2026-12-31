@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Features.Dialogs;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.WPF.Dialogs;
 
@@ -65,7 +66,7 @@ public class SmallestSizeTests
             using var rig = SurfaceRig.Create();
 
             // The action and the condition of an event take turns in one place, which the view model of this window decides.
-            List<string> faults = SmallestSizeKit.CheckDialogs(typeof(Editor).Assembly, EditorDialogCatalog.Register, ["EventSetEditorWindow"]);
+            List<string> faults = SmallestSizeKit.CheckDialogs(typeof(MainWindow).Assembly, EditorDialogCatalog.Register, ["EventSetEditorWindow"]);
 
             Assert.AreEqual(0, faults.Count, string.Join(Environment.NewLine, faults));
         });

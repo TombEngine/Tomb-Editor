@@ -41,16 +41,16 @@ public class GhostBlockDiagonalPortalTests
 
                         bool isMainOpen = main == 0 && !wall;
                         bool isStepOpen = step == 0;
-                        Room.RoomConnectionType expected = (isMainOpen, isStepOpen) switch
+                        RoomConnectionType expected = (isMainOpen, isStepOpen) switch
                         {
-                            (true, true) => Room.RoomConnectionType.FullPortal,
+                            (true, true) => RoomConnectionType.FullPortal,
                             (true, false) => Triangle(split.GetMainCorner()),
                             (false, true) => Triangle(split.GetApex()),
-                            _ => Room.RoomConnectionType.NoPortal
+                            _ => RoomConnectionType.NoPortal
                         };
 
                         Assert.AreEqual(expected, ceiling ? Connect(sector, other) : Connect(other, sector), $"{split}, wall {wall}, main {main}, step {step}");
-                        Assert.AreEqual(Room.RoomConnectionType.FullPortal, Draw(ceiling ? sector : other, ceiling ? other : sector), "The drawn portal stays.");
+                        Assert.AreEqual(RoomConnectionType.FullPortal, Draw(ceiling ? sector : other, ceiling ? other : sector), "The drawn portal stays.");
                     }
                 }
             }
@@ -66,14 +66,14 @@ public class GhostBlockDiagonalPortalTests
         Sector below = CreateSector();
         GhostBlockInstance ghostBlock = AddGhostBlock(above);
 
-        Assert.AreEqual(Room.RoomConnectionType.TriangularPortalXpZn, Connect(below, above));
+        Assert.AreEqual(RoomConnectionType.TriangularPortalXpZn, Connect(below, above));
 
         ghostBlock.SetShape(Halves(DiagonalSplit.XpZp, 0, 0), default, wallHalf: false);
-        Assert.AreEqual(Room.RoomConnectionType.NoPortal, Connect(below, above));
+        Assert.AreEqual(RoomConnectionType.NoPortal, Connect(below, above));
 
         // The half at XnZn is brought down to the portal: from the two raised corners and from the low one.
         ghostBlock.SetShape(new SectorSurface { XnZn = -2 * Click, XnZp = -2 * Click, DiagonalSplit = DiagonalSplit.XnZn }, default, wallHalf: false);
-        Assert.AreEqual(Room.RoomConnectionType.TriangularPortalXnZn, Connect(below, above));
+        Assert.AreEqual(RoomConnectionType.TriangularPortalXnZn, Connect(below, above));
     }
 
     [TestMethod]
@@ -95,23 +95,23 @@ public class GhostBlockDiagonalPortalTests
             Assert.AreEqual(Triangle(split.GetApex()), Connect(below, above), split.ToString());
 
             ghostBelow.SetShape(Halves(split.GetOpposite(), 0, 0), Halves(split.GetOpposite(), 0, 0), wallHalf: true);
-            Assert.AreEqual(Room.RoomConnectionType.NoPortal, Connect(below, above), split.ToString());
+            Assert.AreEqual(RoomConnectionType.NoPortal, Connect(below, above), split.ToString());
         }
     }
 
-    private static Room.RoomConnectionType Triangle(SectorEdge own) => own switch
+    private static RoomConnectionType Triangle(SectorEdge own) => own switch
     {
-        SectorEdge.XnZp => Room.RoomConnectionType.TriangularPortalXnZp,
-        SectorEdge.XpZp => Room.RoomConnectionType.TriangularPortalXpZp,
-        SectorEdge.XpZn => Room.RoomConnectionType.TriangularPortalXpZn,
-        _ => Room.RoomConnectionType.TriangularPortalXnZn
+        SectorEdge.XnZp => RoomConnectionType.TriangularPortalXnZp,
+        SectorEdge.XpZp => RoomConnectionType.TriangularPortalXpZp,
+        SectorEdge.XpZn => RoomConnectionType.TriangularPortalXpZn,
+        _ => RoomConnectionType.TriangularPortalXnZn
     };
 
-    private static Room.RoomConnectionType Connect(Sector below, Sector above)
-        => Room.CalculateRoomConnectionTypeWithoutAlternates(s_room, s_room, below, above, includeGhostBlock: true);
+    private static RoomConnectionType Connect(Sector below, Sector above)
+        => PortalConnections.CalculateWithoutAlternates(s_room, s_room, below, above, includeGhostBlock: true);
 
-    private static Room.RoomConnectionType Draw(Sector below, Sector above)
-        => Room.CalculateRoomConnectionTypeWithoutAlternates(s_room, s_room, below, above, includeGhostBlock: false);
+    private static RoomConnectionType Draw(Sector below, Sector above)
+        => PortalConnections.CalculateWithoutAlternates(s_room, s_room, below, above, includeGhostBlock: false);
 
     private static SectorSurface Halves(DiagonalSplit split, int main, int step)
     {

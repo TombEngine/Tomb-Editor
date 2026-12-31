@@ -99,6 +99,22 @@ public static class ViewportSettings
         "viewport.showRealTintForObjects", RenderingGroup, true,
         "Show real tint of objects", "Tints the objects with their color, as the engine does.");
 
+    public static SettingDescriptor<bool> ShowRoomLightsOnObjects { get; } = Flag(
+        "viewport.showRoomLightsOnObjects", RenderingGroup, false,
+        "Show room lights on objects", "Lights moveables, merged static meshes, and imported geometry that is calculated from the room lights, as the game shows them. It needs the real tint of objects.");
+
+    public static SettingDescriptor<bool> ShowFogBulbs { get; } = Flag(
+        "viewport.showFogBulbs", RenderingGroup, false,
+        "Show fog bulbs", "Draws the fog bulbs in the lighting mode, as the game shows them. In TR4 and TRNG they have the fog color of the script, and are not shown when the script turns Volumetric FX off.");
+
+    public static SettingDescriptor<bool> ShowDistanceFog { get; } = Flag(
+        "viewport.showDistanceFog", RenderingGroup, false,
+        "Show distance fog", "Draws the fog in the distance in the lighting mode, while the camera flies or is previewed. In TR4 and TRNG it is black while the fog bulbs are shown and has the fog color of the script without them, unless the script turns Volumetric FX on or off itself.");
+
+    public static SettingDescriptor<bool> ShowParticleEffects { get; } = Flag(
+        "viewport.showParticleEffects", RenderingGroup, true,
+        "Show particle effects", "Draws the flames, the smoke, the waterfalls and the fireflies of the emitters, as the engine of the level does. They stand still unless the textures and effects are animated. An emitter shows its model only where its effect is not shown. A box marks it while it is selected or under the pointer.");
+
     public static SettingDescriptor<bool> ShowLightRadius { get; } = Flag(
         "viewport.showLightRadius", RenderingGroup, true,
         "Show light radius", "Draws the radius of the selected light.");
@@ -148,8 +164,12 @@ public static class ViewportSettings
         "Animate camera on reset", "Moves the camera smoothly when it is reset.");
 
     public static SettingDescriptor<int> FlyModeMoveSpeed { get; } = Whole(
-        "viewport.flyModeMoveSpeed", CameraGroup, 5, 0, 100,
+        "viewport.flyModeMoveSpeed", CameraGroup, 15, 0, 100,
         "Fly Mode move speed", "How fast the camera moves in fly mode.");
+
+    public static SettingDescriptor<bool> ShowFlyModeCrosshair { get; } = Flag(
+        "viewport.showFlyModeCrosshair", CameraGroup, true,
+        "Draw crosshair in Fly Mode", "Marks the middle of the 3D view with a small cross while the camera flies and the pointer is hidden.");
 
     public static SettingDescriptor<string> FontName { get; } = Text(
         "viewport.fontName", TextGroup, "Segoe UI",
@@ -194,6 +214,14 @@ public static class ViewportSettings
     public static SettingDescriptor<bool> ShowSlideDirections { get; } = Flag(
         "viewport.showSlideDirections", DisplayGroup, false,
         "Draw slide directions", "Draws the direction that each slope slides Lara to.");
+
+    public static SettingDescriptor<bool> ShowEnemyReach { get; } = Flag(
+        "viewport.showEnemyReach", DisplayGroup, false,
+        "Draw enemy reach", "Tints the floor that the selected enemy can get to, by the pathfinding boxes of the level.");
+
+    public static SettingDescriptor<bool> AnimateTexturesAndEffects { get; } = Flag(
+        "viewport.animateTexturesAndEffects", DisplayGroup, false,
+        "Animate textures and effects", "Plays the animated textures of the rooms, and lets the particle effects of the emitters move while they are shown.");
 
     public static SettingDescriptor<bool> ShowCardinalDirections { get; } = Flag(
         "viewport.showCardinalDirections", DisplayGroup, false,
@@ -271,11 +299,11 @@ public static class ViewportSettings
     [
         Backend, Antialias, HighQualityLightPreview, AllowTexturingInLightingMode, AlwaysShowCurrentRoomBounds, UseRoomEditorDirections, UseSpritesForServiceObjects, ShowFps,
         AnimateGhostBlockUnfolding, FieldOfView, DrawRoomsMaxDepth, LineWidth, ObjectQuality, SafeMode, BilinearFilter, HideTransparentFaces, ShowExtraBlendingModes,
-        ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom, SelectSplitSectorHalves,
-        RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
-        AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, FontName, FontSize, FontIsBold, DrawFontOverlays,
-        ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowCardinalDirections, ShowMoveables,
-        ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
+        ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowFogBulbs, ShowDistanceFog, ShowParticleEffects, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
+        SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
+        AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
+        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects,
+        ShowCardinalDirections, ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping
     ];

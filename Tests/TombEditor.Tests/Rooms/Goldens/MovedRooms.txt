@@ -20,8 +20,11 @@
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
 == a room away from its neighbors, without an undo step
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 0
   RoomSectorPropertiesChanged Room 0
+  RoomGeometryChanged Room 2
   RoomSectorPropertiesChanged Room 2
+  RoomGeometryChanged Room 1
   RoomSectorPropertiesChanged Room 1
   RoomPositionChanged Room 1
   selected rooms [Room 1] object nothing sectors none action none
@@ -39,7 +42,9 @@
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 1' None None
 == in the lighting mode
   HasUnsavedChangesChanged
+  RoomGeometryChanged Room 1
   RoomSectorPropertiesChanged Room 1
+  RoomGeometryChanged Room 0
   RoomSectorPropertiesChanged Room 0
   RoomPositionChanged Room 0
   selected rooms [Room 1] object nothing sectors none action none

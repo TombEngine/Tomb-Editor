@@ -20,6 +20,7 @@ using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Workbench.Layouts;
 using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Icons;
 using TombLib.WPF.Services.Abstract;
@@ -158,6 +159,11 @@ internal sealed class StudioDock : IDisposable
 	public EditorAvalonDockPresenter Presenter { get; }
 
 	/// <summary>
+	/// Gets or sets what looks after the panes of extensions in a layout, or <see langword="null"/> for a studio without extensions.
+	/// </summary>
+	public ILayoutPanes? LayoutPanes { get; set; }
+
+	/// <summary>
 	/// Gets the docking manager, which goes into the workbench window.
 	/// </summary>
 	public DockingManager Manager => Presenter.Root;
@@ -248,7 +254,11 @@ internal sealed class StudioDock : IDisposable
 	/// </summary>
 	/// <returns>The arrangement.</returns>
 	public (EditorLayoutState Editors, string Panels) Capture()
-		=> (Documents.Layout.Capture(), Presenter.CapturePanels());
+	{
+		string panels = Presenter.CapturePanels();
+
+		return (Documents.Layout.Capture(), LayoutPanes?.Mark(panels) ?? panels);
+	}
 
 	/// <summary>
 	/// Applies a saved arrangement: the open tabs move into the saved groups and windows, and the panels stand where the text puts them (their titles are the string table's, whatever language the text was saved in).
@@ -261,7 +271,11 @@ internal sealed class StudioDock : IDisposable
 		if (editors.Groups.Count > 0)
 			Documents.Layout.Arrange(editors);
 
-		Presenter.RestorePanels(panels);
+		if (LayoutPanes is { } panes)
+			panes.Restore(panels, Presenter.RestorePanels);
+		else
+			Presenter.RestorePanels(panels);
+
 		_autoHideSides.Remember();
 	}
 

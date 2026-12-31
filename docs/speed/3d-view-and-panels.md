@@ -104,15 +104,6 @@ and a few small texts are worked out again for each frame.
 - **Size:** small. **Risk:** very low. No test; write one with random points against the old method.
 - **Benchmark:** library code, can run here: random points inside and outside, three level sizes.
 
-### 8. Each picture for an agent (`view.look`) builds a renderer for the whole level
-- **User does:** lets an agent look at the level, often many times in a row.
-- **Where:** `TE/Commands/Navigation/LookServices.cs:81`, `Core/LevelLookRenderer.cs:55-69`: a new `LevelRenderer` for each picture, dropped after it.
-- **Why slow:** the same full atlas build as in finding 2, with all rooms and all wads, also for a picture of one room.
-- **Now (estimate):** 0.2 to 0.6 s for a usual level, 1 to 3 s for a large one; the editor stands still meanwhile. **After:** about 20 to 50 ms for the second and later pictures.
-- **Change:** keep one renderer for looks and drop it when the level changes (any change event) or after 30 seconds without a look.
-- **Size:** small to medium. **Risk:** the remarks in the class say why it is new each time: nobody tells it of changes. A missed event gives an old picture. Do it after finding 2.
-- **Benchmark:** fake device; two looks after each other at 100 and 1024 rooms.
-
 ### 9. Vulkan asks the driver for memory once for each room and object mesh
 - **User does:** opens or rebuilds a large level (each time of finding 2), changes between the geometry, texture and lighting mode.
 - **Where:** `Gfx/Backends/Vulkan/VkDevice.cs:545` `AllocMemory`, used by each `CreateBuffer` (line 813).
@@ -145,13 +136,6 @@ and a few small texts are worked out again for each frame.
 
 ## Memory, sorted by what a user feels
 
-### M1. The old level can stay in memory after a new one is opened
-- **Where:** `TE/Controls/Panel3D/ToolHandler.cs:39,349` (`Disengage` does not clear `ReferenceRoom`), `Panel3DObjectBrush.cs:33,68` (`_brushCursorRoom` is never cleared),
-  `Core/LevelRenderer.cs:82,551` (`_selectionMaskRoom`, not cleared by `InvalidateAllRooms`).
-- **What:** one room leads to its level, and the level to all rooms, settings, textures and wads. After any use of a tool these fields hold the old level until the tool is used again in the new one.
-- **Size:** the whole old level: 100 MB to over 1 GB with big wads, while the new level is loaded too. **Cure:** set the three fields to null at `LevelChangedEvent`. A few lines, low risk (check the reads of `ReferenceRoom` in `Panel3DMouseMove.cs:78,132`).
-- **Not proved:** the undo history or other panels could hold it too. **To measure:** a `WeakReference` to the old level after a full collection, with these fields set and not set.
-
 ### M2. About 128 MB stay reserved after the first picture of a level
 - **Where:** `Core/TextureAtlas.cs:309-345` builds a whole layer (4096 x 4096 x 4 = 64 MB) in one pooled array; `Gfx/Backends/Vulkan/VkDevice.Uploads.cs:115-142` grows its upload buffer to the same 64 MB and never
   gives it back; the shared pool keeps the array for a time too. With DX11 a further array of 64 MB is made only to clear (`Dx11Device.cs:444`).
@@ -177,7 +161,6 @@ and a few small texts are worked out again for each frame.
 |---|---|---|
 | Texture panel keeps a second copy of each texture that was ever shown, until the list of textures changes; keep the last two | `TextureMapBase.cs:59,902` | 16 MB for a texture of 512 x 8192 |
 | Room meshes of all three modes stay on the graphics card once shown; drop those of other modes after some time | `LevelRenderer.cs:45` | about 50 MB for each mode at 100,000 sectors |
-| A look of an agent holds a second full atlas beside that of the view | `LevelLookRenderer.cs:62` | 64 MB for each layer |
 | Mesh undo of WadTool copies the whole mesh for each brush stroke (at most 30 steps) | `WadTool/Undo.cs:55` | about 1 MB a step at 10,000 vertices |
 
 ## Looked at and found fine
@@ -194,4 +177,4 @@ and a few small texts are worked out again for each frame.
 - `TE/Controls/WpfTextureMapView.cs:26` stops listening to the editor at `Unloaded` and never starts again. If a dock tab is hidden and shown, a change of the settings may no longer repaint the texture map. Not tested.
 
 ## Order that I would take
-7, 5, 10, 4 and M1 are small and safe. Then 1 with 6, then 2, then 3 and M2. 8 after 2. 9 when very large levels matter.
+7, 5, 10 and 4 are small and safe. Then 1 with 6, then 2, then 3 and M2. 8 after 2. 9 when very large levels matter.

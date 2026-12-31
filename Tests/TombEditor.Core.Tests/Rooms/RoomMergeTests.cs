@@ -2,7 +2,9 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Rooms;
 using TombLib;
+using TombLib.IO;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Tests.Rooms;
@@ -75,6 +77,60 @@ public sealed class RoomMergeTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WhatExtensionsKeepStillMeansTheObjectsOfBothRooms(bool withFlipRoom)
+    {
+        Room kept = AddRoom(0, 0);
+        Room merged = AddRoom(1, Size - 2);
+        Room third = AddRoom(2, 2 * (Size - 2));
+
+        if (withFlipRoom)
+        {
+            Room flip = AddRoom(3, 0);
+
+            kept.AlternateRoom = flip;
+            kept.AlternateGroup = 1;
+            flip.AlternateBaseRoom = kept;
+            flip.AlternateGroup = 1;
+        }
+
+        var inKept = new TriggerInstance(new RectangleInt2(2, 2, 2, 2));
+        var inMerged = new TriggerInstance(new RectangleInt2(2, 2, 3, 3));
+        var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(3, 2) };
+        var camera = new CameraInstance { Position = new Vector3(1536.0f, 0.0f, 2560.0f) };
+
+        kept.AddObject(_level, inKept);
+        merged.AddObject(_level, inMerged);
+        merged.AddObject(_level, ghost);
+        merged.AddObject(_level, camera);
+
+        ObjectInstance[] objects =
+        [
+            inKept, inMerged, ghost, camera,
+            .. merged.AddObject(_level, new PortalInstance(new RectangleInt2(Size - 1, 1, Size - 1, Size - 2), PortalDirection.WallPositiveX, third))
+        ];
+
+        string before = string.Join(", ", objects.Select(static instance => instance.GetType().Name));
+
+        _level.ExtensionParts = ExtensionParts.None.With(new ExtensionPart("sample.notes", "Notes", 1, new byte[1]) { Objects = [.. objects.Select(static instance => new ExtensionReference(instance))] });
+
+        var merge = new RoomMerge([kept, merged]);
+
+        merge.Run(_level);
+        merge.PointTriggersAtKeptRoom(_level);
+        _level.DeleteRoomWithAlternate(merged);
+
+        ObjectInstance?[] found = [.. _level.ExtensionParts.Find("sample.notes")!.Objects.Select(reference
+            => reference.Find<ObjectInstance>(_level.ExistingRooms.SelectMany(static room => room.AnyObjects).Contains))];
+
+        Assert.AreEqual(before, string.Join(", ", found.Select(static instance => instance?.GetType().Name ?? "gone")));
+        Assert.IsTrue(found[..^1].All(instance => instance?.Room == kept), "Not the ones of the flip room.");
+        Assert.AreEqual(new RectangleInt2(Size, 2, Size + 1, 3), ((TriggerInstance)found[1]!).Area);
+        Assert.AreSame(third, found[^1]?.Room);
+    }
+
+    [TestMethod]
     public void APortalThatIsWiderThanTheOtherRoomGoesWhole()
     {
         Room kept = AddRoom(0, 0);
@@ -112,6 +168,39 @@ public sealed class RoomMergeTests
 
         Assert.AreEqual(0, lower.Portals.Count(), "The kept room would lead to itself.");
         Assert.AreEqual(0, flip.Portals.Count(), "The flip room would lead to the merged room.");
+    }
+
+    // Each room keeps the faces that are added to its own floors and walls, also on a wall that has no texture, and to the wall of the border that belongs to the neighbor.
+    [TestMethod]
+    public void TheAddedFacesOfBothRoomsComeAlong()
+    {
+        Room kept = AddRoom(0, 0);
+        Room merged = AddRoom(1, Size - 2);
+
+        AddedFaceGroup floor = Group("floor", SectorFace.Floor);
+        AddedFaceGroup side = Group("side", SectorFace.Wall_PositiveX_Middle);
+        AddedFaceGroup far = Group("far", SectorFace.Wall_NegativeX_Middle);
+
+        kept.Sectors[2, 2].Looks.AddFaces(floor);
+        kept.Sectors[Size - 1, 2].Looks.AddFaces(far);
+        merged.Sectors[2, 2].Looks.AddFaces(floor);
+        merged.Sectors[0, 3].Looks.AddFaces(side);
+        merged.Sectors[Size - 1, 3].Looks.AddFaces(far);
+
+        new RoomMerge([kept, merged]).Run(_level);
+
+        (int X, int Z, string Group)[] found =
+        [
+            .. from x in Enumerable.Range(0, kept.NumXSectors)
+               from z in Enumerable.Range(0, kept.NumZSectors)
+               from @group in kept.Sectors[x, z].Looks.AddedFaces
+               select (x, z, @group.ExtensionId)
+        ];
+
+        CollectionAssert.AreEquivalent(new[] { (2, 2, "floor"), (Size - 1, 2, "far"), (Size, 2, "floor"), (Size - 2, 3, "side"), ((2 * Size) - 3, 3, "far") }, found);
+
+        static AddedFaceGroup Group(string extension, SectorFace face)
+            => new(extension, new AddedFaceTarget(face), [new(0, 0), new(0, 1024), new(1024, 1024)], [new(0, 1, 2)]);
     }
 
     private Room AddRoom(int slot, int x, int y = 0)

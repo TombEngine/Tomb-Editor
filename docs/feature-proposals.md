@@ -2,7 +2,7 @@
 
 Ideas that are not built yet, with their design. The ideas come from the owner and from level designers. The facts were checked against the code of this repository
 and the `develop` branch of TombEngine (`6e77ecb`) on 2026-12-22. When each one comes is in [work-plan.md](work-plan.md), and only there. An idea that is
-built leaves this page, except 4 and 5, which say how the data is stored; [change-list.md](change-list.md) then says what it does. The numbers stay as they were, since other documents name them.
+built leaves this page, except 4 and 5, which say how the data is stored, and 6, which says where the numbers come from; [change-list.md](change-list.md) then says what it does. The numbers stay as they were, since other documents name them.
 
 Sizes: **small** is one contained change, **medium** touches several areas or needs a new file format field, **large** needs
 phases and a design that the owner approves first.
@@ -12,22 +12,22 @@ phases and a design that the owner approves first.
 | # | Idea | Size | State |
 |---|---|---|---|
 | 1 | Fast lighting in large rooms | - | built |
-| 2 | Export of animations and whole models from WadTool | medium | in work; the import fault is repaired |
-| 3 | A panel with the problems of the level | medium | open |
+| 2 | Export of animations and whole models from WadTool | medium | built, except the skin of TombEngine models |
+| 3 | A panel with the problems of the level | - | built |
 | 4, 5 | Ghost blocks on diagonal walls, and with a diagonal of their own | - | built |
-| 6 | Fog in the 3D view | medium | open |
-| 7 | Animated textures in the 3D view | medium | planned |
+| 6 | Fog in the 3D view | - | built |
+| 7 | Animated textures in the 3D view | - | built, for the faces of rooms |
 | 8 | Position key frames for every mesh | medium here, small in the engine | waits for TombEngine |
 | 9 | Rebuilding only a part of the room geometry | large | not worth it now |
 | 10 | Hide and show objects, one by one or as a named group | small, then medium | open, with two questions |
 | 11 | Lights in the 3D view as the engine shows them | medium | planned |
-| 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is planned |
-| 13 | Slide directions and illegal slopes as each engine has them | small to medium | open |
+| 12 | The gizmo: two axes at once | medium | only noted |
+| 13 | Slide directions and illegal slopes as each engine has them | small to medium | the directions are built, the illegal slopes are open |
 
 ## 2. Export of animations and models
 
-**What exists.** WadTool writes single meshes and its own `.anim` files. Whole models (#539) and animations in a format of
-a 3D program are missing.
+**What exists.** WadTool writes single meshes, its own `.anim` files, and whole models (#539) with their animations to glTF, FBX and
+Collada, or without animations to OBJ, MQO and X3D (`Wad/ModelFiles` in TombLib.Data). The skin of TombEngine models is missing.
 
 **Formats**, tested with the Assimp version that the suite already ships, with two bones and two animations:
 
@@ -38,27 +38,16 @@ a 3D program are missing.
 | Collada (`.dae`) | yes | no, Blender removed it |
 | 3DS | **no**, only the meshes | not tested |
 
-**Design.** One exporter that builds the scene directly: a node per bone, the mesh on it, the key frames as tracks, 30 ticks
-per second. The existing exporters go through a temporary OBJ file and lose the skeleton. Offer glTF as the recommended format,
-then FBX, then Collada; 3DS for whole models without animations, with a note that says so. From the menu: the model, the
-selected animations or all of them; and the same for the agent commands.
+**Design (done).** One exporter that builds the scene directly: a node per bone, the mesh on it, the key frames as
+tracks, 30 ticks per second. glTF is the recommended format, then FBX, then Collada. 3DS is left out, because it keeps
+neither the names nor the bones; OBJ, MQO and X3D take a model without animations. From the menu: the model, the
+selected animations or all of them.
 
 **What cannot be written:** state changes, animation commands and speeds have no place in these formats. The `.anim` files
 stay the format that keeps everything. The skin of TombEngine models (vertices weighted to bones) is a second step.
 
-**Tests:** export, import again, compare; and open the files in Blender. 3ds Max has to be tried by someone who has it.
-
-## 3. A panel with the problems of the level
-
-The editor can already find out that Lara is missing, that a room cannot be reached, that a portal is bad, that a key does
-not open its door or that a room is too dark. **Only agents can see it**: `level.check`, `level.playability` and
-`lights.check` have no window.
-
-**Design.** A dockable panel with one list: severity, room, message, suggestion. A double click selects the place. It runs
-on request and after a compile, not while editing. The checks stay where they are (`TombLib.Data/LevelData/Analysis`).
-
-**First:** put the seam warnings in order of size or leave them out of the default list. One level had 207 of them and no
-visible crack ([agent-bridge-report-2.md](agent-bridge-report-2.md), 7); a panel like that would be closed and forgotten.
+**Tests:** export, import again, compare; the glTF files were also checked with the validator of Khronos and read with three.js.
+Blender and 3ds Max have to be tried by someone who has them.
 
 ## 4 and 5. Diagonal ghost blocks (#774)
 
@@ -82,37 +71,31 @@ warning. TR1 and TR2 have one slope for a whole surface and no solid half, so th
 
 ## 6. Fog (#42, #702)
 
-**Fog bulbs** have everything they need in the level: position, range, strength and color. TombEngine calculates them with a
-short formula per vertex (`ShaderLight.hlsli`, up to 32 bulbs per view), which can be copied as it is, so the preview can be
-close to the game. The shaders of rooms, objects, sprites and the sky all need it.
+Built. "Show fog bulbs" and "Show distance fog" draw the fog of the engine in the lighting mode, the distance fog only while the camera flies or is previewed: the camera of the editor
+is usually so far away that everything would be gone. `FogRules` in the spec of each engine says what the engine does, `Fog.hlsli` draws it per pixel, and `LevelFogReader` finds the values in the
+script of the game without running it.
 
-**Distance fog** of TombEngine is set in the level script (`Flow.Level`), which the editor does not read. Give the 3D view
-values of its own at first (color, start, end). Reading them from the script is a separate, later step.
+| Engine | Fog bulbs | Distance fog, in sectors | Read from |
+|---|---|---|---|
+| TR1, TR2, TR3 | none | 12 to 20, black. TR1 and TR2 take light away instead of mixing in black: a face of the light 1.0 is black after 4 of the 8 sectors, and a brighter one later | nothing, the values are fixed |
+| TR1X, TR2X, TR3X | none | the values of the script, otherwise 22 to 30, black | `*gameflow.json5` below `cfg` or `games`: `fog_start`, `fog_end` and `fog_color` of the level, then of the game |
+| TR4 | in the color of `FOG=`, 5 at a time, within 20 sectors | 12 to 20 | `script.dat` beside the program |
+| TRNG | as TR4, 32 at a time | `FogRange=`, otherwise from 12 to the far view | the same, with the block of TRNG at its end |
+| TR5 | in their own color, 16 at a time | not shown | nothing |
+| TombEngine | in their own color, 32 at a time, also on the sky | the values of the script, otherwise none | `Scripts/Gameflow.lua`: `level.fog = Flow.Fog(Color.new(r, g, b), start, end)` with plain numbers |
 
-Classic engines treat bulbs differently (TR4 ignores the color).
-
-**Cost:** four shaders in three forms each. Vulkan can be tested on Linux; DirectX 11 needs a build and a look on Windows.
-
-## 7. Animated textures in the 3D view
-
-**Design.** The faces with an animated texture go into a small buffer of their own, whose texture coordinates are written
-again for each step of the animation; the rest of the room stays as it is. Two phases:
-
-1. Frame animations, on all engines.
-2. Scrolling textures (UVRotate, rivers, waterfalls), which need a wrap inside the texture tile in the shader.
-
-The 3D view draws only when something changes today. With this option on it draws all the time, so it is a toggle, it stops
-when the window is not active, and it is off by default. The matching of a face to its animated set is code of the compilers
-(`TexturePacking`) and must be shared, or the preview and the game will disagree about what moves.
-
-**For the user** (decided by the owner, 2026-12-25):
-
-- One toggle, "Animate textures", beside the other show and hide buttons of the 3D view, in the View menu and as a command. Off by default, so nobody
-  gets movement without asking, and remembered like the others.
-- It draws only when a picture changes, and pauses when the editor is in the background or no animated face is in view.
-- **A rough preview is enough.** Use the speed that the level stores (frames per second, scroll speed) where there is one, and one typical speed where
-  the game takes it from its script. No tables of speeds per engine and no reading of scripts.
-- Pictures for agents stay still.
+- **TR4 and TRNG** show either the bulbs with black in the distance, or no bulbs and the color of `FOG=` in the distance. The player chooses with "Volumetric FX", and the switch of the bulbs stands for
+  that choice. `ForceVolumetricFX=` of the script goes first.
+- **The far view of TRNG:** `LevelFarView=` counts when it is not larger than `WorldFarView=`, which is 20 when it is missing. Otherwise the fog ends at `WorldFarView=`. The view of the editor only
+  gets the fog and is not cut off there.
+- **Options of the player** do not count. When the script is missing, does not name the level or works out its values, the engine's default is shown, and a line at the top of the view says so. The script is
+  read again when the user comes back to the editor.
+- **Not proven:** where the fog of TRNG ends without `FogRange=`, above all with `WorldFarView=` alone (the help says "20 or LevelFarView", and the code for it is
+  not published). TR5 has no distance fog that could be proven, so its switch is grey.
+- **Not exact:** the games work out the fog at the corners of a face, so a small bulb in a large face can be missing there. TR1 and TR2 give an object the fog of its origin, and the preview works it out for each pixel. It also takes the light of a room that is above the brightest one into account there, but not that of an object, so a very bright merged static mesh gets dark a little too early. TR4 loads 20 bulbs of a level and leaves the others out, which the preview does not
+  do. `LevelFarView=` also changes how far TRNG shows bulbs. `fog_transparency` of TRX, which fades into the sky, shows the color instead. Subtractive faces of TombEngine are not told apart.
+  A script that TRNG encrypts (`Settings= SET_CRYPT_SCRIPT`) cannot be read, so the view shows the default of the engine and says that it could not read the script.
+- **In TR4 a bulb also fogs what is between it and the camera**, in a tube as wide as the bulb. That is the formula of the game and not a fault of the preview.
 
 ## 8. Position keyframes for every mesh
 
@@ -175,7 +158,6 @@ shortcuts and in the right-click menu. View state only: nothing is saved, and it
   all other levels keep their bytes. An older editor skips the chunk and says that it found data it does not know; saving there
   loses the groups.
 - Changing the groups is an undo step, hiding and showing is not. Copied objects stay in their groups within one level.
-- Agents get the groups as commands: list, create, add, remove, show and hide.
 
 **Questions for the owner:** should rooms go into the groups too, as Hammer does with everything in the map? And does the state
 "hidden" belong in the level, or only to the computer of the person who hid it?
@@ -183,58 +165,93 @@ shortcuts and in the right-click menu. View state only: nothing is saved, and it
 ## 11. Lights in the 3D view as the engine shows them
 
 Only the preview changes, never the compiled level. What the engines do, with the places in their sources, is in [light-of-the-3d-view.md](engine-checks/light-of-the-3d-view.md).
-In this order, once `Editor.cs` is gone, because that work moves the lighting and the 3D view:
+In this order:
 
-**The fade of the light at portals.** The light of a room never reaches the next room, in the 3D view and in the game. But the compilers blend the colors of the corners that two rooms share
-at a portal (`PortalShadeMatcher`), so the game fades from one room to the other, and the 3D view shows a hard edge. The blend is 3/4 of the room with the lower number and 1/4 of the
-other one, not a mean; it stays, because a change would alter existing levels, and the view shows the same.
+**The fade of the light at portals (built).** The light of a room never reaches the next room, in the 3D view and in the game. But the compilers blend the colors of the corners that two rooms
+share at a portal (`PortalShadeMatcher`), so the game fades from one room to the other. The blend is 3/4 of the room with the lower number and 1/4 of the other one, not a mean; it stays,
+because a change would alter existing levels, and the lighting mode of the 3D view shows the same.
 
-- **What it takes:** the same matching for the colors that the 3D view draws, with the rules of the compilers: the setting of the room, water beside a
-  dry room, solid portals, flip rooms, and no matching in fast mode. The colors of the room itself must stay as they are, or the compiler
-  blends twice.
-- A change of a light then also draws the edges of the neighbor rooms again. They need no new light calculation.
+- `PortalLight` (`TombLib.Compilers/LevelData/Compilers/Lighting`) makes the vertices where rooms meet as the compiler does and runs its matcher over them. The colors of the room itself
+  (`RoomFaces.Colors`) stay as they are, or the compiler would blend twice.
+- A change of a light also draws the edges of the neighbor rooms again, without a new light calculation for them.
+- **Left out:** the compilers also blend the vertices of imported geometry and of merged statics that lie on a portal. The view does not show the room lights on them yet.
 - **Not wanted:** light that shines through a portal into the next room. The games do not do it either.
 - **Not possible in the preview:** the engines cut a face with four corners into two triangles, and the texture packer turns some faces so that they
   share a texture. That can move the cut, and is known only after packing.
 
-**Lights above 1.0.** Each engine draws them in its own way: TR4 and TR5 add gray, TombEngine and TRX multiply up to a limit. Today the view adds the same gray for all.
+**Lights above 1.0 (built for the rooms).** Each engine draws them in its own way: TR4 and TR5 add gray, TombEngine and TRX multiply up to a limit. `LightRules.BrightRoomLight` and
+`MaxRoomLight` say which. The shader of the rooms still adds the same gray for all, so `BrightRoomLight` in `TombEditor.Core/Rendering` keeps the light of a face at 1.0 and draws the face
+once more on top, which adds the rest.
 
-**The lights of the room on objects**, with one switch, "Show room lights on objects". Today an object gets only its tint and the ambient light of the room.
+- **Not exact:** textures with holes in TR4 and TR5, on faces with corners on both sides of 1.0. A plain gray face would fill the holes, so the share of the shader is scaled instead.
+- **Left out:** objects with a tint above 1.0 get the old gray. Their light is a product of the tint and the color of each vertex, which only the shader knows. The smallest change there: one more
+  value for `Object.hlsl`, the share of gray (0.25, or 0 for the engines that multiply), and `texture * light` in place of `texture * min(light, 1)` when it is 0. With the same value in
+  `RoomGeometry.hlsl`, the second face of the rooms could go.
 
-- First imported geometry with "Calculate from room lights", and statics that are merged into the room. The compiler bakes their light (`MergedGeometryLight`), so the view takes the
-  same code, in the background when a light changes.
-- Then moveables, and statics of TombEngine whose mesh is lit by normals. Each engine picks the lights in its own way: TR4 takes all of the room, TombEngine the strongest eight nearby, TRX
-  the brightest one in TR1 and TR2 and the sun with the brightest bulb in TR3. Other statics of TR4 get no light of the room.
-- The time of a frame and of a changed light is measured before the switch is on by default.
+**The lights of the room on objects (built)**, with one switch, "Show room lights on objects". Without it an object gets only its tint and the ambient light of the room.
+
+- **Merged objects:** imported geometry with "Calculate from room lights", and statics that are merged into the room. The compiler bakes their light, and the view takes the same code
+  (`ObjectVertexLight`): each such object gets a mesh of its own with the light in the colors of its vertices. `RoomLitObjects` makes the light in the frames, about 4 ms in each, and an object
+  keeps its old light until the new one is ready.
+- **Not exact:** the portals do not blend these objects, and in the classic engines a vertex of imported geometry at the same place as one of the room or of another object is joined with it
+  by the build and takes its light. TR5: the build writes the light of these objects to fields that are not in a TR5 file, so they should be black there; the view shows the light as meant.
+- **Moveables, and statics of TombEngine whose mesh is lit by normals:** the game lights these while it runs, each engine in its own way. `LightRules.ObjectLighting` names the class for it
+  (`TombLib.Data/LevelData/Lighting/Objects`), `GameVertexLight` makes the light of the vertices, and the rest is as for merged objects. An object is lit again only when it, the ambient
+  light or a light that lights it changes. Read in the sources of tomb4, tomb5, TRX and TombEngine:
+
+  | Engine | Lights that count | How |
+  |---|---|---|
+  | TR1, TR2 (TRX) | the brightest bulb of the room | measured at the center of the object, gray, half strength at half of the outer range, soft around the object |
+  | TR3 (TRX) | the last sun and the brightest bulb; every bulb in reach, the brightest too, raises the ambient light | a bulb reaches twice its range; TR3X shows the light of the room, the sun and the brightest bulb at half, as the PlayStation game does (the default of its "Lighting model"), TR3 on the PC in full; before that, the ray of the bulb is cut at 2.0; in both, the bulbs raise the ambient light by half of their strength, without that cut |
+  | TR4, TRNG | all of the room that reach the object | for each vertex, as if each mesh stood at the center of the object; a point light counts twice; the cone has a hard edge at the outer angle; from slot 108 (`GAME_PIECE1`) on, spotlights count twice too and point lights also raise the ambient light |
+  | TR5 | as TR4 | once for each mesh; the file has no intensity but for shadow bulbs; point lights are soft around the object, the sun has 3/4 |
+  | TombEngine | the strongest eight of the room and of the rooms up to two portals away, the sun of the own room only | the intensity counts twice, one light gives 2.0 at most; tint and vertex colors multiply all of it |
+
+  Shadow bulbs take from the ambient light in TR4, TR5 and TombEngine. Fog bulbs give no light. A mesh with vertex colors, a moveable of a classic engine with a tint of its own, and a static
+  mesh that is not merged of any other engine than TombEngine get no light of the room lights. An intensity
+  above the highest one that the game gets (`LightRules.MaxFileIntensity`: 4.0, and 8.0 for the shadow bulbs of TR5) counts as that one; TombEngine has no limit, and TRX cuts TR3 at 4.0.
+- **Not exact for them:** TombEngine lights each pixel, the view each vertex. The first frame of the first animation counts, and Lara is measured 512 units above her position from TR3 to TR5. Light above 2.0
+  is cut. The room is the one of the object, not the one that its center is in, and the rooms around are taken unflipped. Left out: the fade over time, water, distance fog, sheen,
+  cast shadows and ambient occlusion. The old games TR1 to TR3 were not read (TRX stands for them), and neither was TRNG (tomb4 stands for it).
+- **Off by default**, by measurement (processor time, a room of 20 x 20 sectors with 8 lights, a busy machine). With 100 merged statics of 300 vertices a frame took 1.3 ms and not 1.0, and a
+  frame while a light is dragged 6.8 ms and not 2.3; the objects followed about 60 frames later. With 1000 of them the light needed more than 500 frames. With 50
+  moveables (22500 vertices) a frame took 0.4 to 0.5 ms and not 0.2, and 4.6 to 5.1 ms and not 0.2 while a light is dragged; they followed 3 to 9 frames later.
+  To look for changed lights in 1000 rooms in a row with 8 lights each takes 1.4 ms of a frame, and 1.7 ms for TombEngine, which looks into the rooms around too. Faster
+  would be: only the vertices that the changed light reaches, as `LitRoomState` does it for rooms, and one draw for all lit objects.
 
 ## 12. The gizmo
 
-**World and local axes in Tomb Editor.** A switch: the arrows follow the world, or the object as it is turned. While something is dragged, the change is shown beside the gizmo. WadTool gets both
-first; the same code (`BaseGizmo`) then serves Tomb Editor.
+The switch between the axes of the world and those of the object is built, and so is the same size on the screen from any distance. **Only noted, because it changes how the
+gizmo feels for everybody:**
 
-**Only noted, because both change how it feels for everybody:**
-
-- **The same size on the screen from any distance.** Today it has a fixed size in the level and shrinks with the distance, so it is hard to grab from
-  far away. Small to medium: `Size` in `BaseGizmo` and its users, the tolerance of the picking, and the settings for its size, which are
-  in units of the level.
 - **Moving along two axes at once**, with a small square between two arrows, for example to drag an object over the floor. Medium: new modes in
   `BaseGizmo`, drawing, picking and the snapping for two axes.
 
 ## 13. Slide directions and illegal slopes
 
-The arrows of "Draw slide directions" and the tint of "Draw illegal slopes" are to follow
-the engines and not an estimate. Read in the sources so far:
+**Built: the directions.** The arrows of "Draw slide directions" (`SlideDirections` in TombLib.Data) follow the engines and not an estimate.
+They are read from the collision that the compiler writes (`RoomSectorShape`), not from the drawn floor:
 
-- **When she slides.** TR3, TR4, TR5 and TRX: more than two clicks along X or along Z, each for itself (`TestLaraSlide`, `Lara_Col_TestSlide`; TRX
-  leaves swamps out). Tomb Engine: a plane of 36 degrees or more. The editor has both rules (`SectorSurface.IsSlide`). TR1, TR2 and TRNG are to be read.
+- **When she slides.** TR3, TR4, TR5, the tomb4.exe under TRNG, and TRX: more than two clicks along X or along Z, each for itself (`TestLaraSlide`,
+  `Lara_Col_TestSlide`). Tomb Engine: a plane of 36 degrees or more. TRX and Tomb Engine leave quicksand out.
 - **Which way.** All of them choose one of four directions by the steeper axis, and X wins when both are equal. TR3, TR4, TR5 and TRX compare the exact
-  tilts in clicks. Tomb Engine rounds them to whole sectors first (`GetSurfaceTilt`).
-- **The fault.** For the old engines the editor compares rounded normals (`Sector.GetSlopeDirection`), so two different tilts often look equal and it
-  shows X. By calculation, 42 of the 280 steep slopes up to 16 clicks along X and Z get a wrong arrow, for example 4 clicks along X and 5 along Z.
-  With the tilts of the triangle in whole clicks, one function serves the old engines and TRX, and one Tomb Engine.
-- **Illegal slopes** (`Room.IsIllegalSlope`) are a rule of the editor's own, with no function of an engine behind it. To be compared with what
-  the engines do when Lara slides against something, diagonal steps, detached halves and portals included.
-- Small to medium. Tests for each engine with all pairs of tilts; then a few slopes in a game.
+  tilts in clicks. Tomb Engine rounds them to whole sectors first (`GetSurfaceTilt`), with single precision, so that 5 clicks along X and 6 along Z
+  count as alike there.
+- **What the level file does to a slope.** The classic level file has each corner in whole clicks, one step for both ends of a diagonal (so a half that
+  is drawn flat beside a slope tilts too), and in TR1 and TR2 one slope for the whole sector. A triangle that a diagonal step raises so far that its
+  lowest corner is two clicks over the height of the sector is flat for Lara in TR3, TR4, TR5 and TRX. The arrows show all of it.
+- **Not proven.** TR1 and TR2 themselves (the rule there is that of TRX and TR3), and that the original TRNG library leaves the function of TR4 as it is.
+- Left: a few slopes in a game ([windows-checks.md](windows-checks.md)).
+
+**Open: illegal slopes** (`IllegalSlopes`). They use the same directions, but where she is held up is a rule of the editor's own, with no function of an
+engine behind it. It reads the drawn heights, without ghost blocks. **In TR1 and TR2 marks can be missing on folded floors and diagonal steps**: the
+direction is that of the one slope that the level file has for the sector, and the drawn corners at that side can show no step where she stops. An
+example is a diagonal step with the corners XnZp 768, XpZp 2304, XpZn 0 and XnZn 1536 beside a flat floor at 1280 toward the higher X: she slides
+there and stops at a step of 5 clicks. Measured for TR2 against a check of the compiled shapes: in 160 rooms with everything 1102 marks went away with
+the new directions, 63 of them where she is held up, and in 200 rooms of whole clicks 1430, 54 of them where she is held up. Marks on places that do
+not hold her fell from 1330 to 297 and from 1635 to 303. To be compared with what the engines do when Lara slides against something, diagonal
+steps, detached halves and portals included. The other questions about steep floors (`SectorSurface.HasSlope`, `SurfaceTriangle.IsSteep`,
+`MovementRules`) still judge the drawn heights, so between two and two and a half clicks they say steep where a classic level file has two clicks.
 
 ## Other improvements for level designers
 
@@ -243,19 +260,15 @@ From the open issues and from what is missing next to the ideas above.
 **Contained, no dependency:**
 
 - **Direction of an object** (#1290): an arrow for rolling balls and the hinge side of trapdoors. Small.
-- In work with item 2: importing only the frames of an animation (#662), and resizing a model in WadTool (#917).
 - **Another object as a reference in the animation editor** (#1295). Medium.
-- **Pathfinding boxes in the 3D view** (#884). The preview data exists for agents (`pathfinding.map`); the drawing is missing. Medium.
+- **Pathfinding boxes in the 3D view** (#884). The generator of the compiler (`PathfindingGenerator`) gives the boxes;
+  running it without a compile and the drawing are missing. Medium.
 
 **Starting the game:**
 
-- **Play from here:** start the game at the selected sector. "Build and play" of Tomb Editor and `level.play` already start TombEngine
-  straight in the level (`/level`, `TombLauncher.TryLaunch`); what is missing is the place. A copy of the level compiled with Lara at the
-  selected sector needs no change of the engine. Large value for every test of a level. Medium.
-- **A picture from the game for agents:** start the compiled level, put the camera at a place and answer the picture. An agent did this with a
-  script of its own in a copy of the game, because no picture of the editor shows the light, the fog and the sky as the player sees them.
-  It needs a place to start from (the item above), a small script that sets the camera, and a way for the game to write a picture and end.
-  Medium; the last part is a question for Tomb Engine.
+- **Play from here:** start the game at the selected sector. "Build and play" of Tomb Editor already starts TombEngine
+  straight in the level (`/level`, `TombLauncher.TryLaunch`); what is missing is the place. A copy of the level compiled
+  with Lara at the selected sector needs no change of the engine. Large value for every test of a level. Medium.
 
 **After the refactor of `Room`:**
 

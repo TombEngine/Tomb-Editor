@@ -24,15 +24,23 @@ internal sealed class CompiledRooms
     public static CompiledRooms Of(Level level)
     {
         var results = new List<CompiledRooms>(1);
-
-        CompiledLevel.Compile(level, compiler =>
-        {
-            results.Add(new CompiledRooms(compiler));
-            return string.Empty;
-        });
+        Compile(level, results.Add);
 
         return results.Single();
     }
+
+    /// <summary>Compiles a level and keeps its rooms beside the file and the warnings.</summary>
+    /// <param name="level">The level, with its wads and textures in memory.</param>
+    /// <param name="keep">Gets the rooms.</param>
+    public static CompiledLevel Compile(Level level, Action<CompiledRooms> keep) => CompiledLevel.Compile(level, compiler =>
+    {
+        keep(new CompiledRooms(compiler));
+        return string.Empty;
+    });
+
+    /// <summary>Gets the rooms that were compiled.</summary>
+    public IReadOnlyCollection<Room> Rooms
+        => _rooms as Dictionary<Room, tr_room> is { } classic ? classic.Keys : ((Dictionary<Room, TombEngineRoom>)_rooms).Keys;
 
     /// <summary>Gets a room of a level for one of the classic engines.</summary>
     public tr_room Classic(Room room)

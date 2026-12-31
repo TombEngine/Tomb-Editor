@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using TombLib.Workbench.AgentBridge;
+using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.Workbench.Wpf.AgentBridge;
@@ -27,7 +28,7 @@ public sealed class AgentSuiteViewModel : ObservableObject
     /// <param name="permissions">The tools that the program serves, the home tool among them, each with its commands; the other tools show their switches and modes only.</param>
     /// <param name="createLocalization">Makes an instance of the localization service for each model, which keys it to its own texts.</param>
     /// <param name="request">Marks the writes of Apply as the user's request, or <see langword="null"/>.</param>
-    /// <param name="copyText">Puts the setup text on the clipboard, or <see langword="null"/> for <see cref="AgentSetupClipboard.TryCopy"/>.</param>
+    /// <param name="copyText">Puts the setup text on the clipboard, or <see langword="null"/> for <see cref="ClipboardText.TrySetText"/>.</param>
     public AgentSuiteViewModel(
         SuiteAgentSettingsStore settings,
         AgentTool homeTool,

@@ -11,7 +11,7 @@ namespace TombLib.Tests.Rendering;
 public class SectorTexturesTests
 {
     [TestMethod]
-    public void TheFacesNextToAJunctionTakeTheSeamCrackColor_OnlyWhileSeamCracksAreDrawn()
+    public void OnlyTheFaceWhoseEdgeAJunctionSplitsTakesATint_WhileSeamCracksAreDrawn()
     {
         var builder = new LevelBuilder(TRVersion.Game.TR4);
         RoomBuilder corridor = builder.AddRoom("Corridor", 12, 3);
@@ -30,8 +30,8 @@ public class SectorTexturesTests
 
         textures.DrawSeamCracks = false;
 
-        Assert.AreEqual(scheme.ColorSeamCrack, beside, "The wall whose edge the step splits.");
-        Assert.AreEqual(scheme.ColorSeamCrack, step, "The step that meets the split edge.");
+        Assert.AreEqual(Vector4.Lerp(scheme.ColorWall, scheme.ColorSeamCrack, 0.35f), beside, "The wall whose edge the step splits.");
+        Assert.AreEqual(scheme.ColorWallLower, step, "The step that meets the split edge has no fault.");
         Assert.AreEqual(scheme.ColorWall, far);
         Assert.AreEqual(scheme.ColorWall, textures.Get(room, 2, 0, SectorFace.Wall_PositiveZ_Middle).Color);
         Assert.AreEqual(SectorTexture.None, textures.Get(room, 2, 0, SectorFace.Wall_PositiveZ_Middle).SectorTexture, "The tint draws no icon.");
@@ -44,16 +44,20 @@ public class SectorTexturesTests
     [DataRow(DiagonalSplit.XnZn)]
     public void TheSlideArrowsOfADiagonalStep_DoNotDependOnTheDiagonalThatTheHeightsWouldGive(DiagonalSplit split)
     {
-        List<SectorTexture> arrows = SlideArrows(split, splitToggled: false);
+        // The floor data of TR4 has one step for both ends of the diagonal, so the half that is drawn flat slides there as well.
+        foreach ((TRVersion.Game game, int slides) in new[] { (TRVersion.Game.TombEngine, 1), (TRVersion.Game.TR4, 2) })
+        {
+            List<SectorTexture> arrows = SlideArrows(game, split, splitToggled: false);
 
-        Assert.AreEqual(1, arrows.Count(static arrow => arrow != SectorTexture.None), "Only the sloped half slides.");
-        CollectionAssert.AreEqual(arrows, SlideArrows(split, splitToggled: true));
+            Assert.AreEqual(slides, arrows.Count(static arrow => arrow != SectorTexture.None), $"{game}");
+            CollectionAssert.AreEqual(arrows, SlideArrows(game, split, splitToggled: true), $"{game}");
+        }
     }
 
     // Gets the arrows on the two halves of a step whose main half rises along X.
-    private static List<SectorTexture> SlideArrows(DiagonalSplit split, bool splitToggled)
+    private static List<SectorTexture> SlideArrows(TRVersion.Game game, DiagonalSplit split, bool splitToggled)
     {
-        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        var builder = new LevelBuilder(game);
         RoomBuilder hall = builder.AddRoom("Hall", 6, 6);
 
         hall.FloorCorners(2, 2, xnZp: 0, xpZp: 1024, xpZn: 1024, xnZn: 0, split, splitToggled);

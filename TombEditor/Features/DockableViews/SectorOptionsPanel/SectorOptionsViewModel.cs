@@ -5,18 +5,21 @@ using CommunityToolkit.Mvvm.Input;
 using System.Numerics;
 using System.Windows.Input;
 using System.Windows.Media;
-using TombEditor.Commands;
 using TombEditor.Commands.Objects;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombEditor.Viewport;
 using TombLib.Icons;
-using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.Rendering;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 
 namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
 
-public partial class SectorOptionsViewModel : ObservableObject
+internal partial class SectorOptionsViewModel : ObservableObject
 {
     private const float IconSwitchBrightnessThreshold = 0.8f;
 
@@ -90,58 +93,74 @@ public partial class SectorOptionsViewModel : ObservableObject
     public ICommand CeilingStepCommand { get; }
     public ICommand DiagonalWallCommand { get; }
 
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ISettings _settings;
+    private readonly ISectorColoring _coloring;
+    private readonly ICurrent<GhostBlockDiagonalCommands> _ghostBlocks;
 
-    public SectorOptionsViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="SectorOptionsViewModel"/> class, which fits its buttons to the engine of the open level until <see cref="Cleanup"/>.</summary>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="sessions">Holds the open level.</param>
+    /// <param name="settings">The settings, with the colors of the kinds of sector.</param>
+    /// <param name="coloring">Brings the color of a kind of sector forward.</param>
+    /// <param name="ghostBlocks">Tells whether the diagonal buttons act on ghost blocks.</param>
+    /// <param name="actions">The interactive commands.</param>
+    public SectorOptionsViewModel(
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ISettings settings,
+        ISectorColoring coloring,
+        ICurrent<GhostBlockDiagonalCommands> ghostBlocks,
+        IPanelActions actions)
     {
-        _editor = editor;
-        _editor.EditorEventRaised += EditorEventRaised;
+        _messages = messages;
+        _sessions = sessions;
+        _settings = settings;
+        _coloring = coloring;
+        _ghostBlocks = ghostBlocks;
 
-        SetFloorCommand = HostedCommands.GetCommand("SetFloor", _editor);
-        SetCeilingCommand = HostedCommands.GetCommand("SetCeiling", _editor);
-        SetBoxCommand = HostedCommands.GetCommand("SetBox", _editor);
-        SetNotWalkableCommand = HostedCommands.GetCommand("SetNotWalkable", _editor);
-        SetMonkeyswingCommand = HostedCommands.GetCommand("SetMonkeyswing", _editor);
-        SetDeathCommand = HostedCommands.GetCommand("SetDeath", _editor);
-        AddPortalCommand = HostedCommands.GetCommand("AddPortal", _editor);
-        SetWallCommand = HostedCommands.GetCommand("SetWall", _editor);
-        SetTriggerTriggererCommand = HostedCommands.GetCommand("SetTriggerTriggerer", _editor);
-        SetBeetleCheckpointCommand = HostedCommands.GetCommand("SetBeetleCheckpoint", _editor);
-        SetClimbPositiveZCommand = HostedCommands.GetCommand("SetClimbPositiveZ", _editor);
-        SetClimbPositiveXCommand = HostedCommands.GetCommand("SetClimbPositiveX", _editor);
-        SetClimbNegativeZCommand = HostedCommands.GetCommand("SetClimbNegativeZ", _editor);
-        SetClimbNegativeXCommand = HostedCommands.GetCommand("SetClimbNegativeX", _editor);
-        AddGhostBlocksToSelectionCommand = HostedCommands.GetCommand("AddGhostBlocksToSelection", _editor);
-        ToggleForceFloorSolidCommand = HostedCommands.GetCommand("ToggleForceFloorSolid", _editor);
-        FloorStepCommand = HostedCommands.GetCommand("SetDiagonalFloorStep", _editor);
-        CeilingStepCommand = HostedCommands.GetCommand("SetDiagonalCeilingStep", _editor);
-        DiagonalWallCommand = HostedCommands.GetCommand("SetDiagonalWall", _editor);
+        messages.For(this)
+            .On<SettingsAppliedMessage>(static (panel, _) => panel.SetButtonColors())
+            .On<GameVersionChangedMessage>(static (panel, _) => panel.UpdateVersionSpecificControls())
+            .On<LevelOpenedMessage>(static (panel, _) => panel.UpdateVersionSpecificControls());
+
+        SetFloorCommand = actions.GetCommand("SetFloor");
+        SetCeilingCommand = actions.GetCommand("SetCeiling");
+        SetBoxCommand = actions.GetCommand("SetBox");
+        SetNotWalkableCommand = actions.GetCommand("SetNotWalkable");
+        SetMonkeyswingCommand = actions.GetCommand("SetMonkeyswing");
+        SetDeathCommand = actions.GetCommand("SetDeath");
+        AddPortalCommand = actions.GetCommand("AddPortal");
+        SetWallCommand = actions.GetCommand("SetWall");
+        SetTriggerTriggererCommand = actions.GetCommand("SetTriggerTriggerer");
+        SetBeetleCheckpointCommand = actions.GetCommand("SetBeetleCheckpoint");
+        SetClimbPositiveZCommand = actions.GetCommand("SetClimbPositiveZ");
+        SetClimbPositiveXCommand = actions.GetCommand("SetClimbPositiveX");
+        SetClimbNegativeZCommand = actions.GetCommand("SetClimbNegativeZ");
+        SetClimbNegativeXCommand = actions.GetCommand("SetClimbNegativeX");
+        AddGhostBlocksToSelectionCommand = actions.GetCommand("AddGhostBlocksToSelection");
+        ToggleForceFloorSolidCommand = actions.GetCommand("ToggleForceFloorSolid");
+        FloorStepCommand = actions.GetCommand("SetDiagonalFloorStep");
+        CeilingStepCommand = actions.GetCommand("SetDiagonalCeilingStep");
+        DiagonalWallCommand = actions.GetCommand("SetDiagonalWall");
 
         SetButtonColors();
         UpdateVersionSpecificControls();
     }
 
     public void Cleanup()
-        => _editor.EditorEventRaised -= EditorEventRaised;
-
-    private void EditorEventRaised(IEditorEvent obj)
-    {
-        if (obj is Editor.ConfigurationChangedEvent or Editor.InitEvent)
-            SetButtonColors();
-
-        if (obj is Editor.InitEvent or Editor.GameVersionChangedEvent or Editor.LevelChangedEvent)
-            UpdateVersionSpecificControls();
-    }
+        => _messages.Stop(this);
 
     private void SetButtonColors()
     {
-        FloorColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Floor);
-        BoxColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Box);
-        NotWalkableColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.NotWalkable);
-        MonkeyswingColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Monkey);
-        DeathColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Death);
-        PortalColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Portal);
-        WallColor = ViewColorScheme.Get(_editor.Settings, ThemeSettings.Wall);
+        FloorColor = ViewColorScheme.Get(_settings, ThemeSettings.Floor);
+        BoxColor = ViewColorScheme.Get(_settings, ThemeSettings.Box);
+        NotWalkableColor = ViewColorScheme.Get(_settings, ThemeSettings.NotWalkable);
+        MonkeyswingColor = ViewColorScheme.Get(_settings, ThemeSettings.Monkey);
+        DeathColor = ViewColorScheme.Get(_settings, ThemeSettings.Death);
+        PortalColor = ViewColorScheme.Get(_settings, ThemeSettings.Portal);
+        WallColor = ViewColorScheme.Get(_settings, ThemeSettings.Wall);
 
         FloorIconSource = GetContrastAwareIcon(FloorColor, FloorIcon, FloorIconNegative);
         CeilingIconSource = GetContrastAwareIcon(FloorColor, CeilingIcon, CeilingIconNegative);
@@ -158,7 +177,7 @@ public partial class SectorOptionsViewModel : ObservableObject
 
     private void UpdateVersionSpecificControls()
     {
-        SectorRules rules = _editor.Level.Settings.Engine.Sectors;
+        SectorRules rules = _sessions.Current!.Level.Settings.Engine.Sectors;
 
         SupportsClimbing = rules.HasClimbing;
         SupportsMonkeySwing = rules.HasMonkeySwing;
@@ -180,14 +199,14 @@ public partial class SectorOptionsViewModel : ObservableObject
     // A click that selects the sectors or the ghost block that are selected already changes the target without an event, so the buttons ask when the mouse comes to them.
     [RelayCommand]
     private void UpdateGhostBlockTarget()
-        => ActsOnGhostBlock = GhostBlockDiagonalCommands.IsTarget(_editor);
+        => ActsOnGhostBlock = _ghostBlocks.Value.IsTarget();
 
     [RelayCommand]
     private void SetSectorColoringInfoPriority(SectorColoringType type)
     {
-        if (!_editor.Settings.Get(InterfaceSettings.AutoSwitchSectorColoringInfo))
+        if (!_settings.Get(InterfaceSettings.AutoSwitchSectorColoringInfo))
             return;
 
-        _editor.SetSectorColoringPriority(type);
+        _coloring.SetPriority(type);
     }
 }

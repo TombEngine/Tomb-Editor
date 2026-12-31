@@ -43,8 +43,7 @@ public class TombEngineTexInfoManager
         _progressReporter = progressReporter;
         _maxTileSize = maxTileSize > 0 && MathC.IsPowerOf2(maxTileSize) ? maxTileSize : DefaultMaxTileSize;
 
-        _animations = new TextureAnimations(TexInfoLookupRules.TombEngine, _maxTileSize, settings.AnimatedTextureSets, _counter);
-        _animations.Prepare(settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);
+        _animations = PrepareRoomAnimations(settings, _counter, _maxTileSize);
 
         foreach (Wad2 wad in settings.Wads.Select(static reference => reference.Wad))
         {
@@ -79,6 +78,18 @@ public class TombEngineTexInfoManager
     public ReadOnlyCollection<KeyValuePair<AnimatedTextureSet, ReadOnlyCollection<int>>> AnimatedTextures
         => _animatedSequences.Select(static sequence => KeyValuePair.Create(sequence.Origin, sequence.Frames.Select(static frame => frame.TexInfoIndex).ToList().AsReadOnly())).ToList().AsReadOnly();
 
+    /// <summary>Prepares the animated texture sets of a level, so that the faces of its rooms can show them.</summary>
+    /// <param name="settings">The settings of the level.</param>
+    /// <param name="counter">Numbers the texture infos.</param>
+    /// <param name="maxTileSize">The largest side of the area to which overlapping frames may join, in pixels.</param>
+    internal static TextureAnimations PrepareRoomAnimations(LevelSettings settings, TexInfoCounter counter, int maxTileSize = DefaultMaxTileSize)
+    {
+        var animations = new TextureAnimations(TexInfoLookupRules.TombEngine, maxTileSize, settings.AnimatedTextureSets, counter);
+
+        animations.Prepare(settings.AnimatedTextureSets, TextureDestination.RoomOrAggressive);
+        return animations;
+    }
+
     /// <summary>Gets the texture info for what a face asks for.</summary>
     /// <param name="request">What the face asks for.</param>
     /// <exception cref="InvalidOperationException">The textures are on their atlases already.</exception>
@@ -96,10 +107,15 @@ public class TombEngineTexInfoManager
         _dataHasBeenLaidOut = true;
         _texInfos = new TombEngineTexInfo[TexturesCount];
 
-        RoomsAtlas = LayOut(TextureDestination.RoomOrAggressive);
-        MoveablesAtlas = LayOut(TextureDestination.Moveable);
-        StaticsAtlas = LayOut(TextureDestination.Static);
-        AnimatedAtlas = LayOutAnimations();
+        TextureDestination[] destinations = [TextureDestination.RoomOrAggressive, TextureDestination.Moveable, TextureDestination.Static];
+
+        var materials = new TombEngineMaterials(_level.Settings,
+            [.. destinations.Select(destination => _collector.GetAreas(destination).Parents), .. _animations.Shown.Select(static animation => animation.Areas.Parents)]);
+
+        RoomsAtlas = LayOut(TextureDestination.RoomOrAggressive, materials);
+        MoveablesAtlas = LayOut(TextureDestination.Moveable, materials);
+        StaticsAtlas = LayOut(TextureDestination.Static, materials);
+        AnimatedAtlas = LayOutAnimations(materials);
 
         TombEngineDebugAtlases.Save(this);
     }
@@ -168,23 +184,25 @@ public class TombEngineTexInfoManager
         return [.. wad.AnimatedTextureSets.Where(set => set.Frames.Any(frame => frame.Texture is { } texture && textures.Contains(texture)))];
     }
 
-    private List<TombEngineAtlas> LayOut(TextureDestination destination)
+    private List<TombEngineAtlas> LayOut(TextureDestination destination, TombEngineMaterials materials)
     {
-        IReadOnlyList<ParentTextureArea> areas = _collector.GetAreas(destination).Parents;
+        IReadOnlyList<ParentTextureArea> group = _collector.GetAreas(destination).Parents;
+        IReadOnlyList<ParentTextureArea> areas = group;
 
         if (!_level.Settings.FastMode)
             areas = EqualPictures.Unite(areas);
 
         areas = [.. areas.OrderBy(static area => area.SortingBlendMode).ThenByDescending(static area => area.Area.Width * area.Area.Height)];
 
-        List<TombEngineAtlas> atlases = TombEngineAtlasBuilder.BuildAtlases(areas, _maxTileSize, _level.Settings, _progressReporter);
+        List<TombEngineAtlas> atlases = TombEngineAtlasBuilder.BuildAtlases(areas, _maxTileSize, _level.Settings, materials, _progressReporter);
+        materials.FinishGroup(group);
         CreateTexInfos(areas, 0, new VectorInt2(_maxTileSize, _maxTileSize));
 
         return atlases;
     }
 
     // Lists the animations that faces show, those that scroll first, and gives each an atlas of its own.
-    private List<TombEngineAtlas> LayOutAnimations()
+    private List<TombEngineAtlas> LayOutAnimations(TombEngineMaterials materials)
     {
         List<TextureAnimation> animations = [.. _animations.Shown.OrderBy(static animation => !animation.Origin.IsUvRotate)];
         _animatedSequences = [.. animations.Select(static animation => animation.ToSequence())];
@@ -199,7 +217,8 @@ public class TombEngineTexInfoManager
             if (!_level.Settings.FastMode)
                 EqualPictures.Unite(areas);
 
-            TombEngineAtlas atlas = TombEngineAtlasBuilder.BuildAnimationAtlas(animation, _maxTileSize, _level.Settings, _progressReporter);
+            TombEngineAtlas atlas = TombEngineAtlasBuilder.BuildAnimationAtlas(animation, _maxTileSize, _level.Settings, materials, _progressReporter);
+            materials.FinishGroup(areas);
             CreateTexInfos(areas, atlases.Count, atlas.ColorMap.Size);
             atlases.Add(atlas);
         }

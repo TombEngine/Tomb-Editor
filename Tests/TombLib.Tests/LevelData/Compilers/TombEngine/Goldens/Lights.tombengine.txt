@@ -4,7 +4,7 @@ rooms: 6
   0 Dark 0:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=50 fnv=2076c3dabbe3224d
-    Buckets: n=4 fnv=7f6567ea54408d0b
+    Buckets: n=4 fnv=3a78d208dd1bd1cb
     Portals: n=1 fnv=b0d08bb7e2f98fbe
       {AdjoiningRoom=1 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 6
@@ -21,7 +21,7 @@ rooms: 6
   1 Dark 1:
     Info: {X=4096 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=50 fnv=ab5e1cf76d88d20b
-    Buckets: n=4 fnv=8ea000809c9fe35d
+    Buckets: n=4 fnv=e9920c6a61166a9f
     Portals: n=1 fnv=aee34d77483d5730
       {AdjoiningRoom=0 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}] Direction=WallNegativeX}
     NumZSectors: 6
@@ -38,7 +38,7 @@ rooms: 6
   2 Bright 0:
     Info: {X=0 Z=4096 YBottom=0 YTop=-3072}
     Vertices: n=50 fnv=0aa95e8320bae3cf
-    Buckets: n=4 fnv=05ab5e02cd047ba3
+    Buckets: n=4 fnv=4e9d29f129ee5cc1
     Portals: n=1 fnv=1fbbc778db8ac2b8
       {AdjoiningRoom=3 Normal={X=-1 Y=0 Z=0} Vertices=[{X=5120 Y=0 Z=5120}, {X=5120 Y=-3072 Z=5120}, {X=5120 Y=-3072 Z=1024}, {X=5120 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 6
@@ -55,7 +55,7 @@ rooms: 6
   3 Bright 1:
     Info: {X=4096 Z=4096 YBottom=0 YTop=-3072}
     Vertices: n=50 fnv=0647aac05d04ec8d
-    Buckets: n=4 fnv=cc74e17ab44c364b
+    Buckets: n=4 fnv=7b43532365c66724
     Portals: n=1 fnv=320f2a805b5a8e16
       {AdjoiningRoom=2 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}] Direction=WallNegativeX}
     NumZSectors: 6
@@ -72,7 +72,7 @@ rooms: 6
   4 Strong:
     Info: {X=14336 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=50 fnv=1ca5d3302c2b3e23
-    Buckets: n=4 fnv=0efd8d3a6085817c
+    Buckets: n=4 fnv=c2b180591851785a
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 6
     NumXSectors: 6

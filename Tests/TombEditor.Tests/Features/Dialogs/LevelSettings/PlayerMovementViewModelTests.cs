@@ -4,12 +4,11 @@ using TombEditor.Features.Dialogs.LevelSettings;
 using TombLib.LevelData;
 using TombLib.WPF;
 using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 using LevelSettingsData = TombLib.LevelData.LevelSettings;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
 
-/// <summary>The Player movement group of the level settings window.</summary>
+/// <summary>The "Reachability limits" page of the level settings window.</summary>
 [TestClass]
 public class PlayerMovementViewModelTests
 {
@@ -82,6 +81,27 @@ public class PlayerMovementViewModelTests
 
         settings.GameVersion = TRVersion.Game.TR2X;
         Assert.IsTrue(movement.CanCrawl);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR3, false)]
+    [DataRow(TRVersion.Game.TR4, true)]
+    [DataRow(TRVersion.Game.TombEngine, true)]
+    public void TheRowsOfTheRopeAndThePoleAreForTheEnginesThatHaveThem(TRVersion.Game game, bool shown)
+    {
+        var settings = new LevelSettingsData { GameVersion = game };
+        PlayerMovementViewModel movement = Of(settings);
+
+        Assert.AreEqual(shown, movement.HasRopesAndPoles);
+
+        movement.RopeGap = 5.5;
+        movement.PoleGap = 1.25;
+
+        Assert.AreEqual((5.5f, 1.25f), (settings.MovementProfile.RopeGap, settings.MovementProfile.PoleGap));
+        Assert.IsFalse(movement.IsDefault);
+
+        movement.ResetCommand.Execute(null);
+        Assert.AreEqual(MovementProfile.Default, settings.MovementProfile);
     }
 
     private static PlayerMovementViewModel Of(LevelSettingsData settings)

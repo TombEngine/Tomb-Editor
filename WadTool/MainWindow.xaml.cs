@@ -12,23 +12,24 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows;
-using TombLib.Graphics;
+using TombLib.Extensions;
 using TombLib.Icons;
 using TombLib.LevelData;
-using TombLib.Services;
 using TombLib.Wad;
-using TombLib.Wad.Catalog;
-using TombLib.Workbench.Wpf.AgentBridge;
 using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.CustomControls;
 using WadTool.Commands;
 using WadTool.Controls;
 using WadTool.Documents;
+using WadTool.Extensions;
 using WadTool.Features.Main;
 using WadTool.Notifications;
 using WadTool.Operations;
+using WadTool.Selection;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Settings;
@@ -54,11 +55,13 @@ public partial class MainWindow : Window, IWadToolWindow
     private readonly PopUpInfo _popup = new PopUpInfo();
 
     private readonly PanelRenderingMainPreview _panel3D;
+    private readonly MainObjectView _objectView;
     private readonly WadTreeView _treeDestWad;
     private readonly WadTreeView _treeSourceWad;
 
     private readonly ContextMenu _contextMenuMoveableItem;
     private readonly ContextMenu _contextMenuStatics;
+    private readonly ContextMenu? _contextMenuSpriteSequences;
 
 
     public MainWindow(
@@ -73,9 +76,10 @@ public partial class MainWindow : Window, IWadToolWindow
         WadToolCommandBindings commands,
         HostCommandTitles titles,
         ShortcutTexts shortcuts,
-        IPreviewPanelFactory previewFactory,
-        AgentSwitchViewModel agentSwitch,
-        AgentStatusViewModel agentStatus)
+        ExtensionsMenu extensions,
+        ToolWindowPanels extensionPanels,
+        ExtensionStatusBar statusItems,
+        IPreviewPanelFactory previewFactory)
     {
         _workspace = workspace;
         _referenceLevel = referenceLevel;
@@ -89,19 +93,22 @@ public partial class MainWindow : Window, IWadToolWindow
         Commands = commands;
         Titles = titles;
         Shortcuts = shortcuts;
-        AgentSwitch = agentSwitch;
-        AgentStatus = agentStatus;
         slot.Window = this;
 
         InitializeComponent();
         _viewModel = new MainWindowViewModel();
         DataContext = _viewModel;
+        extensions.Fill(extensionsMenu, id => commands[id]);
+        extensions.AddPanels(extensionsMenu, id => commands[id]);
+        extensionPanels.Attach(this);
+        statusItems.Attach(statusBar, extensionItems, id => commands[id]);
 
         // Only show debug menu when a debugger is attached.
         debugMenu.Visibility = Debugger.IsAttached ? Visibility.Visible : Visibility.Collapsed;
 
         _panel3D = previewFactory.Create(_configuration);
         panel3DHost.Child = _panel3D;
+        _objectView = new MainObjectView(_panel3D);
 
         _treeDestWad = treeDestWad;
         _treeDestWad.ReadOnly = false;
@@ -116,11 +123,17 @@ public partial class MainWindow : Window, IWadToolWindow
         _treeSourceWad.SelectedWadObjectIdsChanged += treeSourceWad_SelectedWadObjectIdsChanged;
         _treeSourceWad.DoubleClick += treeSourceWad_DoubleClick;
 
-        _contextMenuMoveableItem = BuildMoveableContextMenu();
-        _contextMenuStatics = BuildStaticsContextMenu();
+        _contextMenuMoveableItem = AddExtensions(BuildMoveableContextMenu(), WadMenus.DestinationMoveable)!;
+        _contextMenuStatics = AddExtensions(BuildStaticsContextMenu(), WadMenus.DestinationStatic)!;
+        _contextMenuSpriteSequences = AddExtensions(null, WadMenus.DestinationSpriteSequence);
+        _treeSourceWad.ContextMenu = AddExtensions(null, WadMenus.Source);
+
+        ContextMenu? AddExtensions(ContextMenu? menu, ContextMenuPlace place)
+            => extensions.AddTo(menu, place, id => commands[id]);
 
         _messenger.Register<MainWindow, WadSessionChangedMessage>(this, static (window, message) => window.OnWadSessionChanged(message));
         _messenger.Register<MainWindow, WadChangedMessage>(this, static (window, message) => window.OnWadChanged(message));
+        _messenger.Register<MainWindow, TreeSelectionChangedMessage>(this, static (window, message) => window.ShowTreeSelection(message));
         _messenger.Register<MainWindow, MainSelectionChangedMessage>(this, static (window, _) => window.ShowMainSelection());
         _messenger.Register<MainWindow, ReferenceLevelChangedMessage>(this, static (window, _) => window.ShowReferenceLevel());
         _messenger.Register<MainWindow, UnsavedChangesMarkedMessage>(this, static (window, message) => window.OnUnsavedChangesMarked(message));
@@ -150,6 +163,9 @@ public partial class MainWindow : Window, IWadToolWindow
     DependencyObject IWadToolWindow.DestinationTree => _treeDestWad;
 
     /// <inheritdoc />
+    IObjectPreview IWadToolWindow.ObjectPreview => _objectView;
+
+    /// <inheritdoc />
     void IWadToolWindow.SelectDestination(IReadOnlyList<IWadObjectId> ids)
         => _treeDestWad.Select(ids.ToList());
 
@@ -170,39 +186,36 @@ public partial class MainWindow : Window, IWadToolWindow
     /// <summary>Gets the shortcuts that the menus show.</summary>
     public ShortcutTexts Shortcuts { get; }
 
-    /// <summary>Gets the master switch of the agents of WadTool for the Tools menu.</summary>
-    public AgentSwitchViewModel AgentSwitch { get; }
-
-    /// <summary>Gets the indicator that shows a connected agent and stops it.</summary>
-    public AgentStatusViewModel AgentStatus { get; }
-
     private ContextMenu BuildMoveableContextMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(NewContextMenuItem("Edit animations...", "Misc/animations", WadToolCommandIds.ObjectEdit));
-        menu.Items.Add(NewContextMenuItem("Edit skeleton...", "Misc/skeleton", WadToolCommandIds.ObjectEditSkeleton));
-        menu.Items.Add(NewContextMenuItem("Edit meshes...", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
-        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditAnimations", "Misc/animations", WadToolCommandIds.ObjectEdit));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditSkeleton", "Misc/skeleton", WadToolCommandIds.ObjectEditSkeleton));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditMeshes", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditProperties", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
+        menu.Items.Add(NewContextMenuItem("Main.ExportModel", "General/Export", WadToolCommandIds.ObjectExportModel));
+        menu.Items.Add(NewContextMenuItem("Main.ResizeModel", "Misc/resize", WadToolCommandIds.ObjectResizeModel));
         menu.Items.Add(new Separator());
-        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
-        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", WadToolCommandIds.ObjectDelete));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.ChangeSlot", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.DeleteObject", "General/trash", WadToolCommandIds.ObjectDelete));
         return menu;
     }
 
     private ContextMenu BuildStaticsContextMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(NewContextMenuItem("Edit object...", "General/edit", WadToolCommandIds.ObjectEdit));
-        menu.Items.Add(NewContextMenuItem("Edit mesh...", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
-        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditObject", "General/edit", WadToolCommandIds.ObjectEdit));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditMesh", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditProperties", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
+        menu.Items.Add(NewContextMenuItem("Main.ResizeModel", "Misc/resize", WadToolCommandIds.ObjectResizeModel));
         menu.Items.Add(new Separator());
-        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
-        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", WadToolCommandIds.ObjectDelete));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.ChangeSlot", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.DeleteObject", "General/trash", WadToolCommandIds.ObjectDelete));
         return menu;
     }
 
-    private MenuItem NewContextMenuItem(string text, string iconId, string commandId)
-        => new() { Header = text, Icon = new Image { Source = IconSources.LoadLive(iconId) }, Command = Commands[commandId] };
+    private MenuItem NewContextMenuItem(string textKey, string iconId, string commandId)
+        => new() { Header = AppLocalization.Instance["WadTool." + textKey], Icon = new Image { Source = IconSources.LoadLive(iconId) }, Command = Commands[commandId] };
 
     // A new empty wad becomes the destination at the start when the options ask for one; it has no file, so it starts unsaved.
     private void ShowInitialState()
@@ -304,7 +317,7 @@ public partial class MainWindow : Window, IWadToolWindow
         var mainSelection = _workspace.MainSelection;
         if (mainSelection is null || _workspace.Get(mainSelection.Value.WadArea)?.Wad is not { } wad)
         {
-            _panel3D.CurrentObject = null;
+            _objectView.ShowObject(null, null);
 
             butEditAnimations.Visibility = Visibility.Collapsed;
             butEditSkeleton.Visibility = Visibility.Collapsed;
@@ -313,30 +326,14 @@ public partial class MainWindow : Window, IWadToolWindow
         }
         else
         {
-            // Display the object (or set it to Lara's skin instead if it's Lara)
-            if (mainSelection.Value.Id is WadMoveableId)
-            {
-                var skin = wad.TryGet(new WadMoveableId(TrCatalog.GetMoveableSkin(wad.GameVersion, ((WadMoveableId)mainSelection.Value.Id).TypeId)));
-                var msh = wad.TryGet(mainSelection.Value.Id);
-                if (skin is not null && skin != msh)
-                    _panel3D.CurrentObject = (msh as WadMoveable)?.ReplaceDummyMeshes((WadMoveable)skin);
-                else
-                    _panel3D.CurrentObject = msh;
-            }
-            else
-                _panel3D.CurrentObject = wad.TryGet(mainSelection.Value.Id);
+            _objectView.ShowObject(wad, wad.TryGet(mainSelection.Value.Id));
 
             // Update the toolbar below the rendering area
             butEditAnimations.Visibility = (mainSelection.Value.Id is WadMoveableId) ? Visibility.Visible : Visibility.Collapsed;
             butEditSkeleton.Visibility = (mainSelection.Value.Id is WadMoveableId) ? Visibility.Visible : Visibility.Collapsed;
             butEditStaticModel.Visibility = (mainSelection.Value.Id is WadStaticId) ? Visibility.Visible : Visibility.Collapsed;
             butEditSpriteSequence.Visibility = (mainSelection.Value.Id is WadSpriteSequenceId) ? Visibility.Visible : Visibility.Collapsed;
-
-            _panel3D.ResetCamera();
-            _panel3D.Invalidate();
         }
-
-        _panel3D.Invalidate();
     }
 
     private void ShowReferenceLevel()
@@ -398,7 +395,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
         // Add "Clear recent files" option
         openRecentMenu.Items.Add(new Separator());
-        openRecentMenu.Items.Add(new MenuItem { Header = "Clear recent file list", Command = Commands[WadToolCommandIds.FileClearRecent] });
+        openRecentMenu.Items.Add(new MenuItem { Header = AppLocalization.Instance["WadToolCommands.FileClearRecent"], Command = Commands[WadToolCommandIds.FileClearRecent] });
 
         // Disable menu item, if list is empty
         openRecentMenu.IsEnabled = openRecentMenu.Items.Count > 2;

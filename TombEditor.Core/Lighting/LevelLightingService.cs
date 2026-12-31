@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using TombEditor.Modes;
 using TombEditor.Sessions;
@@ -13,7 +14,8 @@ namespace TombEditor.Lighting;
 
 /// <summary>
 /// The lighting of the rooms of one level session (<see cref="ILevelLighting"/>). The mode service tells whether a change is lit at once (the lighting mode), and the
-/// settings give the quality of the light preview. Several rooms are lit in parallel, then announced together.
+/// settings give the quality of the light preview. A switch to the lighting mode, heard on the channel of the session, lights the rooms that wait for it, so the views that hear
+/// the switch draw their light. Several rooms are lit in parallel, then announced together.
 /// </summary>
 public sealed class LevelLightingService : ILevelLighting, IDisposable
 {
@@ -32,7 +34,7 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     /// <param name="session">The level session, whose rooms are lit.</param>
     /// <param name="modes">The mode service, which tells whether a change is lit at once.</param>
     /// <param name="settings">The settings, which give the quality of the light preview.</param>
-    /// <param name="messenger">The messenger of the editor, on which the lit rooms are announced.</param>
+    /// <param name="messenger">The messenger of the program, on which the lit rooms are announced and a switch of the mode is heard.</param>
     public LevelLightingService(LevelSession session, IModeService modes, ISettings settings, IMessenger messenger)
     {
         _session = session;
@@ -40,6 +42,12 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
         _settings = settings;
         _messenger = messenger;
         _highQualityPreview = settings.Get(ViewportSettings.HighQualityLightPreview);
+
+        _messenger.RegisterInSession<LevelLightingService, ModeChangedMessage>(this, session, static (lighting, message) =>
+        {
+            if (message.Current == EditorMode.Lighting)
+                lighting.RelightPending();
+        });
     }
 
     /// <inheritdoc/>
@@ -77,17 +85,23 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     }
 
     /// <inheritdoc/>
-    public void Relight(IEnumerable<Room> rooms)
+    public void LightRooms(IEnumerable<Room> rooms, bool inBestQuality)
     {
         if (!_isDisposed)
-            Light([.. rooms.Distinct()]);
+            Light([.. rooms.Distinct()], inBestQuality);
     }
 
     /// <inheritdoc/>
-    public void RelightPending()
+    public IReadOnlyList<Vector3> GetLight(Room room)
+        => room.PendingRelight ? room.RoomLight.GetWaitingColors(room, _settings.Get(ViewportSettings.HighQualityLightPreview)) : room.Drawn.Colors;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Vector3> GetAddedLight(Room room)
     {
-        if (!_isDisposed)
-            Light([.. _session.Level.ExistingRooms.Where(static room => room.PendingRelight)]);
+        if (room.Added is not { } added)
+            return [];
+
+        return room.PendingRelight ? room.RoomLight.GetWaitingAddedColors(room, added, _settings.Get(ViewportSettings.HighQualityLightPreview)) : added.Colors;
     }
 
     /// <inheritdoc/>
@@ -109,16 +123,22 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     /// Ends the lighting with its session: it changes no room and announces nothing more.
     /// </summary>
     public void Dispose()
-        => _isDisposed = true;
+    {
+        _isDisposed = true;
+        _messenger.UnregisterAll(this);
+    }
 
-    private void Light(IReadOnlyList<Room> rooms)
+    private void RelightPending()
+        => Light([.. _session.Level.ExistingRooms.Where(static room => room.PendingRelight)]);
+
+    private void Light(IReadOnlyList<Room> rooms, bool inBestQuality = false)
     {
         if (rooms.Count == 0)
             return;
 
-        bool highQualityPreview = _settings.Get(ViewportSettings.HighQualityLightPreview);
+        bool isHighQuality = inBestQuality || _settings.Get(ViewportSettings.HighQualityLightPreview);
 
-        Parallel.ForEach(rooms, room => room.RebuildLighting(highQualityPreview));
+        Parallel.ForEach(rooms, room => room.RebuildLighting(isHighQuality));
         _messenger.Send(new RoomsRelitMessage(rooms));
     }
 }

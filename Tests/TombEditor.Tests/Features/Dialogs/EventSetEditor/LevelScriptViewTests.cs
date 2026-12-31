@@ -19,16 +19,16 @@ public class LevelScriptViewTests
         => StaUiThread.Run(() =>
         {
             using var scope = new DialogServiceScope();
-            using Editor editor = Undo.UndoTestSupport.CreateEditor();
+            using Workspace workspace = Workspace.Create();
             string file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".lua");
 
             File.WriteAllText(file, "LevelFuncs.OpenDoor = function()\nend\n\nLevelFuncs.CloseDoor = function()\nend\n\nLevelFuncs.PlaySound = function()\nend\n");
 
             try
             {
-                editor.Level.Settings.TenLuaScriptFile = file;
+                workspace.Level.Settings.TenLuaScriptFile = file;
 
-                var viewModel = new LevelScriptViewModel(editor);
+                var viewModel = new LevelScriptViewModel(workspace.Get<EventSetEditorLevel>());
                 var entry = new Event { Function = viewModel.Functions[0] };
                 var view = new LevelScriptView();
 
@@ -59,6 +59,15 @@ public class LevelScriptViewTests
                     ShownView.Focus(search);
                     Assert.IsTrue(ShownView.Press(search, Key.Down));
                     Assert.AreEqual(other, entry.Function);
+
+                    Assert.IsTrue(ShownView.Press(search, Key.Escape));
+                    viewModel.Reload();
+                    Assert.AreEqual(other, entry.Function, "Reading the script again leaves the event as it is.");
+                    Assert.AreEqual(other, list.SelectedItem);
+
+                    viewModel.UnassignCommand.Execute(null);
+                    Assert.AreEqual(string.Empty, entry.Function);
+                    Assert.IsNull(list.SelectedItem);
                 }
             }
             finally

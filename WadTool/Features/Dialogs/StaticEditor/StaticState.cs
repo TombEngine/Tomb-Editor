@@ -30,11 +30,14 @@ internal sealed record StaticState
     /// <summary>Gets the mesh.</summary>
     public required WadMesh Mesh { get; init; }
 
+    /// <summary>Gets what the static remembers of its resizes before the scale of <see cref="Transform"/>, or <see langword="null"/>. It changes only together with the mesh.</summary>
+    public required WadScaleNote? ScaleNote { get; init; }
+
     /// <summary>Gets the lighting of the mesh.</summary>
     public required WadMeshLightingType LightingType { get; init; }
 
     /// <summary>Gets the position, the rotation and the scale that the mesh gets when the editor is accepted.</summary>
-    public required (Vector3 Position, Vector3 Rotation, float Scale) Transform { get; init; }
+    public required (Vector3 Position, Vector3 Rotation, Vector3 Scale) Transform { get; init; }
 
     /// <summary>Gets the lights with their values.</summary>
     public required IReadOnlyList<(WadLight Light, Vector3 Position, float Radius, float Intensity)> Lights { get; init; }

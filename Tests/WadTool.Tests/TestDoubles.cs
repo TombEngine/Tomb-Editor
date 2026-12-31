@@ -8,7 +8,7 @@ using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Features.Main;
@@ -45,6 +45,9 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
     public TRVersion.Game? NewWadAnswer { get; set; }
 
     public string? ReferenceLevelPath { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user accepts the windows that change something by themselves.</summary>
+    public bool WindowAnswer { get; set; } = true;
 
     /// <summary>Gets or sets what the fake does when it is asked, before it answers: a test reads the state of the program at the moment of the question.</summary>
     public Action<string>? OnAsked { get; set; }
@@ -168,23 +171,48 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
     public void WarnReferenceWadMissing()
         => Count(nameof(WarnReferenceWadMissing));
 
+    /// <summary>Gets or sets whether the user lets the main window close.</summary>
+    public bool ClosesOnRequest { get; set; } = true;
+
     public void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids)
     {
         Count(nameof(SelectInDestinationTree));
         Selected.Add(ids);
     }
 
-    public void RequestClose()
-        => Count(nameof(RequestClose));
+    public bool RequestClose()
+    {
+        Count(nameof(RequestClose));
 
-    public void ShowOptions()
-        => Count(nameof(ShowOptions));
+        return ClosesOnRequest;
+    }
+
+    public bool ShowOptions()
+    {
+        Count(nameof(ShowOptions));
+
+        return WindowAnswer;
+    }
 
     public void ShowAbout()
         => Count(nameof(ShowAbout));
 
     public void ShowAnimatedTextures()
         => Count(nameof(ShowAnimatedTextures));
+
+    public CommandEnd ExportModel()
+    {
+        Count(nameof(ExportModel));
+
+        return CommandEnd.FromWindow(WindowAnswer);
+    }
+
+    public CommandEnd ResizeModel()
+    {
+        Count(nameof(ResizeModel));
+
+        return CommandEnd.FromWindow(WindowAnswer);
+    }
 
     private void Count(string request)
     {
@@ -210,6 +238,9 @@ internal sealed class TestEditorLauncher : IEditorLauncher
 {
     public bool Strict { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the user accepts the editors.</summary>
+    public bool Accepts { get; set; } = true;
+
     /// <summary>Gets or sets what the mesh editor does while it is open, so a test can play an editor that changed the wad.</summary>
     public Action? OnShowMeshEditor { get; set; }
 
@@ -221,11 +252,19 @@ internal sealed class TestEditorLauncher : IEditorLauncher
 
     public List<string> Requests { get; } = [];
 
-    public void EditObject()
-        => Count(nameof(EditObject));
+    public bool EditObject()
+    {
+        Count(nameof(EditObject));
 
-    public void EditSkeleton()
-        => Count(nameof(EditSkeleton));
+        return Accepts;
+    }
+
+    public bool EditSkeleton()
+    {
+        Count(nameof(EditSkeleton));
+
+        return Accepts;
+    }
 
     public void ShowMeshEditor(IWadObjectId? focusObjectId)
     {
@@ -264,8 +303,8 @@ internal sealed class TestPreviewPanelFactory : IPreviewPanelFactory
 }
 
 /// <summary>
-/// The message boxes of the program with a count of the calls, for both services that show them (the one of the program and the one of the workbench, which the agent bridge
-/// uses). A strict instance fails on every call.
+/// The message boxes of the program with a count of the calls, for both services that show them (the one of the program and the one of the workbench).
+/// A strict instance fails on every call.
 /// </summary>
 internal sealed class TestMessages : IMessageService, IMessageBoxService
 {
@@ -338,21 +377,5 @@ internal sealed class TestMessages : IMessageService, IMessageBoxService
 
         if (Strict)
             throw new InvalidOperationException("A message box was asked for.");
-    }
-}
-
-/// <summary>The question that asks the user before an agent runs a command, answered by the test; it records every question.</summary>
-internal sealed class FakeAgentPrompt : IAgentApprovalPrompt
-{
-    public AgentApprovalDecision Decision { get; set; } = AgentApprovalDecision.AllowForSession;
-
-    public List<AgentApprovalRequest> Requests { get; } = [];
-
-    public Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
-    {
-        lock (Requests)
-            Requests.Add(request);
-
-        return Task.FromResult(Decision);
     }
 }

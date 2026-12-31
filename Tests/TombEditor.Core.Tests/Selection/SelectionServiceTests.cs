@@ -160,12 +160,65 @@ public sealed class SelectionServiceTests
     }
 
     [TestMethod]
+    public void ATriggerAfterTheSectorsIsTheLastSelection()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1));
+        sink.Room.AddObject(sink.Room.Level, trigger);
+
+        rig.Selection.SelectSectors(s_area);
+        rig.Selection.SelectObject(trigger);
+        Assert.AreEqual(LastSelectionType.ObjectAfterSector, rig.Selection.LastKind);
+
+        rig.Selection.SelectSectors(s_area);
+        Assert.AreEqual(LastSelectionType.Sector, rig.Selection.LastKind);
+
+        rig.Selection.SelectObject(sink);
+        rig.Selection.SelectObject(trigger);
+        Assert.AreEqual(LastSelectionType.SpatialObject, rig.Selection.LastKind, "The sectors were not the last selection before the trigger.");
+    }
+
+    [TestMethod]
+    public void AChangeOfTheLastSelectionAloneIsAnnouncedOnce()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        List<LastSelectionKindChangedMessage> changes = rig.Record<LastSelectionKindChangedMessage>();
+
+        rig.Selection.SelectSectors(s_area);
+        rig.Selection.SelectObject(sink);
+        Assert.AreEqual(0, changes.Count, "The sectors and the object have messages of their own.");
+
+        rig.Selection.SelectSectors(s_area);
+        rig.Selection.SelectSectors(s_area);
+        rig.Selection.SelectObject(sink);
+        rig.Selection.NoteObjectSelected();
+        CollectionAssert.AreEqual(new LastSelectionKindChangedMessage[] { new(LastSelectionType.Sector), new(LastSelectionType.SpatialObject) }, changes);
+    }
+
+    [TestMethod]
     public void AnObjectOutsideOfARoomCannotBeSelected()
     {
         using var rig = new Rig();
 
         Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectObject(new SinkInstance()));
         Assert.IsNull(rig.Selection.Object);
+    }
+
+    [TestMethod]
+    public void AnObjectOfAnotherLevelCannotBeSelected_AndTheSelectionStays()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        var stranger = new SinkInstance();
+        Level otherLevel = Level.CreateSimpleLevel();
+
+        otherLevel.Rooms[0].AddObject(otherLevel, stranger);
+        rig.Selection.SelectObject(sink);
+
+        Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectObject(stranger));
+        Assert.AreSame(sink, rig.Selection.Object);
     }
 
     [TestMethod]
@@ -211,6 +264,29 @@ public sealed class SelectionServiceTests
 
         Assert.IsNull(rig.Selection.Object);
         CollectionAssert.AreEqual(new[] { new ObjectSelectionChangedMessage(null, group), new(group, second), new(second, null) }, changes);
+    }
+
+    [TestMethod]
+    public void WhatTakesThePlaceOfASelectedObject_IsSelected_BesideTheOthers()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        GhostBlockInstance[] ghosts = [rig.AddGhostBlock(2), rig.AddGhostBlock(3), rig.AddGhostBlock(4)];
+
+        rig.Selection.SelectObjects([sink, ghosts[0]]);
+        rig.Selection.SelectSectors(s_area);
+        rig.Selection.Replace(ghosts[1], ghosts[2]);
+        rig.Selection.Replace(ghosts[0], ghosts[1]);
+
+        CollectionAssert.AreEqual(new ObjectInstance[] { sink, ghosts[1] }, rig.Selection.Objects.ToArray());
+        Assert.AreEqual(LastSelectionType.Sector, rig.Selection.LastKind, "Nothing was picked.");
+
+        List<ObjectSelectionChangedMessage> changes = rig.Record<ObjectSelectionChangedMessage>();
+
+        rig.Selection.SelectObject(ghosts[1]);
+        rig.Selection.Replace(ghosts[1], ghosts[2]);
+
+        CollectionAssert.AreEqual(new[] { new ObjectSelectionChangedMessage(sink, ghosts[1]), new(ghosts[1], ghosts[2]) }, changes);
     }
 
     [TestMethod]

@@ -14,6 +14,9 @@ public sealed record LaraRules
     /// </summary>
     public required bool StartsWithCrawling { get; init; }
 
+    /// <summary>Gets a value indicating whether the engine has ropes and poles that Lara holds on to and jumps off.</summary>
+    public required bool HasRopesAndPoles { get; init; }
+
     /// <summary>Tells whether a level is judged with crawling.</summary>
     /// <param name="choice">What the builder chose for the level (<see cref="LevelSettings.LaraCanCrawl"/>), or <see langword="null"/> for the start value of the engine.</param>
     /// <returns><see langword="true"/> when the engine lets Lara crawl and the level uses it.</returns>

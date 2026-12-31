@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombEditor.Features.Dialogs.Transform;
+using TombEditor.Lighting;
 using TombEditor.Lights;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
@@ -14,10 +15,10 @@ public class WpfLightingRegressionTests
     [TestMethod]
     public void LightPropertyUndoAndRedoRestoreAllEditableProperties()
     {
-        using var editor = CreateEditor();
-        var light = AddLight(editor);
+        using var workspace = CreateWorkspace();
+        var light = AddLight(workspace);
         var original = (LightInstance)light.Clone();
-        var undo = new ChangeObjectPropertyUndoInstance(editor.UndoManager, light);
+        var undo = new ChangeObjectPropertyUndoInstance(workspace.Undo, light);
 
         light.Color = new Vector3(0.25f, 0.5f, 0.75f);
         light.Type = LightType.Spot;
@@ -51,18 +52,18 @@ public class WpfLightingRegressionTests
     [TestMethod]
     public void DynamicLightChangeCanRecordUndoWithoutInvalidatingLighting()
     {
-        using var editor = CreateEditor();
-        var light = AddLight(editor);
-        editor.SelectedObject = light;
+        using var workspace = CreateWorkspace();
+        var light = AddLight(workspace);
+        workspace.Selection.SelectObject(light);
 
-        new LightEdits(editor).Set(light, false, static (current, value) => current.IsDynamicallyUsed == value,
+        workspace.Get<LightEdits>().Set(light, false, static (current, value) => current.IsDynamicallyUsed == value,
             static (current, value) => current.IsDynamicallyUsed = value, relight: false);
 
         Assert.IsFalse(light.IsDynamicallyUsed);
         Assert.IsFalse(light.Room.PendingRelight);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.IsTrue(light.IsDynamicallyUsed);
     }
@@ -70,9 +71,9 @@ public class WpfLightingRegressionTests
     [TestMethod]
     public void ConfirmingDeferredLightTransformInvalidatesLighting()
     {
-        using var editor = CreateEditor();
-        var light = AddLight(editor);
-        var viewModel = CreateTransform(editor, light);
+        using var workspace = CreateWorkspace();
+        var light = AddLight(workspace);
+        var viewModel = CreateTransform(workspace, light);
 
         viewModel.TranslationX += 128;
 
@@ -90,12 +91,12 @@ public class WpfLightingRegressionTests
     [TestMethod]
     public void ClosingWithoutConfirmationRestoresTransform()
     {
-        using var editor = CreateEditor();
-        var light = AddLight(editor);
+        using var workspace = CreateWorkspace();
+        var light = AddLight(workspace);
         light.Position = new Vector3(128.0f, 256.0f, 512.0f);
         light.RotationX = 15.0f;
         light.RotationY = 30.0f;
-        var viewModel = CreateTransform(editor, light);
+        var viewModel = CreateTransform(workspace, light);
 
         viewModel.TranslationX += 128;
         viewModel.TranslationY += 64;
@@ -112,17 +113,17 @@ public class WpfLightingRegressionTests
     [TestMethod]
     public void CancelAndSubsequentClosingRestoreAndRelightOnlyOnce()
     {
-        using var editor = CreateEditor();
-        var light = AddLight(editor);
-        editor.Mode = EditorMode.Lighting;
-        var viewModel = CreateTransform(editor, light);
+        using var workspace = CreateWorkspace();
+        var light = AddLight(workspace);
+        workspace.Modes.SwitchMode(EditorMode.Lighting);
+        var viewModel = CreateTransform(workspace, light);
         viewModel.TranslationX += 128;
         int lightingEvents = 0;
-        editor.EditorEventRaised += eventObject =>
+        workspace.Hear(eventObject =>
         {
-            if (eventObject is Editor.RoomLightingChangedEvent)
+            if (eventObject is RoomsRelitMessage)
                 lightingEvents++;
-        };
+        });
 
         viewModel.CancelCommand.Execute(null);
         viewModel.OnClosed();
@@ -135,30 +136,30 @@ public class WpfLightingRegressionTests
     [TestMethod]
     public void ConfirmWithoutChangesDoesNotCreateUndoOrDirtyLevel()
     {
-        using var editor = CreateEditor();
-        var light = AddLight(editor);
-        var viewModel = CreateTransform(editor, light);
-        editor.HasUnsavedChanges = false;
+        using var workspace = CreateWorkspace();
+        var light = AddLight(workspace);
+        var viewModel = CreateTransform(workspace, light);
+        workspace.Document.MarkSaved();
 
         viewModel.ConfirmCommand.Execute(null);
         viewModel.OnClosed();
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
-        Assert.IsFalse(editor.HasUnsavedChanges);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Document.HasUnsavedChanges);
         Assert.IsFalse(light.Room.PendingRelight);
     }
 
     [TestMethod]
     public void ClosingAfterLeavingLightingModeRestoresWithoutRelight()
     {
-        using var editor = CreateEditor();
-        var light = AddLight(editor);
-        editor.Mode = EditorMode.Lighting;
-        var viewModel = CreateTransform(editor, light);
+        using var workspace = CreateWorkspace();
+        var light = AddLight(workspace);
+        workspace.Modes.SwitchMode(EditorMode.Lighting);
+        var viewModel = CreateTransform(workspace, light);
         viewModel.TranslationX += 128;
         Assert.IsFalse(light.Room.PendingRelight);
 
-        editor.Mode = EditorMode.Geometry;
+        workspace.Modes.SwitchMode(EditorMode.Geometry);
         viewModel.OnClosed();
 
         // Relighting follows the editor mode: nothing is relit outside Lighting mode.
@@ -169,14 +170,14 @@ public class WpfLightingRegressionTests
     [TestMethod]
     public void ReturningToOriginalTransformAfterImmediatePreviewDoesNotRelightOnConfirm()
     {
-        using var editor = CreateEditor();
-        var light = AddLight(editor);
-        editor.Mode = EditorMode.Lighting;
-        var viewModel = CreateTransform(editor, light);
+        using var workspace = CreateWorkspace();
+        var light = AddLight(workspace);
+        workspace.Modes.SwitchMode(EditorMode.Lighting);
+        var viewModel = CreateTransform(workspace, light);
         decimal originalX = viewModel.TranslationX;
         viewModel.TranslationX += 128;
 
-        editor.Mode = EditorMode.Geometry;
+        workspace.Modes.SwitchMode(EditorMode.Geometry);
         viewModel.TranslationX = originalX;
         viewModel.ConfirmCommand.Execute(null);
 
@@ -190,18 +191,18 @@ public class WpfLightingRegressionTests
     [DataRow(true)]
     public void ClosingWithoutChangesDoesNotDirtyLevel(bool useCancel)
     {
-        using var editor = CreateEditor();
-        var light = AddLight(editor);
-        var viewModel = CreateTransform(editor, light);
-        editor.HasUnsavedChanges = false;
+        using var workspace = CreateWorkspace();
+        var light = AddLight(workspace);
+        var viewModel = CreateTransform(workspace, light);
+        workspace.Document.MarkSaved();
 
         if (useCancel)
             viewModel.CancelCommand.Execute(null);
 
         viewModel.OnClosed();
 
-        Assert.IsFalse(editor.HasUnsavedChanges);
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Document.HasUnsavedChanges);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
         Assert.IsFalse(light.Room.PendingRelight);
     }
 
@@ -210,14 +211,14 @@ public class WpfLightingRegressionTests
     [DataRow(true)]
     public void ReturningToOriginalTransformAfterImmediatePreviewDoesNotRelightOnClose(bool useCancel)
     {
-        using var editor = CreateEditor();
-        var light = AddLight(editor);
-        editor.Mode = EditorMode.Lighting;
-        var viewModel = CreateTransform(editor, light);
+        using var workspace = CreateWorkspace();
+        var light = AddLight(workspace);
+        workspace.Modes.SwitchMode(EditorMode.Lighting);
+        var viewModel = CreateTransform(workspace, light);
         decimal originalX = viewModel.TranslationX;
         viewModel.TranslationX += 128;
 
-        editor.Mode = EditorMode.Geometry;
+        workspace.Modes.SwitchMode(EditorMode.Geometry);
         viewModel.TranslationX = originalX;
 
         if (useCancel)
@@ -230,20 +231,20 @@ public class WpfLightingRegressionTests
         Assert.IsFalse(light.Room.PendingRelight);
     }
 
-    private static Editor CreateEditor() =>
-        new(new ImmediateSynchronizationContext(), TestSettings.Create(), Level.CreateSimpleLevel());
+    private static Workspace CreateWorkspace() =>
+        new(TestSettings.Create(), Level.CreateSimpleLevel());
 
-    private static LightInstance AddLight(Editor editor)
+    private static LightInstance AddLight(Workspace workspace)
     {
-        var room = editor.Level.Rooms[0];
+        var room = workspace.Level.Rooms[0];
         var light = new LightInstance(LightType.Point);
-        room.AddObject(editor.Level, light);
+        room.AddObject(workspace.Level, light);
         room.RebuildLighting(highQualityLighting: false);
         return light;
     }
 
-    private static TransformWindowViewModel CreateTransform(Editor editor, LightInstance light) =>
-        new(light, editor, new LocalizationService());
+    private static TransformWindowViewModel CreateTransform(Workspace workspace, LightInstance light) =>
+        workspace.MakeWindow<TransformWindowViewModel>(light, new LocalizationService());
 
     private static void AssertLightPropertiesEqual(LightInstance expected, LightInstance actual)
     {
@@ -263,10 +264,5 @@ public class WpfLightingRegressionTests
         Assert.AreEqual(expected.IsStaticallyUsed, actual.IsStaticallyUsed);
         Assert.AreEqual(expected.IsUsedForImportedGeometry, actual.IsUsedForImportedGeometry);
         Assert.AreEqual(expected.CastDynamicShadows, actual.CastDynamicShadows);
-    }
-
-    private sealed class ImmediateSynchronizationContext : SynchronizationContext
-    {
-        public override void Send(SendOrPostCallback callback, object? state) => callback(state);
     }
 }

@@ -4,6 +4,7 @@ using System;
 using System.Diagnostics;
 using System.Numerics;
 using TombEditor.Features.FlybyTimeline.Sequence;
+using TombEditor.FlybyCameras;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -54,7 +55,7 @@ public sealed class FlybyPreview : IDisposable
     public FlybyPreview(Level level, int sequence, Camera savedCamera)
         : this(
             FlybySequenceCache.Build(
-                FlybySequenceHelper.GetCameras(level, sequence),
+                FlybyPath.GetCameras(level, sequence),
                 useSmoothPause: FlybyConstants.UseSmoothPause(level)),
             savedCamera)
     { }
@@ -213,7 +214,7 @@ public sealed class FlybyPreview : IDisposable
         camera.Position = frame.Position;
         camera.RotationY = frame.RotationY;
         camera.RotationX = frame.RotationX;
-        camera.FieldOfView = FlybyHelpers.ClampPreviewFieldOfViewRadians(frame.Fov);
+        camera.FieldOfView = FlybyFieldOfView.ClampPreviewRadians(frame.Fov);
 
         var rotation = CreateFrameRotation(frame);
         var look = MathC.HomogenousTransform(Vector3.UnitZ, rotation);
@@ -230,6 +231,18 @@ public sealed class FlybyPreview : IDisposable
     {
         StaticFrame = frame;
         ApplyFrame(camera, frame);
+    }
+
+    /// <summary>
+    /// Gets the vertical field of view of the current preview frame.
+    /// </summary>
+    /// <param name="defaultFov">The fallback field of view, in radians, used when the frame FOV is not valid.</param>
+    /// <returns>The field of view, in radians.</returns>
+    public float GetFieldOfView(float defaultFov)
+    {
+        float fov = (StaticFrame ?? LastFrame).Fov;
+
+        return FlybyFieldOfView.ClampPreviewRadians(fov > FlybyFieldOfView.MinPreviewRadians ? fov : defaultFov);
     }
 
     /// <summary>
@@ -255,8 +268,7 @@ public sealed class FlybyPreview : IDisposable
         }
 
         var target = frame.Position + (Level.SectorSizeUnit * look);
-        float fov = FlybyHelpers.ClampPreviewFieldOfViewRadians(
-            frame.Fov > FlybyConstants.PreviewMinFieldOfViewRadians ? frame.Fov : defaultFov);
+        float fov = GetFieldOfView(defaultFov);
 
         var view = MathC.Matrix4x4CreateLookAtLH(frame.Position, target, up);
         float aspectRatio = height != 0.0f ? width / height : 1.0f;

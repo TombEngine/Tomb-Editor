@@ -56,7 +56,7 @@ namespace TombLib.LevelData
         {
             var result = false;
 
-            if (!ReplaceableEquals(other))
+            if (!ReplaceableEquals(other, withProperties))
             {
                 if (ItemType.IsStatic)
                 {

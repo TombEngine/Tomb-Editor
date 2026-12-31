@@ -51,6 +51,9 @@ namespace TombLib.Wad
         public List<WadBone> Bones { get; } = new List<WadBone>();
         public LuaPropertyContainer LuaProperties { get; set; } = new LuaPropertyContainer();
 
+        /// <summary>Gets or sets what the moveable remembers of its resizes, or <see langword="null"/> when it has its original size.</summary>
+        public WadScaleNote? ScaleNote { get; set; }
+
         public WadMoveable(WadMoveableId id)
         {
             Id = id;
@@ -65,6 +68,7 @@ namespace TombLib.Wad
             var mov = new WadMoveable(Id);
             mov.Skin = Skin?.Clone();
             mov.LuaProperties = LuaProperties.Clone();
+            mov.ScaleNote = ScaleNote;
 
             foreach (var bone in Bones)
                 mov.Bones.Add(bone.Clone());

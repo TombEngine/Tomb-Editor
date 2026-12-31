@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -285,8 +286,11 @@ namespace TombLib.LevelData
         /// </summary>
         public bool? LaraCanCrawl { get; set; }
 
+        /// <summary>Gets or sets the messages of the level checks that are ignored in the whole level, with the note of each (<see cref="Analysis.Checks.IgnoredFindings"/>).</summary>
+        public ImmutableSortedDictionary<string, string> IgnoredFindings { get; set; } = Analysis.Checks.IgnoredFindings.None;
+
         /// <summary>
-        /// Gets or sets whether agents may make only square floors and ceilings, no triangles. It never limits the user, and the triangles that the level has stay.
+        /// Gets or sets whether the level file is marked for square floors and ceilings only. It changes nothing in the editor and is kept as the file has it.
         /// </summary>
         public bool OnlySquareSurfaces { get; set; }
 
@@ -322,13 +326,17 @@ namespace TombLib.LevelData
         }
 
         public List<string> GetRecursiveListOfSoundPaths()
+            => GetSoundPaths(WadSoundPaths.Select(path => MakeAbsolute(path.Path)));
+
+        /// <summary>Lists the folders that samples are looked for in: some folders with all folders below them. It can run on any thread.</summary>
+        /// <param name="folders">The full paths of the folders. One that does not exist is left out.</param>
+        /// <returns>The folders in the order in which they are looked in.</returns>
+        public static List<string> GetSoundPaths(IEnumerable<string> folders)
         {
             var result = new List<string>();
 
-            foreach (var path in WadSoundPaths)
+            foreach (string newPath in folders)
             {
-                string newPath = MakeAbsolute(path.Path);
-
                 if ((newPath == null) || !Directory.Exists(newPath))
                     continue; // Avoid non-existing
 
@@ -397,7 +405,8 @@ namespace TombLib.LevelData
 
                     break;
                 case VariableType.GameDirectory:
-                    result = MakeAbsolute(GameDirectory ?? VariableCreate(VariableType.LevelDirectory), VariableType.GameDirectory);
+                    // The script folder is in the game folder, so neither can say where the game folder is.
+                    result = MakeAbsolute(GameDirectory ?? VariableCreate(VariableType.LevelDirectory), VariableType.GameDirectory, VariableType.ScriptDirectory);
                     break;
                 case VariableType.LevelName:
                     if (!string.IsNullOrEmpty(LevelFilePath))
@@ -977,15 +986,23 @@ namespace TombLib.LevelData
             return AutoStaticMeshMerges.FirstOrDefault(e => e.meshId == staticMeshId.TypeId);
         }
 
-        public List<int> SelectedAndMissingSounds => SelectedSounds.Where(item => !GlobalSoundMap.Any(entry => entry.Id == item)).ToList();
+        public List<int> SelectedAndMissingSounds
+        {
+            get
+            {
+                HashSet<int> known = GlobalSoundMap.Select(sound => sound.Id).ToHashSet();
+                return SelectedSounds.Where(id => !known.Contains(id)).ToList();
+            }
+        }
 
         public List<int> SelectedAndAvailableSounds
         {
             get
             {
                 var paths = GetRecursiveListOfSoundPaths();
-                return SelectedSounds.Where(item => GlobalSoundMap
-                                     .Any(entry => entry.Id == item && entry.Samples.Count > 0 && entry.SampleCount(this, paths) > 0)).ToList();
+                Dictionary<int, WadSoundInfo> sounds = GlobalSoundMap.ToDictionary(sound => sound.Id);
+
+                return SelectedSounds.Where(id => sounds.TryGetValue(id, out WadSoundInfo sound) && sound.Samples.Count > 0 && sound.SampleCount(this, paths) > 0).ToList();
             }
         }
 

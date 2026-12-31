@@ -63,21 +63,18 @@ public class MainSfxFileTests
         Assert.AreEqual((2, 3), (extracted.Sounds, extracted.Samples));
         CollectionAssert.AreEqual(step, File.ReadAllBytes(Path.Combine(unpacked, "step.wav")));
         CollectionAssert.AreEqual(door, File.ReadAllBytes(Path.Combine(unpacked, "door.wav")));
-        CollectionAssert.AreEquivalent(
-            new[] { Path.Combine(unpacked, "step.wav"), Path.Combine(unpacked, "door.wav") },
-            MainSfxFile.ExtractionTargets(sounds, unpacked).ToArray(),
-            "The targets are the samples of the included sounds, once each.");
     }
 
     [TestMethod]
     public void ASampleThatIsNotFoundIsNamed_AndWrittenAsAnEmptySample()
     {
         File.WriteAllBytes(Path.Combine(_folder, "samples", "door.wav"), TestWaves.Create(22050, 1, 2));
+        File.WriteAllText(Path.Combine(_folder, "samples", "broken.wav"), "no wave");
 
-        var built = MainSfxFile.Write([Sound(0, true, "door.wav", "gone.wav")], TRVersion.Game.TR3, Path.Combine(_folder, "samples"), Path.Combine(_folder, "MAIN.SFX"));
+        var built = MainSfxFile.Write([Sound(0, false, "other.wav"), Sound(1, true, "door.wav", "gone.wav", "broken.wav")], TRVersion.Game.TR3, Path.Combine(_folder, "samples"), Path.Combine(_folder, "MAIN.SFX"));
 
-        Assert.AreEqual(2, built.Samples, "A missing sample keeps its place as a silent sample, so the samples after it keep theirs.");
-        CollectionAssert.AreEqual(new[] { "gone.wav" }, built.MissingSamples.ToArray());
+        Assert.AreEqual(3, built.Samples, "A missing sample keeps its place as a silent sample, so the samples after it keep theirs.");
+        CollectionAssert.AreEqual(new[] { "gone.wav", "broken.wav" }, built.MissingSamples.ToArray());
     }
 
     [TestMethod]
@@ -92,8 +89,10 @@ public class MainSfxFileTests
         string unpacked = Path.Combine(_folder, "unpacked");
 
         Assert.ThrowsException<InvalidDataException>(() => MainSfxFile.Extract([Sound(0, true, "door.wav", "more.wav")], sfx, unpacked), "The catalog has more samples than the file.");
+        Assert.AreEqual(0, Directory.GetFiles(unpacked).Length, "The samples before the wrong one are not written either.");
         Assert.ThrowsException<InvalidDataException>(() => MainSfxFile.Extract([], sfx, unpacked), "The file has more samples than the catalog.");
-        Assert.ThrowsException<InvalidDataException>(() => MainSfxFile.ExtractionTargets([Sound(0, true, Path.Combine("..", "outside.wav"))], unpacked));
+        Assert.ThrowsException<InvalidDataException>(() => MainSfxFile.Extract([Sound(0, true, Path.Combine("..", "outside.wav"))], sfx, unpacked), "The name of the sample leaves the folder.");
+        Assert.IsFalse(File.Exists(Path.Combine(_folder, "outside.wav")));
         Assert.ThrowsException<ArgumentException>(() => MainSfxFile.Write([Sound(0, true, "door.wav")], TRVersion.Game.TR4, Path.Combine(_folder, "samples"), sfx), "TR4 reads no MAIN.SFX.");
     }
 

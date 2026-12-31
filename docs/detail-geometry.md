@@ -105,9 +105,8 @@ What the plan changed against the sketch:
   8x8 patch alone is 128 triangles), the object-texture limits (1800 in TR1), and the lack of true alpha blending for
   painted layers (only additive or semi-transparent). The classic engines' depth handling was not checked
   **(guess: older D3D and software paths have less depth precision, so only same-vertex layers would be safe)**.
-- Recommendation: TEN only at first. For classic engines the commands refuse with a clear message (the agent rule
-  "Engine support stated"), and the compiler falls back to the flat base faces with a warning. TRX and TR4 could come
-  later with a strict face budget.
+- Recommendation: TEN only at first. For classic engines the commands refuse with a clear message, and the compiler
+  falls back to the flat base faces with a warning. TRX and TR4 could come later with a strict face budget.
 
 ## 3. Where the real difficulty is
 

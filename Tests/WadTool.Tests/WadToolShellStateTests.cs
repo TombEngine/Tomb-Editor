@@ -8,7 +8,6 @@ using System.Text.RegularExpressions;
 using System.Windows.Input;
 using TestSupport;
 using TombLib.Wad;
-using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
 using WadTool.Commands;
 
@@ -149,7 +148,7 @@ public class WadToolShellStateTests
     }
 
     [TestMethod]
-    public void AUserRunOfAConversionShowsTodaysMessages_AndAnAgentRunShowsNone()
+    public void ARunOfAConversionShowsTodaysMessages()
     {
         StaUiThread.Run(() =>
         {
@@ -173,14 +172,6 @@ public class WadToolShellStateTests
             WaitFor(() => messages.Count > 1);
 
             Assert.AreEqual("Info: All selected objects already have specified lighting type.\nNothing was done.", messages[1]);
-
-            // An agent runs through a runner of its own: the run changes the wad, and no popup shows it.
-            var agent = host.Host.CreateRunner();
-            var result = agent.RunAsync(CommandRunRequest.Create(WadToolCommandIds.LightingToVertexColors, new ObjectIdsArguments([new(WadObjectIdArgument.Static, 6)]))).GetAwaiter().GetResult();
-
-            Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
-            Assert.AreEqual(1, result.ReadValue<ConversionResult>()?.Changed);
-            Assert.AreEqual(2, messages.Count, "The run of an agent shows no message.");
         });
     }
 
@@ -221,32 +212,34 @@ public class WadToolShellStateTests
     }
 
     [TestMethod]
-    public void AFailedRunThatTheUserStartedShowsOneError_AndAFailedRunOfAnAgentShowsNone()
+    public void AFailedRunShowsOneError_AndARunWithIdsThatCannotBeUsedShowsNone()
     {
         StaUiThread.Run(() =>
         {
             using var host = new WadToolTestHost();
+            var wad = WadFixture.Create();
 
             _ = host.Provider.GetRequiredService<CommandFailureReporter>();
 
-            // No destination wad is open, so the removal fails (the ids themselves are fine).
-            var request = CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new(WadObjectIdArgument.Moveable, 35)]));
-            var user = host.Host.RunAsync(request).GetAwaiter().GetResult();
+            // A polygon without a texture cannot be converted, so the run fails (the ids themselves are fine).
+            var broken = wad.Statics[new WadStaticId(6)].Mesh;
+            var polygon = broken.Polys[0];
 
-            Assert.AreEqual(CommandRunOutcome.Failed, user.Outcome);
+            polygon.Texture.Texture = null!;
+            broken.Polys[0] = polygon;
+            host.Wads.Destination = wad;
+
+            var failed = WadToolCommandTests.Run(host, WadToolCommandIds.UvToUvMapped, new ObjectIdsArguments([new(WadObjectIdArgument.Static, 6)]));
+
+            Assert.AreEqual(CommandRunOutcome.Failed, failed.Outcome);
             Assert.AreEqual(1, host.Messages.Errors.Count, "The user is told once.");
-            Assert.IsTrue(host.Host.Catalog.TryGetDescriptor(WadToolCommandIds.ObjectRemove, out var descriptor));
+            Assert.IsTrue(host.Host.Catalog.TryGetDescriptor(WadToolCommandIds.UvToUvMapped, out var descriptor));
             StringAssert.StartsWith(host.Messages.Errors[0], descriptor?.Title + ": ", "The box names the command that failed, then the reason.");
-            StringAssert.Contains(host.Messages.Errors[0], "destination wad");
-
-            var agent = host.Host.CreateRunner().RunAsync(request).GetAwaiter().GetResult();
-
-            Assert.AreEqual(CommandRunOutcome.Failed, agent.Outcome);
-            Assert.AreEqual(1, host.Messages.Errors.Count, "An agent gets the failed result and no box.");
 
             // A run with ids that cannot be used is the mistake of the caller, not a failure that the box reports.
-            host.Host.RunAsync(CommandRunRequest.Create(WadToolCommandIds.ObjectRemove, new RemoveObjectsArguments([new("sound", 1)]))).GetAwaiter().GetResult();
+            var refused = WadToolCommandTests.Run(host, WadToolCommandIds.UvToUvMapped, new ObjectIdsArguments([new("sound", 1)]));
 
+            Assert.AreEqual(CommandRunOutcome.InvalidArguments, refused.Outcome);
             Assert.AreEqual(1, host.Messages.Errors.Count);
         });
     }

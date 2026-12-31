@@ -27,9 +27,9 @@ public class GhostBlockPortalTests
     {
         foreach (DiagonalSplit split in s_splits)
         {
-            (Room.RoomConnectionType drawn, Room.RoomConnectionType collision) = Connect(split, wall, default);
+            (RoomConnectionType drawn, RoomConnectionType collision) = Connect(split, wall, default);
 
-            Assert.AreNotEqual(Room.RoomConnectionType.NoPortal, drawn, split.ToString());
+            Assert.AreNotEqual(RoomConnectionType.NoPortal, drawn, split.ToString());
             Assert.AreEqual(drawn, collision, split.ToString());
         }
     }
@@ -43,9 +43,9 @@ public class GhostBlockPortalTests
             {
                 var offsets = new SectorSurface();
                 offsets.SetHeight(corner, Click);
-                (Room.RoomConnectionType drawn, Room.RoomConnectionType collision) = Connect(split, wall: false, offsets);
+                (RoomConnectionType drawn, RoomConnectionType collision) = Connect(split, wall: false, offsets);
 
-                Assert.AreEqual(corner == split.GetMainCorner() ? drawn : Room.RoomConnectionType.NoPortal, collision, $"{split}, {corner}");
+                Assert.AreEqual(corner == split.GetMainCorner() ? drawn : RoomConnectionType.NoPortal, collision, $"{split}, {corner}");
             }
         }
     }
@@ -61,7 +61,7 @@ public class GhostBlockPortalTests
             offsets.XpZn *= -1;
             offsets.XnZn *= -1;
 
-            Assert.AreEqual(Room.RoomConnectionType.FullPortal, Connect(split, wall: false, offsets).Collision, split.ToString());
+            Assert.AreEqual(RoomConnectionType.FullPortal, Connect(split, wall: false, offsets).Collision, split.ToString());
         }
     }
 
@@ -162,7 +162,7 @@ public class GhostBlockPortalTests
             above.Floor.SetHeight(0);
             above.Floor.SetStepDiagonal(Click, Click);
             Sector below = StepSector(DiagonalSplit.None, ceiling: true);
-            Room.RoomConnectionType drawn = Connect(below, above);
+            RoomConnectionType drawn = Connect(below, above);
 
             GhostBlockInstance ghostBlock = AddGhostBlock(above);
             ghostBlock.Ceiling = new SectorSurface { XnZp = -Click, XpZp = -Click, XpZn = -Click, XnZn = -Click };
@@ -186,14 +186,14 @@ public class GhostBlockPortalTests
                 offsets.SetHeight(split.GetApex(), apex * Click);
                 ghostBlock.Ceiling = offsets;
 
-                Assert.AreEqual(Room.RoomConnectionType.NoPortal, Connect(below, above), $"{split} {apex}");
+                Assert.AreEqual(RoomConnectionType.NoPortal, Connect(below, above), $"{split} {apex}");
             }
         }
     }
 
     // The open part of a portal by its definition: each triangle where the three corners of a part above and of a part below meet, and the whole portal where the four stored corners do
     // and both sides are even or cut along the same diagonal. The four corners of a step count together only when a ghost block moves that step.
-    private static Room.RoomConnectionType ExpectedConnection(Sector below, Sector above)
+    private static RoomConnectionType ExpectedConnection(Sector below, Sector above)
     {
         SectorSurface floor = above.GetCollisionSurface(floor: true);
         SectorSurface ceiling = below.GetCollisionSurface(floor: false);
@@ -202,15 +202,15 @@ public class GhostBlockPortalTests
         bool isCeilingWhole = ceiling.DiagonalSplit == DiagonalSplit.None || below.GhostBlock?.ValidCeiling == true;
 
         if (isFloorWhole && isCeilingWhole && s_corners.All(corner => floor.GetHeight(corner) == ceiling.GetHeight(corner)) && (IsEven(floor) || IsCutXEqualsZ(floor) == IsCutXEqualsZ(ceiling)))
-            return Room.RoomConnectionType.FullPortal;
+            return RoomConnectionType.FullPortal;
 
         SectorEdge[] open = [.. s_corners.Where(own => Triangles(floor, own, isFloorWhole, Math.Min).Any(triangleAbove => Triangles(ceiling, own, isCeilingWhole, Math.Max).Any(triangleBelow => triangleAbove.SequenceEqual(triangleBelow))))];
 
         return open.Length switch
         {
-            0 => Room.RoomConnectionType.NoPortal,
+            0 => RoomConnectionType.NoPortal,
             1 => Triangle(open[0]),
-            _ => Room.RoomConnectionType.FullPortal
+            _ => RoomConnectionType.FullPortal
         };
     }
 
@@ -246,17 +246,17 @@ public class GhostBlockPortalTests
     private static bool IsCutXEqualsZ(SectorSurface surface)
         => surface.SplitDirectionIsXEqualsZWithDiagonalSplit;
 
-    private static Room.RoomConnectionType Triangle(SectorEdge own) => own switch
+    private static RoomConnectionType Triangle(SectorEdge own) => own switch
     {
-        SectorEdge.XnZp => Room.RoomConnectionType.TriangularPortalXnZp,
-        SectorEdge.XpZp => Room.RoomConnectionType.TriangularPortalXpZp,
-        SectorEdge.XpZn => Room.RoomConnectionType.TriangularPortalXpZn,
-        _ => Room.RoomConnectionType.TriangularPortalXnZn
+        SectorEdge.XnZp => RoomConnectionType.TriangularPortalXnZp,
+        SectorEdge.XpZp => RoomConnectionType.TriangularPortalXpZp,
+        SectorEdge.XpZn => RoomConnectionType.TriangularPortalXpZn,
+        _ => RoomConnectionType.TriangularPortalXnZn
     };
 
     // The rooms are at the same height, so the plane of the portal is at height 0 of both.
-    private static Room.RoomConnectionType Connect(Sector below, Sector above)
-        => Room.CalculateRoomConnectionTypeWithoutAlternates(s_room, s_room, below, above, includeGhostBlock: true);
+    private static RoomConnectionType Connect(Sector below, Sector above)
+        => PortalConnections.CalculateWithoutAlternates(s_room, s_room, below, above, includeGhostBlock: true);
 
     // A sector whose main half is two clicks away from height 0, into its room, and whose step half lies at height 0; or a flat one at height 0.
     private static Sector StepSector(DiagonalSplit split, bool ceiling)
@@ -310,7 +310,7 @@ public class GhostBlockPortalTests
         => [offsets.XnZp / Click, offsets.XpZp / Click, offsets.XpZn / Click, offsets.XnZn / Click];
 
     // A step or a diagonal wall whose main half is two clicks above the plane of a floor portal and whose step half lies in it, with a ghost block.
-    private static (Room.RoomConnectionType Drawn, Room.RoomConnectionType Collision) Connect(DiagonalSplit split, bool wall, SectorSurface offsets)
+    private static (RoomConnectionType Drawn, RoomConnectionType Collision) Connect(DiagonalSplit split, bool wall, SectorSurface offsets)
     {
         var builder = new LevelBuilder(TRVersion.Game.TombEngine);
         RoomBuilder upper = builder.AddRoom("Upper", 3, 3);
@@ -327,7 +327,7 @@ public class GhostBlockPortalTests
         builder.Build();
 
         var position = new VectorInt2(1, 1);
-        return (upper.Room.GetFloorRoomConnectionInfo(position).AnyType, upper.Room.GetFloorRoomConnectionInfo(position, includeGhostBlock: true).AnyType);
+        return (PortalConnections.OfFloor(upper.Room, position).AnyType, PortalConnections.OfFloor(upper.Room, position, includeGhostBlock: true).AnyType);
     }
 
     private static SectorSurface Step(DiagonalSplit split)

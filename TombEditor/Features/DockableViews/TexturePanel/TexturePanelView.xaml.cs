@@ -7,17 +7,22 @@ namespace TombEditor.Features.DockableViews.TexturePanel;
 
 public partial class TexturePanelView : UserControl
 {
-	private readonly TexturePanelViewModel _viewModel;
+	private TexturePanelViewModel? _viewModel;
 
 	public TexturePanelView()
 	{
 		InitializeComponent();
+	}
 
-		// Bridge the texture-map selection back to Editor state.
-		MapView.SelectedTextureChanged += (_, _) =>
-			Editor.Instance.SelectedTexture = MapView.SelectedTexture;
+	/// <summary>Shows the textures of the open level from now on. The map of the panel is attached by itself, before.</summary>
+	/// <param name="viewModel">The view model, which the panel ends.</param>
+	internal void Attach(TexturePanelViewModel viewModel)
+	{
+		_viewModel = viewModel;
 
-		_viewModel = new TexturePanelViewModel(Editor.Instance);
+		// The texture that the user marks on the map is the picked one.
+		MapView.SelectedTextureChanged += (_, _) => viewModel.PickTexture(MapView.SelectedTexture);
+
 		_viewModel.RequestResetVisibleTexture += (_, tex) => MapView.ResetVisibleTexture(tex);
 		_viewModel.RequestShowTexture += (_, area) => MapView.ShowTexture(area);
 		_viewModel.RequestSelectTexture += (_, area) => MapView.SelectedTexture = area;
@@ -25,6 +30,7 @@ public partial class TexturePanelView : UserControl
 		_viewModel.RequestInvalidate += (_, _) => MapView.InvalidateBitmapCache();
 
 		DataContext = _viewModel;
+		_viewModel.ShowLevel();
 	}
 
 	/// <summary>Raised when the panel asks to be brought to the front.</summary>
@@ -34,7 +40,7 @@ public partial class TexturePanelView : UserControl
 
 	/// <summary>Shows a texture area of a level texture, scrolled to it and selected, and asks to be brought to the front.</summary>
 	/// <param name="texture">The texture area; an area of no level texture changes nothing.</param>
-	public void ShowTexture(TextureArea texture) => _viewModel.ShowTexture(texture);
+	public void ShowTexture(TextureArea texture) => _viewModel?.ShowTexture(texture);
 
-	public void Cleanup() => _viewModel.Cleanup();
+	public void Cleanup() => _viewModel?.Cleanup();
 }

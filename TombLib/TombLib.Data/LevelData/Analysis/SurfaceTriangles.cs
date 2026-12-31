@@ -1,7 +1,6 @@
 #nullable enable
 
 using System;
-using System.ComponentModel;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -48,12 +47,12 @@ public enum TriangleDifference
 /// <param name="Highest">Its highest corner.</param>
 /// <param name="IsSteep">Whether it tilts so much that Lara slides on it.</param>
 public sealed record SurfaceTriangle(
-    [property: Description("The face that shows the triangle, the name for textures.apply-faces: floor, floor_Triangle2, ceiling or ceiling_Triangle2.")] SectorFace Face,
-    [property: Description("The corner of the sector that only this triangle has, at its right angle: xnZp, xpZp, xpZn or xnZn (n is the negative side, p the positive side of x and z). The two other corners are the ends of the diagonal.")] SectorEdge Corner,
-    [property: Description("solid; portal (it opens into the other room of a floor or ceiling portal; drawn only when the portal has textured faces, as a water surface); or wall (the solid half of a diagonal wall, which has no floor and no ceiling).")] TriangleKind Kind,
-    [property: Description("Its lowest corner, in units (256 per click), relative to the y of the room.")] int Lowest,
-    [property: Description("Its highest corner, in units.")] int Highest,
-    [property: Description("Whether it tilts so much that Lara slides on it: by more than 2 clicks across the sector along X or along Z, or in TombEngine by 36 degrees or more.")] bool IsSteep);
+    SectorFace Face,
+    SectorEdge Corner,
+    TriangleKind Kind,
+    int Lowest,
+    int Highest,
+    bool IsSteep);
 
 /// <summary>
 /// The two triangles of the floor or the ceiling of a sector, as the room geometry draws them: each is a face with a texture of its own, and each can have its own height and slope, or
@@ -70,11 +69,11 @@ public sealed record SurfaceTriangle(
 /// The face of the triangle that is higher than the other one, by the middle of each, or <see langword="null"/> when they are as high, when they are one face, and on a diagonal wall.
 /// </param>
 public sealed record SurfaceTriangles(
-    [property: Description("The triangle of the first face (floor or ceiling).")] SurfaceTriangle First,
-    [property: Description("The triangle of the second face (floor_Triangle2 or ceiling_Triangle2).")] SurfaceTriangle Second,
-    [property: Description("How they differ: portal (one opens into another room, the other is solid), step (one is higher), slope (one is flat and the other sloped, or only one is steep), wall (one is the solid half of a diagonal wall) or none.")] TriangleDifference Difference,
-    [property: Description("Whether the room draws both triangles as one square with the first face, so that one texture covers both. With the difference portal that is a water surface that also covers the solid triangle: split the surface with sectors.set-diagonal to texture the two apart.")] bool IsOneFace,
-    [property: Description("The face of the higher triangle; null when neither is higher.")] SectorFace? Higher)
+    SurfaceTriangle First,
+    SurfaceTriangle Second,
+    TriangleDifference Difference,
+    bool IsOneFace,
+    SectorFace? Higher)
 {
     /// <summary>Reads the two triangles of the floor or the ceiling of a sector.</summary>
     /// <param name="room">The room.</param>
@@ -91,7 +90,7 @@ public sealed record SurfaceTriangles(
 
         SectorSurface surface = floor ? sector.Floor : sector.Ceiling;
         var position = new VectorInt2(x, z);
-        Room.RoomConnectionInfo connection = floor ? room.GetFloorRoomConnectionInfo(position) : room.GetCeilingRoomConnectionInfo(position);
+        RoomConnectionInfo connection = floor ? PortalConnections.OfFloor(room, position) : PortalConnections.OfCeiling(room, position);
         bool isSplit = surface.DiagonalSplit != DiagonalSplit.None;
         bool alongXEqualsZ = AlongXEqualsZ(surface, connection.AnyType);
 
@@ -102,7 +101,7 @@ public sealed record SurfaceTriangles(
         (SurfaceTriangle first, Corners firstHeights) = Read(floor ? SectorFace.Floor : SectorFace.Ceiling, firstCorner);
         (SurfaceTriangle second, Corners secondHeights) = Read(floor ? SectorFace.Floor_Triangle2 : SectorFace.Ceiling_Triangle2, secondCorner);
 
-        bool isOneFace = !isSplit && surface.IsQuad && connection.VisualType is Room.RoomConnectionType.NoPortal or Room.RoomConnectionType.FullPortal;
+        bool isOneFace = !isSplit && surface.IsQuad && connection.VisualType is RoomConnectionType.NoPortal or RoomConnectionType.FullPortal;
 
         bool hasHigher = !isOneFace && first.Kind != TriangleKind.Wall && second.Kind != TriangleKind.Wall && firstHeights.Sum != secondHeights.Sum;
         SectorFace? higher = !hasHigher ? null : firstHeights.Sum > secondHeights.Sum ? first.Face : second.Face;
@@ -124,28 +123,28 @@ public sealed record SurfaceTriangles(
     }
 
     // The diagonal that the room geometry cuts the surface along. A flat surface with a portal in one triangle is cut along the edge of the portal.
-    private static bool AlongXEqualsZ(SectorSurface surface, Room.RoomConnectionType connection)
+    private static bool AlongXEqualsZ(SectorSurface surface, RoomConnectionType connection)
     {
         if (surface.DiagonalSplit != DiagonalSplit.None || !surface.IsQuad)
             return surface.SplitDirectionIsXEqualsZWithDiagonalSplit;
 
         return connection switch
         {
-            Room.RoomConnectionType.TriangularPortalXnZp or Room.RoomConnectionType.TriangularPortalXpZn => true,
-            Room.RoomConnectionType.TriangularPortalXpZp or Room.RoomConnectionType.TriangularPortalXnZn => false,
+            RoomConnectionType.TriangularPortalXnZp or RoomConnectionType.TriangularPortalXpZn => true,
+            RoomConnectionType.TriangularPortalXpZp or RoomConnectionType.TriangularPortalXnZn => false,
             _ => surface.SplitDirectionIsXEqualsZ
         };
     }
 
-    private static bool IsOpen(Room.RoomConnectionType connection, SectorEdge corner)
+    private static bool IsOpen(RoomConnectionType connection, SectorEdge corner)
     {
         return connection switch
         {
-            Room.RoomConnectionType.FullPortal => true,
-            Room.RoomConnectionType.TriangularPortalXnZn => corner == SectorEdge.XnZn,
-            Room.RoomConnectionType.TriangularPortalXpZn => corner == SectorEdge.XpZn,
-            Room.RoomConnectionType.TriangularPortalXnZp => corner == SectorEdge.XnZp,
-            Room.RoomConnectionType.TriangularPortalXpZp => corner == SectorEdge.XpZp,
+            RoomConnectionType.FullPortal => true,
+            RoomConnectionType.TriangularPortalXnZn => corner == SectorEdge.XnZn,
+            RoomConnectionType.TriangularPortalXpZn => corner == SectorEdge.XpZn,
+            RoomConnectionType.TriangularPortalXnZp => corner == SectorEdge.XnZp,
+            RoomConnectionType.TriangularPortalXpZp => corner == SectorEdge.XpZp,
             _ => false
         };
     }

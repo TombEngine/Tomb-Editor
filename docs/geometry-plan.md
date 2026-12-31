@@ -1,9 +1,9 @@
 # The geometry plan: rooms, sectors, sculpting, painting, decals and brushes
 
 **On hold (owner, 2026-12-25):** everything built on the rework (closing seams, decals, divided faces, sculpting, painting, brushes) is off the queue and has no date. The plan stays as
-it is for the day they come back. The rework itself comes before the speed work now.
+it is for the day they come back. The rework itself is done.
 
-The one plan for two things that belong together: the rework of `Room`, `Sector` and `RoomGeometry`, and the features that are built on it. Nothing is built yet. The other
+The one plan for two things that belong together: the rework of `Room`, `Sector` and `RoomGeometry`, and the features that are built on it. Of the features nothing is built yet. The other
 documents hold the details and are linked where they are needed. Where one of them says something else, this plan counts.
 
 Much of it was learned from the editor of **Jujumanjiji**, who tried sculpting, recesses and texture painting in a test version of Tomb Editor 2.0.2 for TombEngine. See
@@ -31,7 +31,7 @@ wrong, and so was the limit to floors and ceilings. The features and the way to 
 
 **The order**
 
-1. The end of `Editor.cs`, and the cleanup of the room building in the compilers.
+1. The cleanup of the room building in the compilers.
 2. The rework, in steps that nobody sees ([room-geometry-rework.md](room-geometry-rework.md)).
 3. Decals. They are the smallest feature and show whether the rework is good.
 4. Divided faces, then sculpting, then painting. All three without a change of the engine.
@@ -349,9 +349,10 @@ pictures, and the editor suggests compression above two pages. 5,000 faces are a
 
 A quarter of a click (64 units) is a guess that a game must confirm.
 
-**Undo with several authors, and agent commands.** A change is a list of places (room, sector, surface) with the old and the new record. That list is what a new undo library
-wants to know, and what a command answers. So each stroke is a function "room, stroke -> new records" in TombLib that the mouse and the commands share: `detail.divide`,
-`detail.sculpt`, `detail.set`, `paint.stroke`, `decal.set`, `brush.*`. Texture tools go through one function that lists all textures of a room with face, cell and layer.
+**Undo with several authors.** A change is a list of places (room, sector, surface) with the old and the new record.
+That list is what a new undo library wants to know. So each stroke is a function "room, stroke -> new records" in
+TombLib that the mouse and the menu commands share. Texture tools go through one function that lists all textures of a
+room with face, cell and layer.
 
 ## 9. Brushes
 
@@ -391,7 +392,7 @@ Sizes compare the steps with each other. Every step can be merged alone, and eve
 
 ### The rework
 
-The details are in [room-geometry-rework.md](room-geometry-rework.md). After every step levels compile to the same bytes. Users see nothing.
+The details are in [room-geometry-rework.md](room-geometry-rework.md). After every step levels compile to the same bytes. Users see nothing. All steps are done.
 
 | Step | Contains | How it is tested | Size |
 |---|---|---|---|

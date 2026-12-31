@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 
@@ -69,27 +70,28 @@ public sealed class RoomMerge
     /// Merges the rooms: the kept room gets the sectors, the objects and the portals of the others. The other rooms stay in the level, for the caller to delete, and nothing is rebuilt.
     /// </summary>
     /// <param name="level">The level of the rooms.</param>
+    /// <param name="replaced">Hears of each portal, trigger and ghost block that a cut or moved copy takes the place of, first the old one. One that is cut into several parts comes once for each.</param>
     /// <returns>The rooms whose geometry changed: the kept room and the neighbors of all of them.</returns>
-    public IReadOnlyCollection<Room> Run(Level level)
+    public IReadOnlyCollection<Room> Run(Level level, Action<SectorBasedObjectInstance, SectorBasedObjectInstance>? replaced = null)
     {
         HashSet<Room> changed = [.. Rooms.SelectMany(static room => room.Portals).Select(static portal => portal.AdjoiningRoom)];
         var area = RectangleInt2.FromLTRB(_firstSector - Kept.SectorPos - VectorInt2.One, Size - VectorInt2.One);
 
         if (_isFlipped)
         {
-            Kept.AlternateOpposite.Resize(level, area,
+            RoomArea.Resize(Kept.AlternateOpposite, level, area,
                 Rooms.Min(static room => (room.AlternateOpposite ?? room).GetLowestCorner()),
-                Rooms.Max(static room => (room.AlternateOpposite ?? room).GetHighestCorner()));
+                Rooms.Max(static room => (room.AlternateOpposite ?? room).GetHighestCorner()), replaced: replaced);
         }
 
-        Kept.Resize(level, area, Rooms.Min(static room => room.GetLowestCorner()), Rooms.Max(static room => room.GetHighestCorner()));
+        RoomArea.Resize(Kept, level, area, Rooms.Min(static room => room.GetLowestCorner()), Rooms.Max(static room => room.GetHighestCorner()), replaced: replaced);
 
-        MergeInto(level, Kept, _merged, _sectors, takeAll: !_isFlipped);
+        MergeInto(level, Kept, _merged, _sectors, takeAll: !_isFlipped, replaced);
 
         if (_isFlipped)
-            MergeInto(level, Kept.AlternateOpposite, [.. _merged.Select(static room => room.AlternateOpposite ?? room)], _flipSectors, takeAll: true);
+            MergeInto(level, Kept.AlternateOpposite, [.. _merged.Select(static room => room.AlternateOpposite ?? room)], _flipSectors, takeAll: true, replaced);
 
-        Room.FixupNeighborPortals(level, [Kept], [Kept, .. _merged], ref changed);
+        NeighborPortals.Fixup(level, [Kept], [Kept, .. _merged], ref changed, replaced);
 
         return changed;
     }
@@ -129,8 +131,9 @@ public sealed class RoomMerge
         return overlaps;
     }
 
-    // Everything of a room without a flip room is needed twice, for the kept room and for its flip room, so the first of the two passes copies it.
-    private void MergeInto(Level level, Room target, IReadOnlyList<Room> merged, Dictionary<VectorInt2, Room> sectors, bool takeAll)
+    // Everything of a room without a flip room is needed twice, for the kept room and for its flip room, so the first of the two passes leaves copies for the second one.
+    private void MergeInto(Level level, Room target, IReadOnlyList<Room> merged, Dictionary<VectorInt2, Room> sectors, bool takeAll,
+        Action<SectorBasedObjectInstance, SectorBasedObjectInstance>? replaced)
     {
         // The new sectors would clear only those sectors of a portal between the rooms that both of them have.
         foreach (Room room in merged.Prepend(target))
@@ -179,7 +182,11 @@ public sealed class RoomMerge
                     : position => IsSectorOfRoom(position, room, merged, sectors);
 
                 foreach (SectorBasedObjectInstance part in placed.SplitIntoRectangles(covers, room.SectorPos - Kept.SectorPos))
+                {
                     target.AddObjectAndSingularPortal(level, part);
+                    level.ExtensionParts = level.ExtensionParts.Follow(instance, part);
+                    replaced?.Invoke(instance, part);
+                }
             }
         }
     }
@@ -187,14 +194,14 @@ public sealed class RoomMerge
     private bool LeadsToMergedRoom(PortalInstance portal)
         => Rooms.Contains(portal.AdjoiningRoom) || Rooms.Contains(portal.AdjoiningRoom.AlternateOpposite);
 
-    // Takes an object out of its room, or copies it when the room is needed again for the flip room.
+    // Takes an object out of its room. A copy takes its place there when the room is needed again for the flip room, so what means the object finds it in the kept room.
     private static T Take<T>(Level level, Room room, T instance, bool takeAll)
         where T : ObjectInstance
     {
-        if (!takeAll && !room.Alternated && instance.CopyToAlternateRooms)
-            return (T)instance.Clone();
-
         room.RemoveObjectAndSingularPortalAndKeepAlive(level, instance);
+
+        if (!takeAll && !room.Alternated && instance.CopyToAlternateRooms)
+            room.AddObjectAndSingularPortal(level, instance.Clone());
 
         return instance;
     }
@@ -205,10 +212,10 @@ public sealed class RoomMerge
         Sector copy = source.GetSector(position - source.SectorPos).Clone();
 
         // The textures of the sides belong to the neighbors' walls, which CopyBorder handles.
-        foreach (SectorFace face in old.GetFaceTextures().Keys.Union(copy.GetFaceTextures().Keys))
+        foreach (SectorFace face in GetFaces(old).Union(GetFaces(copy)).ToList())
         {
             if (face.GetDirection() is Direction.NegativeX or Direction.PositiveX or Direction.NegativeZ or Direction.PositiveZ)
-                copy.SetFaceTexture(face, old.GetFaceTexture(face));
+                copy.Looks.CopyFace(face, old.Looks);
         }
 
         // The floor and the ceiling move whole, so a detached step half keeps its place.
@@ -229,6 +236,10 @@ public sealed class RoomMerge
         target.SetSector(position - target.SectorPos, copy);
     }
 
+    // The faces that show something of their own: a texture or added faces.
+    private static IEnumerable<SectorFace> GetFaces(Sector sector)
+        => sector.GetFaceTextures().Keys.Concat(sector.Looks.AddedFaces.Select(static group => group.Target.Face));
+
     // The faces and the splits of the side of a sector are stored in the sector beside it, which is a border wall in the merged room or a sector of another room.
     private static void CopyBorder(Room target, Room source, VectorInt2 position, Direction side, SectorEdge first, SectorEdge second)
     {
@@ -238,7 +249,7 @@ public sealed class RoomMerge
         for (SectorFace face = 0; face < SectorFace.Count; ++face)
         {
             if (face.GetDirection() == side)
-                wall.SetFaceTexture(face, sourceWall.GetFaceTexture(face));
+                wall.Looks.CopyFace(face, sourceWall.Looks);
         }
 
         if (!wall.IsAnyWall)

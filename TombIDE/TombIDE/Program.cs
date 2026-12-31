@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
@@ -16,10 +17,12 @@ using TombIDE.Core.Hosting;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Settings;
 using TombIDE.Core.Settings.LegacyImport;
+using TombIDE.ExtensionHosting;
 using TombIDE.Hosting;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Updates;
 using TombIDE.Views;
+using TombLib.Extensions.Hosting;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
@@ -27,7 +30,11 @@ using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.Workbench.Wpf.Theming;
 using Velopack;
 
@@ -122,7 +129,16 @@ internal static class Program
 		using SingleInstanceGate? ownedGate = gate;
 
 		if (start is InstanceStart.HandedOver)
-			return 0;
+		{
+			if (options.Extensions.Count == 0)
+				return 0;
+
+			// The running IDE cannot take an extension in, and two of them never share a configuration folder.
+			_ = AppLocalization.Instance.LoadLanguage("en");
+			_ = MessageBox.Show(string.Format(CultureInfo.CurrentCulture, AppLocalization.Instance["TombIDE.Shell.Instance.ExtensionNotStarted"], CommandLineOptions.ConfigDirectorySwitch), "TombIDE", MessageBoxButton.OK, MessageBoxImage.Warning);
+
+			return 1;
+		}
 
 		if (start is InstanceStart.NoAnswer)
 		{
@@ -166,7 +182,7 @@ internal static class Program
 
 		ImportLegacySettings(environment, settings);
 
-		IdeSettings startupSettings = IdeSettingsThemeStore.ReadStored(settings);
+		IdeSettings startupSettings = settings.Read();
 		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), GetThemesFolder(environment))
 		{
 			Suite = CreateSuiteTheme(environment),
@@ -258,7 +274,8 @@ internal static class Program
 
 		application.DispatcherUnhandledException += (_, e) =>
 		{
-			_ = errors.ReportAsync(e.Exception);
+			if (!provider.GetRequiredService<ExtensionFaults>().TryHandle(e.Exception))
+				_ = errors.ReportAsync(e.Exception);
 
 			e.Handled = true;
 		};
@@ -268,13 +285,18 @@ internal static class Program
 			e.SetObserved();
 		};
 
+		// The extensions start before the command host is made, which takes their commands. A start that handed its command line over has ended before this.
+		var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(provider);
+
+		extensions.Start([.. options.NoExtensions ? [ExtensionArguments.NoExtensionsSwitch] : Array.Empty<string>(), .. options.Extensions.SelectMany(static folder => new[] { ExtensionArguments.ExtensionSwitch, folder })]);
+
 		var window = provider.GetRequiredService<ShellWindow>();
 		var handler = provider.GetRequiredService<ShellCommandHandler>();
 		var settingsStore = provider.GetRequiredService<IIdeSettingsStore>();
 		var placement = new ShellWindowPlacement();
 
 		// The window opens where it was when it closed, when a screen shows enough of that place; the project in front is remembered from now on (it opens at the next start when the user asked for that).
-		_ = ShellWindowPlacement.Restore(window, Task.Run(() => settingsStore.LoadAsync()).GetAwaiter().GetResult().MainWindow, ScreenList.Read());
+		_ = ShellWindowPlacement.Restore(window, settingsStore.Read().MainWindow, ScreenList.Read());
 		placement.Follow(window);
 
 		using LastProjectTracker lastProject = provider.GetRequiredService<LastProjectTracker>();
@@ -284,7 +306,19 @@ internal static class Program
 		// The key bindings load their file of overrides in the background and then attach to the window; until then the shortcuts are the defaults and nothing is bound.
 		_ = ShellKeys.StartAsync(provider, window);
 
-		window.ContentRendered += (_, _) => OnFirstRender(application, provider, options, commands, handler);
+		window.ShowExtensionCommands(provider.GetRequiredService<ExtensionsMenu>(), provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<OpenStudios>());
+		provider.GetRequiredService<StudioPanels>().Attach();
+		window.ShowExtensionStatusItems(provider.GetRequiredService<ExtensionStatusBar>(), provider.GetRequiredService<CommandHost>());
+		provider.GetRequiredService<MissingProjectExtensions>().Follow();
+		_ = provider.GetRequiredService<CommandFailureReporter>();
+		errors.Follow(provider.GetRequiredService<CommandHost>());
+
+		window.ContentRendered += (_, _) =>
+		{
+			OnFirstRender(application, provider, options, commands, handler);
+			extensions.ShowFailures();
+		};
+		extensions.Follow(window);
 
 		// An update that another tool runs asks TombIDE to close its projects (which asks about unsaved work) and exit. The slot stays taken until the
 		// process ends, so the update waits for the studios and language servers to stop.
@@ -303,12 +337,13 @@ internal static class Program
 		return exitCode;
 	}
 
-	private static SuiteCloseSlot? AcquireCloseSlot(ShellWindow window, ShellViewModel shell)
+	internal static SuiteCloseSlot? AcquireCloseSlot(ShellWindow window, ShellViewModel shell)
 	{
 		return SuiteCloseSlot.Acquire(SuiteApp.TombIDE, window.Dispatcher, async (_, _) =>
 		{
 			window.BringToFront();
 
+			// Not the end of the IDE yet: a tool that gave up waiting for the answer lets it stay open.
 			if (!await shell.CloseAllAsync())
 				return SingleInstanceCloseDecision.Refuse("TombIDE has unsaved work.");
 

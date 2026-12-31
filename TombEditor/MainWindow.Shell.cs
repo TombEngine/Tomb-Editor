@@ -1,12 +1,14 @@
 #nullable enable
 
+using AvalonDock;
 using CommunityToolkit.Mvvm.Messaging;
+using DarkUI.WPF.AvalonDock;
 using System;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using TombEditor.LevelFiles;
+using TombEditor.Sessions;
 using TombEditor.Shell;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -15,7 +17,7 @@ using TombLib.WPF.Input;
 namespace TombEditor;
 
 /// <summary>Window shell behavior: file drops, second-instance messages, activation, and the requests of the editor to the main window.</summary>
-public partial class MainWindow
+internal partial class MainWindow
 {
     private const int WmClipboardUpdate = 0x031D;
     private const int WmSysCommand = 0x0112;
@@ -38,13 +40,20 @@ public partial class MainWindow
             HwndSource.FromHwnd(handle)?.AddHook(WindowMessage);
             AddClipboardFormatListener(handle);
         };
+
+        // A view or a tool panel that was popped out has a window of its own, by which the user can come back to the program too.
+        foreach (DockingManager manager in new[] { dockManager, editorDockManager })
+            _ = DockFloatingWindows.Observe(manager, window => window.Activated += (_, _) => AnnounceActivation());
     }
 
     protected override void OnActivated(EventArgs e)
     {
         base.OnActivated(e);
-        _messenger.Send(new ShellActivatedMessage());
+        AnnounceActivation();
     }
+
+    private void AnnounceActivation()
+        => _messenger.SendThroughSession(new ShellActivatedMessage(), _sessions.Current);
 
     protected override void OnDragOver(System.Windows.DragEventArgs e)
     {
@@ -56,7 +65,7 @@ public partial class MainWindow
     protected override void OnDrop(System.Windows.DragEventArgs e)
     {
         base.OnDrop(e);
-        DroppedFiles.Open(_editor, e.ToPointerDragEventArgs(), this.GetWin32Window());
+        _droppedFiles.Open(e.ToPointerDragEventArgs(), this.GetWin32Window());
         e.Handled = true;
     }
 
@@ -64,7 +73,7 @@ public partial class MainWindow
     {
         if (messageId == WmClipboardUpdate)
         {
-            _stateRelay.NotifyClipboardChanged();
+            _commands.NotifyClipboardChanged();
             return IntPtr.Zero;
         }
 
@@ -101,7 +110,7 @@ public partial class MainWindow
 
     private void OpenLevelFromOtherInstance(string fileName)
     {
-        if (_editor.Level.Settings.LevelFilePath == fileName)
+        if (_document.Value.Level.Settings.LevelFilePath == fileName)
             return;
 
         // Open the file only while the main window is the only window, otherwise close the others first.
@@ -111,7 +120,7 @@ public partial class MainWindow
                 window.Close();
         }
 
-        new LevelFileDialogs(_editor, this.GetWin32Window()).Open(fileName);
+        _levelFiles.Open(this.GetWin32Window(), fileName);
     }
 
     private void RestoreWindowState()
@@ -122,8 +131,8 @@ public partial class MainWindow
         Activate();
     }
 
-    void IShellCommands.Quit()
-        => Close();
+    bool IShellCommands.Quit()
+        => this.TryClose();
 
     void IShellCommands.ToggleToolWindow(string name)
     {
@@ -133,7 +142,7 @@ public partial class MainWindow
             ToggleAnchorable(ContentIdForPanelName(name));
 
         // The check marks of the Window menu read the panels.
-        _stateRelay.NotifyPanelsChanged();
+        _commands.NotifyPanelsChanged();
     }
 
     void IShellCommands.SwitchLayout(int layoutIndex)
@@ -143,7 +152,7 @@ public partial class MainWindow
         => ActivateSearch(containerName);
 
     void IShellCommands.ShowCommandPalette()
-        => _commandPalette.Show();
+        => _commands.ShowPalette();
 
     // The 3D view is not drawn while its geometry is rebuilt (SmartBuildGeometry while geometry is dragged, and the undo of geometry): it would draw half-rebuilt geometry,
     // which shows as the view breaking into horizontal stripes.
@@ -156,10 +165,13 @@ public partial class MainWindow
     void IShellCommands.ShowTexture(TextureArea texture)
         => texturePanelView.ShowTexture(texture);
 
+    void IShellCommands.ResetPalette()
+        => paletteView.ResetPalette();
+
     // Arranges the panels as a saved layout, or the default one for -1, and has the check marks of the Window menu read the panels again.
     private void SwitchLayout(int layoutIndex)
     {
         ApplyLayoutByIndex(layoutIndex);
-        _stateRelay.NotifyPanelsChanged();
+        _commands.NotifyPanelsChanged();
     }
 }

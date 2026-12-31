@@ -151,20 +151,11 @@ public sealed class AnimationSoundPreview
 
         _ticksSinceMaterialSwitch = 0;
 
-        var materialSounds = level.Settings.GlobalSoundMap.Where(sound => sound.Name.IndexOf("FOOTSTEPS_", StringComparison.InvariantCultureIgnoreCase) >= 0).ToList();
+        var materialSounds = level.Settings.GlobalSoundMap
+            .Where(sound => sound.Id != _materialSoundId && sound.Name.IndexOf("FOOTSTEPS_", StringComparison.InvariantCultureIgnoreCase) >= 0)
+            .ToList();
 
-        if (materialSounds.Count <= 1)
-            return;
-
-        while (true)
-        {
-            var index = new Random().Next(0, materialSounds.Count - 1);
-
-            if (index != _materialSoundId)
-            {
-                _materialSoundId = materialSounds[index].Id;
-                break;
-            }
-        }
+        if (materialSounds.Count > 0)
+            _materialSoundId = materialSounds[Random.Shared.Next(materialSounds.Count)].Id;
     }
 }

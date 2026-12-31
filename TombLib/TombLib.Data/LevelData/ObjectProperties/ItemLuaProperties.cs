@@ -61,15 +61,7 @@ public static class ItemLuaProperties
     public static string DefaultOf(LuaPropertyDefinition definition, LuaPropertyContainer? wadDefaults)
         => definition.GetEffectiveDefault(wadDefaults?.GetValue(definition.InternalName));
 
-    /// <summary>Gets what an object stores for a value of a property, as the panel stores it: nothing for the default, so the object follows the default if it changes.</summary>
-    /// <param name="definition">The definition of the property.</param>
-    /// <param name="value">The value as Lua text, or <see langword="null"/> for the default.</param>
-    /// <param name="wadDefaults">The defaults of the wad (<see cref="WadDefaults"/>).</param>
-    /// <returns>The value to store, or <see langword="null"/> when the object stores none.</returns>
-    public static string? StoredValue(LuaPropertyDefinition definition, string? value, LuaPropertyContainer? wadDefaults)
-        => value is null || value == DefaultOf(definition, wadDefaults) ? null : value;
-
-    /// <summary>Sets the value of a property of an object, storing it as <see cref="StoredValue"/> says.</summary>
+    /// <summary>Sets the value of a property of an object, as the panel stores it: nothing for the default, so the object follows the default if it changes.</summary>
     /// <param name="values">The values of the object.</param>
     /// <param name="definition">The definition of the property.</param>
     /// <param name="value">The value as Lua text, or <see langword="null"/> for the default.</param>

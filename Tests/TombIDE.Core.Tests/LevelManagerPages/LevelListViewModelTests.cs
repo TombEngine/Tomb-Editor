@@ -1,4 +1,6 @@
 using TombIDE.Core.LevelManager;
+using TombIDE.Core.Projects;
+using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.LevelManager;
@@ -88,6 +90,92 @@ public class LevelListViewModelTests
 
 		StringAssert.StartsWith(_parts.Prompts.Information.Single(), "Fresh Cave.prj2:");
 		StringAssert.Contains(_parts.Prompts.Information[0], "[2, 3]");
+	}
+
+	// On one thread, as in the program: the write of the scan starts a read of its own, and what one read tells is gone before another one looks.
+	[TestMethod]
+	public void ANewLevelWithoutTheGameSettingsOfTheProjectIsToldOnce()
+		=> PumpThread.Run(TellNewLevelsAsync);
+
+	private static async Task TellNewLevelsAsync(PumpThread ui)
+	{
+		// Says of every new level what the scan says of one behind a link that is set for another game. A link cannot be made everywhere.
+		using var parts = new ShellParts(static self => [new LevelManagerPageFactory(self.LevelServices with { Scanner = new ChangingScanner(self.LevelServices.Scanner, static result => result with { KeptSettings = result.AddedLevels }) })], dispatcher: ui);
+		ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple");
+		var page = (LevelManagerPageViewModel)session.CurrentPage!;
+
+		await page.Loaded;
+		Assert.AreEqual(0, parts.Prompts.Information.Count);
+
+		_ = Prj2Fixtures.Write(Path.Combine(session.Session.Project.LevelsDirectory, "Fresh Cave", "Fresh Cave.prj2"));
+
+		await page.List.ReloadAsync(scan: true);
+		await page.List.ReloadAsync(scan: true);
+
+		string fresh = parts.Prompts.Information.Single();
+
+		StringAssert.StartsWith(fresh, "TombIDE.Shell.LevelManager.Scan.KeptSettings(Fresh Cave)");
+		StringAssert.EndsWith(fresh, "TombIDE.Shell.LevelManager.Scan.CheckSettings");
+
+		// A file that could not be set is in the same box, with its reason.
+		string readOnly = Prj2Fixtures.Write(Path.Combine(session.Session.Project.LevelsDirectory, "Old Cave", "Main.prj2"));
+
+		File.SetAttributes(readOnly, FileAttributes.ReadOnly);
+
+		try
+		{
+			await page.List.ReloadAsync(scan: true);
+			await page.List.ReloadAsync(scan: true);
+		}
+		finally
+		{
+			File.SetAttributes(readOnly, FileAttributes.Normal);
+		}
+
+		Assert.AreEqual(2, parts.Prompts.Information.Count);
+		StringAssert.Contains(parts.Prompts.Information[1], "KeptSettings(Old Cave)");
+		StringAssert.Contains(parts.Prompts.Information[1], "TombIDE.Shell.LevelManager.Scan.SettingsFailedOne(1|" + Path.Combine("Old Cave", "Main.prj2") + ": The file Main.prj2 is read-only.)");
+	}
+
+	[TestMethod]
+	[DataRow(2, 0)]
+	[DataRow(10, 0)]
+	[DataRow(12, 2)]
+	public void OfManyFilesThatCouldNotBeSetTenAreNamedAndTheRestIsCounted(int files, int unnamed)
+		=> PumpThread.Run(async ui =>
+		{
+			bool isTold = false;
+
+			using var parts = new ShellParts(self => [new LevelManagerPageFactory(self.LevelServices with { Scanner = new ChangingScanner(self.LevelServices.Scanner, result =>
+			{
+				if (isTold)
+					return result;
+
+				isTold = true;
+
+				return result with { Failures = [.. Enumerable.Range(1, files).Select(number => new Prj2UpdateFailure(Path.Combine(result.Project.LevelsDirectory, number + ".prj2"), "Reason."))] };
+			}) })], dispatcher: ui);
+
+			ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple");
+
+			await ((LevelManagerPageViewModel)session.CurrentPage!).Loaded;
+
+			string[] lines = parts.Prompts.Information.Single().Split(Environment.NewLine);
+
+			Assert.AreEqual("TombIDE.Shell.LevelManager.Scan.SettingsFailed(" + files + "|1.prj2: Reason.", lines[0]);
+			Assert.AreEqual(Math.Min(files, 10), lines.Count(static line => line.Contains(".prj2: Reason.", StringComparison.Ordinal)));
+			CollectionAssert.AreEqual(
+				unnamed == 0 ? Array.Empty<string>() : ["TombIDE.Shell.LevelManager.Scan.SettingsFailedMore(" + unnamed + "))"],
+				lines.Where(static line => line.Contains("SettingsFailedMore", StringComparison.Ordinal)).ToArray());
+		});
+
+	private sealed class ChangingScanner(ILevelFolderScanner inner, Func<LevelScanResult, LevelScanResult> change) : ILevelFolderScanner
+	{
+		public Task<LevelScanResult> ScanAsync(Project project, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> ScanAsync(() => project, updateGameSettings, progress, cancellationToken);
+
+		public async Task<LevelScanResult> ScanAsync(Func<Project> currentProject, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> change(await inner.ScanAsync(currentProject, updateGameSettings, progress, cancellationToken));
 	}
 
 	[TestMethod]
@@ -231,6 +319,109 @@ public class LevelListViewModelTests
 	}
 
 	[TestMethod]
+	public async Task ALevelWhoseFolderAnotherLevelIsInToo_OnlyLeavesTheList_AndTheQuestionSaysWhy()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+		string folder = list.Items[0].Level.Directory;
+		string inside = Path.Combine(folder, "Inside");
+
+		_ = Directory.CreateDirectory(inside);
+		File.Copy(LevelFiles.ResolveMain(list.Items[0].Level)!, Path.Combine(inside, "Pepper.prj2"));
+		_ = await session.Session.UpdateDocumentAsync(static document => document with { Levels = [.. document.Levels, new LevelEntry("Pepper", "Levels/Moss Garden/Inside", null)] });
+		list.SelectedRow = list.Items[0];
+
+		await list.DeleteCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.LevelManager.Delete.Shared(Moss Garden|Pepper) TombIDE.Shell.LevelManager.Delete.ComesBack" }, _parts.Prompts.Confirmations);
+		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
+		Assert.IsTrue(File.Exists(Path.Combine(inside, "Pepper.prj2")));
+		CollectionAssert.AreEqual(new[] { "Salt Cellar", "Harbor Vault", "Pepper" }, FileOrder(session));
+	}
+
+	[TestMethod]
+	public async Task TwoLevelsInOneFolderAreTwoRows_AndADeleteTakesTheOneThatIsSelected()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+		LevelRowViewModel moss = list.Items[0];
+
+		list.SelectedRow = moss;
+
+		await AddToTheFolderOfTheFirstAsync(session, "Pepper");
+		await list.ReloadAsync();
+		await list.ReloadAsync();
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault", "Pepper" }, Names(list));
+		Assert.AreSame(moss, list.Items[0]);
+		Assert.AreSame(moss, list.SelectedRow);
+
+		LevelRowViewModel pepper = list.Items[3];
+
+		list.SelectedRow = pepper;
+
+		await list.MoveUpCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Pepper", "Harbor Vault" }, FileOrder(session));
+		Assert.AreSame(pepper, list.SelectedRow);
+
+		await list.DeleteCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, Names(list));
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, FileOrder(session));
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.LevelManager.Delete.Shared(Pepper|Moss Garden)" }, _parts.Prompts.Confirmations);
+		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
+		Assert.AreEqual(0, _parts.Prompts.Errors.Count);
+	}
+
+	[TestMethod]
+	public async Task ARowOfALevelThatLeftTheListDoesNotDeleteTheOtherLevelOfItsFolder()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+
+		await AddToTheFolderOfTheFirstAsync(session, "Pepper");
+		await list.ReloadAsync();
+
+		list.SelectedRow = list.Items[3];
+
+		// The level leaves the list while the question is there.
+		_parts.Prompts.WhenAsked = () => session.Session.UpdateDocumentAsync(static document => document with { Levels = [.. document.Levels.Take(3)] }).GetAwaiter().GetResult();
+
+		await list.DeleteCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, FileOrder(session));
+		Assert.AreEqual(1, _parts.Prompts.Errors.Count);
+		StringAssert.Contains(_parts.Prompts.Errors[0], "NotListed");
+		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
+	}
+
+	[TestMethod]
+	public async Task ALevelThatGotAnotherNameKeepsItsRow_AlsoBesideAnotherLevelOfItsFolder()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+
+		await AddToTheFolderOfTheFirstAsync(session, "Pepper");
+		await list.ReloadAsync();
+
+		LevelRowViewModel moss = list.Items[0];
+		LevelRowViewModel pepper = list.Items[3];
+
+		list.SelectedRow = moss;
+		_ = await session.Session.UpdateDocumentAsync(static document => document with { Levels = [document.Levels[3], document.Levels[1], document.Levels[2], document.Levels[0] with { Name = "Fern Garden" }] });
+		await list.ReloadAsync();
+
+		CollectionAssert.AreEqual(new[] { "Pepper", "Salt Cellar", "Harbor Vault", "Fern Garden" }, Names(list));
+		Assert.AreSame(pepper, list.Items[0]);
+		Assert.AreSame(moss, list.Items[3]);
+		Assert.AreSame(moss, list.SelectedRow);
+	}
+
+	private static async Task AddToTheFolderOfTheFirstAsync(ProjectSessionViewModel session, string name)
+		=> _ = await session.Session.UpdateDocumentAsync(document => document with { Levels = [.. document.Levels, new LevelEntry(name, document.Levels[0].Folder, null)] });
+
+	[TestMethod]
 	public async Task ADeclinedDeleteChangesNothing()
 	{
 		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
@@ -316,7 +507,7 @@ public class LevelListViewModelTests
 
 		await page.List.RefreshCommand.ExecuteAsync(null);
 
-		Assert.AreEqual(4, page.List.Items.Count, _parts.StatusBar.Message + " | docs=" + session.Session.Project.Document.Levels.Count + " listLevels=" + string.Join(",", session.Session.Project.ListLevels().Select(l => l.Name + l.IsListed)));
+		Assert.AreEqual(4, page.List.Items.Count, _parts.StatusBar.Message);
 		Assert.AreEqual("Fresh Cave", page.List.Items[3].Name);
 		StringAssert.Contains(_parts.StatusBar.Message, "TombIDE.Shell.LevelManager.Scan.AddedOne");
 	}

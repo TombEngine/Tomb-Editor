@@ -158,9 +158,15 @@ public sealed class LevelImporter : ILevelImporter
 				{
 					cancellationToken.ThrowIfCancellationRequested();
 
+					bool wasUpdated = false;
+
 					try
 					{
-						if (Prj2GameSettings.Update(file, project, names.DataFileName, copiedFrom, cancellationToken).Repair is { } repair)
+						Prj2UpdateResult result = Prj2GameSettings.Update(file, project, names.DataFileName, copiedFrom, cancellationToken);
+
+						wasUpdated = result.IsWritten;
+
+						if (result.Repair is { } repair)
 							repairs.Add(repair);
 					}
 					catch (Exception exception) when (exception is not OperationCanceledException)
@@ -169,12 +175,10 @@ public sealed class LevelImporter : ILevelImporter
 						failures.Add(new Prj2UpdateFailure(file, exception.Message + DescribeLostFiles(file, copiedFrom)));
 					}
 
-					progress?.Report(new LevelImportProgress(++processed, total, file));
+					progress?.Report(new LevelImportProgress(++processed, total, file) { WasUpdated = wasUpdated });
 				}
 			},
 			cancellationToken).ConfigureAwait(false);
-
-		LevelRecords.WriteLevelFile(folder, names.Name, startupFile);
 
 		var entry = new LevelEntry(names.Name, StoredPath.From(folder, project.Root), startupFile);
 		ProjectDocument document = await _documents.UpdateAsync(currentProject, current => LevelRecords.AddEntry(current, project.Root, entry), cancellationToken).ConfigureAwait(false);

@@ -275,10 +275,6 @@ public class PanelRenderingMesh : RenderingPanel
     private bool _vertexColorsDirty;
     private float _vertexRadius;
 
-    // Constants
-    private readonly List<int> _oldLaraHairIndices = new List<int>() { 37, 38, 39, 40 };
-    private readonly List<int> _youngLaraHairIndices = new List<int>() { 68, 69, 70, 71, 76, 77, 78, 79 };
-
     protected override bool Antialias => _configuration.RenderingItem_Antialias;
 
     protected override Vector4 ClearColor => _configuration.RenderingItem_BackgroundColor;
@@ -411,6 +407,13 @@ public class PanelRenderingMesh : RenderingPanel
 
         viewport.LabelFont = RenderingDpi.GetOverlayFont(this, _configuration.Rendering3D_FontName, _configuration.Rendering3D_FontSize, _configuration.Rendering3D_FontIsBold);
         var gizmo = sphere && DrawExtraInfo ? _gizmo : null;
+
+        if (gizmo?.Drag is { } drag)
+        {
+            string text = drag.IsMove ? $"Center: {mesh.BoundingSphere.Center}{GizmoDragText.Moved(gizmo)}" : $"Radius: {mesh.BoundingSphere.Radius:0.##}{GizmoDragText.Scaled(gizmo)}";
+            viewport.AddLabel(TextLabel.Screen(text, new Vector2(10.0f), Vector4.One, true, Vector2.Zero));
+        }
+
         viewport.DrawOverlays(commands, viewProjection, size.Width, size.Height, gizmo);
         _displayedGizmoCenter = gizmo is null ? null : mesh.BoundingSphere.Center;
     }

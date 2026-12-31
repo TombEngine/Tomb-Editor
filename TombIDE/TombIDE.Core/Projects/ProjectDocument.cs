@@ -34,6 +34,28 @@ public sealed record ProjectDocument
 	/// <summary>The levels of the project, in order.</summary>
 	public IReadOnlyList<LevelEntry> Levels { get; init; } = [];
 
+	/// <summary>What the extensions keep in the project file, one entry for each of them.</summary>
+	public IReadOnlyList<ProjectExtensionData> ExtensionData { get; init; } = [];
+
+	/// <summary>
+	/// Replaces what an extension keeps.
+	/// </summary>
+	/// <param name="extensionId">The id of the extension.</param>
+	/// <param name="data">What it keeps now, or <see langword="null"/> for nothing.</param>
+	/// <returns>The document with it. What the other extensions keep stays as it is.</returns>
+	public ProjectDocument WithExtensionData(string extensionId, ProjectExtensionData? data)
+	{
+		List<ProjectExtensionData> all = [.. ExtensionData];
+		int place = all.FindIndex(entry => entry.IsOf(extensionId));
+
+		_ = all.RemoveAll(entry => entry.IsOf(extensionId));
+
+		if (data is not null)
+			all.Insert(place < 0 ? all.Count : place, data);
+
+		return this with { ExtensionData = all };
+	}
+
 	/// <inheritdoc/>
 	public bool Equals(ProjectDocument? other)
 		=> other is not null
@@ -44,11 +66,12 @@ public sealed record ProjectDocument
 			&& PluginsFolder == other.PluginsFolder
 			&& DefaultLanguage == other.DefaultLanguage
 			&& Languages.SequenceEqual(other.Languages)
-			&& Levels.SequenceEqual(other.Levels);
+			&& Levels.SequenceEqual(other.Levels)
+			&& ExtensionData.SequenceEqual(other.ExtensionData);
 
 	/// <inheritdoc/>
 	public override int GetHashCode()
-		=> HashCode.Combine(Name, Engine, LevelsFolder, ScriptFolder, PluginsFolder, DefaultLanguage, Languages.Count, Levels.Count);
+		=> HashCode.Combine(Name, Engine, LevelsFolder, ScriptFolder, PluginsFolder, DefaultLanguage, Languages.Count, HashCode.Combine(Levels.Count, ExtensionData.Count));
 }
 
 /// <summary>

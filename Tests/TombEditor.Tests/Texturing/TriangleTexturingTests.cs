@@ -1,11 +1,12 @@
 using System.Numerics;
 using TestSupport;
-using TombEditor.Commands.Texturing;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Texturing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Texturing;
 
@@ -75,23 +76,97 @@ public class TriangleTexturingTests
             }
         });
 
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AGroupTextureOverAFloorFullOfTriangles_LooksAsOnAFlatOne(bool isFloor)
+        => StaUiThread.Run(() =>
+        {
+            var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+            RoomBuilder flat = builder.AddRoom("Flat", 10, 10);
+            RoomBuilder uneven = builder.AddRoom("Uneven", 10, 10, new VectorInt3(20 * (int)Level.SectorSizeUnit, 0, 0));
+            var area = new RectangleInt2(2, 2, 6, 5);
+
+            for (int i = 0; i < (area.Width + 1) * (area.Height + 1); i++)
+                Shape(uneven, area.X0 + i % (area.Width + 1), area.Y0 + i / (area.Width + 1), i, isFloor);
+
+            using var rig = SurfaceRig.Create();
+            rig.Workspace.Open(builder.Build());
+            FaceTexturing texturing = rig.Workspace.Get<FaceTexturing>();
+            var selection = new SectorSelection { Start = area.Start, End = area.End };
+            SectorFace first = isFloor ? SectorFace.Floor : SectorFace.Ceiling;
+            SectorFace second = isFloor ? SectorFace.Floor_Triangle2 : SectorFace.Ceiling_Triangle2;
+
+            for (int variant = 0; variant < 8; variant++)
+            {
+                TextureArea texture = FaceTextures.Tile;
+                texture.Rotate(variant % 4);
+
+                if (variant >= 4)
+                    texture.Mirror();
+
+                foreach (Room room in new[] { flat.Room, uneven.Room })
+                    texturing.TexturizeGroup(room, selection, SectorSelection.None, texture, first, subdivideWalls: false, unifyHeight: false);
+
+                for (int x = area.X0; x <= area.X1; x++)
+                {
+                    for (int z = area.Y0; z <= area.Y1; z++)
+                    {
+                        var position = new VectorInt2(x, z);
+                        Dictionary<SectorEdge, Vector2> square = FaceTextureCorners.Of(flat.Room, position, first);
+
+                        foreach (SectorFace face in new[] { first, second })
+                        {
+                            Dictionary<SectorEdge, Vector2> triangle = FaceTextureCorners.Of(uneven.Room, position, face);
+                            Assert.AreEqual(3, triangle.Count, $"{position}, {face}");
+
+                            foreach ((SectorEdge corner, Vector2 coordinate) in triangle)
+                                Assert.AreEqual(square[corner], coordinate, $"Texture {variant}, {position}, {face}, {corner}");
+                        }
+                    }
+                }
+            }
+        });
+
+    // Gives a sector one of twenty shapes with two triangles: a corner or two opposite ones moved, or a diagonal step, each with both ways to turn the diagonal.
+    private static void Shape(RoomBuilder room, int x, int z, int index, bool isFloor)
+    {
+        int shape = index / 2;
+        bool isDiagonalTurned = index % 2 == 1;
+        int height = isFloor ? Click : 10 * Click;
+        int[] corners = [height, height, height, height];
+        DiagonalSplit split = DiagonalSplit.None;
+
+        if (shape < 4)
+            corners[shape] += Click;
+        else if (shape < 6)
+            corners[shape - 4] = corners[shape - 2] = height + Click;
+        else
+            split = s_splits[shape - 6];
+
+        if (isFloor)
+            room.FloorCorners(x, z, corners[0], corners[1], corners[2], corners[3], split, isDiagonalTurned);
+        else
+            room.CeilingCorners(x, z, corners[0], corners[1], corners[2], corners[3], split, isDiagonalTurned);
+    }
+
     // Textures the flat square and the triangles alike, and compares the texture at each corner.
     private static void AssertTriangles(Level level, Room room, bool isFloor, int expectedTriangles, string name)
     {
         using var rig = SurfaceRig.Create();
-        rig.Editor.Level = level;
+        rig.Workspace.Open(level);
 
         SectorFace first = isFloor ? SectorFace.Floor : SectorFace.Ceiling;
         SectorFace second = isFloor ? SectorFace.Floor_Triangle2 : SectorFace.Ceiling_Triangle2;
 
-        Dictionary<SectorEdge, Vector2> square = Texture(rig.Editor, room, s_square, first);
+        Dictionary<SectorEdge, Vector2> square = Texture(rig.Workspace, room, s_square, first);
         Assert.AreEqual(4, square.Values.Distinct().Count());
 
         int triangles = 0;
 
         foreach (SectorFace face in new[] { first, second })
         {
-            Dictionary<SectorEdge, Vector2> triangle = Texture(rig.Editor, room, s_triangles, face);
+            Dictionary<SectorEdge, Vector2> triangle = Texture(rig.Workspace, room, s_triangles, face);
 
             if (triangle.Count == 0)
                 continue;
@@ -106,10 +181,10 @@ public class TriangleTexturingTests
         Assert.AreEqual(expectedTriangles, triangles, name);
     }
 
-    private static Dictionary<SectorEdge, Vector2> Texture(Editor editor, Room room, VectorInt2 position, SectorFace face)
+    private static Dictionary<SectorEdge, Vector2> Texture(Workspace workspace, Room room, VectorInt2 position, SectorFace face)
     {
         if (room.GetFaceShape(position.X, position.Y, face) != FaceShape.Unknown)
-            Assert.IsTrue(new FaceTexturing(editor).ApplyTextureToFace(room, position, face, FaceTextures.Tile, options: new FaceTexturingOptions(UvFixer: true, WarnAboutAttributes: false)));
+            Assert.IsTrue(workspace.Get<FaceTexturing>().ApplyTextureToFace(room, position, face, FaceTextures.Tile));
 
         return FaceTextureCorners.Of(room, position, face);
     }

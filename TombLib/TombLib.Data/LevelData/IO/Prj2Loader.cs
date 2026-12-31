@@ -28,6 +28,9 @@ namespace TombLib.LevelData.IO
             public bool IgnoreWads = false;
             public bool IgnoreTextures = false;
             public bool IgnoreSoundsCatalogs = false;
+
+            /// <summary>Whether triggers that <see cref="LoadFromPrj2OnlyObjects"/> reads come back without the objects of the level that they point at.</summary>
+            public bool IgnoreObjectLinks = false;
         }
 
         public static Level LoadFromPrj2(string filename, IProgressReporter progressReporter,CancellationToken cancelToken, Settings loadSettings)
@@ -48,20 +51,38 @@ namespace TombLib.LevelData.IO
             {
                 LevelSettingsIds levelSettingsIds = new LevelSettingsIds();
                 Level level = new Level();
-                chunkIO.ReadChunks((id, chunkSize) =>
-                {
-                    LevelSettings settings = null;
-                    if (LoadLevelSettings(chunkIO, id, filename, ref levelSettingsIds, ref settings, loadSettings, progressReporter))
-                    {
-                        cancelToken.ThrowIfCancellationRequested();
+                var newRooms = new Dictionary<long, Room>();
+                var newObjects = new Dictionary<long, ObjectInstance>();
 
-                        level.ApplyNewLevelSettings(settings);
-                        return true;
-                    }
-                    else if (LoadRooms(chunkIO, id, level, levelSettingsIds, progressReporter, cancelToken))
-                        return true;
-                    return false;
-                });
+                try
+                {
+                    chunkIO.ReadChunks((id, chunkSize) =>
+                    {
+                        LevelSettings settings = null;
+                        if (LoadLevelSettings(chunkIO, id, filename, ref levelSettingsIds, ref settings, loadSettings, progressReporter, cancelToken))
+                        {
+                            cancelToken.ThrowIfCancellationRequested();
+
+                            level.ApplyNewLevelSettings(settings);
+                            return true;
+                        }
+                        else if (LoadRooms(chunkIO, id, level, levelSettingsIds, newRooms, newObjects, progressReporter, cancelToken))
+                            return true;
+                        else if (id == Prj2Chunks.ExtensionData)
+                        {
+                            level.ExtensionParts = ExtensionParts.Read(chunkIO, chunkSize, newRooms.GetValueOrDefault, newObjects.GetValueOrDefault);
+                            return true;
+                        }
+
+                        return false;
+                    });
+
+                    levelSettingsIds.Resources?.Wait(progressReporter);
+                }
+                finally
+                {
+                    levelSettingsIds.Resources?.Dispose();
+                }
 
                 level.Settings.HasUnknownData = chunkIO.UnknownChunksFound;
                 level.HasDamagedData = chunkIO.DamagedChunksFound;
@@ -95,7 +116,10 @@ namespace TombLib.LevelData.IO
                 chunkIO.ReadChunks((id, chunkSize) =>
                 {
                     if (LoadLevelSettings(chunkIO, id, filename, ref levelSettingsIds, ref loadedObjects.Settings, loadSettings))
+                    {
+                        levelSettingsIds.Resources?.Wait();
                         return true;
+                    }
                     else if (LoadObjects(chunkIO, id, levelSettingsIds,
                         obj => { }, objectMapDictionary, null, roomLinkActions, objectLinkActions))
                         return true;
@@ -105,32 +129,10 @@ namespace TombLib.LevelData.IO
                 if (level != null)
                 {
                     // Link objects
-                    foreach (var objectLinkAction in objectLinkActions)
+                    foreach (var objectLinkAction in loadSettings.IgnoreObjectLinks ? [] : objectLinkActions)
                         try
                         {
-                            // Decode room index and truncated object hash from lookup key.
-
-                            var roomID = objectLinkAction.Key & 1023;
-                            int   hash = (int)((objectLinkAction.Key & 0xFFFFFC00) >> 10);
-                            bool found = false;
-
-                            if (level.Rooms[roomID] != null)
-                            {
-                                var objects = level.Rooms[roomID].Objects;
-                                foreach (var obj in objects)
-                                    if (hash == (obj.GetHashCode() & 0x3FFFFF))
-                                    {
-                                        objectLinkAction.Value(obj);
-                                        found = true;
-                                        break;
-                                    }
-
-                                if (!found)
-                                    throw new InvalidDataException();
-                            }
-                            else
-                                throw new InvalidDataException();
-
+                            objectLinkAction.Value(CopiedObjectIds.Find(level, (int)objectLinkAction.Key) ?? throw new InvalidDataException());
                         }
                         catch (Exception exc)
                         {
@@ -164,9 +166,10 @@ namespace TombLib.LevelData.IO
             public Dictionary<long, ImportedGeometry> ImportedGeometries { get; set; } = new Dictionary<long, ImportedGeometry>();
             public Dictionary<long, LevelTexture> LevelTextures { get; set; } = new Dictionary<long, LevelTexture>();
             public Dictionary<long, EventSet> VolumeEventSets { get; set; } = new Dictionary<long, EventSet>();
+            public LevelResourceLoading? Resources { get; set; }
         }
 
-        private static bool LoadLevelSettings(ChunkReader chunkIO, ChunkId idOuter, string thisPath, ref LevelSettingsIds levelSettingsIdsOuter, ref LevelSettings settingsOuter, Settings loadingSettings, IProgressReporter? progressReporter = null)
+        private static bool LoadLevelSettings(ChunkReader chunkIO, ChunkId idOuter, string thisPath, ref LevelSettingsIds levelSettingsIdsOuter, ref LevelSettings settingsOuter, Settings loadingSettings, IProgressReporter? progressReporter = null, CancellationToken cancelToken = default)
         {
             if (idOuter != Prj2Chunks.Settings)
                 return false;
@@ -766,6 +769,8 @@ namespace TombLib.LevelData.IO
                 }
                 else if (id == Prj2Chunks.MovementProfile)
                     settings.MovementProfile = Prj2MovementProfileChunk.Read(chunkIO);
+                else if (id == Prj2Chunks.IgnoredFindings)
+                    settings.IgnoredFindings = Prj2IgnoredFindingsChunk.Read(chunkIO);
                 else if (id == Prj2Chunks.LaraCanCrawl)
                     settings.LaraCanCrawl = chunkIO.ReadChunkBool(chunkSize);
                 else if (id == Prj2Chunks.OnlySquareSurfaces)
@@ -775,27 +780,26 @@ namespace TombLib.LevelData.IO
                 return true;
             });
 
-            // Load wads
+            // The files are read while the rooms are
+            var resources = new LevelResourceLoading(settings, cancelToken);
+
             progressReporter?.ReportInfo("Loading wads into level");
             if (!loadingSettings.IgnoreWads)
-                Parallel.ForEach(WadsToLoad, wad =>
-                    wad.Key.SetPath(settings, wad.Value));
+                resources.Add(WadsToLoad);
 
-            // Load sound catalogs
             progressReporter?.ReportInfo("Loading sound catalogs into level");
             if (!loadingSettings.IgnoreSoundsCatalogs)
-                Parallel.ForEach(SoundsCatalogsToLoad, catalog =>
-                    catalog.Key.SetPath(settings, catalog.Value));
+                resources.Add(SoundsCatalogsToLoad);
 
-            // Load level textures
             progressReporter?.ReportInfo("Loading textures into level");
             if (!loadingSettings.IgnoreTextures)
-                Parallel.ForEach(levelTexturesToLoad, levelTexture =>
-                    levelTexture.Key.SetPath(settings, levelTexture.Value));
+                resources.Add(levelTexturesToLoad);
 
-            // Load imported geoemtries
             progressReporter?.ReportInfo("Loading imported geometry into level");
-            settings.ImportedGeometryUpdate(importedGeometriesToLoad);
+            resources.Add(importedGeometriesToLoad);
+
+            resources.Start();
+            levelSettingsIds.Resources = resources;
 
             // Apply settings
             levelSettingsIdsOuter = levelSettingsIds;
@@ -803,16 +807,14 @@ namespace TombLib.LevelData.IO
             return true;
         }
 
-        private static bool LoadRooms(ChunkReader chunkIO, ChunkId idOuter, Level level, LevelSettingsIds levelSettingsIds, IProgressReporter progressReporter, CancellationToken cancelToken)
+        private static bool LoadRooms(ChunkReader chunkIO, ChunkId idOuter, Level level, LevelSettingsIds levelSettingsIds,
+            Dictionary<long, Room> newRooms, Dictionary<long, ObjectInstance> newObjects, IProgressReporter progressReporter, CancellationToken cancelToken)
         {
             if (idOuter != Prj2Chunks.Rooms)
                 return false;
 
             List<KeyValuePair<long, Action<Room>>> roomLinkActions = new List<KeyValuePair<long, Action<Room>>>();
-            Dictionary<long, Room> newRooms = new Dictionary<long, Room>();
-
             List<KeyValuePair<long, Action<ObjectInstance>>> objectLinkActions = new List<KeyValuePair<long, Action<ObjectInstance>>>();
-            Dictionary<long, ObjectInstance> newObjects = new Dictionary<long, ObjectInstance>();
             var diagonalGhostBlocks = new HashSet<GhostBlockInstance>();
 
             progressReporter?.ReportInfo("Loading rooms");
@@ -1046,6 +1048,8 @@ namespace TombLib.LevelData.IO
                                 });
                             return true;
                         });
+                    else if (id2 == Prj2Chunks.RoomAddedFaces)
+                        Prj2AddedFacesChunk.Read(chunkIO, room, levelSettingsIds.LevelTextures);
 
                     // Read room properties
                     else if (id2 == Prj2Chunks.RoomAmbientLight)
@@ -1153,6 +1157,8 @@ namespace TombLib.LevelData.IO
                         room.Properties.Locked = chunkIO.ReadChunkBool(chunkSize2);
                     else if (id2 == Prj2Chunks.RoomHidden)
                         room.Properties.Hidden = chunkIO.ReadChunkBool(chunkSize2);
+                    else if (id2 == Prj2Chunks.IgnoredFindings)
+                        room.IgnoredFindings = Prj2IgnoredFindingsChunk.Read(chunkIO);
                     else if (id2 == Prj2Chunks.RoomAlternate)
                     {
                         short alternateGroup = 1;
@@ -1461,7 +1467,12 @@ namespace TombLib.LevelData.IO
                     var instance = new SpriteInstance();
                     instance.Position = chunkIO.Raw.ReadVector3();
                     var absIndex = chunkIO.Raw.ReadUInt16();
-                    objectLinkActions.Add(new KeyValuePair<long, Action<ObjectInstance>>(-1, o => instance.SetSequenceAndFrame(absIndex)));
+                    objectLinkActions.Add(new KeyValuePair<long, Action<ObjectInstance>>(-1, o =>
+                    {
+                        // The number counts the sprites of all wads
+                        levelSettingsIds.Resources?.Wait();
+                        instance.SetSequenceAndFrame(absIndex);
+                    }));
                     addObject(instance);
                     newObjects.TryAdd(objectID, instance);
                 }
@@ -2114,10 +2125,19 @@ namespace TombLib.LevelData.IO
             {
                 if (restoreArgumentNames)
                 {
-                    // Restore argument names for old chunk version.
+                    // The old chunk version has no names, only the order of the function.
                     var function = ScriptingUtils.NodeFunctions.First(f => f.Signature == node.Function);
-                    for (int i = 0; i < node.Arguments.Count; i++)
+                    int knownCount = Math.Min(node.Arguments.Count, function.Arguments.Count);
+
+                    for (int i = 0; i < knownCount; i++)
                         node.Arguments[i] = new TriggerNodeArgument() { Name = function.Arguments[i].Name, Value = node.Arguments[i].Value };
+
+                    if (node.Arguments.Count != function.Arguments.Count)
+                    {
+                        logger.Warn("Node '" + node.Name + "' was saved without argument names and '" + node.Function + "' has another number of arguments now. Check its values.");
+                        node.Arguments.RemoveRange(knownCount, node.Arguments.Count - knownCount);
+                        node.FixArguments(function);
+                    }
                 }
                 else
                 {

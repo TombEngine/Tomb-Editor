@@ -1,6 +1,6 @@
 using System.Numerics;
-using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
+using TombEditor.Notifications;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
@@ -21,7 +21,7 @@ public sealed class ClipboardInteractiveCommandsTests
         SectorRegion region = new SectorRegion(new RectangleInt2(2, 2, 3, 3)).Without(new VectorInt2(3, 3));
 
         scenario.Room1.Sectors[2, 2].Floor.SetHeight(SectorEdge.XnZn, 512);
-        scenario.Editor.SelectedSectors = new SectorSelection { Region = region };
+        scenario.Workspace.Selection.SelectSectors(new SectorSelection { Region = region });
 
         AssertNothingIsCut(scenario);
     }
@@ -33,7 +33,7 @@ public sealed class ClipboardInteractiveCommandsTests
         var geometry = new ImportedGeometryInstance();
 
         scenario.Room1.AddObject(scenario.Level, geometry);
-        scenario.Editor.SelectedObject = geometry;
+        scenario.Workspace.Selection.SelectObject(geometry);
 
         AssertNothingIsCut(scenario);
     }
@@ -45,7 +45,7 @@ public sealed class ClipboardInteractiveCommandsTests
         var geometry = new ImportedGeometryInstance { Position = new Vector3(1024.0f) };
 
         scenario.Room1.AddObject(scenario.Level, geometry);
-        scenario.Editor.SelectedObject = new ObjectGroup([scenario.Light, geometry]);
+        scenario.Workspace.Selection.SelectObject(new ObjectGroup([scenario.Light, geometry]));
 
         AssertNothingIsCut(scenario);
     }
@@ -55,11 +55,11 @@ public sealed class ClipboardInteractiveCommandsTests
         string before = scenario.Fingerprint;
         int messages = 0;
 
-        scenario.Editor.EditorEventRaised += raised => messages += raised is Editor.MessageEvent ? 1 : 0;
-        ClipboardInteractiveCommands.Cut(new CommandArgs(null, scenario.Editor));
+        scenario.Workspace.Hear(raised => messages += raised is NotificationPostedMessage ? 1 : 0);
+        scenario.Workspace.Get<ClipboardInteractiveCommands>().Cut();
 
         Assert.IsTrue(before == scenario.Fingerprint, "The level changed.");
         Assert.AreEqual(1, messages);
-        Assert.IsFalse(scenario.Editor.UndoManager.UndoPossible);
+        Assert.IsFalse(scenario.Workspace.Undo.UndoPossible);
     }
 }

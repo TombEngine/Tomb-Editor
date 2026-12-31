@@ -105,15 +105,12 @@ All of this comes from reading. "Proven" means proven by the code path, not by a
 - Kind: inconsistent. Severity: minor. When: after. Proven. Effort S, no risk.
 - Where: EditorActions.cs:3406-3412.
 
-**18. 29 `I...Services` interfaces with one implementation each**
-- Kind: over-engineered. Severity: none. When: after. Proven. Effort M, low risk.
-- Where: TombEditor/Commands/**/I*Services.cs, 1,283 lines. Not one is named in Tests/.
-- What: the interfaces repeat every signature and carry the docs; the classes say `<inheritdoc />`. A change to one command touches both.
-- Suggestion: move the docs into the classes, register the classes, and delete the interfaces. Largest: IObjectServices, IRoomServices, ISectorServices, ITexturingServices. Keep the interfaces with real doubles in the tests: IGameLauncher, IRecentLevelFiles, IClipboardQuery, IGraphicsDeviceSource.
-
 **19. Two ways to capture the state of the same object for undo**
 - Kind: structure. Severity: none today (no property is lost now). When: after. Proven. Effort M, medium risk (undo).
-- Where: `ChangeObjectPropertyUndoInstance` (Undo.cs:279-409: an `object[]` read back by index and cast) against `ObjectStateCaptures` with `ObjectStateUndoInstance`. Users of the old one: CameraServices.cs:122, LightServices.cs:199, ObjectServices.cs:632, FlybyCameraEditing.cs:36, EditorActions.cs:206, 803, 2566, 2579, 2590, 2609, MoveableWindowViewModel.cs:93, StaticWindowViewModel.cs:170, PaletteGrid:179, FlybyTimelineViewModel.Properties.cs:101 and .Selection.cs:354.
+- Where: `ChangeObjectPropertyUndoInstance` (Undo.cs:279-409: an `object[]` read back by index and cast) against
+  `ObjectStateCaptures` with `ObjectStateUndoInstance`. Users of the old one: ObjectServices.cs:632,
+  FlybyCameraEditing.cs:36, EditorActions.cs:206, 803, 2566, 2579, 2590, 2609, MoveableWindowViewModel.cs:93,
+  StaticWindowViewModel.cs:170, PaletteGrid:179, FlybyTimelineViewModel.Properties.cs:101 and .Selection.cs:354.
 - What: a new property must be added in two places; the old one already misses camera, memo and the play mode of a sound source.
 - Keep: `ObjectStateCaptures`; add the wad object id for moveables and statics and one `PushObjectState(obj)` helper. Do it with 3.
 
@@ -138,44 +135,14 @@ All of this comes from reading. "Proven" means proven by the code path, not by a
 - Where: `CommandHandler.GetCommand(string, CommandArgs)`, `GetCommand(string, Func<CommandArgs>)` and `ResolveCommandArgs` in TombEditor/CommandHandler.cs; `CommandArgs.KeyData` (Commands/CommandArgs.cs:16), used only by them; `backupPos` (Undo.cs:430); `newLevelSettings` (RoomClipboardData.cs:150); `newAlternateRoomIndex` (EditorActions.cs:2390).
 - An unused `IWindowOwner owner` in EditorActions.cs at 1367, 2445, 2495, 3251, 3286, 3294, 3314, 3363, 3397, 3415.
 
-**24. The rule that switches the game version for a wad is written twice**
-- Kind: structure. Severity: none today. When: after. Proven. Effort M, medium risk.
-- Where: LevelSetupServices.cs:495-525 (agent) and EditorActions.cs:2983-3022 (user). Adding a wad also has two paths.
-- Suggestion: one rule in Core that returns the new version and the notes; both callers show it in their own way.
-
-**25. The lists of what changed are built in three ways**
-- Kind: inconsistent. Severity: none. When: after. Proven. Effort S, low risk.
-- Where: `AddIf` in ChangedValues.cs (ObjectPropertyEdit, RoomServices); its own `AddIfChanged` in LightSettingsRules; manual `if ... changed.Add` in CameraServices, VolumeServices, TriggerServices, ImportedGeometryServices, LevelSetupServices.
-- Keep: `AddIf`.
-
-**26. The two "set-flag" commands do not do the same**
-- Kind: inconsistent. Severity: minor (an agent that repeats a call turns the flag off again). When: after. Proven. Effort S, low risk.
-- Where: `sectors.set-flag` only toggles (SectorCommandArguments.cs:284, SectorServices.cs:371-393); `rooms.set-flag` takes an optional value (RoomCommandArguments.cs:261, RoomServices.cs:374).
-- Keep: the optional value of the rooms command.
-
-**27. The settings change is wrapped by hand in about 14 places**
+**28. A small rule that exists twice**
 - Kind: structure. Severity: none. When: after. Proven. Effort S, low risk.
-- Where: `EnsureNoChangePending` followed by `UpdateLevelSettingsWithUndo` in ImportedGeometryServices.cs:110, the Rules services :100, LevelBuildServices.cs:222, TexturingServices.cs:349, 387, 421, 441, 514, 551, LevelSetupServices.cs:221, 293, 313, 339, 359.
-- Suggestion: one method that does both, so no new command can forget the check.
+- Where: the script id allocation (EditorActions.cs:1232-1250 and 1253-1285).
 
-**28. Small rules that exist twice**
-- Kind: structure. Severity: none. When: after. Proven. Effort S, low risk.
-- Where: the tint check (ImportedGeometryServices.cs:25, 285 and ObjectPropertyEdit.cs:413); the colour check (LevelSetupServices.cs:662 and LightSettingsRules.cs:131); `MaxLoadedFiles` (TexturingServices.cs:47 and LevelSetupServices.cs:30); `CheckNotLoaded` (TexturingServices.cs:744 and LevelSetupServices.cs:691); the script id allocation (EditorActions.cs:1232-1250 and 1253-1285).
-
-**29. The contributor base repeats one chain six times, and the interactive table only forwards**
+**29. The interactive table only forwards**
 - Kind: over-engineered. Severity: none. When: after. Proven. Effort S, low risk.
-- Where: TombEditor/Commands/CommandGroupContributor.cs (title, category, description in six factory methods); InteractiveCommandTable (49 lines around one `Action`).
-- Suggestion: one private `Describe`; let the table own its list and the check for duplicate names.
-
-**30. Seven or eight files for a group with one command**
-- Kind: over-engineered. Severity: none. When: after. Proven. Effort S-M, low risk.
-- Where: LevelGuide, AgentSession, Seams, Blueprints, Placeables, Playability under TombEditor/Commands/.
-- Suggestion: after 18, keep ids, arguments and results of such a group in one file. Leave the large groups as they are.
-
-**31. The remarks of `TombEditorAgentRules` retell the command lists by hand**
-- Kind: readability. Severity: none. When: after. Proven. Effort S, no risk.
-- Where: TombEditor/Agent/TombEditorAgentRules.cs:37-102.
-- What: 65 dense lines name the commands that the pinned lists below already hold; they will go stale. Keep the reasons (selection, history, what is left out) and drop the lists.
+- Where: TombEditor/Commands/InteractiveCommandTable.cs (49 lines around one `Action`).
+- Suggestion: let the table own its list and the check for duplicate names.
 
 **32. Remarks that tell the past**
 - Kind: remains. Severity: none. When: after. Proven. Effort S, no risk.

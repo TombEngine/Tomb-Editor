@@ -7,7 +7,7 @@ using Nickelony.Toolkit.Undo.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.Workbench.AgentBridge;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
@@ -15,23 +15,17 @@ using TombLib.WPF.Services.Abstract;
 namespace WadTool.Commands;
 
 /// <summary>
-/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, with their keys, and makes every command run (of the menus, the keys and the agents) one undo step.
+/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, with their keys, and makes every run of a command of WadTool (of the menus and the keys) one undo step.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The host calls <see cref="CreateCommands"/> with itself, which is where the group source is added: a group opens for every run of a command that may change the wad, on the runner of
-/// the host and on the runner that the agent bridge creates with <see cref="CommandHost.CreateRunner"/>, because both open their groups through the host. The step is named by the title of
-/// the command, and by the title with a label when an agent started the run (<see cref="AgentRunOrigin"/>).
+/// The host calls <see cref="CreateCommands"/> with itself, which is where the group source is added: a group opens for every run of a command that may change the wad. The step is
+/// named by the title of the command. The commands of the extensions open none: one of them can go on for long while the user works and undoes, so its changes find their step themselves
+/// (<see cref="History.WadHistory.RunWhole"/>).
 /// </para>
 /// <para>
-/// A batch of the agent bridge (the <c>run_batch</c> tool) opens one step for all its runs through <see cref="UndoCommandSet.BeginBatch(string)"/>, which the host takes as a batch source:
-/// the group of each run joins it, so the batch is one step, named by the title of the batch with the label of an agent, which the runner keeps or takes back whole. The two undo commands
-/// open no group, so a batch that holds one ends before it runs.
-/// </para>
-/// <para>
-/// Both commands are Editor commands (<see cref="KeyScope.Editor"/>): they work while the focus is in the destination tree and not in a text input (see <see cref="WadTreeFocus"/>), so a text
-/// box keeps its Ctrl+Z. The main window had no undo key before: the animation editor and the mesh editor have their own, which work in their own windows. The keys are Ctrl+Z for Undo, and
-/// Ctrl+Y and Ctrl+Shift+Z for Redo.
+/// The keys work wherever the focus is in the main window but not in a text input (<see cref="KeyScope.OutsideText"/>), so a text box keeps its Ctrl+Z. The animation editor and the mesh
+/// editor have an undo of their own, which works in their own windows. The keys are Ctrl+Z for Undo, and Ctrl+Y and Ctrl+Shift+Z for Redo.
 /// </para>
 /// </remarks>
 public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingContributor
@@ -39,16 +33,13 @@ public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingCon
     private readonly UndoCommandSet _undo;
     private readonly UndoTracker _tracker;
     private readonly ILocalizationService _text;
-    private readonly UserRunActivity _activity;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolUndoContributor"/> class.</summary>
     /// <param name="undo">The undo and redo commands over the history of the destination wad.</param>
     /// <param name="tracker">The tracker whose active history the commands follow, which names the next step in their titles.</param>
     /// <param name="text">The texts of the titles.</param>
-    /// <param name="activity">Counts the runs of the user, which the agent bridge reads; it is a source of groups of the host beside the undo groups.</param>
-    public WadToolUndoContributor(UndoCommandSet undo, UndoTracker tracker, ILocalizationService text, UserRunActivity activity)
+    public WadToolUndoContributor(UndoCommandSet undo, UndoTracker tracker, ILocalizationService text)
     {
-        _activity = activity;
         _undo = undo;
         _tracker = tracker;
         _text = text;
@@ -65,8 +56,6 @@ public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingCon
             throw new InvalidOperationException("The undo commands are registered by the command host, which opens the undo groups of the runs.");
 
         host.AddUndoGroupSource(BeginGroup);
-        host.AddUndoGroupSource(_activity.Begin);
-        host.AddBatchUndoSource(BeginBatch);
         _undo.Attach(host.Runner);
 
         return [.. _undo.Commands.Select(Localize)];
@@ -75,28 +64,24 @@ public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingCon
     /// <inheritdoc />
     public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
     {
-        yield return WorkbenchKeyBinding.Create(UndoCommandSet.UndoCommandId, KeyScope.Editor, primary.Stroke(KeyCode.Z));
+        yield return WorkbenchKeyBinding.Create(UndoCommandSet.UndoCommandId, KeyScope.OutsideText, primary.Stroke(KeyCode.Z));
         yield return WorkbenchKeyBinding.Create(
             UndoCommandSet.RedoCommandId,
-            KeyScope.Editor,
+            KeyScope.OutsideText,
             primary.Stroke(KeyCode.Y),
             primary.Stroke(KeyCode.Z, KeyModifiers.Shift));
     }
 
-    // The group of a run is named by the title of the command; the two undo commands open none. A run of an agent has the label in front, which the Edit menu then shows.
+    // The group of a run is named by the title of the command; the two undo commands and the commands of the extensions open none.
     private IDisposable? BeginGroup(CommandDescriptor descriptor)
     {
-        if (descriptor.Id == UndoCommandSet.UndoCommandId || descriptor.Id == UndoCommandSet.RedoCommandId)
+        if (descriptor.Id == UndoCommandSet.UndoCommandId || descriptor.Id == UndoCommandSet.RedoCommandId || ExtensionCommands.IsExtensionCommand(descriptor.Id))
             return null;
 
         string title = (string.IsNullOrWhiteSpace(descriptor.Title) ? descriptor.Id : descriptor.Title).TrimEnd('.');
 
-        return _tracker.BeginGroup(AgentRunOrigin.IsAgentRun ? _text.Format("~WadToolCommands.UndoAgentRun", title) : title);
+        return _tracker.BeginGroup(title);
     }
-
-    // The step of a batch is named as the group of a run is: by its title, with the label in front when an agent runs it.
-    private ICommandUndoHandle? BeginBatch(string title)
-        => _undo.BeginBatch(AgentRunOrigin.IsAgentRun ? _text.Format("~WadToolCommands.UndoAgentRun", title) : title);
 
     // The title, the category and the title with the next step ("Undo Delete selected objects") speak the language of the program; the Toolkit makes the last one in English.
     private CommandDescriptor Localize(CommandDescriptor descriptor)

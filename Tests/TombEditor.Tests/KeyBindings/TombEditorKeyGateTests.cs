@@ -7,7 +7,8 @@ using System.Windows.Input;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.FlybyTimeline.UI;
-using TombEditor.Services;
+using TombEditor.Tests.Infrastructure;
+using TombEditor.Viewport;
 using TombLib.Workbench.Wpf.Input;
 
 namespace TombEditor.Tests.KeyBindings;
@@ -95,13 +96,13 @@ public class TombEditorKeyGateTests
                 bool flyMode = false;
                 bool previewMode = false;
 
-                var mode = new Mock<IEditorMode>();
+                var camera = new Mock<IKeyGateCamera>();
 
-                mode.SetupGet(static editor => editor.FlyMode).Returns(() => flyMode);
-                mode.SetupGet(static editor => editor.CameraPreviewMode).Returns(() => previewMode ? CameraPreviewType.Static : CameraPreviewType.None);
+                camera.SetupGet(static camera => camera.FlyMode).Returns(() => flyMode);
+                camera.SetupGet(static camera => camera.IsPreviewing).Returns(() => previewMode);
 
                 IInputElement? focused = null;
-                var gate = new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => focused);
+                var gate = new TombEditorKeyGate(camera.Object, rig.Keys, rig.Focus, () => focused);
                 var seen = new HashSet<KeyGateDecision>();
                 int compared = 0;
 
@@ -117,7 +118,7 @@ public class TombEditorKeyGateTests
 
                         foreach (Press press in s_presses)
                         {
-                            mode.Invocations.Clear();
+                            camera.Invocations.Clear();
 
                             KeyEventArgs e = SyntheticKeyEvents.KeyDown(source, press.Key, press.Modifiers);
                             KeyGateDecision decision = gate.Check(e);
@@ -133,7 +134,7 @@ public class TombEditorKeyGateTests
                             Assert.AreEqual(expected.Swallowed, IsSwallowed(decision), context + ": swallowed");
                             Assert.AreEqual(expected.RanHotkeys, RunsCommands(decision), context + ": commands run");
 
-                            mode.Verify(static editor => editor.ToggleCameraPreview(false, null), expected.LeftPreview ? Times.Once() : Times.Never(), context + ": the preview ends");
+                            camera.Verify(static camera => camera.EndPreview(), expected.LeftPreview ? Times.Once() : Times.Never(), context + ": the preview ends");
 
                             seen.Add(decision);
                             compared++;
@@ -162,7 +163,7 @@ public class TombEditorKeyGateTests
             {
                 PresentationSource source = OffscreenWindow.GetSource(window);
                 var list = new ComboBox();
-                var gate = new TombEditorKeyGate(static () => null, rig.Keys, rig.Focus, () => list);
+                var gate = new TombEditorKeyGate(Mock.Of<IKeyGateCamera>(), rig.Keys, rig.Focus, () => list);
 
                 rig.FocusedElement = list;
 
@@ -191,11 +192,11 @@ public class TombEditorKeyGateTests
             try
             {
                 PresentationSource source = OffscreenWindow.GetSource(window);
-                var mode = new Mock<IEditorMode>();
+                var camera = new Mock<IKeyGateCamera>();
 
-                mode.SetupGet(static editor => editor.FlyMode).Returns(true);
+                camera.SetupGet(static camera => camera.FlyMode).Returns(true);
 
-                var gate = new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => null);
+                var gate = new TombEditorKeyGate(camera.Object, rig.Keys, rig.Focus, () => null);
 
                 Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Z, ModifierKeys.Shift)), "The default key of ToggleFlyMode.");
                 Assert.AreEqual(KeyGateDecision.Ignore, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.F9)), "Another key is dropped.");
@@ -225,22 +226,22 @@ public class TombEditorKeyGateTests
             try
             {
                 PresentationSource source = OffscreenWindow.GetSource(window);
-                var mode = new Mock<IEditorMode>();
+                var camera = new Mock<IKeyGateCamera>();
 
-                mode.SetupGet(static editor => editor.CameraPreviewMode).Returns(CameraPreviewType.Static);
+                camera.SetupGet(static camera => camera.IsPreviewing).Returns(true);
 
-                var gate = new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => null);
+                var gate = new TombEditorKeyGate(camera.Object, rig.Keys, rig.Focus, () => null);
 
                 Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.F8)), "F8 is the key of PreviewCamera.");
                 Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Z, ModifierKeys.Shift)), "Shift+Z is the key of ToggleFlyMode, which ends the preview and flies.");
                 Assert.AreEqual(KeyGateDecision.Handle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Q)), "Every other key is consumed.");
                 Assert.AreEqual(KeyGateDecision.Handle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Left)), "The arrow keys too: the preview has no camera to move.");
 
-                mode.Verify(static editor => editor.ToggleCameraPreview(false, null), Times.Never());
+                camera.Verify(static camera => camera.EndPreview(), Times.Never());
 
                 Assert.AreEqual(KeyGateDecision.Handle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Escape)));
 
-                mode.Verify(static editor => editor.ToggleCameraPreview(false, null), Times.Once());
+                camera.Verify(static camera => camera.EndPreview(), Times.Once());
             }
             finally
             {
@@ -250,32 +251,25 @@ public class TombEditorKeyGateTests
     }
 
     [TestMethod]
-    public void WithNoEditorThereIsNoFlyModeAndNoPreview_ButTheOtherRulesApply()
+    public void TheGateReadsTheCameraOfThe3DView_AndEndsItsPreview()
     {
-        StaUiThread.Run(() =>
-        {
-            using var rig = TombEditorKeyRig.Create(KeyboardLayout.Qwerty);
-            Window window = OffscreenWindow.Create();
+        using var workspace = Workspace.Create();
+        var viewport = workspace.Get<IViewportService>();
+        var requests = workspace.Get<ICameraRequests>();
+        var view = new RecordingCameraView();
+        using IDisposable attachment = workspace.Get<CameraRequests>().Attach(view);
+        var camera = new KeyGateCamera(viewport, requests);
 
-            try
-            {
-                PresentationSource source = OffscreenWindow.GetSource(window);
-                IInputElement? focused = null;
-                var gate = new TombEditorKeyGate(static () => null, rig.Keys, rig.Focus, () => focused);
+        Assert.AreEqual((false, false), (camera.FlyMode, camera.IsPreviewing));
 
-                Assert.AreEqual(KeyGateDecision.DispatchAndPassOn, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Q)));
+        viewport.SetFlyMode(true);
+        viewport.SetCameraPreview(CameraPreviewType.Static);
 
-                focused = new TextBox();
-                rig.FocusedElement = focused;
+        Assert.AreEqual((true, true), (camera.FlyMode, camera.IsPreviewing));
 
-                Assert.AreEqual(KeyGateDecision.Ignore, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Q)), "The text rule applies without an editor too.");
-                Assert.AreEqual(KeyGateDecision.DispatchAndHandle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.C, ModifierKeys.Alt)));
-            }
-            finally
-            {
-                window.Close();
-            }
-        });
+        camera.EndPreview();
+
+        CollectionAssert.AreEqual(new[] { "preview False" }, view.Requests);
     }
 
     [TestMethod]
@@ -290,12 +284,12 @@ public class TombEditorKeyGateTests
             Window window = OffscreenWindow.Create();
             bool flyMode = false;
             bool previewMode = false;
-            var mode = new Mock<IEditorMode>();
+            var camera = new Mock<IKeyGateCamera>();
 
-            mode.SetupGet(static editor => editor.FlyMode).Returns(() => flyMode);
-            mode.SetupGet(static editor => editor.CameraPreviewMode).Returns(() => previewMode ? CameraPreviewType.Static : CameraPreviewType.None);
+            camera.SetupGet(static camera => camera.FlyMode).Returns(() => flyMode);
+            camera.SetupGet(static camera => camera.IsPreviewing).Returns(() => previewMode);
 
-            var router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
+            var router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(camera.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
             int bound = 0;
             int mustHaveRun = 0;
 

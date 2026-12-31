@@ -5,6 +5,7 @@ using TombEditor.Rendering;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Seams;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -569,6 +570,39 @@ public sealed class LevelRendererTests
         AssertNoValidationErrors(device);
     }
 
+    [TestMethod]
+    [DataRow(EditorMode.Geometry)]
+    [DataRow(EditorMode.FaceEdit)]
+    [DataRow(EditorMode.Lighting)]
+    [DataRow(EditorMode.ObjectPlacement)]
+    public void ABrushAndHighlightedSectors_AreShownInEveryMode(EditorMode mode)
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        Room room = level.Rooms[0];
+        Vector3 middle = room.WorldPos + new Vector3(3.5f * Level.SectorSizeUnit, 0, 3.5f * Level.SectorSizeUnit);
+        var colors = new SectorColoringInfo(new ColorScheme { ColorFloor = new Vector4(0.2f, 0.4f, 0.6f, 1) });
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint plain = Sample(default, null);
+
+        Assert.AreNotEqual(plain, Sample(default, 400.0f));
+        Assert.AreNotEqual(plain, Sample(new RectangleInt2(3, 3, 3, 3), null));
+        Assert.AreEqual(plain, Sample(new RectangleInt2(1, 1, 2, 2), 10.0f));
+        AssertNoValidationErrors(device);
+
+        uint Sample(RectangleInt2 highlight, float? radius)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, highlight, default, colors, false, false, false, false, false, false, false,
+                false, false, false, false, mode, 1.0f / 1024.0f,
+                brush: radius is { } size ? (1, new Vector4(middle, size), new Vector4(Vector3.One, 0.25f), -1) : null);
+            byte[] pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 14) * 4) & 0xFFFFFF;
+        }
+    }
+
     private static (Level Level, ArcBallCamera Camera, Matrix4x4 Projection) CreateRedFloor()
     {
         var level = Level.CreateSimpleLevel();
@@ -601,7 +635,7 @@ public sealed class LevelRendererTests
         var room = level.Rooms[0];
         var tile = room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor);
         tile.BlendMode = mode;
-        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, false);
+        room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), tile);
 
         using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
@@ -657,7 +691,7 @@ public sealed class LevelRendererTests
             TexCoord2 = new Vector2(320, 16),
             TexCoord3 = new Vector2(0, 16)
         };
-        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, false);
+        room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), tile);
         using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, 65, 65);
@@ -679,7 +713,7 @@ public sealed class LevelRendererTests
         CollectionAssert.AreEqual(warning, Draw(TRVersion.Game.TR4));
 
         tile.ParentArea = new Rectangle2(400, 0, 512, 16);
-        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, false);
+        room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), tile);
         renderer.InvalidateRoomTextures(room);
         CollectionAssert.AreEqual(warning, Draw(TRVersion.Game.TombEngine));
         AssertNoValidationErrors(device);
@@ -712,10 +746,9 @@ public sealed class LevelRendererTests
 
         void Paint(bool doubleSided, BlendMode blend)
         {
-            bool previous = tile.DoubleSided;
             tile.DoubleSided = doubleSided;
             tile.BlendMode = blend;
-            room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, previous);
+            room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), tile);
             renderer.InvalidateRoomTextures(room);
         }
 
@@ -770,6 +803,39 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    public void AMarkedSector_HasTheColorOfTheMarkOnItsFloorAndInTheGrid()
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        Room room = level.Rooms[0];
+        room.Sectors[3, 3].Flags = SectorFlags.Box;
+        var scheme = new ColorScheme { ColorBox = new Vector4(0, 0, 1, 1) };
+        var colors = new SectorColoringInfo(scheme);
+
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        Check(scheme.ColorBox, 0x0000FFu);
+        colors.FindMark = (markedRoom, x, z) => markedRoom == room && (x, z) == (3, 3) ? new Vector4(0, 1, 0, 1) : null;
+        Check(new Vector4(0, 1, 0, 1), 0x00FF00u);
+        colors.FindMark = null;
+        Check(scheme.ColorBox, 0x0000FFu);
+        AssertNoValidationErrors(device);
+
+        void Check(Vector4 expected, uint rgb)
+        {
+            Assert.AreEqual(expected, colors.GetColors(scheme, room, 3, 3, false)!.Single(static tile => tile.Shape == SectorColoringShape.Rectangle).Color);
+
+            renderer.InvalidateSectorColors();
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false,
+                false, false, false, false, EditorMode.Geometry, 1.5f / 1024.0f);
+            byte[] pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            Assert.AreEqual(rgb, BitConverter.ToUInt32(pixels, (32 * 65 + 12) * 4) & 0xFFFFFF);
+        }
+    }
+
+    [TestMethod]
     public void GeometrySelectionChangesArrowsAndRoomsWithoutRebuildingTheFloor()
     {
         var (level, camera, projection) = CreateRedFloor();
@@ -802,6 +868,143 @@ public sealed class LevelRendererTests
         }
 
         CollectionAssert.AreEqual(floor, Draw(room, ArrowType.EdgeN, default));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TheSoftEdgeOfAGrateShowsTheRoomBehindItAndNotTheBackground(bool grateFirst)
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        var below = level.Rooms[0];
+        var above = new Room(level, below.NumXSectors, below.NumZSectors, Vector3.One, "Grate")
+        {
+            Position = below.Position + new VectorInt3(0, 256, 0)
+        };
+        level.AssignRoomToFree(above);
+
+        // One see-through column between solid green ones.
+        var grate = ImageC.CreateNew(8, 8);
+
+        for (int y = 0; y < grate.Height; y++)
+        {
+            for (int x = 0; x < grate.Width; x++)
+                grate.SetPixel(x, y, 0, 255, 0, x == 4 ? (byte)0 : (byte)255);
+        }
+
+        above.Sectors[3, 3].SetFaceTexture(SectorFace.Floor, new TextureArea
+        {
+            Texture = new WadTexture(grate),
+            TexCoord1 = new Vector2(8, 0),
+            TexCoord2 = new Vector2(8, 8),
+            TexCoord3 = new Vector2(0, 8)
+        });
+        above.BuildGeometry();
+
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 128, 128);
+
+        byte[] Draw(bool bilinear)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(128, 128), projection, below,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                false, false, false, false, false, false, false, EditorMode.FaceEdit, 10, bilinearFilter: bilinear);
+            Room[] rooms = grateFirst ? [above, below] : [below, above];
+            return surface.Draw(Vector4.UnitZ, commands => renderer.RenderFrame(commands, scene, rooms));
+        }
+
+        foreach (bool bilinear in new[] { false, true })
+        {
+            var pixels = Draw(bilinear).Chunk(4).Select(pixel => (Red: pixel[2], Green: pixel[1], Blue: pixel[0])).ToArray();
+
+            Assert.IsTrue(pixels.All(pixel => pixel.Blue == 0), "The background shows through.");
+            Assert.IsTrue(pixels.Any(pixel => pixel is { Red: 0, Green: 255 }), "The grate is missing.");
+            Assert.IsTrue(pixels.Any(pixel => pixel is { Red: > 200, Green: < 55 }), "The room below is missing.");
+            Assert.AreEqual(bilinear, pixels.Any(pixel => pixel is { Red: > 50, Green: > 50 }), "Only the filter mixes the two.");
+        }
+
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void SectorArrowsStaySmoothWithoutViewportFiltering()
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 128, 128);
+
+        byte[] Draw(ArrowType arrow, bool bilinear)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(128, 128), projection, room,
+                new RectangleInt2(3, 3, 3, 3), default, arrow, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                false, false, false, false, false, false, false, EditorMode.Geometry, 1.5f / 1024.0f, bilinearFilter: bilinear);
+            return surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+        }
+
+        var smooth = Draw(ArrowType.EdgeN, true);
+        CollectionAssert.AreNotEqual(Draw(ArrowType.EntireFace, true), smooth);
+        CollectionAssert.AreEqual(smooth, Draw(ArrowType.EdgeN, false));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    [DataRow(64, 48, 1.0f, 2, 2, 14)]
+    [DataRow(65, 49, 1.0f, 1, 1, 13)]
+    [DataRow(64, 49, 1.0f, 2, 1, 14)]
+    [DataRow(128, 96, 2.0f, 2, 2, 26)]
+    [DataRow(129, 97, 1.25f, 1, 1, 17)]
+    public void TheCrosshairMarksTheExactMiddleOverTheScene(int width, int height, float scale, int columns, int rows, int length)
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        var room = level.Rooms[0];
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, width, height);
+
+        byte[] Draw(float crosshairScale)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(width, height), projection, room,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+                false, false, false, false, false, false, false, EditorMode.FaceEdit, 1.5f / 1024.0f, crosshairScale: crosshairScale);
+            return surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+        }
+
+        byte[] plain = Draw(0.0f);
+        byte[] marked = Draw(scale);
+        var white = new List<(int X, int Y)>();
+        var changed = new List<(int X, int Y)>();
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                uint before = BitConverter.ToUInt32(plain, (y * width + x) * 4) & 0xFFFFFF;
+                uint after = BitConverter.ToUInt32(marked, (y * width + x) * 4) & 0xFFFFFF;
+
+                if (after != before)
+                    changed.Add((x, y));
+
+                if (after != before && after == 0xFFFFFF)
+                    white.Add((x, y));
+            }
+        }
+
+        // The same number of pixels on both sides of the middle, in both directions.
+        Assert.AreEqual(width - 1, white.Min(pixel => pixel.X) + white.Max(pixel => pixel.X));
+        Assert.AreEqual(height - 1, white.Min(pixel => pixel.Y) + white.Max(pixel => pixel.Y));
+        Assert.AreEqual(columns, white.Where(pixel => pixel.Y == white.Min(other => other.Y)).Count());
+        Assert.AreEqual(rows, white.Where(pixel => pixel.X == white.Min(other => other.X)).Count());
+        Assert.AreEqual((width - length) / 2, white.Min(pixel => pixel.X));
+
+        // The dark edge goes around the white cross, and the rest of the picture stays as it was.
+        Assert.AreEqual(width - 1, changed.Min(pixel => pixel.X) + changed.Max(pixel => pixel.X));
+        Assert.IsTrue(changed.Min(pixel => pixel.X) < white.Min(pixel => pixel.X));
+        Assert.IsTrue(changed.Min(pixel => pixel.Y) < white.Min(pixel => pixel.Y));
+        Assert.IsTrue(changed.Count < 20 * 20 * scale * scale);
         AssertNoValidationErrors(device);
     }
 
@@ -845,7 +1048,7 @@ public sealed class LevelRendererTests
         room.Properties.Hidden = false;
         var additive = room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor);
         additive.BlendMode = BlendMode.Additive;
-        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, additive, additive.DoubleSided);
+        room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), additive);
         renderer.InvalidateRoomMesh(room);
 
         Assert.AreEqual(0xFF3333u, Sample(false, true, 12));
@@ -859,8 +1062,8 @@ public sealed class LevelRendererTests
         var (level, camera, projection) = CreateRedFloor();
         var room = level.Rooms[0];
 
-        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
-            room.RoomGeometry.VertexColors[i] = new Vector3(0.58f, 0.0f, 1.5f);
+        for (int i = 0; i < room.Drawn.Colors.Count; i++)
+            room.Drawn.ColorSpan[i] = new Vector3(0.58f, 0.0f, 1.5f);
 
         using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
@@ -876,19 +1079,19 @@ public sealed class LevelRendererTests
             return BitConverter.ToUInt32(pixels, (32 * 65 + 32) * 4) & 0xFFFFFF;
         }
 
-        Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TombEngine));
+        Assert.AreEqual(0x940000u, Sample(TRVersion.Game.TombEngine));
         Assert.AreEqual(0x9400FFu, Sample(TRVersion.Game.TombEngine, white: true));
-        Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TombEngine));
+        Assert.AreEqual(0x940000u, Sample(TRVersion.Game.TombEngine));
         Assert.AreEqual(0x3B0000u, Sample(TRVersion.Game.TR2));
         Assert.AreEqual(0x3B3B3Bu, Sample(TRVersion.Game.TR1, white: true));
-        Assert.AreEqual(0x8F002Fu, Sample(TRVersion.Game.TR4));
+        Assert.AreEqual(0x8F0020u, Sample(TRVersion.Game.TR4));
         level.Settings.Room32BitLighting = false;
-        Assert.AreEqual(0x8F002Fu, Sample(TRVersion.Game.TRNG));
+        Assert.AreEqual(0x8F0020u, Sample(TRVersion.Game.TRNG));
         level.Settings.Room32BitLighting = true;
-        Assert.AreEqual(0x940030u, Sample(TRVersion.Game.TRNG));
+        Assert.AreEqual(0x940020u, Sample(TRVersion.Game.TRNG));
 
-        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
-            room.RoomGeometry.VertexColors[i] = Vector3.UnitY;
+        for (int i = 0; i < room.Drawn.Colors.Count; i++)
+            room.Drawn.ColorSpan[i] = Vector3.UnitY;
 
         renderer.InvalidateRoomLighting(room);
         Assert.AreEqual(0x00FF00u, Sample(TRVersion.Game.TRNG, white: true));
@@ -951,10 +1154,10 @@ public sealed class LevelRendererTests
             }
 
             Assert.AreEqual(expected, Sample());
-            room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, Tile(64), false);
+            room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), Tile(64));
             renderer.InvalidateRoom(room);
             Assert.AreEqual(mode == BlendMode.Additive ? 0x00FFFFu : 0x00FF00u, Sample());
-            room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, Tile(0), false);
+            room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), Tile(0));
             renderer.InvalidateRoom(room);
             Assert.AreEqual(expected, Sample());
         }
@@ -1058,7 +1261,7 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
-    public void ViewportFilterAppliesToDepthTestedAndSelectedServiceIcons()
+    public void ServiceIconsStaySmoothWithoutViewportFiltering()
     {
         var level = Level.CreateSimpleLevel();
         var room = level.Rooms[0];
@@ -1084,10 +1287,9 @@ public sealed class LevelRendererTests
 
         foreach (bool selected in new[] { false, true })
         {
-            var nearest = Draw(false, selected);
             var filtered = Draw(true, selected);
-            CollectionAssert.AreNotEqual(nearest, filtered);
-            CollectionAssert.AreEqual(nearest, Draw(false, selected));
+            Assert.IsTrue(filtered.Any(value => value != 0));
+            CollectionAssert.AreEqual(filtered, Draw(false, selected));
         }
 
         AssertNoValidationErrors(device);
@@ -1268,7 +1470,7 @@ public sealed class LevelRendererTests
             Matrix4x4.CreateOrthographicLeftHanded(2048, 2048, 1, 10000);
         var colors = new SectorColoringInfo(new ColorScheme());
         using var device = CreateDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         using var surface = new OffscreenSurface(device, 257, 257);
 
         bool CrossesCenter(int sequence)
@@ -1305,6 +1507,39 @@ public sealed class LevelRendererTests
         left.Sequence = 1;
         Assert.IsTrue(CrossesCenter(1));
         AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void LinesOfExtensions_AreDrawnInTheirRoom()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var center = room.GetLocalCenter();
+        var target = center + room.WorldPos;
+        var camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-target + Vector3.UnitZ * 4096.0f) *
+            Matrix4x4.CreateOrthographicLeftHanded(2048, 2048, 1, 10000);
+        using var device = CreateDevice();
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
+        using var surface = new OffscreenSurface(device, 257, 257);
+
+        // More lines than the first buffer has room for.
+        MarkLine[] lines = [.. Enumerable.Repeat(new MarkLine(center - Vector3.UnitX * 512.0f, center + Vector3.UnitX * 512.0f, new Vector4(1.0f, 0.0f, 0.0f, 1.0f)), 60000)];
+
+        Assert.IsTrue(IsRed(room));
+        Assert.IsFalse(IsRed(new Room(level, 6, 6, Vector3.One)), "A line of a room that is not shown.");
+        Assert.IsFalse(IsRed(null));
+        AssertNoValidationErrors(device);
+
+        bool IsRed(Room? marked)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(257, 257), projection, room,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false, false, false, false, true,
+                false, false, false, EditorMode.FaceEdit, 10, markLines: marked is null ? null : new Dictionary<Room, MarkLine[]> { [marked] = lines }, markRooms: [room]);
+            byte[] pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection, scene));
+
+            return Enumerable.Range(127, 3).Any(y => pixels[(y * 257 + 128) * 4 + 3] != 0);
+        }
     }
 
     [TestMethod]
@@ -1492,7 +1727,7 @@ public sealed class LevelRendererTests
             Matrix4x4.CreateScale(1.0f / (6 * Level.SectorSizeUnit), 1.0f / 4096, 1.0f / 16384) *
             Matrix4x4.CreateTranslation(0, 0, 0.25f);
         using var device = CreateDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         using var surface = new OffscreenSurface(device, 192, 128, antialias: false);
 
         int[] Edges(bool enabled, IReadOnlyList<Room>? selection)
@@ -1534,7 +1769,7 @@ public sealed class LevelRendererTests
         room.BuildGeometry();
 
         using var device = CreateDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         using var surface = new OffscreenSurface(device, 128, 128, antialias: false);
         var colors = new SectorColoringInfo(new ColorScheme());
 
@@ -1585,7 +1820,7 @@ public sealed class LevelRendererTests
         var projection = Matrix4x4.CreateTranslation(-instance.WorldPosition) *
             Matrix4x4.CreateScale(1.0f / 512.0f, 1.0f / 512.0f, 1.0f / 1024.0f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
         using var device = CreateDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         using var surface = new OffscreenSurface(device, 128, 128, antialias: false);
 
         int[] Columns(bool selected, uint expectedColor)
@@ -1752,7 +1987,7 @@ public sealed class LevelRendererTests
             Matrix4x4.CreateOrthographicLeftHanded(2048, 2048, 1, 10000);
         var colors = new SectorColoringInfo(new ColorScheme());
         using var device = CreateDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         using var surface = new OffscreenSurface(device, 257, 257);
 
         (int X, int Y) Extent(bool selected, bool preview = false)
@@ -2145,7 +2380,8 @@ public sealed class LevelRendererTests
         }
 
         float behind = Red(false);
-        float expected = 0.6f * 255.0f * 0.55f + behind * 0.45f;
+        // The side that is seen has a shade of its own.
+        float expected = 0.83f * 0.6f * 255.0f * 0.55f + behind * 0.45f;
         Assert.AreEqual(expected, Red(true), 3.0f);
         AssertNoValidationErrors(device);
     }

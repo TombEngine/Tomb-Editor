@@ -149,6 +149,8 @@ namespace TombLib.LevelData.IO
         /**************/public static readonly ChunkId TextureLevelTexture = new ChunkId(new byte[] { 16 });
         /**************/public static readonly ChunkId TextureLevelTexture2 = new ChunkId(new byte[] { 18 });
         /**************/public static readonly ChunkId TextureInvisible = new ChunkId(new byte[] { 17 });
+        /******/public static readonly ChunkId RoomAddedFaces = ChunkId.FromString("TeAddedFaces");
+        /**********/public static readonly ChunkId AddedFaceGroup = ChunkId.FromString("TeAddedFaceGroup"); // The index of the sector, then the group.
         /******/public static readonly ChunkId RoomAmbientLight = ChunkId.FromString("TeAmbient");
         /******/public static readonly ChunkId RoomAlternate = ChunkId.FromString("TeAlternate");
         /**********/public static readonly ChunkId AlternateRoom = ChunkId.FromString("TeRoom");
@@ -275,7 +277,14 @@ namespace TombLib.LevelData.IO
         /****/public static readonly ChunkId MovementGrabGap = ChunkId.FromString("TeGrabGap"); // Sectors, as a double
         /****/public static readonly ChunkId MovementJumpLandingRise = ChunkId.FromString("TeJumpLandingRise");
         /****/public static readonly ChunkId MovementJumpGrabRise = ChunkId.FromString("TeJumpGrabRise");
+        /****/public static readonly ChunkId MovementRopeGap = ChunkId.FromString("TeRopeGap"); // Sectors, as a double; only when it is not the default
+        /****/public static readonly ChunkId MovementPoleGap = ChunkId.FromString("TePoleGap"); // Sectors, as a double; only when it is not the default
+        /**/public static readonly ChunkId IgnoredFindings = ChunkId.FromString("TeIgnoredFindings"); // Only when something is ignored; also in a room
+        /****/public static readonly ChunkId IgnoredFinding = ChunkId.FromString("TeIgnoredFinding");
+        /******/public static readonly ChunkId IgnoredFindingId = ChunkId.FromString("TeIgnoredId");
+        /******/public static readonly ChunkId IgnoredFindingNote = ChunkId.FromString("TeIgnoredNote"); // Only when there is one
         /**/public static readonly ChunkId LaraCanCrawl = ChunkId.FromString("TeLaraCanCrawl"); // Only when the builder chose it
         /**/public static readonly ChunkId OnlySquareSurfaces = ChunkId.FromString("TeOnlySquareSurfaces"); // Only when it is on
+        public static readonly ChunkId ExtensionData = ChunkId.FromString("TeExtensionData"); // Only when an extension keeps something in the level, see ExtensionParts
     }
 }

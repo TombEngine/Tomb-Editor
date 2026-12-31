@@ -148,7 +148,7 @@ public class SavePassTests
 		// An automation (an agent that saves the open document) leaves the text as it is, too.
 		view.Editor.Document.Insert(view.Editor.Document.TextLength, "?");
 
-		Assert.IsTrue((await documents.SaveAsync(view.DocumentUri!, DocumentSaveOrigin.Automation)).Succeeded);
+		Assert.IsTrue((await documents.SaveAsync(view.DocumentUri!, DocumentSaveOrigin.Program)).Succeeded);
 		Assert.AreEqual(Messy + "!?", FileText(studio, "Messy.txt"));
 	});
 

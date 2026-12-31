@@ -10,9 +10,9 @@ namespace TombLib.Scripting.Tests.Languages;
 [TestClass]
 public class LanguageFeaturesTests
 {
-	// The slots of the CodeKit language sample, workspace diagnostics, workspace symbols, document synchronization and
+	// The slots of the CodeKit language sample, workspace diagnostics, the check of a whole script, workspace symbols, document synchronization and
 	// the further contracts that a language server provider implements next to its providers.
-	private const int ExpectedSlotCount = 37;
+	private const int ExpectedSlotCount = 38;
 
 	[TestMethod]
 	public void LanguageFeatures_HasOneSlotPerContractOfTheSampleAndTheServer()
@@ -48,8 +48,8 @@ public class LanguageFeaturesTests
 	public void LanguageFeatures_EverySlotCanBeServedByOneLanguageServerProvider()
 	{
 		// Lua hands one language server provider to every slot, so each slot type must be a contract it implements.
-		// Request-based diagnostics are the one exception: the server pushes diagnostics as a source instead.
-		foreach (PropertyInfo slot in GetSlots().Where(slot => slot.PropertyType != typeof(IDiagnosticsProvider)))
+		// Diagnostics on request, for a file or for the whole script, are the exceptions: the server pushes diagnostics as a source instead.
+		foreach (PropertyInfo slot in GetSlots().Where(slot => slot.PropertyType != typeof(IDiagnosticsProvider) && slot.PropertyType != typeof(IProjectCheck)))
 		{
 			Assert.IsTrue(
 				slot.PropertyType.IsAssignableFrom(typeof(ILanguageServerFeatureProvider)),

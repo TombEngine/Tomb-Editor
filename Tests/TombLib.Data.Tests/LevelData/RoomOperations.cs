@@ -5,6 +5,9 @@ using System.Numerics;
 using TestSupport;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
+using TombLib.LevelData.RoomEditing;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -48,11 +51,11 @@ internal static class RoomOperations
         {
             foreach (int clicks in new[] { 1, -1, 3 })
             {
-                yield return ForParts($"move {part} by {clicks} clicks", part, (room, x, z) => room.RaiseSector(x, z, part, clicks * Click));
-                yield return ForParts($"move {part} by {clicks} clicks as a step", part, (room, x, z) => room.RaiseSectorStepWise(x, z, part, false, clicks * Click));
+                yield return ForParts($"move {part} by {clicks} clicks", part, (room, x, z) => SectorHeights.Raise(room, x, z, part, clicks * Click));
+                yield return ForParts($"move {part} by {clicks} clicks as a step", part, (room, x, z) => SectorHeights.RaiseStepWise(room, x, z, part, false, clicks * Click));
 
                 foreach (SectorEdge corner in s_corners)
-                    yield return ForParts($"move the corner {corner} of {part} by {clicks} clicks", part, (room, x, z) => room.ChangeSectorHeight(x, z, part, corner, clicks * Click));
+                    yield return ForParts($"move the corner {corner} of {part} by {clicks} clicks", part, (room, x, z) => SectorHeights.ChangeCorner(room, x, z, part, corner, clicks * Click));
             }
         }
 
@@ -97,8 +100,8 @@ internal static class RoomOperations
         {
             for (int z = 1; z < Size - 1; z++)
             {
-                room.ModifyHeightThroughPortal(Size - 1, z, SectorVerticalPart.QA, Click, new RectangleInt2(1, 1, 2, 2));
-                room.ModifyHeightThroughPortal(Size - 1, z, SectorVerticalPart.WS, -Click, new RectangleInt2(1, 1, 2, 2));
+                SectorHeights.ChangeGridPoint(room, Size - 1, z, SectorVerticalPart.QA, Click, new RectangleInt2(1, 1, 2, 2));
+                SectorHeights.ChangeGridPoint(room, Size - 1, z, SectorVerticalPart.WS, -Click, new RectangleInt2(1, 1, 2, 2));
             }
 
             return [room, other];
@@ -123,7 +126,7 @@ internal static class RoomOperations
         {
             yield return ForRooms(name, (level, room, _) =>
             {
-                room.Resize(level, area, Click, 14 * Click, useFloor);
+                RoomArea.Resize(room, level, area, Click, 14 * Click, useFloor);
                 return [room];
             });
         }
@@ -131,13 +134,13 @@ internal static class RoomOperations
         RectangleInt2[] halves = [new(0, 0, 4, 7), new(3, 0, 7, 7), new(0, 0, 7, 4), new(0, 3, 7, 7), new(2, 2, 5, 5)];
 
         foreach (RectangleInt2 area in halves)
-            yield return ForRooms($"split a room at {area.X0} {area.Y0} {area.X1} {area.Y1}", (level, room, _) => [room, room.Split(level, area)]);
+            yield return ForRooms($"split a room at {area.X0} {area.Y0} {area.X1} {area.Y1}", (level, room, _) => [room, RoomSplit.Split(room, level, area)]);
 
-        yield return ForRooms("copy a room", (level, room, _) => [room.Clone(level)]);
+        yield return ForRooms("copy a room", (level, room, _) => [RoomCopy.Create(room, level)]);
         yield return ForRooms("move a room to its floor", (_, room, _) =>
         {
             foreach ((int x, int z) in Inside(room))
-                room.RaiseSector(x, z, SectorVerticalPart.QA, 2 * Click);
+                SectorHeights.Raise(room, x, z, SectorVerticalPart.QA, 2 * Click);
 
             room.NormalizeRoomY();
             return [room];
@@ -188,15 +191,15 @@ internal static class RoomOperations
 
             foreach ((int x, int z) in Inside(room))
             {
-                Room.RoomConnectionInfo floor = room.GetFloorRoomConnectionInfo(new VectorInt2(x, z));
-                Room.RoomConnectionInfo ceiling = room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z));
+                RoomConnectionInfo floor = PortalConnections.OfFloor(room, new VectorInt2(x, z));
+                RoomConnectionInfo ceiling = PortalConnections.OfCeiling(room, new VectorInt2(x, z));
                 RoomSectorPair lowest = room.ProbeLowestSector(x, z);
                 RoomSectorPair behind = room.GetSectorTryThroughPortal(x + 1, z);
                 var area = new RectangleInt2(x, z, x, z);
 
-                lines.Add(string.Join(" ", x, z, room.IsIllegalSlope(x, z), room.GetHighestCorner(area), room.GetLowestCorner(area), room.GetHighestNeighborCeiling(x, z), room.GetLowestNeighborFloor(x, z),
+                lines.Add(string.Join(" ", x, z, IllegalSlopes.IsAt(room, x, z), room.GetHighestCorner(area), room.GetLowestCorner(area), ExtraSplits.GetHighestNeighborCeiling(room, x, z), ExtraSplits.GetLowestNeighborFloor(room, x, z),
                     floor.AnyType, floor.TraversableType, ceiling.AnyType, ceiling.TraversableType, lowest.SectorPosition, behind.SectorPosition,
-                    string.Join(",", room.GetValidFloorSplitsForSector(x, z)), string.Join(",", room.GetValidCeilingSplitsForSector(x, z)),
+                    string.Join(",", ExtraSplits.GetValidFloorSplits(room, x, z)), string.Join(",", ExtraSplits.GetValidCeilingSplits(room, x, z)),
                     string.Join(",", room.Sectors[x, z].GetFloorTriangleNormals().Select(Text))));
             }
         }
@@ -267,16 +270,18 @@ internal static class RoomOperations
 
     private static IEnumerable<string> Faces(Room room, bool withColors)
     {
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
 
-        foreach (KeyValuePair<SectorFaceIdentity, VertexRange> face in geometry.VertexRangeLookup)
+        foreach (RoomFace face in faces.SortedFaces)
         {
-            for (int i = face.Value.Start; i < face.Value.Start + face.Value.Count; i++)
-            {
-                string color = withColors ? Text(geometry.VertexColors[i]) : string.Empty;
-                Vector2 uv = geometry.VertexEditorUVs[i];
+            SectorFaceIdentity identity = face.SectorFace();
 
-                yield return FormattableString.Invariant($"{face.Key.Position} {face.Key.Face} {Text(geometry.VertexPositions[i])} {uv.X:0.###} {uv.Y:0.###} {color}");
+            for (int i = face.FirstVertex; i < face.FirstVertex + face.VertexCount; i++)
+            {
+                string color = withColors ? Text(faces.Colors[i]) : string.Empty;
+                Vector2 uv = faces.EditorCoordinates[i];
+
+                yield return FormattableString.Invariant($"{identity.Position} {identity.Face} {Text(faces.Positions[i])} {uv.X:0.###} {uv.Y:0.###} {color}");
             }
         }
     }

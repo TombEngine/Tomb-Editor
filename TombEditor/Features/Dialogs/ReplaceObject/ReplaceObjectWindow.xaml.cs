@@ -1,5 +1,4 @@
 using System.Windows;
-using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 using TombLib.Wad;
 
@@ -10,7 +9,6 @@ public partial class ReplaceObjectWindow : DialogView
 	public ReplaceObjectWindow()
 	{
 		InitializeComponent();
-		Loaded += (_, _) => SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "ReplaceObject");
 		Closed += (_, _) =>
 		{
 			if (DataContext is ReplaceObjectWindowViewModel vm)

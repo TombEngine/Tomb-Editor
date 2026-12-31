@@ -1,43 +1,52 @@
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Nickelony.Toolkit.Commands;
-using System.IO;
-using System.Text.Json;
-using System.Threading.Tasks;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.Shell;
 using TombEditor.Commands.View;
-using TombEditor.Composition;
-using TombEditor.Tests.Characterization;
-using TombEditor.Tests.Undo;
-using TombLib.Services;
+using TombEditor.Documents;
+using TombEditor.Notifications;
+using TombEditor.Sessions;
+using TombEditor.Shell;
+using TombEditor.Tests.Infrastructure;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Wpf.Commands;
-using TombLib.WPF;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
-/// The seam that the command groups share: a group claims the interactive ids of its commands and declares them itself, each id is in the catalog once, and the cores of a group are Actions that show
-/// nothing. The tests use stand-in groups over the commands of the Shell and View groups, in their place.
+/// The seam that the command groups share: a group claims the interactive ids of its commands and declares them itself, and each id is in the catalog once. The tests use stand-in groups over the commands of the Shell and View groups, in their place.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
 public class CommandGroupSeamTests
 {
-    private static readonly string[] s_standInIds = ["standin.echo", "standin.refuse", "standin.invalid", "standin.fail"];
+    [TestMethod]
+    public void TheContainerOfTheCommandsHoldsTheOpenLevelOfTheEditor_AlsoAfterAnotherOneWasOpened()
+    {
+        using var workspace = Workspace.Create();
+        using var rig = GroupHostRig.Create(workspace);
+        var document = rig.Services.GetRequiredService<ICurrent<ILevelDocument>>();
+
+        Assert.AreSame(workspace.Get<ILevelDocument>(), document.Value);
+
+        workspace.Open(Level.CreateSimpleLevel());
+
+        Assert.AreSame(workspace.Level, document.Value.Level);
+    }
 
     [TestMethod]
     public void AGroupDeclaresItsInteractiveIdsItself_SoTheCatalogHoldsEachIdOnce_WithTheDescriptorOfItsEntry()
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var plain = GroupHostRig.Create(editor);
-            using var grouped = GroupHostRig.Create(editor, configure: AddStandIn);
+            using var workspace = Workspace.Create();
+            using var plain = GroupHostRig.Create(workspace);
+            using var grouped = GroupHostRig.Create(workspace, configure: AddStandIn);
 
             string[] claimed = [.. plain.Services.GetServices<ICommandGroup>().OfType<ShellCommandContributor>().Single().ClaimedIds];
             string[] plainIds = [.. plain.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id)];
@@ -45,7 +54,7 @@ public class CommandGroupSeamTests
 
             Assert.IsTrue(claimed.Length > 10, "The stand-in claims the commands of the Shell group.");
             Assert.AreEqual(groupedIds.Length, groupedIds.Distinct(StringComparer.Ordinal).Count(), "No id is declared twice.");
-            CollectionAssert.AreEquivalent(plainIds.Concat(s_standInIds).ToArray(), groupedIds, "The group adds its cores and no interactive id.");
+            CollectionAssert.AreEquivalent(plainIds, groupedIds, "The group declares the ids that it claims and no other.");
             CollectionAssert.AreEquivalent(claimed, grouped.Services.GetServices<ICommandGroup>().OfType<StandInGroup>().Single().ClaimedIds.ToArray());
 
             foreach (string id in claimed)
@@ -63,25 +72,22 @@ public class CommandGroupSeamTests
     }
 
     [TestMethod]
-    public void TheClaimsOfTheRegisteredGroupsAreDisjoint_AndNoCoreIdIsRegisteredTwice()
+    public void TheClaimsOfTheRegisteredGroupsAreDisjoint_AndTheGroupsDeclareWhatTheyClaim()
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var rig = GroupHostRig.Create(editor);
+            using var workspace = Workspace.Create();
+            using var rig = GroupHostRig.Create(workspace);
 
             ICommandGroup[] groups = [.. rig.Services.GetServices<ICommandGroup>()];
             string[] claimed = [.. groups.SelectMany(static group => group.ClaimedIds)];
             string[] declared = [.. groups.OfType<ICommandContributor>().SelectMany(contributor => contributor.CreateCommands(rig.Host)).Select(static descriptor => descriptor.Id)];
-            string[] interactiveNames = [.. CommandHandler.Commands.Select(static command => command.Name)];
-            string[] cores = [.. declared.Where(id => !claimed.Contains(id))];
 
             Assert.IsTrue(groups.Length >= 4, "The editor registers the groups Geometry, Sectors, Rooms and Objects.");
-            Assert.IsTrue(cores.Length > 0, "The groups declare cores.");
 
             CollectionAssert.AllItemsAreUnique(claimed, "No two groups claim the same interactive id.");
-            CollectionAssert.AllItemsAreUnique(declared, "No id is declared twice: not a claim, not a core, and no core takes a claimed id.");
-            Assert.IsFalse(cores.Any(interactiveNames.Contains), "A core id is no interactive command name.");
+            CollectionAssert.AreEquivalent(claimed.Concat([TombEditorUndoContributor.UndoId, TombEditorUndoContributor.RedoId]).ToArray(), declared, "The groups declare the ids that they claim, each once, and the two of the undo list.");
+            CollectionAssert.AreEquivalent(CommandHandler.Commands.Select(static command => command.Name).ToArray(), claimed, "Every command of the table is claimed by a group.");
         });
     }
 
@@ -90,15 +96,15 @@ public class CommandGroupSeamTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var grouped = GroupHostRig.Create(editor, configure: AddStandIn);
+            using var workspace = Workspace.Create();
+            using var grouped = GroupHostRig.Create(workspace, configure: AddStandIn);
             var toggled = new List<string>();
 
-            editor.EditorEventRaised += eventObject =>
+            workspace.Hear(eventObject =>
             {
-                if (eventObject is Editor.ToolWindowToggleEvent toggle)
+                if (eventObject is ToolWindowToggleRequestedMessage toggle)
                     toggled.Add(toggle.Name);
-            };
+            });
 
             Assert.AreEqual(CommandRunOutcome.Completed, grouped.Run("ShowTriggerList").Outcome);
             CollectionAssert.AreEqual(new[] { "TriggerList" }, toggled);
@@ -106,52 +112,21 @@ public class CommandGroupSeamTests
     }
 
     [TestMethod]
-    public void TheCoresAreActionsThatTurnTheExceptionsOfTheStateIntoTheOutcomes()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var grouped = GroupHostRig.Create(editor, configure: AddStandIn);
-
-            foreach (string id in s_standInIds)
-            {
-                Assert.IsTrue(grouped.Host.Catalog.TryGetDescriptor(id, out CommandDescriptor? descriptor), id);
-                Assert.AreEqual(CommandKind.Action, descriptor.Kind, id);
-            }
-
-            CommandRunResult echo = grouped.Run("standin.echo", """{"value": 3}""");
-
-            Assert.AreEqual(CommandRunOutcome.Completed, echo.Outcome);
-            Assert.AreEqual(3, echo.ReadValue<StandInResult>()?.Value);
-
-            CommandRunResult refused = grouped.Run("standin.refuse", """{"value": 1}""");
-
-            Assert.AreEqual(CommandRunOutcome.Unavailable, refused.Outcome, "A refusal of the state is the reason of an unavailable run.");
-            Assert.AreEqual("The state refused.", refused.Message);
-
-            CommandRunResult invalid = grouped.Run("standin.invalid", """{"value": 1}""");
-
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, invalid.Outcome);
-            Assert.AreEqual("Room 9 does not exist.", invalid.Message);
-
-            Assert.AreEqual(CommandRunOutcome.InvalidArguments, grouped.Run("standin.echo").Outcome, "A core with required arguments does not run without them.");
-        });
-    }
-
-    [TestMethod]
     public void AClaimedRefusalIsReportedWithTheTextAndTheKindOfTheOldToast()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
         var toasts = new List<(PopupType Type, string Text)>();
 
-        editor.EditorEventRaised += eventObject =>
+        workspace.Hear(eventObject =>
         {
-            if (eventObject is Editor.MessageEvent message)
-                toasts.Add((message.Type, message.Message));
-        };
+            if (eventObject is NotificationPostedMessage message)
+                toasts.Add((message.Type, message.Text));
+        });
 
-        new CommandRefusedException("Climbing is not supported in current game version.", PopupType.Info).Report(editor);
-        new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error).Report(editor);
+        var notifications = workspace.Get<INotificationService>();
+
+        _ = CommandRefusedException.ReportOn(notifications, static () => throw new CommandRefusedException("Climbing is not supported in current game version.", PopupType.Info));
+        _ = CommandRefusedException.ReportOn(notifications, static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error));
 
         CollectionAssert.AreEqual(
             new[] { (PopupType.Info, "Climbing is not supported in current game version."), (PopupType.Error, "Please select a valid group of sectors.") },
@@ -163,9 +138,9 @@ public class CommandGroupSeamTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var plain = GroupHostRig.Create(editor);
-            using var grouped = GroupHostRig.Create(editor, configure: static services =>
+            using var workspace = Workspace.Create();
+            using var plain = GroupHostRig.Create(workspace);
+            using var grouped = GroupHostRig.Create(workspace, configure: static services =>
             {
                 RemoveGroup<ViewCommandContributor>(services);
                 RemoveGroup<ShellCommandContributor>(services);
@@ -199,17 +174,17 @@ public class CommandGroupSeamTests
     [TestMethod]
     public void AClaimOfACommandThatTheTableLacksThrowsAtConstruction()
     {
-        var states = new InteractiveCommandStates(new EditorAccessor(static () => null), new ClipboardQuery());
-        var editor = new EditorAccessor(static () => null);
+        var states = TestCommandStates.CreateWithoutLevel();
+        var runner = new InteractiveCommandRunner(new Mock<ILevelSessionHost>().Object);
 
-        InvalidOperationException included = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("NoSuchCommand"), editor, states));
-        InvalidOperationException excluded = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Excluding("drawportals"), editor, states));
+        InvalidOperationException included = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("NoSuchCommand"), runner, states));
+        InvalidOperationException excluded = Assert.ThrowsException<InvalidOperationException>(() => new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Excluding("drawportals"), runner, states));
 
         StringAssert.Contains(included.Message, "NoSuchCommand");
         StringAssert.Contains(excluded.Message, "drawportals");
 
         // A claim that is right does not throw (the test fails with the exception otherwise).
-        _ = new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("ShowPalette").Excluding("DrawPortals"), editor, states);
+        _ = new BadClaimGroup(CommandGroupClaim.OfTypes(CommandType.View).Including("ShowPalette").Excluding("DrawPortals"), runner, states);
     }
 
     [TestMethod]
@@ -230,13 +205,13 @@ public class CommandGroupSeamTests
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using var workspace = Workspace.Create();
 
             Exception? failure = null;
 
             try
             {
-                using var rig = GroupHostRig.Create(editor, configure: static services =>
+                using var rig = GroupHostRig.Create(workspace, configure: static services =>
                 {
                     AddStandIn(services);
                     services.AddCommandGroup<RivalGroup>();
@@ -253,34 +228,22 @@ public class CommandGroupSeamTests
     }
 
     [TestMethod]
-    public void TheEnglishFileHasABlockOfTextsForEachGroupOfTheLanes()
-    {
-        string file = Path.Combine(AppLocalization.FindFolder(), "EN", "TombEditor.json");
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file));
-
-        Assert.IsTrue(document.RootElement.TryGetProperty("Commands", out JsonElement commands), "The file has the block of the command texts.");
-
-        foreach (string group in new[] { "Geometry", "Sectors", "Rooms", "Objects" })
-            Assert.IsTrue(commands.TryGetProperty(group, out JsonElement block) && block.ValueKind == JsonValueKind.Object, "The block of the group " + group + " is in the file, so each group has its own block.");
-    }
-
-    [TestMethod]
-    public void AnInteractiveBodyThatCatchesTheRefusalOfACoreShowsTheToastAndCompletes_WhereOneThatDoesNotFailsWithABox()
+    public void AnInteractiveBodyThatCatchesARefusalShowsTheToastAndCompletes_WhereOneThatDoesNotFailsWithABox()
     {
         StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using var workspace = Workspace.Create();
             using var scope = new DialogServiceScope();
             var toasts = new List<(PopupType Type, string Text)>();
 
-            editor.EditorEventRaised += eventObject =>
+            workspace.Hear(eventObject =>
             {
-                if (eventObject is Editor.MessageEvent message)
-                    toasts.Add((message.Type, message.Message));
-            };
+                if (eventObject is NotificationPostedMessage message)
+                    toasts.Add((message.Type, message.Text));
+            });
 
             // The failure reporter of the editor is resolved over the message service of the scope (a loose fake that counts its calls): it shows an error box for every failed run of the runner of the surfaces.
-            using var rig = GroupHostRig.Create(editor, configure: services =>
+            using var rig = GroupHostRig.Create(workspace, configure: services =>
             {
                 services.AddSingleton(scope.Messages);
                 services.AddCommandContributor<RefusingInteractiveContributor>();
@@ -300,47 +263,6 @@ public class CommandGroupSeamTests
             Assert.AreEqual(1, scope.Calls, "A body that lets the refusal escape ends as a failed run, and the reporter shows an error box: this proves that the count above sees the box.");
             Assert.AreEqual(1, toasts.Count, "The escaped refusal shows no second toast.");
         });
-    }
-
-    [TestMethod]
-    public void AFailedRunOfTheSurfacesShowsABox_WhereTheRunOfAnAgentShowsNone()
-    {
-        // The negative control of the strict rig: the runner of the surfaces is watched by the failure reporter and the runner of an agent is not, so a core that fails shows nothing to an agent
-        // by design. Without this case the zero count of the strict rig could not tell a missing box from a box that was never possible.
-        StaUiThread.Run(() =>
-        {
-            using var editor = UndoTestSupport.CreateEditor();
-            using var scope = new DialogServiceScope();
-
-            CommandRunResult surfaces = HostRuns.Run(editor, "standin.fail", """{"value": 1}""", AddStandIn, scope.Messages, asAgent: false);
-
-            Assert.AreEqual(CommandRunOutcome.Failed, surfaces.Outcome);
-            Assert.AreEqual(1, scope.Calls, "The reporter showed the error box of the failed run.");
-
-            CommandRunResult agent = HostRuns.Run(editor, "standin.fail", """{"value": 1}""", AddStandIn, scope.Messages, asAgent: true);
-
-            Assert.AreEqual(CommandRunOutcome.Failed, agent.Outcome);
-            Assert.AreEqual(1, scope.Calls, "The run of an agent shows no box.");
-        });
-    }
-
-    [TestMethod]
-    public void EveryCoreRunsWithStrictDialogs_AndShowsNothingWhetherItSucceedsOrFails()
-    {
-        // The strict harness: a window, a toast or a call of a dialog, message or picker service is counted (the services throw), and nothing may be counted.
-        var echo = StrictCoreRuns.Run(Characterization.Selection.InSectors, "standin.echo", """{"value": 4}""", AddStandIn);
-
-        Assert.AreEqual(CommandRunOutcome.Completed, echo.Result.Outcome);
-        echo.AssertShowedNothing("standin.echo");
-
-        foreach ((string id, CommandRunOutcome outcome) in new[] { ("standin.refuse", CommandRunOutcome.Unavailable), ("standin.invalid", CommandRunOutcome.InvalidArguments), ("standin.fail", CommandRunOutcome.Failed) })
-        {
-            var run = StrictCoreRuns.Run(Characterization.Selection.InSectors, id, """{"value": 4}""", AddStandIn);
-
-            Assert.AreEqual(outcome, run.Result.Outcome, id);
-            run.AssertShowedNothing(id);
-            Assert.IsFalse(run.ChangedLevel, id + " changed nothing.");
-        }
     }
 
     private static void AddStandIn(IServiceCollection services)
@@ -363,89 +285,46 @@ public class CommandGroupSeamTests
         services.RemoveAt(index);
     }
 
-    /// <summary>The arguments of the cores of the stand-in group.</summary>
-    /// <param name="Value">A number.</param>
-    public sealed record StandInArguments(int Value);
-
-    /// <summary>The answer of the stand-in cores.</summary>
-    /// <param name="Value">The number that was sent.</param>
-    public sealed record StandInResult(int Value);
-
-    /// <summary>A group of the test: it claims the commands of the Shell group, in its place, and has four cores.</summary>
-    public sealed class StandInGroup(EditorAccessor editor, InteractiveCommandStates states, ILocalizationService? text = null, Func<IWindowOwner?>? getWindowOwner = null)
-        : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows, CommandType.Settings).Including([.. ShellCommandContributor.GeneralCommandIds]), editor, states, text, getWindowOwner)
+    /// <summary>A group of the test: it claims the commands of the Shell group, in its place.</summary>
+    public sealed class StandInGroup(InteractiveCommandRunner runner, InteractiveCommandStates states)
+        : CommandGroupContributor(CommandGroupClaim.OfTypes(CommandType.Windows, CommandType.Settings).Including([.. ShellCommandContributor.GeneralCommandIds]), runner, states)
     {
         /// <inheritdoc/>
         public override string Contributor => "standin";
-
-        /// <inheritdoc/>
-        protected override string CategoryKey => "StandIn.Category";
-
-        /// <inheritdoc/>
-        protected override IEnumerable<CommandDescriptor> CreateCores()
-        {
-            yield return Core<StandInArguments, StandInResult>("standin.echo", "StandIn.Echo", static arguments => new StandInResult(arguments.Value));
-            yield return Core<StandInArguments, StandInResult>("standin.refuse", "StandIn.Refuse", static _ => throw new CommandRefusedException("The state refused.", PopupType.Error));
-            yield return Core<StandInArguments, StandInResult>("standin.invalid", "StandIn.Invalid", static _ => throw new CommandInvalidArgumentsException("Room 9 does not exist."));
-            yield return Core<StandInArguments, StandInResult>("standin.fail", "StandIn.Fail", static _ => throw new InvalidOperationException("The outside world failed."));
-        }
     }
 
     /// <summary>
     /// A group of the test that claims by type and by name, in place of the View and Shell groups: the commands of their types except one of the type View, and the commands of the type General
     /// that the two groups claim by name.
     /// </summary>
-    public sealed class AcrossTypesGroup(EditorAccessor editor, InteractiveCommandStates states)
+    public sealed class AcrossTypesGroup(InteractiveCommandRunner runner, InteractiveCommandStates states)
         : CommandGroupContributor(
             CommandGroupClaim.OfTypes(CommandType.View, CommandType.Windows, CommandType.Settings).Including([.. ViewCommandContributor.GeneralCommandIds, .. ShellCommandContributor.GeneralCommandIds]).Excluding("DrawPortals"),
-            editor,
-            states,
-            null,
-            null)
+            runner,
+            states)
     {
         /// <inheritdoc/>
         public override string Contributor => "across";
-
-        /// <inheritdoc/>
-        protected override string CategoryKey => "Across.Category";
-
-        /// <inheritdoc/>
-        protected override IEnumerable<CommandDescriptor> CreateCores()
-            => [];
     }
 
     /// <summary>A group of the test that claims a command that <see cref="StandInGroup"/> claims too.</summary>
-    public sealed class RivalGroup(EditorAccessor editor, InteractiveCommandStates states)
-        : CommandGroupContributor(CommandGroupClaim.OfTypes().Including("ShowTriggerList"), editor, states, null, null)
+    public sealed class RivalGroup(InteractiveCommandRunner runner, InteractiveCommandStates states)
+        : CommandGroupContributor(CommandGroupClaim.OfTypes().Including("ShowTriggerList"), runner, states)
     {
         /// <inheritdoc/>
         public override string Contributor => "rival";
-
-        /// <inheritdoc/>
-        protected override string CategoryKey => "Rival.Category";
-
-        /// <inheritdoc/>
-        protected override IEnumerable<CommandDescriptor> CreateCores()
-            => [];
     }
 
     /// <summary>A group of the test whose claim the test chooses.</summary>
-    public sealed class BadClaimGroup(CommandGroupClaim claim, EditorAccessor editor, InteractiveCommandStates states)
-        : CommandGroupContributor(claim, editor, states, null, null)
+    public sealed class BadClaimGroup(CommandGroupClaim claim, InteractiveCommandRunner runner, InteractiveCommandStates states)
+        : CommandGroupContributor(claim, runner, states)
     {
         /// <inheritdoc/>
         public override string Contributor => "bad";
-
-        /// <inheritdoc/>
-        protected override string CategoryKey => "Bad.Category";
-
-        /// <inheritdoc/>
-        protected override IEnumerable<CommandDescriptor> CreateCores()
-            => [];
     }
 
-    /// <summary>A contributor of the test with two interactive ids: one body catches the refusal of a core as the wrappers do, the other lets it escape.</summary>
-    public sealed class RefusingInteractiveContributor(EditorAccessor editor) : ICommandContributor
+    /// <summary>A contributor of the test with two interactive ids: one body catches the refusal as the wrappers do, the other lets it escape.</summary>
+    public sealed class RefusingInteractiveContributor(INotificationService notifications) : ICommandContributor
     {
         /// <inheritdoc/>
         public string Contributor => "refusing";
@@ -453,7 +332,7 @@ public class CommandGroupSeamTests
         /// <inheritdoc/>
         public IEnumerable<CommandDescriptor> CreateCommands(ICommandStateNotifier state)
         {
-            yield return CreateCommand("standin.legacy-caught", () => CommandRefusedException.ReportOn(editor.Current, static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error)));
+            yield return CreateCommand("standin.legacy-caught", () => CommandRefusedException.ReportOn(notifications, static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error)));
             yield return CreateCommand("standin.legacy-escaped", static () => throw new CommandRefusedException("Please select a valid group of sectors.", PopupType.Error));
         }
 

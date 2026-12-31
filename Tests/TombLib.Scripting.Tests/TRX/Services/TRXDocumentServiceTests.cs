@@ -100,6 +100,15 @@ public class TRXDocumentServiceTests
 		Assert.IsTrue(result);
 	}
 
+	[TestMethod]
+	public void ATitleBesideOtherProperties_IsFound()
+	{
+		var source = new StringTextSnapshot("\"levels\": [\r\n{\"path\": \"a.phd\", \"title\": \"Caves\"}, {\"title\": \"Venice\"},\r\n]");
+
+		Assert.IsTrue(_documentService.IsLevelScriptDefined(source, "Venice"));
+		Assert.AreEqual(2, _documentService.FindDocumentLineOfLevel(source, "Venice"));
+	}
+
 	// ---- FindDocumentLineOfLevel ----
 
 	[TestMethod]

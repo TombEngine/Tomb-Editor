@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Threading;
 using TombLib.Services;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Composition;
@@ -50,7 +49,6 @@ internal sealed class ToolScope : IDisposable
         services.AddSingleton<IWadFilePrompts>(dialogs);
         services.AddSingleton<IWadObjectPrompts>(dialogs);
         services.AddSingleton<IEditorLauncher>(new TestEditorLauncher { Strict = true });
-        services.AddSingleton<UserRunActivity>();
         services.AddWadToolCommandContributors();
         Registrations = [.. services];
         _services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });

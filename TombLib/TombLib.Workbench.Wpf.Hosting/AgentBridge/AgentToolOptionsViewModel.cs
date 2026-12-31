@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nickelony.Toolkit.Commands;
 using TombLib.Workbench.AgentBridge;
+using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.Workbench.Wpf.AgentBridge;
@@ -64,7 +65,7 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
     /// An instance of the localization service for this model alone: the model keys it to <c>AgentToolOptions</c> of <c>TombLib.json</c>, which changes the instance.
     /// </param>
     /// <param name="request">Marks the write of Apply as the user's request, or <see langword="null"/>.</param>
-    /// <param name="copyText">Puts the setup text on the clipboard, or <see langword="null"/> for <see cref="AgentSetupClipboard.TryCopy"/>.</param>
+    /// <param name="copyText">Puts the setup text on the clipboard, or <see langword="null"/> for <see cref="ClipboardText.TrySetText"/>.</param>
     public AgentToolOptionsViewModel(
         SuiteAgentSettingsStore settings,
         AgentTool tool,
@@ -74,7 +75,7 @@ public sealed partial class AgentToolOptionsViewModel : ObservableObject
         Func<string, bool>? copyText = null)
     {
         _settings = settings;
-        _copyText = copyText ?? AgentSetupClipboard.TryCopy;
+        _copyText = copyText ?? ClipboardText.TrySetText;
         _permissions = permissions;
         _request = request;
         _localization = localization.WithKeysFor(this);

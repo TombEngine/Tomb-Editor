@@ -57,10 +57,8 @@ Read only; nothing built or run, so memory and time figures are inferences.
     Correct them. L51/L52 also still use the old project name. Small.
 23. **L36 is described twice and partly out of date**: docs/work-plan.md:109-111, docs/open-work.md:270-274. "About 25 repository-root finders": Tests/Shared/RepositoryLocator.cs is now the one, with thin wrappers.
     Keep one list, in open-work. Small.
-24. **Finished reports**: docs/windows-report.md and -2 to -6 (about 1,800 lines), docs/agent-bridge-report.md, -report-2.md, agent-bridge-review-prompt.md.
-    After the merge, move anything open to open-work, delete, and fix the links (windows-checks.md, agent-bridge-review.md). Lost: the run history, still in git. Medium.
-25. **"Remove with AG-00" is wrong now**: Tools/CloudSession/run-tests-linux.sh:2, linux-test-baseline.txt:2. AG-00 (Linux compile) is done and the script is still how Linux sessions test.
-    Delete the sentence, not the script. Small.
+24. **Finished reports**: docs/windows-report.md and -2 to -6 (about 1,800 lines). After the merge, move anything open
+    to open-work, delete, and fix the links (windows-checks.md). Lost: the run history, still in git. Medium.
 
 **Scope note for the sweep:** my short-test scan found few real pin tests (about 9). Most short tests check behavior, so expect the sweep to remove little by that rule. I found no dead shared helper.
 

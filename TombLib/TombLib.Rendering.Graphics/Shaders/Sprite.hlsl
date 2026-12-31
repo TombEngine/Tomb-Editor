@@ -26,6 +26,7 @@ struct VsIn
     VK_LOCATION(1) float2 Uv         : TEXCOORD0;
     VK_LOCATION(2) float4 Tint       : COLOR;
     VK_LOCATION(3) uint   Layer      : TEXCOORD1;
+    VK_LOCATION(4) float4 Fog        : TEXCOORD2;   // added to the picture
 };
 
 struct VsOut
@@ -34,6 +35,7 @@ struct VsOut
     float2 Uv         : TEXCOORD0;
     float4 Tint       : COLOR;
     nointerpolation uint Layer : TEXCOORD1;
+    float4 Fog        : TEXCOORD2;
 };
 
 VsOut vs_main(VsIn input)
@@ -48,11 +50,12 @@ VsOut vs_main(VsIn input)
     o.Uv         = input.Uv;
     o.Tint       = input.Tint;
     o.Layer      = input.Layer;
+    o.Fog        = input.Fog;
     return o;
 }
 
 float4 ps_main(VsOut input) : SV_Target
 {
     float4 tex = Atlas.Sample(AtlasSamp, float3(input.Uv, (float)input.Layer));
-    return tex * input.Tint;
+    return tex * input.Tint + float4(input.Fog.rgb, 0.0);
 }

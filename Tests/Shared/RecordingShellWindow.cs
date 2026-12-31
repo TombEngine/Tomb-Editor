@@ -12,9 +12,16 @@ internal sealed class RecordingShellWindow : IShellCommands
     /// <summary>Gets the requests so far, in the order they arrived, such as <c>quit</c> or <c>layout 2</c>.</summary>
     public List<string> Requests { get; } = [];
 
+    /// <summary>Gets or sets whether the user lets the window close.</summary>
+    public bool ClosesOnQuit { get; set; } = true;
+
     /// <inheritdoc/>
-    public void Quit()
-        => Requests.Add("quit");
+    public bool Quit()
+    {
+        Requests.Add("quit");
+
+        return ClosesOnQuit;
+    }
 
     /// <inheritdoc/>
     public void ToggleToolWindow(string name)
@@ -43,4 +50,8 @@ internal sealed class RecordingShellWindow : IShellCommands
     /// <inheritdoc/>
     public void ShowTexture(TextureArea texture)
         => Requests.Add("texture");
+
+    /// <inheritdoc/>
+    public void ResetPalette()
+        => Requests.Add("reset palette");
 }

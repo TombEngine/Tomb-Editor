@@ -1,25 +1,39 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using TombEditor.AutoSave;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.LevelProblems;
 using TombEditor.Selection;
+using TombEditor.Sessions;
+using TombEditor.Shell;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
-using TombLib.WPF.Services;
+using TombLib.LevelData.Analysis.Checks;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.StatusBar;
 
 /// <summary>
-/// The status bar shown at the very bottom of the window. It has five fields: the selected room
+/// The status bar shown at the very bottom of the window. It has six fields: the selected room
 /// summary, the world-space selection area, the local selection size, a hint about a selected diagonal
-/// step that the engine of the level does not collide with as it is drawn, and the autosave status.
+/// step that the engine of the level does not collide with as it is drawn, the numbers of the errors and
+/// warnings that a check of the level found, and, in the middle, the autosave status.
 /// The texts of the other fields and their formatting are fixed; users and documentation rely on them.
 /// </summary>
-public partial class StatusBarViewModel : ObservableObject
+internal partial class StatusBarViewModel : ObservableObject
 {
-    private readonly Editor _editor;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<ILevelDocument> _document;
+    private readonly ICurrent<ILevelProblemList> _problems;
+    private readonly IShellCommands _shell;
+    private readonly ViewMessages _messages;
     private ILocalizationService? _localizationService;
     private bool _disposed;
 
@@ -28,13 +42,59 @@ public partial class StatusBarViewModel : ObservableObject
     [ObservableProperty] private string _selectionSizeText = "Size: None";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasStepHint))] private string _stepHintText = string.Empty;
     [ObservableProperty] private string? _stepHintTooltip;
+    [ObservableProperty] private bool _hasCheckedLevel;
+    [ObservableProperty] private bool _areProblemsOutdated;
+    [ObservableProperty] private int _errorCount;
+    [ObservableProperty] private int _warningCount;
+    [ObservableProperty] private string? _problemsTooltip;
     [ObservableProperty] private string _autosaveText = string.Empty;
+    [ObservableProperty] private string _autosaveShortText = string.Empty;
+    [ObservableProperty] private string? _autosaveTooltip;
     [ObservableProperty] private bool _autosaveFailed;
 
-    public StatusBarViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="StatusBarViewModel"/> class, which hears the messages from now on, until <see cref="Cleanup"/>.</summary>
+    /// <param name="selection">The selection of the open level.</param>
+    /// <param name="document">The document of the open level.</param>
+    /// <param name="problems">The problems of the open level.</param>
+    /// <param name="shell">The requests to the main window, which shows the panel of the problems.</param>
+    /// <param name="messages">Hands the messages to the bar.</param>
+    public StatusBarViewModel(
+        ICurrent<ISelectionService> selection,
+        ICurrent<ILevelDocument> document,
+        ICurrent<ILevelProblemList> problems,
+        IShellCommands shell,
+        ViewMessages messages)
     {
-        _editor = editor;
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        _selection = selection;
+        _document = document;
+        _problems = problems;
+        _shell = shell;
+        _messages = messages;
+
+        messages.For(this)
+            .On<LevelOpenedMessage>(static (bar, _) => bar.ShowLevel())
+            .On<LevelFileNameChangedMessage>(static (bar, _) => bar.ClearAutosave())
+            .On<LevelProblemsChangedMessage>(static (bar, _) => bar.ShowProblems())
+            .On<AutoSaveCompletedMessage>(static (bar, message) => bar.ShowAutosave(message))
+            .On<RoomSelectionChangedMessage>(static (bar, message) =>
+            {
+                if (message.IsOtherRoom)
+                    bar.ShowSelectedRoom();
+            })
+            .On<RoomGeometryChangedMessage>(static (bar, message) => bar.ShowChange(message.Room))
+            .On<RoomPositionChangedMessage>(static (bar, message) => bar.ShowChange(message.Room))
+            .On<RoomSectorPropertiesChangedMessage>(static (bar, message) => bar.ShowChange(message.Room))
+            .On<RoomPropertiesChangedMessage>(static (bar, _) => bar.UpdateRoom())
+            .On<SectorSelectionChangedMessage>(static (bar, _) => bar.ShowSectors())
+
+            // Another engine can hold a step that the last one did not, and a ghost block can have a step of its own.
+            .On<GameVersionChangedMessage>(static (bar, _) => bar.UpdateStepHint())
+            .On<ObjectSelectionChangedMessage>(static (bar, _) => bar.UpdateStepHint())
+            .On<ObjectChangedMessage>(static (bar, message) =>
+            {
+                if (message.Object is GhostBlockInstance)
+                    bar.UpdateStepHint();
+            });
 
         UpdateRoom();
         UpdateSelection();
@@ -44,9 +104,9 @@ public partial class StatusBarViewModel : ObservableObject
     public bool HasStepHint
         => StepHintText.Length > 0;
 
-    /// <summary>Starts to show the hints about diagonal steps; without a call the bar shows none.</summary>
+    /// <summary>Starts to show the hints about diagonal steps and the autosave status; without a call the bar shows neither.</summary>
     /// <param name="localizationService">The texts of the program.</param>
-    public void ShowStepHints(ILocalizationService localizationService)
+    public void Translate(ILocalizationService localizationService)
     {
         _localizationService = localizationService.WithKeysFor(this);
         UpdateStepHint();
@@ -57,57 +117,81 @@ public partial class StatusBarViewModel : ObservableObject
         if (_disposed)
             return;
         _disposed = true;
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    private void ClearAutosave()
     {
-        // Clear autosave information
-        if (obj is Editor.LevelChangedEvent or Editor.LevelFileNameChangedEvent)
-        {
-            AutosaveText = string.Empty;
-            AutosaveFailed = false;
-        }
+        AutosaveText = AutosaveShortText = string.Empty;
+        AutosaveTooltip = null;
+        AutosaveFailed = false;
+    }
 
-        // Update autosave status
-        if (obj is Editor.AutosaveEvent autosave)
-        {
-            bool success = autosave.Exception == null;
-            AutosaveText = success ? "Autosave OK: " + autosave.Time : "Autosave failed!";
-            AutosaveFailed = !success;
-        }
+    private void ShowAutosave(AutoSaveCompletedMessage autosave)
+    {
+        if (_localizationService is null)
+            return;
 
-        // Update room information
-        if (obj is Editor.InitEvent
-            or Editor.LevelChangedEvent
-            or Editor.SelectedRoomChangedEvent
-            || _editor.IsSelectedRoomEvent(obj as Editor.RoomGeometryChangedEvent)
-            || _editor.IsSelectedRoomEvent(obj as Editor.RoomPositionChangedEvent)
-            || _editor.IsSelectedRoomEvent(obj as Editor.RoomSectorPropertiesChangedEvent)
-            || obj is Editor.RoomPropertiesChangedEvent)
-        {
-            UpdateRoom();
-        }
+        // The time in the bar is short, in the format of the user; the tooltip has the rest.
+        bool success = autosave.Error is null;
 
-        // Update selection information
-        if (obj is Editor.SelectedRoomChangedEvent
-            || _editor.IsSelectedRoomEvent(obj as Editor.RoomGeometryChangedEvent)
-            || _editor.IsSelectedRoomEvent(obj as Editor.RoomPositionChangedEvent)
-            || _editor.IsSelectedRoomEvent(obj as Editor.RoomSectorPropertiesChangedEvent)
-            || obj is Editor.SelectedSectorsChangedEvent)
-        {
-            UpdateSelection();
+        AutosaveText = success ? _localizationService.Format("Autosaved", autosave.Time.ToString("t")) : _localizationService["AutosaveFailed"];
+        AutosaveFailed = !success;
+        AutosaveShortText = success ? _localizationService["AutosavedShort"] : string.Empty;
+        AutosaveTooltip = (success ? autosave.FileName : autosave.Error!.Message) + Environment.NewLine + autosave.Time;
+    }
+
+    private void ShowLevel()
+    {
+        ClearAutosave();
+        UpdateRoom();
+        UpdateStepHint();
+        ShowProblems();
+    }
+
+    // The notes are many and seldom worth a look, so only the tooltip counts them.
+    private void ShowProblems()
+    {
+        ILevelProblemList problems = _problems.Value;
+        LevelFinding[] findings = [.. (problems.Findings ?? []).Where(finding => problems.FindIgnored(finding) is null)];
+
+        HasCheckedLevel = problems.Findings is not null;
+        AreProblemsOutdated = problems.IsOutdated;
+        ErrorCount = findings.Count(static finding => finding.Severity == LevelFindingSeverity.Error);
+        WarningCount = findings.Count(static finding => finding.Severity == LevelFindingSeverity.Warning);
+        ProblemsTooltip = HasCheckedLevel && _localizationService is not null
+            ? _localizationService.Format(problems.IsOutdated ? "ProblemsOutdatedTooltip" : "ProblemsTooltip", ErrorCount, WarningCount, findings.Length - ErrorCount - WarningCount)
+            : null;
+    }
+
+    /// <summary>Shows the panel of the level problems.</summary>
+    [RelayCommand]
+    private void OpenProblems()
+        => _shell.ActivateDefaultControl("LevelProblems");
+
+    private void ShowChange(Room room)
+    {
+        if (room == _selection.Value.Room)
+            ShowSelectedRoom();
+        else if (_selection.Value.Object is GhostBlockInstance ghostBlock && ghostBlock.Room == room) // Its room need not be the selected one.
             UpdateStepHint();
-        }
+    }
 
-        // Another engine can hold a step that the last one did not, and a ghost block can have a step of its own.
-        if (obj is Editor.GameVersionChangedEvent or Editor.LevelChangedEvent or Editor.SelectedObjectChangedEvent or Editor.ObjectChangedEvent { Object: GhostBlockInstance })
-            UpdateStepHint();
+    private void ShowSelectedRoom()
+    {
+        UpdateRoom();
+        ShowSectors();
+    }
+
+    private void ShowSectors()
+    {
+        UpdateSelection();
+        UpdateStepHint();
     }
 
     private void UpdateRoom()
     {
-        var room = _editor.SelectedRoom;
+        var room = _selection.Value.Room;
         if (room == null)
         {
             SelectedRoomText = "Selected room: None";
@@ -129,15 +213,18 @@ public partial class StatusBarViewModel : ObservableObject
 
     private void UpdateSelection()
     {
-        var room = _editor.SelectedRoom;
-        if (room == null || !_editor.SelectedSectors.Valid)
+        ISelectionService selection = _selection.Value;
+        var room = selection.Room;
+        SectorSelection sectors = selection.Sectors;
+
+        if (room == null || !sectors.Valid)
         {
             SelectionAreaText = "Area: None";
             SelectionSizeText = "Size: None";
             return;
         }
 
-        SectorRegion region = _editor.SelectedSectors.Region;
+        SectorRegion region = sectors.Region;
 
         float
             posY = room.Position.Y / (float)Level.FullClickHeight,
@@ -145,13 +232,13 @@ public partial class StatusBarViewModel : ObservableObject
             maxHeight = SectorRegionHeights.HighestCeiling(room, region) / (float)Level.FullClickHeight;
 
         SelectionAreaText = "Area: " +
-            "(" + (room.Position.X + _editor.SelectedSectors.Bounds.X0) + ", " + (room.Position.Z + _editor.SelectedSectors.Bounds.Y0) + ") \u2192 " +
-            "(" + (room.Position.X + _editor.SelectedSectors.Bounds.X1) + ", " + (room.Position.Z + _editor.SelectedSectors.Bounds.Y1) + ")" +
+            "(" + (room.Position.X + sectors.Bounds.X0) + ", " + (room.Position.Z + sectors.Bounds.Y0) + ") \u2192 " +
+            "(" + (room.Position.X + sectors.Bounds.X1) + ", " + (room.Position.Z + sectors.Bounds.Y1) + ")" +
             " | y = [" + (minHeight == int.MaxValue || maxHeight == int.MinValue ? "N/A" : posY + minHeight + ", " + (posY + maxHeight)) + "]";
 
         // A selection of another shape than a rectangle also says how many of the sectors of its bounds it holds.
-        SelectionSizeText = "Size: " + (1 + Math.Abs(_editor.SelectedSectors.Size.X)) +
-            " x " + (1 + Math.Abs(_editor.SelectedSectors.Size.Y)) +
+        SelectionSizeText = "Size: " + (1 + Math.Abs(sectors.Size.X)) +
+            " x " + (1 + Math.Abs(sectors.Size.Y)) +
             (region.IsWholeRectangle ? string.Empty : " (" + region.Count + " sectors)");
     }
 
@@ -160,7 +247,7 @@ public partial class StatusBarViewModel : ObservableObject
         if (_localizationService is null)
             return;
 
-        string engine = _editor.Level.Settings.Engine.Name;
+        string engine = _document.Value.Level.Settings.Engine.Name;
 
         // A property that keeps its value raises nothing, so a drag that goes on over the limit changes the bar once.
         (StepHintText, StepHintTooltip) = FindSelectedIssue() switch
@@ -170,24 +257,27 @@ public partial class StatusBarViewModel : ObservableObject
             DiagonalStepIssue.Crossing => (_localizationService.Format("CrossingDiagonalStep", engine), _localizationService.Format("CrossingDiagonalStepTooltip", engine)),
             DiagonalStepIssue.MissedStep => (_localizationService.Format("MissedDiagonalStep", engine), _localizationService.Format("MissedDiagonalStepTooltip", engine)),
             DiagonalStepIssue.OneSlope => (_localizationService.Format("OneSlopeGhostBlock", engine), _localizationService.Format("OneSlopeGhostBlockTooltip", engine)),
+            DiagonalStepIssue.OpenWall => (_localizationService.Format("OpenDiagonalWall", engine), _localizationService.Format("OpenDiagonalWallTooltip", engine)),
             DiagonalStepIssue.ReplacedDiagonal => (_localizationService["ReplacedDiagonal"], _localizationService["ReplacedDiagonalTooltip"]),
             _ => (string.Empty, null)
         };
     }
 
-    // The worst issue of a diagonal step of the selected sectors or of the sector of the selected ghost block.
+    // The worst issue of a diagonal step or wall of the selected sectors or of the sector of the selected ghost block.
     private DiagonalStepIssue FindSelectedIssue()
     {
         var found = DiagonalStepIssue.None;
+        ISelectionService selection = _selection.Value;
+        SectorSelection sectors = selection.Sectors;
 
-        if (_editor.SelectedObject is GhostBlockInstance { Room: { } roomOfGhostBlock } ghostBlock)
+        if (selection.Object is GhostBlockInstance { Room: { } roomOfGhostBlock } ghostBlock)
             found = FindIssue(roomOfGhostBlock, ghostBlock.SectorPosition);
 
-        if (_editor.SelectedRoom is not { } room || !_editor.SelectedSectors.Valid)
+        if (selection.Room is not { } room || !sectors.Valid)
             return found;
 
         // An undo that makes the room smaller tells about the room before it puts the selection back.
-        foreach (VectorInt2 position in _editor.SelectedSectors.Region.Intersect(room.LocalArea).SectorsWidened())
+        foreach (VectorInt2 position in sectors.Region.Intersect(room.LocalArea).SectorsWidened())
         {
             DiagonalStepIssue issue = FindIssue(room, position);
 

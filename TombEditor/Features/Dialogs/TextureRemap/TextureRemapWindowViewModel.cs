@@ -9,21 +9,28 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using TombEditor.Settings;
+using TombEditor.Controls;
+using TombEditor.Documents;
+using TombEditor.Rooms;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.TextureRemap;
 
-public partial class TextureRemapWindowViewModel : DialogViewModel
+internal partial class TextureRemapWindowViewModel : DialogViewModel
 {
-    private readonly Editor _editor;
+    private readonly LevelSession _session;
+    private readonly ISelectionService _selection;
+    private readonly ILevelDocument _document;
+    private readonly EditorUndoManager _undo;
+    private readonly RoomRebuild _rebuild;
     private readonly ILocalizationService _localizationService;
 
     [ObservableProperty]
@@ -47,6 +54,9 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
     [ObservableProperty] private bool _remapAnimTextures = true;
     [ObservableProperty] private string _statusText = string.Empty;
 
+    /// <summary>Gets what the texture maps of the window read.</summary>
+    public TextureMapSource MapSource { get; }
+
     public ObservableCollection<LevelTexture> Textures { get; } = new();
 
     public Vector2 SourceImageSize => SourceTexture?.Image.Size ?? Vector2.Zero;
@@ -57,13 +67,23 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
     public event EventHandler? RemapRectanglesChanged;
 
     public TextureRemapWindowViewModel(
-        Editor? editor = null,
-        ILocalizationService? localizationService = null)
+        LevelSession session,
+        ISelectionService selection,
+        ILevelDocument document,
+        EditorUndoManager undo,
+        RoomRebuild rebuild,
+        TextureMapSource mapSource,
+        ILocalizationService localizationService)
     {
-        _editor = editor ?? Editor.Instance;
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _session = session;
+        _selection = selection;
+        _document = document;
+        _undo = undo;
+        _rebuild = rebuild;
+        MapSource = mapSource;
+        _localizationService = localizationService.WithKeysFor(this);
 
-        foreach (var tex in _editor.Level.Settings.Textures)
+        foreach (var tex in _session.Level.Settings.Textures)
             Textures.Add(tex);
 
         _sourceTexture = Textures.FirstOrDefault();
@@ -160,10 +180,10 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
             return;
         }
 
-        if (RemapAnimTextures && !_editor.EnsureNoResourceChangePending())
+        if (RemapAnimTextures && !_undo.EnsureNoResourceChangePending())
             return;
 
-        Level level = _editor.Level;
+        Level level = _session.Level;
         var remap = new TextureAreaRemap(
             SourceTexture,
             new Rectangle2(SourceStart, SourceEnd),
@@ -172,8 +192,8 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
             Scaling);
 
         IEnumerable<Room> relevantRooms = RestrictToSelectedRooms
-            ? _editor.SelectedRooms
-            : _editor.Level.ExistingRooms;
+            ? _selection.Rooms
+            : _session.Level.ExistingRooms;
 
         var undoList = new List<UndoRedoInstance>();
         int roomTextureCount = 0;
@@ -183,7 +203,7 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
             if (remap.CountIn(room) == 0)
                 continue;
 
-            undoList.Add(new GeometryUndoInstance(_editor.UndoManager, room));
+            undoList.Add(new GeometryUndoInstance(_undo, room));
             roomTextureCount += remap.ApplyTo(room);
         }
 
@@ -195,17 +215,17 @@ public partial class TextureRemapWindowViewModel : DialogViewModel
             var replacement = level.Settings.Clone();
 
             remap.ApplyTo(replacement.AnimatedTextureSets);
-            _editor.UpdateLevelSettingsWithUndo(replacement, [.. undoList]);
+            _undo.UpdateLevelSettingsWithUndo(replacement, [.. undoList]);
         }
         else if (undoList.Count > 0)
         {
-            _editor.UndoManager.Push(undoList);
+            _undo.Push(undoList);
         }
 
-        Parallel.ForEach(relevantRooms, room => room.Rebuild(_editor.ShouldRelight, _editor.Settings.Get(ViewportSettings.HighQualityLightPreview)));
+        Parallel.ForEach(relevantRooms, _rebuild.Rebuild);
 
         foreach (Room room in relevantRooms)
-            _editor.RoomTextureChange(room);
+            _document.AnnounceRoomTextureChange(room);
 
         StatusText = RemapAnimTextures
             ? _localizationService.Format("StatusWithAnims", roomTextureCount, animTextureCount)

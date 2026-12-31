@@ -1,8 +1,13 @@
 #nullable enable
 
+using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows;
+using TombEditor.Notifications;
+using TombLib.Utils;
+using TombLib.WPF;
 
 namespace TombEditor;
 
@@ -15,6 +20,9 @@ namespace TombEditor;
 /// </remarks>
 internal static class ClipboardHelper
 {
+    private const int ReadAttempts = 10;
+    private static readonly TimeSpan ReadPause = TimeSpan.FromMilliseconds(25);
+
     /// <summary>
     /// Returns whether the clipboard holds data the editor can paste. A busy clipboard counts as "nothing to paste"
     /// instead of throwing (reading it can fail while another program is using it).
@@ -35,10 +43,40 @@ internal static class ClipboardHelper
         }
     }
 
+    /// <summary>Returns whether the clipboard holds sectors. A busy clipboard counts as one without, as for <see cref="CanPaste"/>.</summary>
+    public static bool HoldsSectors()
+    {
+        try
+        {
+            return Contains<SectorsClipboardData>();
+        }
+        catch (ExternalException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Puts data on the clipboard, where it stays when the editor closes.</summary>
     /// <param name="data">The data.</param>
     public static void Copy<T>(T data) where T : class, IClipboardData<T>
         => Clipboard.SetDataObject(CreateDataObject(data), true);
+
+    /// <summary>Copies text to the clipboard, or tells the user in a popup that another program holds it.</summary>
+    /// <param name="notifications">Shows the popup.</param>
+    /// <param name="text">The text.</param>
+    /// <returns><see langword="true"/> when the clipboard holds the text.</returns>
+    public static bool TryCopyText(INotificationService notifications, string text)
+        => TryCopyText(notifications, text, ClipboardText.TrySetText);
+
+    internal static bool TryCopyText(INotificationService notifications, string text, Func<string, bool> copy)
+    {
+        if (copy(text))
+            return true;
+
+        notifications.Notify("Another program is using the clipboard, so nothing was copied. Try it again.", PopupType.Warning);
+
+        return false;
+    }
 
     /// <summary>Tells whether the clipboard holds data of a type.</summary>
     public static bool Contains<T>() where T : class, IClipboardData<T>
@@ -46,8 +84,27 @@ internal static class ClipboardHelper
 
     /// <summary>Gets the data of a type from the clipboard.</summary>
     /// <returns>The data, or <see langword="null"/> when the clipboard holds none that this editor can read.</returns>
+    /// <remarks>While another program has the clipboard open, the system gives nothing and no error. The clipboard still says that it holds the data, so this tries again for a moment.</remarks>
     public static T? Get<T>() where T : class, IClipboardData<T>
-        => Get<T>(Clipboard.GetDataObject());
+        => Get<T>(Clipboard.GetDataObject);
+
+    internal static T? Get<T>(Func<IDataObject?> readClipboard) where T : class, IClipboardData<T>
+    {
+        string format = typeof(T).FullName!;
+
+        for (int attempt = 1; ; attempt++)
+        {
+            IDataObject? dataObject = readClipboard();
+
+            if (dataObject?.GetData(format) is byte[] bytes)
+                return FromBytes<T>(bytes);
+
+            if (attempt == ReadAttempts || dataObject?.GetDataPresent(format) != true)
+                return null;
+
+            Thread.Sleep(ReadPause);
+        }
+    }
 
     /// <summary>Gets the data of a type from a data object, the one of the clipboard or of a drag.</summary>
     /// <param name="dataObject">The data object, or <see langword="null"/> for none.</param>

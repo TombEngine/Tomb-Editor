@@ -86,25 +86,26 @@ Paths are relative to `TombLib/TombLib.Data/` unless they start with a program n
 - Kind: error. Severity: minor. Proven. When: after. Effort: S.
 - Where: `GeometryIO/RoomGeometryExporter.cs:132`. The page name is base name + x + y only.
 - Failing input: a level with `a\tex.png` and `b\tex.png`. The second page overwrites the first, so the exported room shows wrong pictures.
-- Also: the warning at `:207` and `:274` says "TexturePage is set to 0", but the code sets 1.
+- Also: **Fixed.** The warning at `:207` and `:274` says "TexturePage is set to 0", but the code sets 1.
 - Suggestion: add a number to the name only when the base name is already in use.
 - Risk: low.
 
 ### 11. The TombEngine converter skips the stopwatch and overwrites files
 - Kind: error. Severity: minor. Proven. When: after. Effort: S to M.
-- Where: `LevelData/IO/TombEngineConverter.cs`.
-- (a) `:449` and `:458`: the motorbike and jeep branches set `addedTimex = true` (copied line). A wad with a motorbike or jeep (slots 31 and 32) comes past there before the load and save items (slot 376 on), so the stopwatch is never added.
+- Where: `LevelData/IO/TombEngineConverter.cs`. The line numbers are those before the class was split.
+- (a) **Fixed.** `:449` and `:458`: the motorbike and jeep branches set `addedTimex = true` (copied line). A wad with a motorbike or jeep (slots 31 and 32) comes past there before the load and save items (slot 376 on), so the stopwatch is never added.
 - (b) `:535-538` and `:644`: the output `<name>_TombEngine.wad2` and `.prj2` overwrite existing files without a question. Two wads with the same file name in different folders write the same file, so both references end at the second wad.
 - (c) `:394`: a wad that is missing on disk gives `wadRef.Wad == null`, and the user reads "Object reference not set to an instance of an object".
 - (d) `:650`: the general catch also swallows the cancel exception, so a cancel shows as an error.
-- (e) Text `:40` says "ANIMATING above 16", the code uses ANIMATING33. `newFileName` is never used.
-- Suggestion: remove the two lines, choose free names, name the missing wad, let the cancel through.
+- (e) Text `:40` says "ANIMATING above 16", the code uses ANIMATING33.
+- Suggestion: choose free names, name the missing wad, let the cancel through.
 - Risk: low.
 
 ### 12. 3D import: wrong texture or an unclear error for some files
 - Kind: error. Severity: minor. Proven by reading. When: after. Effort: M.
+- The line numbers are those before the import was split into steps; the merge of meshes is in `Wad/ImportedWadMesh.cs` now.
 - `GeometryIO/Importers/Assimp.cs:215`: the material is found by name. Two materials with the same name (allowed in glTF and FBX) both get the first texture; a mesh with an unnamed material is skipped. Use the material index.
-- `Assimp.cs:311`: bone weights are sorted by bone number (`kvp.Key`), and `Wad/WadMesh.cs:637-671` takes the first four. With more than four bones on a vertex the heaviest can be lost. Sort by `Value`.
+- **Fixed.** `Assimp.cs:311`: bone weights are sorted by bone number (`kvp.Key`), and `Wad/WadMesh.cs:637-671` takes the first four. With more than four bones on a vertex the heaviest can be lost. Sort by `Value`.
 - `GeometryIO/Importers/Metasequoia.cs:279`: a value is cut at the first `)`, so `tex("C:\foo (1)\a.png")` is not found.
 - `Metasequoia.cs:151`: a face with 2 or more than 4 points (allowed in .mqo) becomes a "quad".
 - `Metasequoia.cs:33`, `:59`: returns null for a file without materials; `WadMesh.cs:606` then reads `tmpModel.Meshes`. In the skeleton editor of WadTool nothing catches it (`WadTool/Features/Dialogs/SkeletonEditor/SkeletonEditorWindowViewModel.cs:541`).

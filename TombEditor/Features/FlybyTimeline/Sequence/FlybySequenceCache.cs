@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using TombEditor.Features.FlybyTimeline.Preview;
+using TombEditor.FlybyCameras;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -439,7 +439,7 @@ public sealed class FlybySequenceCache
             int nextCameraIndex = processedBoundary + 1;
             processedBoundary = nextCameraIndex;
 
-            if (!FlybySequenceHelper.TryResolveCutTargetIndex(cameras, nextCameraIndex, out int targetIndex) || targetIndex <= nextCameraIndex)
+            if (!FlybyPath.TryResolveCutTargetIndex(cameras, nextCameraIndex, out int targetIndex) || targetIndex <= nextCameraIndex)
                 continue;
 
             segments.Add(CreateSplineSegment(segmentStart, nextCameraIndex, splineData));

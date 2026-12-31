@@ -6,17 +6,24 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Documents;
+using TombEditor.Notifications;
+using TombEditor.Sessions;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.LevelResources;
 
 /// <summary>
 /// The geometry files that rooms are exported to and imported from. It asks the user nothing and tells them how it went.
 /// </summary>
-/// <param name="editor">The editor whose level holds the rooms.</param>
-internal sealed class RoomGeometryFiles(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+internal sealed class RoomGeometryFiles(LevelSession session, ILevelDocument document, EditorUndoManager history, INotificationService notifications)
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -24,16 +31,28 @@ internal sealed class RoomGeometryFiles(Editor editor)
     /// <param name="rooms">The rooms.</param>
     /// <param name="exporter">The exporter of the format of the file.</param>
     /// <param name="fileName">The full path of the file.</param>
-    public void Export(IEnumerable<Room> rooms, BaseGeometryExporter exporter, string fileName)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Export(IEnumerable<Room> rooms, BaseGeometryExporter exporter, string fileName)
     {
-        bool exportInWorldCoordinates = rooms.Count() > 1;
-        var result = RoomGeometryExporter.ExportRooms(rooms, fileName, editor.Level, exportInWorldCoordinates);
+        string? writeError = null;
+        bool isWritten = false;
+        RoomExportResult result;
+
+        try
+        {
+            bool exportInWorldCoordinates = rooms.Count() > 1;
+            result = RoomGeometryExporter.ExportRooms(rooms, fileName, session.Level, exportInWorldCoordinates);
+        }
+        catch (Exception exception)
+        {
+            s_logger.Error(exception, "Unable to prepare the rooms for {0}.", fileName);
+
+            return Fail(exception.Message);
+        }
 
         if (result.Errors.Count < 1)
         {
             IOModel resultModel = result.Model;
-            string? writeError = null;
-            bool isWritten = false;
 
             // The export runs on a thread of its own, where an exception that nothing catches would end the editor.
             try
@@ -54,28 +73,39 @@ internal sealed class RoomGeometryFiles(Editor editor)
                     {
                         string warningmessage = "";
                         result.Warnings.ForEach(warning => warningmessage += warning + "\n");
-                        editor.SendMessage("Room export successful with warnings: \n" + warningmessage, PopupType.Warning);
+                        notifications.NotifyOrClear("Room export successful with warnings: \n" + warningmessage, PopupType.Warning);
                     }
                     else
-                        editor.SendMessage("Room export successful with multiple warnings.", PopupType.Warning);
+                        notifications.NotifyOrClear("Room export successful with multiple warnings.", PopupType.Warning);
                 }
                 else
-                    editor.SendMessage("Room export successful.", PopupType.Info);
+                    notifications.NotifyOrClear("Room export successful.", PopupType.Info);
+
+                return CommandEnd.Done;
             }
-            else
-                editor.SendMessage("There was an error exporting room(s): \n" + (writeError ?? "The file could not be written."), PopupType.Error);
+
+            return Fail(writeError ?? "The file could not be written.");
         }
-        else
-        {
-            string errorMessage = "";
-            result.Errors.ForEach((error) => { errorMessage += error + "\n"; });
-            editor.SendMessage("There was an error exporting room(s): \n" + errorMessage, PopupType.Error);
-        }
+
+        string errorMessage = "";
+        result.Errors.ForEach((error) => { errorMessage += error + "\n"; });
+
+        return Fail(errorMessage);
+    }
+
+    private CommandEnd Fail(string reason)
+    {
+        string message = "There was an error exporting room(s): \n" + reason;
+
+        notifications.NotifyOrClear(message, PopupType.Error);
+
+        return CommandEnd.Failed(message);
     }
 
     /// <summary>Adds the geometry of a file to the level and places it in the rooms that the names of its meshes tell.</summary>
     /// <param name="importedGeometryPath">The full path of the file.</param>
-    public void Import(string importedGeometryPath)
+    /// <returns>How it ended. A failure is told to the user and not thrown.</returns>
+    public CommandEnd Import(string importedGeometryPath)
     {
         // Add imported geometries
         try
@@ -85,12 +115,7 @@ internal sealed class RoomGeometryFiles(Editor editor)
             info.Name = Path.GetFileNameWithoutExtension(importedGeometryPath);
 
             ImportedGeometry newObject = new ImportedGeometry();
-            editor.Level.Settings.ImportedGeometryUpdate(newObject, info);
-
-            // One undo step of the geometry and its instances, also of what an import that fails leaves behind.
-            using ResourceChangeScope undo = editor.BeginResourceChange(settings => settings.ImportedGeometries.Add(newObject));
-
-            editor.Level.Settings.ImportedGeometries.Add(newObject);
+            session.Level.Settings.ImportedGeometryUpdate(newObject, info);
 
             var model = newObject.LoadedModel ?? throw new InvalidOperationException("The geometry could not be loaded.", newObject.LoadException);
 
@@ -99,7 +124,7 @@ internal sealed class RoomGeometryFiles(Editor editor)
             {
                 // Find the room
                 int roomIndex = int.Parse(mesh.Name.Split('_')[1]);
-                var room = editor.Level.Rooms[roomIndex];
+                var room = session.Level.Rooms[roomIndex];
 
                 // Translate vertices
                 for (int j = 0; j < mesh.Vertices.Count; j++)
@@ -143,26 +168,36 @@ internal sealed class RoomGeometryFiles(Editor editor)
                 } while (currentIndex < mesh.Name.Length);
             }
 
+            Room[] rooms = [.. roomIndices.Values.Select(index => session.Level.Rooms[index] ?? throw new InvalidOperationException("The level has no room " + index + "."))];
+
+            // Only now, so that an import that fails leaves the level as it was. The geometry and its instances are one undo step.
+            using ResourceChangeScope undo = history.BeginResourceChange(settings => settings.ImportedGeometries.Add(newObject));
+
+            session.Level.Settings.ImportedGeometries.Add(newObject);
+
             // Add rooms
-            foreach (var pair in roomIndices)
+            foreach (Room room in rooms)
             {
-                Room room = editor.Level.Rooms[pair.Value];
                 var newImported = new ImportedGeometryInstance();
                 newImported.Position = Vector3.Zero;
                 newImported.Model = newObject;
-                room.AddObject(editor.Level, newImported);
-                undo.AddCompanion(new AddRemoveObjectUndoInstance(editor.UndoManager, newImported, true));
+                room.AddObject(session.Level, newImported);
+                undo.AddCompanion(new AddRemoveObjectUndoInstance(history, newImported, true));
             }
+
+            document.AnnounceLoadedImportedGeometriesChange();
+
+            return CommandEnd.Done;
         }
         catch (Exception exc)
         {
             s_logger.Error(exc.Message);
-            editor.SendMessage("Unable to import rooms from geometry.", PopupType.Error);
-        }
-        finally
-        {
-            // An import that fails may leave its geometry in the level too, so the level counts as changed either way.
-            editor.LoadedImportedGeometriesChange();
+
+            const string message = "Unable to import rooms from geometry.";
+
+            notifications.NotifyOrClear(message, PopupType.Error);
+
+            return CommandEnd.Failed(message);
         }
     }
 }

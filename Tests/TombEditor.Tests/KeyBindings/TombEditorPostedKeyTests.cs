@@ -5,7 +5,6 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using TestSupport;
 using TombEditor.Commands;
-using TombEditor.Services;
 using TombLib.Input;
 using TombLib.WPF.Controls.Rendering;
 
@@ -137,8 +136,8 @@ public class TombEditorPostedKeyTests
         using var keys = new PostedKeys();
         var panel = new RecordingPanel();
         Window window = OffscreenWindow.Create(new Grid { Children = { panel } });
-        var mode = new Mock<IEditorMode>();
-        var router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
+        var camera = new Mock<IKeyGateCamera>();
+        var router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(camera.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
 
         try
         {

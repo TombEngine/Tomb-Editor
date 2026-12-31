@@ -1,13 +1,17 @@
 #nullable enable
 
 using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 
 namespace TombEditor.Triggers;
 
 /// <summary>Deletes event sets of the level.</summary>
-/// <param name="editor">The editor.</param>
-public sealed class EventSetDeletion(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+public sealed class EventSetDeletion(LevelSession session, ILevelDocument document, EditorUndoManager history)
 {
     /// <summary>Deletes an event set. The volumes that ran it run none.</summary>
     /// <param name="eventSet">The event set, or <see langword="null"/> for none, which changes nothing.</param>
@@ -17,19 +21,19 @@ public sealed class EventSetDeletion(Editor editor)
         if (eventSet is null)
             return;
 
-        EventSetsSnapshot? before = recordUndo ? EventSetsSnapshot.Capture(editor.Level) : null;
+        EventSetsSnapshot? before = recordUndo ? EventSetsSnapshot.Capture(session.Level) : null;
 
         // A set is in one of the two lists.
-        if (!editor.Level.Settings.GlobalEventSets.Remove(eventSet) && editor.Level.Settings.VolumeEventSets.Remove(eventSet))
+        if (!session.Level.Settings.GlobalEventSets.Remove(eventSet) && session.Level.Settings.VolumeEventSets.Remove(eventSet))
         {
-            foreach (VolumeInstance volume in editor.Level.GetAllObjects().OfType<VolumeInstance>().Where(volume => volume.EventSet == eventSet))
+            foreach (VolumeInstance volume in session.Level.GetAllObjects().OfType<VolumeInstance>().Where(volume => volume.EventSet == eventSet))
             {
                 volume.EventSet = null;
-                editor.ObjectChange(volume, ObjectChangeType.Change);
+                document.AnnounceObjectChange(volume, ObjectChangeType.Change);
             }
         }
 
         if (before is not null)
-            editor.UndoManager.PushEventSetsChanged(before);
+            history.PushEventSetsChanged(before);
     }
 }

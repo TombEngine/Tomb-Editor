@@ -4,7 +4,7 @@ rooms: 9
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=147 fnv=a2faa8af4a79cebc
-    Buckets: n=5 fnv=72651fcd024dd628
+    Buckets: n=5 fnv=a8d0092b226508bb
     Portals: n=3 fnv=b51ab61a58e44af3
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=6144 Y=256 Z=4096}, {X=2048 Y=256 Z=4096}, {X=2048 Y=256 Z=1024}, {X=6144 Y=256 Z=1024}] Direction=Floor}
       {AdjoiningRoom=2 Normal={X=-1 Y=-4 Z=0} Vertices=[{X=10240 Y=-512 Z=3072}, {X=8192 Y=0 Z=3072}, {X=8192 Y=0 Z=1024}, {X=10240 Y=-512 Z=1024}] Direction=Floor}
@@ -23,7 +23,7 @@ rooms: 9
   1 Pit:
     Info: {X=1024 Z=0 YBottom=2048 YTop=-1536}
     Vertices: n=75 fnv=57b2b53d39bb2672
-    Buckets: n=4 fnv=186425ebad415c9d
+    Buckets: n=4 fnv=0670e2b3180a0221
     Portals: n=1 fnv=0672816b2e26c888
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=5120 Y=-1537 Z=1024}, {X=1024 Y=-1537 Z=1024}, {X=1024 Y=-1537 Z=4096}, {X=5120 Y=-1537 Z=4096}] Direction=Ceiling}
     NumZSectors: 5
@@ -40,7 +40,7 @@ rooms: 9
   2 RampX:
     Info: {X=7168 Z=0 YBottom=2048 YTop=-512}
     Vertices: n=22 fnv=cc570b3cc20a1a6d
-    Buckets: n=4 fnv=c283dd4f39ee2cbb
+    Buckets: n=4 fnv=286f14f21dca9bc2
     Portals: n=1 fnv=3d5d4f8fe5b0a81e
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=0} Vertices=[{X=3072 Y=-513 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}] Direction=Ceiling}
     NumZSectors: 4
@@ -57,7 +57,7 @@ rooms: 9
   3 RampXZ:
     Info: {X=11264 Z=0 YBottom=2048 YTop=-1536}
     Vertices: n=24 fnv=7b35a9cf1269f542
-    Buckets: n=4 fnv=8dfb6af5f9db9514
+    Buckets: n=4 fnv=013b05187f6c3b54
     Portals: n=1 fnv=286cc11962a3140b
       {AdjoiningRoom=0 Normal={X=1 Y=4 Z=-2} Vertices=[{X=3072 Y=-1537 Z=1024}, {X=1024 Y=-1025 Z=1024}, {X=1024 Y=-1 Z=3072}, {X=3072 Y=-513 Z=3072}] Direction=Ceiling}
     NumZSectors: 4
@@ -74,7 +74,7 @@ rooms: 9
   4 Hub:
     Info: {X=6144 Z=12288 YBottom=0 YTop=-3072}
     Vertices: n=64 fnv=bf682ca4ee682835
-    Buckets: n=4 fnv=85fb1a721b2cebb5
+    Buckets: n=4 fnv=de2da883a9bbd537
     Portals: n=4 fnv=9bf763a9a0e7e5a3
       {AdjoiningRoom=7 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=512 Z=1023}, {X=5120 Y=512 Z=1023}] Direction=WallNegativeZ}
       {AdjoiningRoom=5 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}] Direction=WallNegativeX}
@@ -94,7 +94,7 @@ rooms: 9
   5 West:
     Info: {X=3072 Z=12288 YBottom=0 YTop=-2560}
     Vertices: n=40 fnv=d13078610cb19df5
-    Buckets: n=4 fnv=8a6f7e44c8bc7fa2
+    Buckets: n=4 fnv=333b4f56dd8d9dc3
     Portals: n=1 fnv=9c88ebe15c6a4765
       {AdjoiningRoom=4 Normal={X=-1 Y=0 Z=0} Vertices=[{X=4096 Y=0 Z=5120}, {X=4096 Y=-3072 Z=5120}, {X=4096 Y=-3072 Z=1024}, {X=4096 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 6
@@ -111,7 +111,7 @@ rooms: 9
   6 East:
     Info: {X=10240 Z=12288 YBottom=-256 YTop=-3072}
     Vertices: n=40 fnv=57b8e0b8cd8f4d25
-    Buckets: n=4 fnv=3929abfc4f45ccc0
+    Buckets: n=4 fnv=a55fe786126ec024
     Portals: n=1 fnv=f680eb88e2c8bf84
       {AdjoiningRoom=4 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=5120}, {X=1023 Y=0 Z=5120}] Direction=WallNegativeX}
     NumZSectors: 6
@@ -128,7 +128,7 @@ rooms: 9
   7 South:
     Info: {X=6144 Z=9216 YBottom=512 YTop=-2560}
     Vertices: n=45 fnv=809b4062eb0b1e8f
-    Buckets: n=4 fnv=a8f5710150d2ffca
+    Buckets: n=4 fnv=a91c29e149c96885
     Portals: n=1 fnv=9d85faafc020b745
       {AdjoiningRoom=4 Normal={X=0 Y=0 Z=-1} Vertices=[{X=1024 Y=-3072 Z=4096}, {X=5120 Y=-3072 Z=4096}, {X=5120 Y=512 Z=4096}, {X=1024 Y=512 Z=4096}] Direction=WallPositiveZ}
     NumZSectors: 5
@@ -145,7 +145,7 @@ rooms: 9
   8 North:
     Info: {X=6144 Z=16384 YBottom=0 YTop=-3072}
     Vertices: n=40 fnv=79d035c1b544166e
-    Buckets: n=4 fnv=123c111670ee503e
+    Buckets: n=4 fnv=0cc05a3ac5d86da6
     Portals: n=1 fnv=cdddb473c02ef3e6
       {AdjoiningRoom=4 Normal={X=0 Y=0 Z=1} Vertices=[{X=5120 Y=-3072 Z=1023}, {X=1024 Y=-3072 Z=1023}, {X=1024 Y=0 Z=1023}, {X=5120 Y=0 Z=1023}] Direction=WallNegativeZ}
     NumZSectors: 5

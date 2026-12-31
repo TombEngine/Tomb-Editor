@@ -55,7 +55,7 @@ public class PlacementCheckTests
         LevelFinding finding = new PlacementCheck().Run(builder.Build()).Single();
 
         Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
-        StringAssert.Contains(finding.Message, "The camera is inside a wall");
+        StringAssert.Contains(finding.Message.ToString(), "The camera is inside a wall");
     }
 
     [TestMethod]
@@ -69,7 +69,7 @@ public class PlacementCheckTests
         LevelFinding finding = new PlacementCheck().Run(builder.Build()).Single();
 
         Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
-        StringAssert.Contains(finding.Message, "2 items");
+        StringAssert.Contains(finding.Message.ToString(), "2 items");
 
         Place(room, new MoveableInstance { WadObjectId = new WadMoveableId(Sarcophagus) }, 2.5f);
         Assert.AreEqual(0, new PlacementCheck().Run(builder.Level).Count());

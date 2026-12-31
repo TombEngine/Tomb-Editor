@@ -6,12 +6,11 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using TestSupport;
 using TombEditor.Features.Dialogs;
-using TombEditor.Features.Dialogs.KeyboardLayout;
 using TombEditor.Features.Dialogs.QuickItemGroup;
 using TombEditor.Features.Dialogs.SoundSource;
 using TombEditor.Features.Dialogs.Static;
 using TombEditor.Features.Dialogs.Trigger;
-using TombLib.WPF;
+using TombEditor.Tests.Infrastructure;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Tests;
@@ -29,16 +28,13 @@ public class DialogViewTests
 
         string[] unregistered =
         [
-            .. typeof(Editor).Assembly.GetTypes()
+            .. typeof(MainWindow).Assembly.GetTypes()
                 .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DialogViewModel)) && !catalog.Locator.CanLocate(type))
                 .Select(type => type.FullName!)
         ];
 
         Assert.AreEqual(0, unregistered.Length, "No dialog view is registered for: " + string.Join(", ", unregistered));
     }
-
-    // These views embed a texture map that reads the running editor, which a unit test has not started.
-    private static readonly HashSet<string> s_viewsThatNeedTheEditor = ["BumpMapsWindow", "FootStepSoundsWindow", "TextureRemapWindow"];
 
     [TestMethod]
     public void EveryDialogViewLoadsItsXaml()
@@ -47,7 +43,7 @@ public class DialogViewTests
 
         StaUiThread.Run(() =>
         {
-            foreach (var type in typeof(Editor).Assembly.GetTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DialogView)) && !s_viewsThatNeedTheEditor.Contains(type.Name)))
+            foreach (var type in typeof(MainWindow).Assembly.GetTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DialogView))))
             {
                 try
                 {

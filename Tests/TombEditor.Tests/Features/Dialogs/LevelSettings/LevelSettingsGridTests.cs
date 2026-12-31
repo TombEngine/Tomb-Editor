@@ -1,16 +1,13 @@
 using System.Collections;
 using System.IO;
-using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using DarkUI.WPF.CustomControls;
-using TestSupport;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
-using TombLib.Wad;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
 
@@ -116,7 +113,7 @@ public class LevelSettingsGridTests
     [DataRow(false)]
     [DataRow(true)]
     public void OkAndApply_WaitForTheFilesThatStillLoad(bool isCatalog)
-        => Run((_, viewModel) =>
+        => Run((_, viewModel, workspace) =>
         {
             List<(bool Ok, bool Apply)> states = [];
 
@@ -133,7 +130,7 @@ public class LevelSettingsGridTests
                 viewModel.OkCommand.Execute(null);
 
                 Assert.IsNull(viewModel.DialogResult);
-                Assert.IsFalse(Editor.Instance.HasUnsavedChanges);
+                Assert.IsFalse(workspace.Document.HasUnsavedChanges);
             };
 
             WaitFor(isCatalog ? viewModel.AddSoundCatalogFilesAsync(["new.xml"]) : viewModel.AddWadFilesAsync(["new.wad2"]));
@@ -141,7 +138,7 @@ public class LevelSettingsGridTests
             CollectionAssert.AreEqual(new[] { (false, false), (true, true) }, states);
             viewModel.OkCommand.Execute(null);
 
-            var settings = Editor.Instance.Level.Settings;
+            var settings = workspace.Level.Settings;
 
             Assert.AreEqual(true, viewModel.DialogResult);
             Assert.AreEqual(isCatalog ? "new.xml" : "new.wad2", isCatalog ? settings.SoundCatalogs[^1].Path : settings.Wads[^1].Path);
@@ -248,9 +245,12 @@ public class LevelSettingsGridTests
     }
 
     private static void Run(Action<LevelSettingsWindow, LevelSettingsWindowViewModel> body, Action<TombLib.LevelData.LevelSettings>? change = null)
-        => ShownLevelSettings.Run((view, viewModel, _) => body(view, viewModel), editor =>
+        => Run((view, viewModel, _) => body(view, viewModel), change);
+
+    private static void Run(Action<LevelSettingsWindow, LevelSettingsWindowViewModel, Workspace> body, Action<TombLib.LevelData.LevelSettings>? change = null)
+        => ShownLevelSettings.Run(body, workspace =>
         {
-            var settings = editor.Level.Settings;
+            var settings = workspace.Level.Settings;
 
             settings.Textures.Clear();
             settings.Wads.Clear();

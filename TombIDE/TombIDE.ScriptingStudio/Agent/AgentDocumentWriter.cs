@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
-using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.Commands;
@@ -15,6 +14,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombLib.Scripting;
 using TombLib.Scripting.Editing;
@@ -36,12 +36,10 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// never writes the work of the user. Undo takes the whole step back, the file included.
 /// </para>
 /// </remarks>
-internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAccess access, ScriptWorkspace workspace, ExplorerFileOperations explorer, ILogger<AgentDocumentWriter> logger)
+internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAccess access, ScriptFileRules files, ExplorerFileOperations explorer, ILogger<AgentDocumentWriter> logger)
 {
 	/// <summary>The most characters (UTF-16 units) that a document may have before or after a write; about 2 MB, as for a reviewed change.</summary>
-	public const int MaxCharactersPerDocument = AgentChangeReview.MaxCharactersPerDocument;
-
-	private string ScriptFolder => Path.GetFullPath(workspace.ScriptFolder);
+	public const int MaxCharactersPerDocument = ScriptFileRules.MaxCharacters;
 
 	/// <summary>
 	/// Resolves a path argument to a file below the script folder.
@@ -51,27 +49,15 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 	/// <exception cref="CommandInvalidArgumentsException">The path is empty, invalid, the script folder itself, or outside the folder.</exception>
 	public string Resolve(string? path)
 	{
-		if (string.IsNullOrWhiteSpace(path))
-			throw new CommandInvalidArgumentsException("Name the file with its path, relative to the script folder.");
+		ScriptFilePath resolved = files.Resolve(path);
 
-		string full;
-
-		try
+		return resolved.FullPath ?? throw new CommandInvalidArgumentsException(resolved.Problem switch
 		{
-			full = Path.IsPathFullyQualified(path) ? Path.GetFullPath(path) : Path.GetFullPath(path, ScriptFolder);
-		}
-		catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
-		{
-			throw new CommandInvalidArgumentsException($"{path} is not a valid path.", exception);
-		}
-
-		if (!ScriptFolderPaths.TryResolve(workspace.ScriptFolder, full, out string? openPath))
-			throw new CommandInvalidArgumentsException($"{path} is outside the script folder or leads out of it through a link. Name a file below the script folder.");
-
-		if (string.Equals(Path.TrimEndingDirectorySeparator(openPath), Path.TrimEndingDirectorySeparator(ScriptFolder), StringComparison.OrdinalIgnoreCase))
-			throw new CommandInvalidArgumentsException($"{path} is the script folder itself. Name a file below it.");
-
-		return openPath;
+			ScriptFilePathProblem.Empty => "Name the file with its path, relative to the script folder.",
+			ScriptFilePathProblem.Invalid => $"{path} is not a valid path.",
+			ScriptFilePathProblem.ScriptFolder => $"{path} is the script folder itself. Name a file below it.",
+			_ => $"{path} is outside the script folder or leads out of it through a link. Name a file below the script folder."
+		}, resolved.Failure);
 	}
 
 	/// <summary>
@@ -80,7 +66,7 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 	/// <param name="fullPath">The full path.</param>
 	/// <returns>The relative path.</returns>
 	public string Relative(string fullPath)
-		=> Path.GetRelativePath(ScriptFolder, fullPath);
+		=> files.Relative(fullPath);
 
 	/// <summary>
 	/// Changes the text of existing files as one undo step.
@@ -99,7 +85,7 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 
 		try
 		{
-			List<(DocumentUri Uri, long Version, AgentDocumentChange? Change)> changes = [];
+			List<(DocumentUri Uri, long Version, DocumentChange? Change)> changes = [];
 
 			foreach (DocumentWrite write in writes)
 			{
@@ -111,9 +97,9 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 				if (next.Length > MaxCharactersPerDocument)
 					throw new CommandUnavailableException($"The new text of {Relative(write.FilePath)} is longer than {MaxCharactersPerDocument} characters. Split the file.");
 
-				AgentDocumentChange? change = string.Equals(current, next, StringComparison.Ordinal)
+				DocumentChange? change = string.Equals(current, next, StringComparison.Ordinal)
 					? null
-					: await Task.Run(() => AgentDocumentChange.Create(uri, Relative(write.FilePath), current, next, static (_, _, _) => string.Empty), cancellationToken).ConfigureAwait(true);
+					: await Task.Run(() => DocumentChange.Create(uri, Relative(write.FilePath), current, next, static (_, _, _) => string.Empty), cancellationToken).ConfigureAwait(true);
 
 				changes.Add((uri, snapshot.Version, change));
 			}
@@ -122,7 +108,7 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 			// Such a document refuses the whole write here, and each edit states the version it was made for, so the applier refuses a document that changes after this check too.
 			List<WorkspaceChange> edits = [];
 
-			foreach ((DocumentUri uri, long version, AgentDocumentChange? change) in changes)
+			foreach ((DocumentUri uri, long version, DocumentChange? change) in changes)
 			{
 				if (change is null)
 					continue;
@@ -140,7 +126,7 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 
 			List<WrittenFile> written = [];
 
-			foreach ((DocumentUri uri, _, AgentDocumentChange? change) in changes)
+			foreach ((DocumentUri uri, _, DocumentChange? change) in changes)
 				written.Add(await DescribeAsync(uri, change, cancellationToken).ConfigureAwait(true));
 
 			return written;
@@ -164,13 +150,17 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 	/// <exception cref="CommandUnavailableException">The file exists, is read-only or too large, or the edit failed.</exception>
 	public async Task<WrittenFile> CreateAsync(string filePath, string text, string undoName, CancellationToken cancellationToken)
 	{
-		RefuseIfHidden(filePath);
+		switch (files.CheckCreate(filePath))
+		{
+			case ScriptFileProblem.Hidden:
+				throw Hidden(filePath);
 
-		if (File.Exists(filePath) || Directory.Exists(filePath))
-			throw new CommandUnavailableException($"{Relative(filePath)} exists already. Change it with files.write or editor.applyChange.");
+			case ScriptFileProblem.Taken:
+				throw new CommandUnavailableException($"{Relative(filePath)} exists already. Change it with files.write or editor.applyChange.");
 
-		if (documents.IsReadOnlyPath(filePath))
-			throw new CommandUnavailableException($"{Relative(filePath)} is in a library folder of the language, which is read-only.");
+			case ScriptFileProblem.Library:
+				throw InLibrary(filePath);
+		}
 
 		string content = InTerminatorsOf(documents.OpenOptionsFor(filePath).NewFileFormat.LineTerminatorStyle, text);
 
@@ -207,29 +197,30 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 	/// </exception>
 	public async Task RenameAsync(string filePath, string newFilePath, string undoName, CancellationToken cancellationToken)
 	{
-		RefuseIfHidden(filePath);
-		RefuseIfHidden(newFilePath);
+		switch (files.CheckRename(filePath, newFilePath))
+		{
+			case ScriptFileProblem.Hidden:
+				throw Hidden(files.IsHidden(filePath) ? filePath : newFilePath);
 
-		if (!File.Exists(filePath))
-			throw new CommandUnavailableException($"{Relative(filePath)} is not a file. List the files with files.list.");
+			case ScriptFileProblem.Missing:
+				throw new CommandUnavailableException($"{Relative(filePath)} is not a file. List the files with files.list.");
 
-		if (File.Exists(newFilePath) || Directory.Exists(newFilePath))
-			throw new CommandUnavailableException($"{Relative(newFilePath)} exists already. Choose another name.");
+			case ScriptFileProblem.Taken:
+				throw new CommandUnavailableException($"{Relative(newFilePath)} exists already. Choose another name.");
 
-		if (workspace.Profile.RequiredFiles.Any(required => string.Equals(Path.GetFullPath(Path.Combine(ScriptFolder, required)), filePath, StringComparison.OrdinalIgnoreCase)))
-			throw new CommandUnavailableException($"The engine needs {Relative(filePath)} under its name, so an agent does not rename it. Ask the user.");
+			case ScriptFileProblem.RequiredByEngine:
+				throw new CommandUnavailableException($"The engine needs {Relative(filePath)} under its name, so an agent does not rename it. Ask the user.");
 
-		if (documents.IsReadOnlyPath(filePath) || documents.IsReadOnlyPath(newFilePath))
-			throw new CommandUnavailableException("A library folder of the language is read-only, so no file goes into it or out of it.");
+			case ScriptFileProblem.Library:
+				throw new CommandUnavailableException("A library folder of the language is read-only, so no file goes into it or out of it.");
 
-		DocumentUri uri = DocumentUri.FromLocalPath(filePath);
-
-		if (documents.IsModified(uri))
-			throw new CommandUnavailableException($"{Relative(filePath)} has unsaved text. Ask the user to save or revert it first.");
+			case ScriptFileProblem.Unsaved:
+				throw Unsaved(filePath);
+		}
 
 		CreateFolderOf(newFilePath);
 
-		await ApplyAsync(new WorkspaceEdit([new RenameFile(uri, DocumentUri.FromLocalPath(newFilePath))]), undoName, saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
+		await ApplyAsync(new WorkspaceEdit([new RenameFile(DocumentUri.FromLocalPath(filePath), DocumentUri.FromLocalPath(newFilePath))]), undoName, saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
 	}
 
 	/// <summary>
@@ -243,22 +234,26 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 	/// </exception>
 	public async Task RecycleAsync(string filePath, CancellationToken cancellationToken)
 	{
-		RefuseIfHidden(filePath);
+		switch (files.CheckRecycle(filePath))
+		{
+			case ScriptFileProblem.Hidden:
+				throw Hidden(filePath);
 
-		if (!File.Exists(filePath))
-			throw new CommandUnavailableException($"{Relative(filePath)} is not a file. List the files with files.list; a folder is not deleted.");
+			case ScriptFileProblem.Missing:
+				throw new CommandUnavailableException($"{Relative(filePath)} is not a file. List the files with files.list; a folder is not deleted.");
 
-		if (explorer.FindRequiredFiles([filePath]).Count > 0)
-			throw new CommandUnavailableException($"The engine needs {Relative(filePath)}, so an agent does not delete it. Ask the user.");
+			case ScriptFileProblem.RequiredByEngine:
+				throw new CommandUnavailableException($"The engine needs {Relative(filePath)}, so an agent does not delete it. Ask the user.");
 
-		if (documents.IsReadOnlyPath(filePath))
-			throw new CommandUnavailableException($"{Relative(filePath)} is in a library folder of the language, which is read-only.");
+			case ScriptFileProblem.Library:
+				throw InLibrary(filePath);
 
-		if (documents.IsModified(DocumentUri.FromLocalPath(filePath)))
-			throw new CommandUnavailableException($"{Relative(filePath)} has unsaved text. Ask the user to save or revert it first.");
+			case ScriptFileProblem.Unsaved:
+				throw Unsaved(filePath);
 
-		if (!explorer.CanRecycle(filePath))
-			throw new CommandUnavailableException($"The drive of {Relative(filePath)} has no recycle bin, so the file would be gone for good. Ask the user to delete it.");
+			case ScriptFileProblem.NoRecycleBin:
+				throw new CommandUnavailableException($"The drive of {Relative(filePath)} has no recycle bin, so the file would be gone for good. Ask the user to delete it.");
+		}
 
 		FileOperationResult result = await explorer.RecycleAsync(filePath, cancellationToken).ConfigureAwait(true);
 
@@ -276,52 +271,19 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 	/// <exception cref="CommandUnavailableException">
 	/// The file is, or is in, an entry whose name starts with a dot, is missing, is longer than <see cref="MaxCharactersPerDocument"/> characters, or could not be read.
 	/// </exception>
-	public async Task<StudioFileText> ReadAsync(string filePath, CancellationToken cancellationToken)
+	public async Task<ScriptFileText> ReadAsync(string filePath, CancellationToken cancellationToken)
 	{
-		if (IsHidden(filePath))
-			throw new CommandUnavailableException($"{Relative(filePath)} is, or is in, an entry whose name starts with a dot, which holds files of the studio and not of the script. Read the API stubs with api.list and api.read.");
+		ScriptFileReading reading = await files.ReadAsync(filePath, cancellationToken).ConfigureAwait(true);
 
-		DocumentUri uri = DocumentUri.FromLocalPath(filePath);
-		bool isOpen = documents.Layout.FindTab(uri) is not null;
-		bool isModified = isOpen && documents.IsModified(uri);
-
-		if (isOpen)
+		return reading.File ?? throw new CommandUnavailableException(reading.Problem switch
 		{
-			// The typing of the editors goes to the document first, so the text and its version are the ones that the user sees.
-			DocumentViewCoordinatorPublicationResult published = await documents.PublishPendingEditsAsync(uri, cancellationToken).ConfigureAwait(true);
-
-			if (published.Snapshot is { } snapshot)
-				return new StudioFileText(snapshot.Content, IsOpen: true, documents.IsModified(uri), snapshot.Version);
-
-			if (isModified)
-				throw new CommandUnavailableException($"The unsaved text of {Relative(filePath)} could not be read. Try again.");
-		}
-
-		if (!File.Exists(filePath))
-			throw new CommandUnavailableException($"{Relative(filePath)} is not a file. List the files with files.list.");
-
-		try
-		{
-			// A character takes at most three bytes in UTF-8 (a pair of surrogates, two characters, takes four) and one in a code page, so a longer file has too many characters without
-			// reading it.
-			if (new FileInfo(filePath).Length / 3 > MaxCharactersPerDocument)
-				throw new CommandUnavailableException($"{Relative(filePath)} is longer than {MaxCharactersPerDocument} characters, more than a script of the studio.");
-
-			// The file is decoded as the studio opens it (UTF-8, else Windows-1252 or 1250), so the text, and the old text an agent copies from it, match the document that a write opens.
-			if (await access.GetSnapshotAsync(filePath, cancellationToken).ConfigureAwait(true) is not { } snapshot)
-				throw new CommandUnavailableException($"{Relative(filePath)} is missing, or no encoding of the studio decodes it.");
-
-			string text = snapshot.GetText(0, snapshot.TextLength);
-
-			if (text.Length > MaxCharactersPerDocument)
-				throw new CommandUnavailableException($"{Relative(filePath)} is longer than {MaxCharactersPerDocument} characters, more than a script of the studio.");
-
-			return new StudioFileText(text, isOpen, IsModified: false, Version: null);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			throw new CommandUnavailableException($"{Relative(filePath)} could not be read: {exception.Message}", exception);
-		}
+			ScriptFileReadProblem.Hidden => $"{Relative(filePath)} is, or is in, an entry whose name starts with a dot, which holds files of the studio and not of the script. Read the API stubs with api.list and api.read.",
+			ScriptFileReadProblem.UnsavedTextUnreadable => $"The unsaved text of {Relative(filePath)} could not be read. Try again.",
+			ScriptFileReadProblem.Missing => $"{Relative(filePath)} is not a file. List the files with files.list.",
+			ScriptFileReadProblem.TooLong => $"{Relative(filePath)} is longer than {MaxCharactersPerDocument} characters, more than a script of the studio.",
+			ScriptFileReadProblem.NotDecoded => $"{Relative(filePath)} is missing, or no encoding of the studio decodes it.",
+			_ => $"{Relative(filePath)} could not be read: {reading.Failure?.Message}"
+		}, reading.Failure);
 	}
 
 	// The new text of a new file takes the terminators of the format that the studio gives a new file at that path; one of mixed terminators keeps what the agent wrote.
@@ -335,25 +297,27 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 
 	private void RefuseUnlessWritable(string filePath)
 	{
-		RefuseIfHidden(filePath);
+		switch (files.CheckChange(filePath))
+		{
+			case ScriptFileProblem.Hidden:
+				throw Hidden(filePath);
 
-		if (!File.Exists(filePath))
-			throw new CommandUnavailableException($"{Relative(filePath)} does not exist. Create it with files.create.");
+			case ScriptFileProblem.Missing:
+				throw new CommandUnavailableException($"{Relative(filePath)} does not exist. Create it with files.create.");
 
-		if (documents.IsReadOnlyPath(filePath))
-			throw new CommandUnavailableException($"{Relative(filePath)} is in a library folder of the language, which is read-only.");
+			case ScriptFileProblem.Library:
+				throw InLibrary(filePath);
+		}
 	}
 
-	// An entry whose name starts with a dot, or anything below one, belongs to the studio or the tools rather than to the script: the state folder (.tide), the language settings
-	// (.luarc.json, which say which folders are the read-only library) and the API stubs (.API). files.list leaves them out, and no write reaches them.
-	private void RefuseIfHidden(string filePath)
-	{
-		if (IsHidden(filePath))
-			throw new CommandUnavailableException($"{Relative(filePath)} is, or is in, an entry whose name starts with a dot, which holds files of the studio and not of the script. An agent does not write it.");
-	}
+	private CommandUnavailableException Hidden(string filePath)
+		=> new($"{Relative(filePath)} is, or is in, an entry whose name starts with a dot, which holds files of the studio and not of the script. An agent does not write it.");
 
-	private bool IsHidden(string filePath)
-		=> Relative(filePath).Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries).Any(static segment => segment.StartsWith('.'));
+	private CommandUnavailableException InLibrary(string filePath)
+		=> new($"{Relative(filePath)} is in a library folder of the language, which is read-only.");
+
+	private CommandUnavailableException Unsaved(string filePath)
+		=> new($"{Relative(filePath)} has unsaved text. Ask the user to save or revert it first.");
 
 	// The folder of a new path is below the script folder: the resolver checked the folders of the path that exist, and the ones that do not exist hold no link.
 	private void CreateFolderOf(string filePath)
@@ -386,13 +350,9 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 		return uri;
 	}
 
-	// The text and the version of an open document after its editors handed their typing over, read together, so the version names exactly that text.
 	private async Task<DocumentSnapshot> ReadOpenSnapshotAsync(DocumentUri uri, CancellationToken cancellationToken)
-	{
-		DocumentViewCoordinatorPublicationResult published = await documents.PublishPendingEditsAsync(uri, cancellationToken).ConfigureAwait(true);
-
-		return published.Snapshot ?? throw new CommandUnavailableException($"The text of {Relative(uri.LocalPath ?? string.Empty)} could not be read, so nothing was written.");
-	}
+		=> await files.ReadOpenAsync(uri, cancellationToken).ConfigureAwait(true)
+			?? throw new CommandUnavailableException($"The text of {Relative(uri.LocalPath ?? string.Empty)} could not be read, so nothing was written.");
 
 	private async Task<string> ReadOpenTextAsync(DocumentUri uri, CancellationToken cancellationToken)
 	{
@@ -416,18 +376,18 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 		throw new CommandUnavailableException(failureHint is null ? failure : $"{failure} {failureHint}");
 	}
 
-	private async Task<WrittenFile> DescribeAsync(DocumentUri uri, AgentDocumentChange? change, CancellationToken cancellationToken)
+	private async Task<WrittenFile> DescribeAsync(DocumentUri uri, DocumentChange? change, CancellationToken cancellationToken)
 	{
 		string path = uri.LocalPath ?? string.Empty;
 		bool isOpen = documents.Layout.FindTab(uri) is not null;
 		string text = isOpen ? await ReadOpenTextAsync(uri, cancellationToken).ConfigureAwait(true) : await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(true);
 		long? version = isOpen && documents.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot) ? snapshot.Version : null;
-		List<WrittenHunk> hunks = change is null ? [] : [.. change.Hunks.Select(static hunk => new WrittenHunk(hunk.FirstLine - 1, CountLines(hunk, AgentHunkLineKind.Removed), CountLines(hunk, AgentHunkLineKind.Added)))];
+		List<WrittenHunk> hunks = change is null ? [] : [.. change.Hunks.Select(static hunk => new WrittenHunk(hunk.FirstLine - 1, CountLines(hunk, ChangeHunkLineKind.Removed), CountLines(hunk, ChangeHunkLineKind.Added)))];
 
 		return new WrittenFile(Relative(path), change is not null, IsSaved: !documents.IsModified(uri), version, TextFingerprint.Of(text), TextLineMap.Build(text).LineCount, hunks);
 	}
 
-	private static int CountLines(AgentHunk hunk, AgentHunkLineKind kind)
+	private static int CountLines(ChangeHunk hunk, ChangeHunkLineKind kind)
 		=> hunk.Lines.Count(line => line.Kind == kind);
 
 	// A tab that this write opened and that nothing changed goes again; one that holds a change stays, because the user would lose it.
@@ -444,10 +404,3 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 /// <param name="FilePath">The full path of the file, from <see cref="AgentDocumentWriter.Resolve"/>.</param>
 /// <param name="MakeText">Makes the new text from the text the document has now; throws <see cref="CommandUnavailableException"/> when it cannot.</param>
 internal sealed record DocumentWrite(string FilePath, Func<string, string> MakeText);
-
-/// <summary>The text of a file that <see cref="AgentDocumentWriter.ReadAsync"/> read.</summary>
-/// <param name="Text">The whole text.</param>
-/// <param name="IsOpen">Whether a tab of the studio shows the file.</param>
-/// <param name="IsModified">Whether the text is the unsaved text of the open document, which the file on the disk does not hold.</param>
-/// <param name="Version">The version of the text in the editor, or <see langword="null"/> when the text was read from the disk.</param>
-internal sealed record StudioFileText(string Text, bool IsOpen, bool IsModified, long? Version);

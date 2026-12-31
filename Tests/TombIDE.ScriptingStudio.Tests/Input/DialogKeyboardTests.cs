@@ -8,9 +8,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using TombIDE.ScriptingStudio.Agent;
+using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Updates;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Options;
 using TombLib.WPF.Features.About;
@@ -18,7 +19,7 @@ using TombLib.WPF.Features.About;
 namespace TombIDE.ScriptingStudio.Tests.Input;
 
 /// <summary>
-/// The keyboard use of the dialogs of the studio that are WPF windows (Options, About, the review of an agent change): Tab walks the controls and comes back to
+/// The keyboard use of the dialogs of the studio that are WPF windows (Options, About, the review of a proposed change): Tab walks the controls and comes back to
 /// where it started, every control that takes the focus has a name for a screen reader, and the window answers Enter and Escape through a default and a cancel button.
 /// </summary>
 [TestClass]
@@ -70,7 +71,7 @@ public class DialogKeyboardTests
 	[TestMethod]
 	public void About_HasAnOkButtonThatTheKeyboardReaches_AndEscapeAnswers() => WpfTestHost.RunAsync(async () =>
 	{
-		var window = new AboutWindow(new WriteableBitmap(8, 8, 96.0, 96.0, PixelFormats.Bgr32, null));
+		var window = new AboutWindow(new WriteableBitmap(8, 8, 96.0, 96.0, PixelFormats.Bgr32, null), SuiteApp.TombIDE);
 
 		try
 		{
@@ -78,6 +79,8 @@ public class DialogKeyboardTests
 
 			Assert.IsTrue(controls.Count >= 1, "Something takes the focus: " + string.Join(", ", controls.Select(Describe)));
 			Assert.IsTrue(controls.All(static control => NameOf(control).Length > 0), "Every stop has a name: " + string.Join(", ", controls.Select(Describe)));
+			Assert.IsTrue(controls.Count(static control => control is DataGridCell or DataGridRow or DataGrid) == 1, "The table of the components is one stop: " + string.Join(", ", controls.Select(Describe)));
+			CollectionAssert.IsSubsetOf(new[] { "Open website", "Read license", "OK" }, controls.Select(NameOf).ToArray(), "The buttons are reached by Tab.");
 			Assert.IsTrue(Descendants<Button>(window).Any(static button => button.IsCancel || button.IsDefault), "A button answers Enter or Escape.");
 		}
 		finally
@@ -143,14 +146,14 @@ public class DialogKeyboardTests
 	});
 
 	[TestMethod]
-	public void TheAgentChangeReview_IsWalkedByTab_EveryStopHasAName_AndApplyIsReachedAndEscapeRejects() => WpfTestHost.RunAsync(async () =>
+	public void TheChangeReview_IsWalkedByTab_EveryStopHasAName_AndApplyIsReachedAndEscapeRejects() => WpfTestHost.RunAsync(async () =>
 	{
 		await Task.Yield();
 
 		string oldText = string.Join("\r\n", Enumerable.Range(1, 20).Select(static i => "line " + i)) + "\r\n";
 		string newText = oldText.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal).Replace("line 15\r\n", "FIFTEEN\r\n", StringComparison.Ordinal);
-		var model = new AgentChangeModel("Fix two lines", [AgentDocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Script.txt")), "Script.txt", oldText, newText, static (line, removed, added) => $"Line {line}: -{removed} +{added}")]);
-		var window = new AgentChangeReviewWindow(model, "Review");
+		var model = new ChangeReviewModel(new ChangeReviewTexts("Review", "Intro", "Label"), "Fix two lines", [DocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Script.txt")), "Script.txt", oldText, newText, static (line, removed, added) => $"Line {line}: -{removed} +{added}")]);
+		var window = new ChangeReviewWindow(model);
 
 		try
 		{
@@ -161,7 +164,7 @@ public class DialogKeyboardTests
 
 			Button[] buttons = [.. Descendants<Button>(window)];
 
-			// Applying what an agent wrote is never the default of Enter: the button is reached by Tab and pressed on purpose, and Escape rejects.
+			// Applying what somebody else proposes is never the default of Enter: the button is reached by Tab and pressed on purpose, and Escape rejects.
 			Assert.IsFalse(buttons.Any(static button => button.IsDefault));
 			Assert.IsTrue(controls.OfType<Button>().Any(static button => button.Name == "ApplyButton"), "Tab reaches the button that applies the choice.");
 			Assert.IsTrue(buttons.Any(static button => button.IsCancel), "Escape rejects.");

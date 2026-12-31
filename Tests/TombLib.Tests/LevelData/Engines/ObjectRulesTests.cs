@@ -5,7 +5,7 @@ namespace TombLib.Tests.LevelData.Engines;
 
 /// <summary>
 /// The game versions whose numbers do not follow their engines: the TRX versions and TRNG Community Edition count as the games they extend, as the property windows of the editor
-/// offer the values and <c>objects.edit</c> checks them. A comparison of the raw numbers would get them wrong without any other test noticing.
+/// offer the values. A comparison of the raw numbers would get them wrong without any other test noticing.
 /// </summary>
 [TestClass]
 public class ObjectRulesTests

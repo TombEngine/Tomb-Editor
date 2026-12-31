@@ -4,9 +4,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
-using TombLib.LevelData.Texturing;
 
 namespace TombLib.Tests.LevelData.Analysis;
 
@@ -41,8 +39,9 @@ public class SurfaceShapeTests
         Room built = room.Room;
         int checkedTriangles = 0;
 
-        foreach ((SectorFaceIdentity face, VertexRange range) in built.RoomGeometry.VertexRangeLookup)
+        foreach (SectorFaceIdentity face in built.Drawn.SectorFaces())
         {
+            Vector3[] vertices = built.Drawn.PositionsOf(new FaceId(face));
             bool floor = s_floorFaces.Contains(face.Face);
 
             if (!floor && !s_ceilingFaces.Contains(face.Face))
@@ -51,11 +50,9 @@ public class SurfaceShapeTests
             var cell = new RoomCell(built, face.Position.X, face.Position.Y);
             SurfaceShape shape = floor ? cell.Floor : cell.Ceiling;
 
-            for (int index = 0; index < range.Count; index += 3)
+            for (int index = 0; index < vertices.Length; index += 3)
             {
-                Vector3 centroid = (built.RoomGeometry.VertexPositions[range.Start + index]
-                    + built.RoomGeometry.VertexPositions[range.Start + index + 1]
-                    + built.RoomGeometry.VertexPositions[range.Start + index + 2]) / 3.0f;
+                Vector3 centroid = (vertices[index] + vertices[index + 1] + vertices[index + 2]) / 3.0f;
 
                 float u = centroid.X / Level.SectorSizeUnit - face.Position.X;
                 float v = centroid.Z / Level.SectorSizeUnit - face.Position.Y;
@@ -77,8 +74,9 @@ public class SurfaceShapeTests
 
         foreach (Room room in level.ExistingRooms)
         {
-            foreach ((SectorFaceIdentity face, VertexRange range) in room.RoomGeometry.VertexRangeLookup)
+            foreach (SectorFaceIdentity face in room.Drawn.SectorFaces())
             {
+                Vector3[] vertices = room.Drawn.PositionsOf(new FaceId(face));
                 bool floor = s_floorFaces.Contains(face.Face);
 
                 if (!floor && !s_ceilingFaces.Contains(face.Face))
@@ -87,11 +85,9 @@ public class SurfaceShapeTests
                 SectorSurface surface = floor ? room.Sectors[face.Position.X, face.Position.Y].Floor : room.Sectors[face.Position.X, face.Position.Y].Ceiling;
                 SurfaceShape shape = SurfaceShape.Of(surface);
 
-                for (int index = 0; index < range.Count; index += 3)
+                for (int index = 0; index < vertices.Length; index += 3)
                 {
-                    Vector3 centroid = (room.RoomGeometry.VertexPositions[range.Start + index]
-                        + room.RoomGeometry.VertexPositions[range.Start + index + 1]
-                        + room.RoomGeometry.VertexPositions[range.Start + index + 2]) / 3.0f;
+                    Vector3 centroid = (vertices[index] + vertices[index + 1] + vertices[index + 2]) / 3.0f;
 
                     float u = centroid.X / Level.SectorSizeUnit - face.Position.X;
                     float v = centroid.Z / Level.SectorSizeUnit - face.Position.Y;
@@ -268,12 +264,10 @@ public class SurfaceShapeTests
 
             Sector.SlopeCalculationMode rule = room.Room.Level.Settings.Engine.Sectors.SlideRule;
             SurfaceTriangles triangles = SurfaceTriangles.Of(room.Room, 1, 1, floor: true)!;
-            int steepFaces = FaceSelector.Select(room.Room, new RectangleInt2(1, 1, 1, 1), new FaceRule(FaceSurfaces.Floor, FaceSlope.Steep)).Count;
 
             Assert.AreEqual(slides, room.Room.Sectors[1, 1].Floor.HasSlope(rule), $"{game}: the surface.");
             Assert.AreEqual(slides, MovementRules.IsSlope(new RoomCell(room.Room, 1, 1)), $"{game}: the routes of Lara.");
             Assert.AreEqual(slides, triangles.First.IsSteep && triangles.Second.IsSteep, $"{game}: the triangles.");
-            Assert.AreEqual(slides, steepFaces > 0, $"{game}: the steep faces to texture.");
         }
     }
 }

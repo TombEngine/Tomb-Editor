@@ -1,9 +1,5 @@
-using System.IO;
-using System.Numerics;
-using System.Threading;
 using TestSupport;
 using TombLib.LevelData;
-using TombLib.LevelData.Analysis.Lighting;
 using TombLib.LevelData.Cameras;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.IO;
@@ -33,6 +29,13 @@ public partial class EngineRulesGoldenTests
         table.Ask("scale of a static mesh whose OCB asks for 2", static game => Placed(game, new StaticInstance { Ocb = (short)((int)StaticMeshFlags.Scalable | 800) }).Scale);
         table.Ask("rotation about X that a moveable keeps of 30 degrees", static game => Placed(game, new MoveableInstance { RotationX = 30.0f }).RotationX);
         table.Ask("roll that a moveable keeps of 30 degrees", static game => Placed(game, new MoveableInstance { Roll = 30.0f }).Roll);
+        table.Ask("slot of the teeth spikes that the OCB turns", static game => EngineSpec.Of(game).Objects.TeethSpikesSlot);
+        table.Ask("look of fire and smoke", static game => EngineSpec.Of(game).Objects.Emitters.Style);
+        table.Ask("sprites of a fire", static game => EngineSpec.Of(game).Objects.Emitters.FireSprites);
+        table.Ask("sprites of a jet and of smoke", static game => EngineSpec.Of(game).Objects.Emitters.SparkSprites);
+        table.Ask("sprites of the waterfall emitter", static game => EngineSpec.Of(game).Objects.Emitters.WaterfallSprites);
+        table.Ask("sprites of the firefly emitter", static game => EngineSpec.Of(game).Objects.Emitters.FireflySprites);
+        table.AskEach("emitters: {0}", Enum.GetValues<EmitterKind>(), static (game, kind) => EngineSpec.Of(game).Objects.Emitters.Slots.Where(slot => slot.Value == kind).Select(static slot => (uint?)slot.Key).SingleOrDefault());
 
         table.Section("Objects: names");
         table.AskEach("can it have a Lua name: {0}", s_named.Keys, static (game, kind) => Placed(game, s_named[kind]()).SupportsLuaName());
@@ -93,6 +96,12 @@ public partial class EngineRulesGoldenTests
         table.Ask("properties of the moveable in slot 99, asked of a placed one", static game => NamesOf(ItemLuaProperties.Definitions(MoveableOf(ClassicPistols), SettingsOf(game))));
         table.Ask("properties of the moveable in slot 99, asked of the one in the wad", static game => NamesOf(LuaPropertyCatalog.GetDefinitions(ObjectKind.Moveable, ClassicPistols, game)));
         table.Ask("is there a static mesh with properties", static game => LuaPropertyCatalog.GetCatalog(game).Keys.Any(static key => key.Kind == ObjectKind.Static));
+
+        table.Section("Enemies");
+        table.Ask("units over the feet where the room of an enemy is looked up", static game => EngineSpec.Of(game).Enemies.RoomLookupHeight);
+        table.Ask("units over the feet where the room of a swimmer is looked up", static game => EngineSpec.Of(game).Enemies.RoomLookupHeightOfSwimmers);
+        table.Ask("does a tilted bridge slope to whatever angle it has", static game => EngineSpec.Of(game).Objects.HasBridgesOfAnyAngle);
+        table.Ask("units across the sector where a tilted bridge is highest", static game => EngineSpec.Of(game).Objects.BridgeEdge);
     }
 
     private static void AskAboutSavedLevels(EngineTable table)
@@ -140,15 +149,6 @@ public partial class EngineRulesGoldenTests
         table.AskEach("does it light moveables: {0}", types, static (game, type) => EngineSpec.Of(game).Lights.LightsMoveables(type));
         table.AskEach("can it cast dynamic shadows: {0}", types, static (game, type) => EngineSpec.Of(game).Lights.DynamicShadowCasters.Contains(type));
         table.AskEach("does it cast dynamic shadows when it is told to: {0}", types, static (game, type) => Placed(game, new LightInstance(type) { CastDynamicShadows = true }).CanCastDynamicShadows);
-        table.AskEach("notes about it: {0}", types, static (game, type) => string.Join(" ", LightNotes.For(type, game)));
-        table.Ask("color of the sun suggested for a flat orange room", static game =>
-        {
-            RoomBuilder room = RoomIn(game);
-            room.Room.Properties.AmbientLight = new Vector3(1.0f, 0.5f, 0.25f);
-            room.Room.Rebuild(relight: true);
-            Vector3? color = RoomLightCheck.Check(RoomLightEstimate.Of(room.Room), meantToBeDark: false).Suggestion?.Color;
-            return color is { } found ? Invariant.V(new Vector3(MathF.Round(found.X, 2), MathF.Round(found.Y, 2), MathF.Round(found.Z, 2))) : null;
-        });
     }
 
     private static readonly Dictionary<string, Func<PositionAndScriptBasedObjectInstance>> s_named = new()

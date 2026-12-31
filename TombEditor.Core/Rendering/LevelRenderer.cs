@@ -6,10 +6,14 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombEditor.Rendering.Emitters;
 using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
+using TombLib.LevelData.Compilers.Lighting;
+using TombLib.LevelData.Compilers.TexturePacking.Preview;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -38,14 +42,26 @@ public sealed class LevelRenderer : IDisposable
     private BufferHandle            _viewCb;
     // Same view params with RoomAlpha < 1, bound for the hidden-room pass.
     private BufferHandle            _viewCbHidden;
+    // Same view params for the objects whose faces the fog treats differently, made when there is fog.
+    private BufferHandle            _viewCbAdditive;
+    private BufferHandle            _viewCbLight;
+    private BufferHandle            _viewCbAdditiveLight;
+    private readonly Action<ICommandList, FogFaceKind> _bindFogFaces;
+    private bool                    _bilinear;
     private TextureAtlas?           _atlas;
     private Level?                  _atlasLevel;
     private ObjectTextureQuality _atlasQuality;
     // Each draw kind bakes different vertex colors. White lighting shares the textured lighting mesh.
     private readonly Dictionary<RoomMeshKey, RoomMesh> _roomMeshes = new();
+    // While the textures are animated, the faces that move lie in meshes of their own and the meshes above are without them.
+    private readonly Dictionary<RoomMeshKey, AnimatedRoomMesh> _animatedMeshes = [];
+    private readonly Frustum _animationFrustum = new();
+    private RoomAnimations? _animations;
     private readonly SectorTextureDefault _sectorTextures = new() { HideHiddenRooms = false };
     private readonly SectorTextureGetDelegate _getSectorTexture;
     private float _maxTexCoordSpan;
+    // The light of the rooms as the compiler blends it at portals, in the lighting view.
+    private PortalLight? _portalLight;
 
     private readonly record struct RoomMeshKey(Room Room, RenderScene.RoomDrawKind Kind);
     // Moveables / statics / imported geometry pass.
@@ -56,13 +72,17 @@ public sealed class LevelRenderer : IDisposable
     private TombLib.Rendering.Preview.GizmoRenderer? _gizmo;
     // Text overlay (room names, coordinates, object labels, cardinal directions, FPS).
     private TextRenderer?                       _text;
+    private CrosshairRenderer?                  _crosshair;
     // TR1 / TR2 sprite-instance pass (no-op on higher engines).
     private SpriteRenderer?                     _sprites;
+    private EmitterRenderer?                    _emitters;
     // Editor wireframe overlay (room / object bounding boxes, volumes, ghost
     // blocks, flyby paths, the selected object's height line).
     private readonly Dictionary<Room, GhostBlockInstance[]> _roomGhosts = [];
     private readonly List<GhostBlockInstance> _visibleGhosts = [];
     private EditorGeometryRenderer?             _editorGeo;
+    private EnemyReachRenderer?                 _enemyReach;
+    private DrawnLineRenderer?                  _drawnLines;
 
     // Reusable per-frame scratch arrays. Keeping these as fields avoids
     // a fresh managed allocation on every Bindings / SetVertexBuffers /
@@ -91,6 +111,15 @@ public sealed class LevelRenderer : IDisposable
     private const uint TextureFaceBit = 0x80u;
     private const uint InvisibleFaceBit = 0x40u;
 
+    // The sector of a face that shows no selection.
+    private const uint NoSector = 0xFFFFFF00u;
+
+    // Both face bits together: the face only adds light to the one that it repeats.
+    private const uint AddedLightBits = TextureFaceBit | InvisibleFaceBit;
+
+    // The blend mode of a face that adds its light without its texture.
+    private const uint PlainLight = 15u;
+
     [InlineArray(ArrowTileCount)]
     private struct ArrowTable
     {
@@ -105,9 +134,12 @@ public sealed class LevelRenderer : IDisposable
     private (ArrowType Arrow, bool KeepsSteps)? _cachedArrow;
     private SplitArrowFit _splitArrowFit = SplitArrowFit.Unstretched;
 
-    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 1200)]
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct ViewParams
     {
+        // The size of what a picture without fog needs. The shaders read the bulbs only when the head of the block says that there are some.
+        public static readonly int SizeWithoutFog = Unsafe.SizeOf<ViewParams>() - Unsafe.SizeOf<SceneFogBlock.BulbTable>();
+
         public SceneView Scene;
         public Vector4   DofCenterRange;       // flyby DOF: xyz origin, w range
         public Vector4   DofDirectionDistance; // flyby DOF: xyz direction, w distance
@@ -125,6 +157,9 @@ public sealed class LevelRenderer : IDisposable
         public RectangleInt2 HighlightArea;
         public ArrowTable Arrows;
         public uint SelectionMasked;
+        public float MaxRoomLight;
+        public Vector2 Padding;
+        public SceneFogBlock Fog;
     }
 
     // Packed vertex layout (28 B):
@@ -138,7 +173,7 @@ public sealed class LevelRenderer : IDisposable
     // needs limited precision for color / UV. The Layer attribute picks the
     // array-texture layer the atlas region lives in (atlas is Texture2DArray).
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
-    private struct RoomVertex
+    internal struct RoomVertex
     {
         public Vector3 Position;     // 0..12
         public uint    ColorRgba8;   // 12..16 (R8G8B8A8_UNorm)
@@ -147,6 +182,18 @@ public sealed class LevelRenderer : IDisposable
         public Half    GridUvU;      // 20..22 (R16G16_Float)
         public Half    GridUvV;      // 22..24
         public uint    Layer;        // 24..28 (R32_UInt)
+
+        // Whether the face only adds the light above 1.0 to the face before it (AddLight).
+        public readonly bool OnlyAddsLight
+            => (Layer & AddedLightBits) == AddedLightBits;
+
+        // The layer of the atlas has the low bits of its byte to itself, below InvisibleFaceBit and TextureFaceBit.
+        public void SetTexture(Vector2 uv, int layer)
+        {
+            UvU = PackUNorm16(uv.X);
+            UvV = PackUNorm16(uv.Y);
+            Layer = (Layer & ~(InvisibleFaceBit - 1u)) | (uint)layer;
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -168,15 +215,33 @@ public sealed class LevelRenderer : IDisposable
         (ushort)Math.Clamp((int)(v * 65535f + 0.5f), 0, 65535);
 
     // SectorColored marks a mesh that bakes the sector colors and overlays, which the color settings change.
-    private readonly record struct RoomMesh(BufferHandle Vb, int VertexCount, int OpaqueVertexCount, bool SectorColored);
+    // The faces lie in the order of FacePass, and each End is the vertex after the last one of its pass.
+    internal readonly record struct RoomMesh(BufferHandle Vb, int SectorEnd, int SolidEnd, int CutoutEnd, int VertexCount, bool SectorColored);
 
-    private readonly List<(RoomMesh Mesh, int FirstInstance)> _transparentRooms = [];
+    // How a face is drawn: in its sector color, with a solid texture, with a texture that has see-through
+    // pixels but still writes depth, or blended over everything behind it.
+    internal enum FacePass { Sector, Solid, Cutout, Blended }
+
+    private const int FacePassCount = 4;
+
+    private readonly List<(RoomMesh Mesh, int FirstInstance)> _drawnRooms = [];
+
+    /// <summary>
+    /// Gets a value indicating whether each frame waits until the light of all objects is made, for a picture that is drawn once. Otherwise <see cref="HasUnfinishedLight"/> tells when
+    /// another frame is needed.
+    /// </summary>
+    public bool FinishesObjectLight { get; init; }
+
+    /// <summary>Gets a value indicating whether an object of the last frame still has the light from before a change, so another frame should follow.</summary>
+    public bool HasUnfinishedLight => _objects?.HasUnfinishedLight == true;
 
     public LevelRenderer(IRhiDevice device, WadSceneGeometry geometry, bool safeMode = false)
     {
         _device = device;
         _safeMode = safeMode;
         _getSectorTexture = _sectorTextures.Get;
+        _bindFogFaces = BindFogFaces;
+        HiddenModels = new HiddenModels(geometry);
         InitRoomPipeline(geometry);
     }
 
@@ -221,21 +286,8 @@ public sealed class LevelRenderer : IDisposable
                                                     DepthStencilState.DepthReadOnly,
                                                     "RoomGeometryTransparentPipeline");
 
-        _viewCb = _device.CreateBuffer(
-            new BufferDesc(
-                sizeBytes: System.Runtime.CompilerServices.Unsafe.SizeOf<ViewParams>(),
-                usage:     BufferUsage.DynamicUniform,
-                bindFlags: BufferBindFlags.Constant,
-                debugName: "RoomViewParams"),
-            ReadOnlySpan<byte>.Empty);
-
-        _viewCbHidden = _device.CreateBuffer(
-            new BufferDesc(
-                sizeBytes: System.Runtime.CompilerServices.Unsafe.SizeOf<ViewParams>(),
-                usage:     BufferUsage.DynamicUniform,
-                bindFlags: BufferBindFlags.Constant,
-                debugName: "RoomViewParamsHidden"),
-            ReadOnlySpan<byte>.Empty);
+        _viewCb = CreateViewBuffer("RoomViewParams");
+        _viewCbHidden = CreateViewBuffer("RoomViewParamsHidden");
 
         _selectionMask = CreateSelectionMask([0u]);
 
@@ -243,13 +295,40 @@ public sealed class LevelRenderer : IDisposable
         _services  = new ServiceObjectRenderer(_device);
         _gizmo     = new TombLib.Rendering.Preview.GizmoRenderer(_device);
         _text      = new TextRenderer(_device);
+        _crosshair = new CrosshairRenderer(_device);
         _sprites   = new SpriteRenderer(_device);
-        _editorGeo = new EditorGeometryRenderer(_device);
+        _emitters  = new EmitterRenderer(_device);
+        _editorGeo = new EditorGeometryRenderer(_device, _sectorTextures.SeamCracks);
+        _enemyReach = new EnemyReachRenderer(_device);
     }
 
-    public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms)
+    private BufferHandle CreateViewBuffer(string name)
+        => _device.CreateBuffer(
+            new BufferDesc(
+                sizeBytes: Unsafe.SizeOf<ViewParams>(),
+                usage:     BufferUsage.DynamicUniform,
+                bindFlags: BufferBindFlags.Constant,
+                debugName: name),
+            ReadOnlySpan<byte>.Empty);
+
+    /// <summary>
+    /// Gets the time (<see cref="RenderScene.AnimationTime"/>) at which an animated texture, a flame or smoke of the last frame shows another picture, or <see langword="null"/> when nothing of the frame moves.
+    /// </summary>
+    public TimeSpan? NextAnimationChange { get; private set; }
+
+    /// <summary>Gets the emitters whose model the last frame left out for their effect.</summary>
+    internal HiddenModels HiddenModels { get; }
+
+    /// <summary>Draws a frame of the level.</summary>
+    /// <param name="cl">The commands of the frame.</param>
+    /// <param name="scene">The scene.</param>
+    /// <param name="visibleRooms">The rooms that the camera sees, the farthest one first.</param>
+    /// <param name="shownRooms">The rooms that the settings of the view show, whether the camera sees them or not. Without them, the particle effects of the visible rooms alone are drawn.</param>
+    public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms, ReadOnlySpan<Room> shownRooms = default)
     {
+        NextAnimationChange = null;
         _sprites?.ClearDisplayedSprites();
+        HiddenModels.StartFrame();
         var labels = scene.Labels;
 
         if (_text is not null && labels is { Count: > 0 })
@@ -282,7 +361,8 @@ public sealed class LevelRenderer : IDisposable
                 LightColorDepth.Gray => 2,
                 LightColorDepth.Bits15 => 1,
                 _ => 0
-            }
+            },
+            MaxRoomLight = scene.LightingMode ? BrightRoomLight.GetLimitOfShader(scene.Level.Settings.Engine) : 0.0f
         };
         // Flyby depth-of-field overlay params (left zero - DofColorStrength.w
         // == 0 - when no DOF flyby is selected, so the shader skips it).
@@ -304,6 +384,11 @@ public sealed class LevelRenderer : IDisposable
         if (scene.Level != null)
         {
             EnsureAtlas(scene.Level, scene.ObjectQuality, visibleRooms);
+            PrepareAnimations(scene, visibleRooms);
+
+            // The atlas must have all its pictures before the first face is drawn with it.
+            if (scene.ShowParticleEffects)
+                _emitters?.Prepare(scene.Level.Settings, _atlas!);
 
             // The texture views draw the arrows on the faces without a texture too.
             bool keepsSteps = SectorArrowEdit.KeepsSteps(scene.Selection);
@@ -314,14 +399,19 @@ public sealed class LevelRenderer : IDisposable
             vp.Arrows = _arrows;
         }
 
+        if (scene.Fog is { } fog)
+            vp.Fog = SceneFogBlock.From(fog, scene.Camera.GetPosition());
+
         // Same params with a reduced RoomAlpha - bound for the hidden-room pass.
         var vpHidden = vp;
         vpHidden.Scene.RoomAlpha = 0.4f;
-        unsafe
-        {
-            cl.UpdateBuffer(_viewCb,       0, new ReadOnlySpan<byte>(&vp,       sizeof(ViewParams)));
-            cl.UpdateBuffer(_viewCbHidden, 0, new ReadOnlySpan<byte>(&vpHidden, sizeof(ViewParams)));
-        }
+        int size = scene.Fog is null ? ViewParams.SizeWithoutFog : Unsafe.SizeOf<ViewParams>();
+        UpdateView(cl, _viewCb, ref vp, size);
+        UpdateView(cl, _viewCbHidden, ref vpHidden, size);
+        _bilinear = scene.BilinearFilter;
+
+        if (scene.Fog is not null)
+            UpdateFogFaces(cl, vp);
 
         if (scene.Level != null)
         {
@@ -334,6 +424,9 @@ public sealed class LevelRenderer : IDisposable
                 DropRoomMeshes();
             }
 
+            if (scene.DrawKind == RenderScene.RoomDrawKind.Lighting)
+                UpdatePortalLight(scene.Level, visibleRooms);
+
             UpdateSelectionMask(scene.Selection, scene.SelectedRoom, scene.DrawKind == RenderScene.RoomDrawKind.Geometry ? scene.SelectionArrow : null);
 
             // Bindings are persistent across pipeline switches in this RHI,
@@ -344,15 +437,8 @@ public sealed class LevelRenderer : IDisposable
             cl.SetPipeline(_roomPipeline);
             _scratchCbuf[0] = _viewCb;
             _scratchTex [0] = _atlas!.Texture;
-            _scratchSamp[0] = scene.BilinearFilter ? _atlas.Sampler : _atlas.PointSampler;
             _scratchStorage[0] = _selectionMask;
-            cl.SetBindings(new Bindings
-            {
-                ConstantBuffers = _scratchCbuf,
-                Textures        = _scratchTex,
-                Samplers        = _scratchSamp,
-                StorageBuffers  = _scratchStorage,
-            });
+            BindRooms(cl, scene.BilinearFilter);
 
             // Horizon (skybox) - drawn first with depth disabled so room
             // geometry naturally paints over it. Skipped when the user has
@@ -365,42 +451,44 @@ public sealed class LevelRenderer : IDisposable
                 cl.SetPipeline(_roomPipeline);
             }
 
-            _transparentRooms.Clear();
+            _drawnRooms.Clear();
 
-            // Opaque room pass - Normal / AlphaTest faces, depth write on.
             foreach (Room room in visibleRooms)
             {
                 // Hidden rooms are drawn faded in a dedicated pass below.
-                if (scene.HideHiddenRooms && room.Properties.Hidden) continue;
-
-                var mesh = GetOrCreateRoomMesh(room, scene);
-                // The instance index enables sector overlays only in the active room.
-                int firstInstance = ReferenceEquals(room, scene.SelectedRoom) ? 1 : 0;
-
-                if (mesh.VertexCount > mesh.OpaqueVertexCount)
-                    _transparentRooms.Add((mesh, firstInstance));
-
-                if (mesh.OpaqueVertexCount == 0)
+                if (scene.HideHiddenRooms && room.Properties.Hidden)
                     continue;
 
-                _scratchVb[0] = new VertexBufferBinding(mesh.Vb, 0);
-                cl.SetVertexBuffers(_scratchVb);
-                cl.Draw(mesh.OpaqueVertexCount, firstInstance: firstInstance);
+                // The instance index enables sector overlays only in the active room.
+                int firstInstance = ReferenceEquals(room, scene.SelectedRoom) ? 1 : 0;
+                _drawnRooms.Add((GetOrCreateRoomMesh(room, scene), firstInstance));
+                AddAnimatedFaces(cl, room, scene, firstInstance);
             }
+
+            DrawSectorAndSolidFaces(cl, scene.BilinearFilter);
+
+            // The filtered edge of a see-through pixel blends with what is drawn already, and its depth
+            // hides what comes later. All solid faces have to be there first, or the horizon shows.
+            foreach (var (mesh, firstInstance) in _drawnRooms)
+                DrawRoom(cl, mesh, mesh.SolidEnd, mesh.CutoutEnd, firstInstance);
+
+            _emitters?.Find(scene, shownRooms.IsEmpty ? visibleRooms : shownRooms, HiddenModels);
 
             // Objects must establish depth and color before room faces blend over them.
-            _objects?.Render(cl, visibleRooms, scene, _atlas);
+            _objects?.Render(cl, visibleRooms, scene, _atlas, FinishesObjectLight, scene.Fog is null ? null : _bindFogFaces, HiddenModels);
 
-            if (_transparentRooms.Count > 0)
+            if (_drawnRooms.Exists(room => room.Mesh.VertexCount > room.Mesh.CutoutEnd))
                 cl.SetPipeline(_roomTransparentPipeline);
 
-            foreach (var (mesh, firstInstance) in _transparentRooms)
-            {
-                int transparentCount = mesh.VertexCount - mesh.OpaqueVertexCount;
-                _scratchVb[0] = new VertexBufferBinding(mesh.Vb, 0);
-                cl.SetVertexBuffers(_scratchVb);
-                cl.Draw(transparentCount, 1, mesh.OpaqueVertexCount, firstInstance);
-            }
+            foreach (var (mesh, firstInstance) in _drawnRooms)
+                DrawRoom(cl, mesh, mesh.CutoutEnd, mesh.VertexCount, firstInstance);
+
+            // It lies on the floor, and a flame in front of it has to keep its light.
+            _enemyReach?.Render(cl, scene, visibleRooms);
+
+            // The solid faces hide what is behind them, and the see-through faces in front of a flame get brighter as if it were nearer.
+            if (_emitters is not null)
+                SetNextAnimationChange(_emitters.Draw(cl, scene, _atlas!));
 
             // Service objects (lights / cameras / sinks / sounds / memos / placeholders).
             // Billboards are alpha-blended + depth-tested so they read on top of
@@ -427,7 +515,7 @@ public sealed class LevelRenderer : IDisposable
             // flyby paths, height line. Depth-tested so it sits naturally in the
             // scene, and drawn before the service icons so that translucent
             // volumes do not tint the icons inside or behind them.
-            _editorGeo?.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene, ghosts);
+            _editorGeo?.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene, ghosts, HiddenModels);
 
             if (_services is not null && (scene.ShowServiceObjects || scene.ShowVolumeMarkers || (scene.ShowGhostMarkers && !ghosts.IsEmpty)))
                 selectedIcons = _services.Render(cl, visibleRooms, scene.Level, scene.ViewProjection,
@@ -435,8 +523,8 @@ public sealed class LevelRenderer : IDisposable
                                  scene.Highlighted, scene.SelectionTint,
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
                                  scene.ShowLightMeshes, scene.UseServiceSprites,
-                                 scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, scene.BilinearFilter, gameSprites,
-                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor, scene.ViewportSize.Height, scene.FlybyPathSequence, _atlas);
+                                 scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, gameSprites,
+                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor, scene.ViewportSize.Height, scene.FlybyPathSequence, _atlas, scene.SelectedVolumeIconSize);
 
             gameSprites?.DrawThrough(cl, 0.0f);
 
@@ -448,25 +536,26 @@ public sealed class LevelRenderer : IDisposable
                 cl.SetPipeline(_roomTransparentPipeline);
                 _scratchCbuf[0] = _viewCbHidden;
                 _scratchTex [0] = _atlas!.Texture;
-                _scratchSamp[0] = scene.BilinearFilter ? _atlas.Sampler : _atlas.PointSampler;
                 _scratchStorage[0] = _selectionMask;
-                cl.SetBindings(new Bindings
-                {
-                    ConstantBuffers = _scratchCbuf,
-                    Textures        = _scratchTex,
-                    Samplers        = _scratchSamp,
-                    StorageBuffers  = _scratchStorage,
-                });
+                BindRooms(cl, scene.BilinearFilter);
+                _drawnRooms.Clear();
+
                 foreach (Room room in visibleRooms)
                 {
-                    if (!room.Properties.Hidden) continue;
-                    var mesh = GetOrCreateRoomMesh(room, scene);
-                    if (mesh.VertexCount == 0) continue;
-                    _scratchVb[0] = new VertexBufferBinding(mesh.Vb, 0);
-                    cl.SetVertexBuffers(_scratchVb);
-                    cl.Draw(mesh.VertexCount, firstInstance: ReferenceEquals(room, scene.SelectedRoom) ? 1 : 0);
+                    if (room.Properties.Hidden)
+                        _drawnRooms.Add((GetOrCreateRoomMesh(room, scene), ReferenceEquals(room, scene.SelectedRoom) ? 1 : 0));
                 }
+
+                DrawSectorAndSolidFaces(cl, scene.BilinearFilter);
+
+                foreach (var (mesh, firstInstance) in _drawnRooms)
+                    DrawRoom(cl, mesh, mesh.SolidEnd, mesh.VertexCount, firstInstance);
             }
+
+            if (scene.MarkLines is not null)
+                (_drawnLines ??= new DrawnLineRenderer(_device)).Render(cl, scene);
+
+            selectedIcons.DrawBelowGizmo(cl);
 
             // The gizmo starts its own depth layer above the scene.
             if (_gizmo != null && scene.GizmoState.HasValue)
@@ -480,8 +569,44 @@ public sealed class LevelRenderer : IDisposable
             if (_text is not null && labels is { Count: > 0 })
                 _text.Render(cl, labels, Matrix4x4.Identity, scene.ViewportSize.Width, scene.ViewportSize.Height);
 
+            if (scene.CrosshairScale > 0.0f)
+                _crosshair?.Render(cl, scene.ViewportSize, scene.CrosshairScale);
         }
 
+    }
+
+    private static void UpdateView(ICommandList cl, BufferHandle buffer, ref ViewParams view, int size)
+        => cl.UpdateBuffer(buffer, 0, MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref view, 1))[..size]);
+
+    // The objects are drawn by the kind of their faces, so each kind has a buffer that names it.
+    private void UpdateFogFaces(ICommandList cl, ViewParams view)
+    {
+        if (!_viewCbAdditive.IsValid)
+        {
+            _viewCbAdditive = CreateViewBuffer("ObjectViewParamsAdditive");
+            _viewCbLight = CreateViewBuffer("ObjectViewParamsLight");
+            _viewCbAdditiveLight = CreateViewBuffer("ObjectViewParamsAdditiveLight");
+        }
+
+        view.Fog.FaceKind = FogFaceKind.Additive;
+        UpdateView(cl, _viewCbAdditive, ref view, Unsafe.SizeOf<ViewParams>());
+        view.Fog.FaceKind = FogFaceKind.Light;
+        UpdateView(cl, _viewCbLight, ref view, Unsafe.SizeOf<ViewParams>());
+        view.Fog.FaceKind = FogFaceKind.AdditiveLight;
+        UpdateView(cl, _viewCbAdditiveLight, ref view, Unsafe.SizeOf<ViewParams>());
+    }
+
+    private void BindFogFaces(ICommandList cl, FogFaceKind kind)
+    {
+        _scratchCbuf[0] = kind switch
+        {
+            FogFaceKind.Additive => _viewCbAdditive,
+            FogFaceKind.Light => _viewCbLight,
+            FogFaceKind.AdditiveLight => _viewCbAdditiveLight,
+            _ => _viewCb
+        };
+
+        BindRooms(cl, _bilinear);
     }
 
     internal bool TryPickSprite(SpriteInstance sprite, in BillboardProjection projection, Ray ray, Vector3 camera, out float distance)
@@ -530,7 +655,10 @@ public sealed class LevelRenderer : IDisposable
         _atlasLevel = level;
         // Mesh UVs depend on the atlas layout, so previously cached meshes
         // (built against the OLD atlas) become invalid the moment we swap.
+        // The animations keep places in the atlas too.
         DropRoomMeshes();
+        _animations = null;
+        _emitters?.ForgetSprites();
     }
 
     // A rectangle of whole sectors needs no mask: the shader tests the bounds alone.
@@ -675,6 +803,45 @@ public sealed class LevelRenderer : IDisposable
         static uint PackSquarePart(float part) => (uint)MathF.Round(Math.Clamp(part, 0.0f, 1.0f) * 255.0f);
     }
 
+    private void BindRooms(ICommandList cl, bool filtered)
+    {
+        _scratchSamp[0] = filtered ? _atlas!.Sampler : _atlas!.PointSampler;
+        cl.SetBindings(new Bindings
+        {
+            ConstantBuffers = _scratchCbuf,
+            Textures        = _scratchTex,
+            Samplers        = _scratchSamp,
+            StorageBuffers  = _scratchStorage,
+        });
+    }
+
+    // The arrows of the sectors stay smooth when the textures of the level are not filtered.
+    private void DrawSectorAndSolidFaces(ICommandList cl, bool filtered)
+    {
+        if (!filtered)
+        {
+            BindRooms(cl, true);
+
+            foreach (var (mesh, firstInstance) in _drawnRooms)
+                DrawRoom(cl, mesh, 0, mesh.SectorEnd, firstInstance);
+
+            BindRooms(cl, false);
+        }
+
+        foreach (var (mesh, firstInstance) in _drawnRooms)
+            DrawRoom(cl, mesh, filtered ? 0 : mesh.SectorEnd, mesh.SolidEnd, firstInstance);
+    }
+
+    private void DrawRoom(ICommandList cl, in RoomMesh mesh, int start, int end, int firstInstance)
+    {
+        if (start == end)
+            return;
+
+        _scratchVb[0] = new VertexBufferBinding(mesh.Vb, 0);
+        cl.SetVertexBuffers(_scratchVb);
+        cl.Draw(end - start, 1, start, firstInstance);
+    }
+
     private RoomMesh GetOrCreateRoomMesh(Room room, in RenderScene scene)
     {
         var key = new RoomMeshKey(room, scene.DrawKind);
@@ -688,9 +855,84 @@ public sealed class LevelRenderer : IDisposable
         _sectorTextures.DrawSlideDirections = scene.ShowSlideDirections;
         _sectorTextures.ProbeAttributesThroughPortals = scene.ProbeAttributesThroughPortals;
 
+        DropAnimatedMesh(key);
         var mesh = BuildRoomMesh(room, _getSectorTexture, scene.DrawKind);
         _roomMeshes[key] = mesh;
         return mesh;
+    }
+
+    // Finds the animated faces of the rooms while the scene has a time for them. Without one, the rooms get back the meshes that hold all their faces.
+    private void PrepareAnimations(in RenderScene scene, ReadOnlySpan<Room> rooms)
+    {
+        if (_animations is not null && (scene.AnimationTime is null || !_animations.IsUpToDate(scene.Level.Settings)))
+            DropAnimations();
+
+        // The geometry view draws no textures.
+        if (scene.AnimationTime is null || scene.DrawKind == RenderScene.RoomDrawKind.Geometry)
+            return;
+
+        _animations ??= new RoomAnimations(scene.Level.Settings);
+
+        foreach (Room room in _animations.Include(_atlas!, rooms))
+            InvalidateTexturedMeshes(room);
+
+        _animationFrustum.Update(scene.ViewProjection);
+    }
+
+    private void DropAnimations()
+    {
+        if (_animations is null)
+            return;
+
+        foreach (Room room in _animations.Rooms)
+            InvalidateTexturedMeshes(room);
+
+        _animations = null;
+        _atlas?.ForgetAnimations();
+    }
+
+    // Lists the animated faces of a room with the pictures of the scene's time, unless they are outside of the view.
+    private void AddAnimatedFaces(ICommandList cl, Room room, in RenderScene scene, int firstInstance)
+    {
+        if (scene.AnimationTime is not { } time || !_animatedMeshes.TryGetValue(new RoomMeshKey(room, scene.DrawKind), out var mesh) || !_animationFrustum.Contains(mesh.Bounds))
+            return;
+
+        TimeSpan nextChange = mesh.Show(cl, time);
+        _drawnRooms.Add((mesh.Mesh, firstInstance));
+
+        // The view of the light alone shows no textures.
+        if (!scene.LightingMode || !scene.ShowLightingWhiteTextureOnly)
+            SetNextAnimationChange(nextChange);
+    }
+
+    private void SetNextAnimationChange(TimeSpan? nextChange)
+    {
+        if (nextChange is not null && (NextAnimationChange is null || nextChange < NextAnimationChange))
+            NextAnimationChange = nextChange;
+    }
+
+    private void DropAnimatedMesh(in RoomMeshKey key)
+    {
+        if (_animatedMeshes.Remove(key, out var mesh))
+            mesh.Dispose();
+    }
+
+    // The light of a room changes the edges of the rooms beyond its portals, whose meshes were not called old.
+    private void UpdatePortalLight(Level level, ReadOnlySpan<Room> visibleRooms)
+    {
+        if (_portalLight is null || !_portalLight.IsOf(level))
+        {
+            _portalLight = PortalLight.For(level);
+
+            foreach (var key in _roomMeshes.Keys)
+                InvalidateRoomMesh(key.Room, RenderScene.RoomDrawKind.Lighting);
+        }
+
+        foreach (Room room in visibleRooms)
+        {
+            if (_portalLight.Refresh(room))
+                InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+        }
     }
 
     // Keep references so edits to heights and handles are visible without rebuilding the list.
@@ -712,13 +954,25 @@ public sealed class LevelRenderer : IDisposable
         return cached;
     }
 
-    internal void InvalidateGhostBlocks(Room room) => _roomGhosts.Remove(room);
+    internal void InvalidateGhostBlocks(Room room)
+    {
+        _roomGhosts.Remove(room);
+        InvalidateWaterfalls();
+    }
+
+    /// <summary>Looks for the floor under the waterfall emitters again after a moveable changed, which can be a bridge. A change of a room or a portal does so by itself.</summary>
+    internal void InvalidateWaterfalls() => _emitters?.ForgetFalls();
 
     private void DropRoomMeshes()
     {
         foreach (var m in _roomMeshes.Values)
             _device.Destroy(m.Vb);
         _roomMeshes.Clear();
+
+        foreach (var mesh in _animatedMeshes.Values)
+            mesh.Dispose();
+
+        _animatedMeshes.Clear();
         _roomGhosts.Clear();
         _visibleGhosts.Clear();
     }
@@ -731,6 +985,7 @@ public sealed class LevelRenderer : IDisposable
     {
         InvalidateGhostBlocks(room);
         _atlas?.InvalidateRoom(room);
+        _animations?.Forget(room);
         InvalidateRoomMesh(room);
     }
 
@@ -738,6 +993,13 @@ public sealed class LevelRenderer : IDisposable
     internal void InvalidateRoomTextures(Room room)
     {
         _atlas?.InvalidateRoom(room);
+        _animations?.Forget(room);
+        _portalLight?.Invalidate(room);
+        InvalidateTexturedMeshes(room);
+    }
+
+    private void InvalidateTexturedMeshes(Room room)
+    {
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Texturing);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
     }
@@ -761,73 +1023,125 @@ public sealed class LevelRenderer : IDisposable
         if (ReferenceEquals(room, _selectionMaskRoom))
             _selectionMaskRegion = null;
 
+        _portalLight?.Invalidate(room);
         InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Geometry);
-        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Texturing);
-        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+        InvalidateTexturedMeshes(room);
     }
 
     /// <summary>Only the lighting mesh stores the baked vertex colors.</summary>
-    internal void InvalidateRoomLighting(Room room) => InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+    internal void InvalidateRoomLighting(Room room)
+    {
+        _portalLight?.InvalidateLight(room);
+        InvalidateRoomMesh(room, RenderScene.RoomDrawKind.Lighting);
+    }
+
+    /// <summary>Refreshes the light at the portals of a room after one of them changed. The faces of the room stay as they are.</summary>
+    internal void InvalidatePortals(Room room)
+    {
+        _portalLight?.Invalidate(room);
+        InvalidateWaterfalls();
+    }
 
     private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
     {
-        if (_roomMeshes.Remove(new RoomMeshKey(room, kind), out var mesh))
+        var key = new RoomMeshKey(room, kind);
+
+        if (_roomMeshes.Remove(key, out var mesh))
             _device.Destroy(mesh.Vb);
+
+        DropAnimatedMesh(key);
     }
 
     /// <summary>Drop all cached room meshes and the atlas (call on LevelChanged).</summary>
     public void InvalidateAllRooms()
     {
         _sprites?.ClearDisplayedSprites();
+        HiddenModels.Clear();
         DropRoomMeshes();
+        _animations = null;
+        _portalLight = null;
         _atlas?.Dispose();
         _atlas = null;
         _atlasLevel = null;
+        _selectionMaskRegion = null;
+        _selectionMaskRoom = null;
         _objects?.InvalidateAll();
+        _enemyReach?.Forget();
+        InvalidateWaterfalls();
     }
 
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind)
     {
-        var geom = room.RoomGeometry;
-        int triCount = geom.VertexPositions.Count / 3;
+        RoomFaces faces = room.Drawn;
 
-        if (triCount == 0 || _atlas is null)
-            return new RoomMesh(default, 0, 0, false);
+        if (faces.Faces.Count == 0 || _atlas is null)
+            return default;
 
         bool textured = kind != RenderScene.RoomDrawKind.Geometry;
+        IReadOnlyList<Vector3>? light = kind != RenderScene.RoomDrawKind.Lighting ? null : _portalLight?.GetColors(room) ?? faces.Colors;
+        var brightLight = new BrightRoomLight(room.Level.Settings);
 
-        // Reserve both draw ranges in one upload, preserving triangle order in each.
-        int opaqueCount = 0;
-        int transparentCount = 0;
+        // The geometry view shows what collides, which are the faces of the sectors alone.
+        AddedRoomFaces? added = textured ? room.Added : null;
+        IReadOnlyList<Vector3>? lightOfAdded = added is null || light is null ? null : _portalLight?.GetAddedColors(room) ?? added.Colors;
+
+        // The faces that move come behind all others and go into a buffer of their own.
+        var animatedFaces = textured && _animations is not null ? _animations.GetFaces(room) : [];
+        var animated = new AnimatedFaceCursor(animatedFaces);
+
+        // Reserve all draw ranges in one upload, preserving triangle order in each.
+        Span<int> counts = stackalloc int[FacePassCount * 2];
+        counts.Clear();
         bool sectorColored = !textured;
 
-        for (int i = 0; i < triCount; i++)
+        foreach ((RoomFace face, int firstVertex) in faces.GetTriangles())
         {
-            var texture = geom.TriangleTextureAreas[i];
+            // The mesh names the sector of each face.
+            if (!face.Id.TryGetSector(out _) || added?.Covers(face.Id) == true)
+                continue;
 
-            int count = DrawsBackFace(texture, textured) ? 6 : 3;
+            TextureArea texture = faces.TextureOfTriangle(face, firstVertex);
+            BrightRoomLight.TriangleLight? own = light is null ? null : new(light[firstVertex], light[firstVertex + 1], light[firstVertex + 2]);
 
-            sectorColored |= texture.Texture is null;
-
-            if (IsTransparent(texture, textured))
-                transparentCount += count;
-            else
-                opaqueCount += count;
+            Count(counts, texture, texture, own, animated.Find(firstVertex), _atlas);
         }
 
-        int vertexCount = opaqueCount + transparentCount;
+        if (added is not null)
+        {
+            foreach ((AddedRoomTriangle triangle, TextureArea texture, TextureArea inAtlas) in AddedRoomTriangles.Get(added))
+                Count(counts, texture, inAtlas, GetLight(triangle, lightOfAdded), animated.Find(triangle.FirstVertex), _atlas);
+        }
 
-        if (vertexCount == 0)
-            return new RoomMesh(default, 0, 0, false);
+        int sectorEnd = counts[(int)FacePass.Sector];
+        int solidEnd = sectorEnd + counts[(int)FacePass.Solid];
+        int cutoutEnd = solidEnd + counts[(int)FacePass.Cutout];
+        int vertexCount = cutoutEnd + counts[(int)FacePass.Blended];
 
-        var buffer = ArrayPool<RoomVertex>.Shared.Rent(vertexCount);
+        int animatedSolidEnd = counts[FacePassCount + (int)FacePass.Solid];
+        int animatedCutoutEnd = animatedSolidEnd + counts[FacePassCount + (int)FacePass.Cutout];
+        int allCount = vertexCount + animatedCutoutEnd + counts[FacePassCount + (int)FacePass.Blended];
+
+        if (allCount == 0)
+            return default;
+
+        var buffer = ArrayPool<RoomVertex>.Shared.Rent(allCount);
 
         try
         {
-            var vertices = buffer.AsSpan(0, vertexCount);
-            FillRoomVertices(room, sectorTextureGet, kind, _atlas, vertices, opaqueCount);
+            var vertices = buffer.AsSpan(0, allCount);
+            FillRoomVertices(room, sectorTextureGet, kind, light, added, lightOfAdded, _atlas, vertices, animatedFaces,
+                [0, sectorEnd, solidEnd, cutoutEnd, vertexCount, vertexCount, vertexCount + animatedSolidEnd, vertexCount + animatedCutoutEnd]);
 
-            var bytes = MemoryMarshal.AsBytes(vertices);
+            if (allCount > vertexCount)
+            {
+                _animatedMeshes.Add(new RoomMeshKey(room, kind),
+                    new AnimatedRoomMesh(_device, animatedFaces, vertices[vertexCount..], animatedSolidEnd, animatedCutoutEnd, room));
+            }
+
+            if (vertexCount == 0)
+                return default;
+
+            var bytes = MemoryMarshal.AsBytes(vertices[..vertexCount]);
             var vb = _device.CreateBuffer(
                 new BufferDesc(
                     sizeBytes: bytes.Length,
@@ -835,52 +1149,137 @@ public sealed class LevelRenderer : IDisposable
                     bindFlags: BufferBindFlags.Vertex,
                     debugName: "Room:" + (room.Name ?? "?")),
                 bytes);
-            return new RoomMesh(vb, vertexCount, opaqueCount, sectorColored);
+            return new RoomMesh(vb, sectorEnd, solidEnd, cutoutEnd, vertexCount, sectorColored);
         }
         finally
         {
             ArrayPool<RoomVertex>.Shared.Return(buffer);
         }
+
+        void Count(Span<int> counts, in TextureArea texture, in TextureArea inAtlas, BrightRoomLight.TriangleLight? own, AnimatedFacePictures? pictures, TextureAtlas atlas)
+        {
+            int count = DrawsBackFace(texture, textured) ? 6 : 3;
+
+            if (own is { } ownLight && !texture.TextureIsInvisible && GetAddedLight(brightLight, ref ownLight, inAtlas, atlas, pictures) is not null)
+                count += count;
+
+            sectorColored |= texture.Texture is null;
+
+            counts[GetRange(inAtlas, textured, atlas, pictures)] += count;
+        }
+    }
+
+    private static BrightRoomLight.TriangleLight? GetLight(in AddedRoomTriangle triangle, IReadOnlyList<Vector3>? light)
+        => light is null ? null : new(light[triangle.Corner1], light[triangle.Corner2], light[triangle.Corner3]);
+
+    // The draw range of a triangle: one for each pass, and as many again for the faces that move.
+    private static int GetRange(in TextureArea texture, bool textured, TextureAtlas atlas, AnimatedFacePictures? pictures)
+        => pictures is not null ? FacePassCount + (int)pictures.Pass : (int)GetPass(texture, textured, atlas);
+
+    // Gives the light that a second face adds to a triangle, and leaves its own light to the triangle.
+    private static BrightRoomLight.AddedLight? GetAddedLight(BrightRoomLight brightLight, ref BrightRoomLight.TriangleLight own, in TextureArea texture, TextureAtlas atlas,
+        AnimatedFacePictures? pictures)
+    {
+        if (!own.IsAboveOne)
+            return null;
+
+        // One frame with holes counts for all of them.
+        bool isSeeThrough = pictures?.Pass == FacePass.Cutout || atlas.HasTransparency(texture);
+        return brightLight.SplitForRoom(ref own, texture.BlendMode, isSeeThrough);
+    }
+
+    // A part of a texture without an area, such as the one of an upright side of added faces, can lie on the edge of the whole texture. One with an area that only touches it lies outside.
+    private static bool IsOutsideOfParentArea(in TextureArea texture)
+    {
+        if (texture.ParentArea.IsZero)
+            return false;
+
+        // The corners of a part that a group tool cut out are rounded, so they can be a little outside, and a line can be a little slanted.
+        const float margin = 0.01f;
+
+        Rectangle2 area = texture.GetRect();
+        bool isLine = area.Width < margin || area.Height < margin;
+
+        return !texture.ParentArea.Intersects(area) && !(isLine && texture.ParentArea.Inflate(margin).Contains(area));
     }
 
     // Double-sided is a texture attribute, so the untextured geometry view shows only the front of every face.
     private static bool DrawsBackFace(in TextureArea texture, bool textured)
         => textured && texture.DoubleSided;
 
-    // Faces without a texture draw in the opaque range, which writes depth for their grid outline.
-    private static bool IsTransparent(in TextureArea texture, bool textured)
-        => textured && !texture.TextureIsInvisible && texture.BlendMode >= BlendMode.Additive;
+    // Faces without a texture write depth for their grid outline.
+    private static FacePass GetPass(in TextureArea texture, bool textured, TextureAtlas atlas)
+    {
+        if (!textured || texture.TextureIsInvisible)
+            return FacePass.Sector;
+
+        if (texture.BlendMode >= BlendMode.Additive)
+            return FacePass.Blended;
+
+        return atlas.HasTransparency(texture) ? FacePass.Cutout : FacePass.Solid;
+    }
 
     private void FillRoomVertices(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind,
-        TextureAtlas atlas, Span<RoomVertex> verts, int opaqueCount)
+        IReadOnlyList<Vector3>? light, AddedRoomFaces? added, IReadOnlyList<Vector3>? lightOfAdded, TextureAtlas atlas, Span<RoomVertex> verts, (AnimatedRoomFace, AnimatedFacePictures)[] animatedFaces, Span<int> nextOfRange)
     {
-        var geom = room.RoomGeometry;
-        int triCount = geom.VertexPositions.Count / 3;
+        var animated = new AnimatedFaceCursor(animatedFaces);
+        RoomFaces faces = room.Drawn;
         bool textured = kind != RenderScene.RoomDrawKind.Geometry;
-        bool lighting = kind == RenderScene.RoomDrawKind.Lighting;
+        bool lighting = light is not null;
 
         // Preserve the extended lighting range in the same packed vertex format.
         float colorScale = lighting ? 128.0f : 255.0f;
+        var brightLight = new BrightRoomLight(room.Level.Settings);
 
-        int nextOpaque = 0;
-        int nextTransparent = opaqueCount;
         SectorTextureResult faceTexture = default;
         Vector3 wp = room.WorldPos;
 
-        for (int i = 0; i < triCount; i++)
+        foreach ((RoomFace face, int firstVertex) in faces.GetTriangles())
         {
-            var ta = geom.TriangleTextureAreas[i];
+            if (!face.Id.TryGetSector(out SectorFaceIdentity faceId) || added?.Covers(face.Id) == true)
+                continue;
 
-            SectorFaceIdentity faceId = geom.TriangleSectorInfo[i];
-            Vector2 eu0 = geom.VertexEditorUVs[i * 3 + 0];
-            Vector2 eu1 = geom.VertexEditorUVs[i * 3 + 1];
-            Vector2 eu2 = geom.VertexEditorUVs[i * 3 + 2];
+            TextureArea texture = faces.TextureOfTriangle(face, firstVertex);
+            BrightRoomLight.TriangleLight? own = light is null ? null : new(light[firstVertex], light[firstVertex + 1], light[firstVertex + 2]);
+
+            // All triangles of a face have the same sector attributes.
+            if (firstVertex == face.FirstVertex && (!textured || texture.TextureIsInvisible))
+                faceTexture = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
+
+            Write(verts, nextOfRange, faceId, texture, texture, own, animated.Find(firstVertex),
+                (faces.Positions[firstVertex], faces.Positions[firstVertex + 1], faces.Positions[firstVertex + 2]),
+                (faces.EditorCoordinates[firstVertex], faces.EditorCoordinates[firstVertex + 1], faces.EditorCoordinates[firstVertex + 2]));
+        }
+
+        if (added is not null)
+        {
+            foreach ((AddedRoomTriangle triangle, TextureArea texture, TextureArea inAtlas) in AddedRoomTriangles.Get(added))
+            {
+                if (!triangle.Face.Plain.TryGetSector(out SectorFaceIdentity faceId))
+                    continue;
+
+                if (triangle.IsFirstOfFace && texture.TextureIsInvisible)
+                    faceTexture = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
+
+                Write(verts, nextOfRange, faceId, texture, inAtlas, GetLight(triangle, lightOfAdded), animated.Find(triangle.FirstVertex),
+                    (added.Corners[triangle.Corner1].Position, added.Corners[triangle.Corner2].Position, added.Corners[triangle.Corner3].Position),
+                    (added.EditorCoordinateOf(triangle.Corner1), added.EditorCoordinateOf(triangle.Corner2), added.EditorCoordinateOf(triangle.Corner3)));
+            }
+        }
+
+        Debug.Assert(nextOfRange[^1] == verts.Length);
+
+        void Write(Span<RoomVertex> verts, Span<int> nextOfRange, in SectorFaceIdentity faceId, in TextureArea ta, in TextureArea inAtlas, BrightRoomLight.TriangleLight? ownLight,
+            AnimatedFacePictures? pictures, (Vector3 P0, Vector3 P1, Vector3 P2) positions, (Vector2 E0, Vector2 E1, Vector2 E2) editorCoordinates)
+        {
+            (Vector2 eu0, Vector2 eu1, Vector2 eu2) = editorCoordinates;
 
             Vector3 c0, c1, c2;
             Vector2 uv0, uv1, uv2;
             uint    layer = (uint)atlas.WhitePixelLayer;
             uint alphaByte;
             float scale = colorScale;
+            BrightRoomLight.AddedLight? addedLight = null;
 
             if (textured && !ta.TextureIsInvisible)
             {
@@ -895,9 +1294,9 @@ public sealed class LevelRenderer : IDisposable
                     uv0 = u0; uv1 = u1; uv2 = u2;
                     layer = (uint)ul;
                 }
-                else if (ta.AreTriangleCoordsOutOfBounds(_maxTexCoordSpan) ||
-                         (!ta.ParentArea.IsZero && !ta.ParentArea.Intersects(ta.GetRect())))
+                else if (ta.AreTriangleCoordsOutOfBounds(_maxTexCoordSpan) || IsOutsideOfParentArea(inAtlas))
                 {
+                    // A part of a face is asked for as the whole face, since the edge of a skewed texture can lie outside where the face does not.
                     (int ol, Vector2 o0) = atlas.GetOutOfBoundsUv(eu0);
                     (_,     Vector2 o1) = atlas.GetOutOfBoundsUv(eu1);
                     (_,     Vector2 o2) = atlas.GetOutOfBoundsUv(eu2);
@@ -906,18 +1305,17 @@ public sealed class LevelRenderer : IDisposable
                 }
                 else
                 {
-                    var mapper = atlas.MapFace(ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2);
+                    var mapper = atlas.MapFace(inAtlas.Texture, inAtlas.TexCoord0, inAtlas.TexCoord1, inAtlas.TexCoord2);
                     uv0 = mapper.Map(ta.TexCoord0);
                     uv1 = mapper.Map(ta.TexCoord1);
                     uv2 = mapper.Map(ta.TexCoord2);
                     layer = (uint)mapper.Layer;
                 }
 
-                if (lighting)
+                if (ownLight is { } own)
                 {
-                    c0 = geom.VertexColors[i * 3 + 0];
-                    c1 = geom.VertexColors[i * 3 + 1];
-                    c2 = geom.VertexColors[i * 3 + 2];
+                    addedLight = GetAddedLight(brightLight, ref own, inAtlas, atlas, pictures);
+                    (c0, c1, c2) = own;
                 }
                 else
                 {
@@ -926,10 +1324,6 @@ public sealed class LevelRenderer : IDisposable
             }
             else
             {
-                // A quad contributes two adjacent triangles with identical sector attributes.
-                if (i == 0 || !faceId.Equals(geom.TriangleSectorInfo[i - 1]))
-                    faceTexture = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
-
                 var res = faceTexture;
                 alphaByte = ((uint)ArrowIndex(room.Sectors[faceId.Position.X, faceId.Position.Y], faceId.Face) << 2) | (res.Dimmed ? 2u : 0u);
                 scale = 255.0f;
@@ -960,10 +1354,12 @@ public sealed class LevelRenderer : IDisposable
             else if (textured && ta.Texture is not null)
                 layer |= InvisibleFaceBit;
 
-            ref int next = ref (IsTransparent(ta, textured) ? ref nextTransparent : ref nextOpaque);
+            ref int next = ref nextOfRange[GetRange(inAtlas, textured, atlas, pictures)];
+            int first = next;
+
             verts[next++] = new RoomVertex
             {
-                Position   = geom.VertexPositions[i * 3 + 0] + wp,
+                Position   = positions.P0 + wp,
                 ColorRgba8 = PackColor(c0, alphaByte, scale),
                 UvU        = PackUNorm16(uv0.X),
                 UvV        = PackUNorm16(uv0.Y),
@@ -973,7 +1369,7 @@ public sealed class LevelRenderer : IDisposable
             };
             verts[next++] = new RoomVertex
             {
-                Position   = geom.VertexPositions[i * 3 + 1] + wp,
+                Position   = positions.P1 + wp,
                 ColorRgba8 = PackColor(c1, alphaByte, scale),
                 UvU        = PackUNorm16(uv1.X),
                 UvV        = PackUNorm16(uv1.Y),
@@ -983,7 +1379,7 @@ public sealed class LevelRenderer : IDisposable
             };
             verts[next++] = new RoomVertex
             {
-                Position   = geom.VertexPositions[i * 3 + 2] + wp,
+                Position   = positions.P2 + wp,
                 ColorRgba8 = PackColor(c2, alphaByte, scale),
                 UvU        = PackUNorm16(uv2.X),
                 UvV        = PackUNorm16(uv2.Y),
@@ -1000,9 +1396,46 @@ public sealed class LevelRenderer : IDisposable
                 verts[next + 2] = verts[next - 3];
                 next += 3;
             }
-        }
 
-        Debug.Assert(nextOpaque == opaqueCount && nextTransparent == verts.Length);
+            if (addedLight is { } repeated)
+            {
+                AddLight(verts, first, next, repeated);
+                next += next - first;
+            }
+        }
+    }
+
+    // Repeats the front of a face, and its back when it has one, right behind them with the light that is to be added. The repeated face keeps its texture and its sector also for plain light, because
+    // the shader leaves out of the light what would cover the color of a selection.
+    private static void AddLight(Span<RoomVertex> verts, int first, int end, in BrightRoomLight.AddedLight added)
+    {
+        uint faceFlags = verts[first].ColorRgba8 >> 24;
+        uint blendMode = faceFlags & 15u;
+
+        // A face that is blended itself takes no color of the selection. Its high bits name no half then, and tell the fog whether the face adds its texture.
+        bool isBlended = blendMode >= (uint)BlendMode.Additive;
+        uint highBits = !isBlended ? faceFlags & 0xF0u : blendMode == (uint)BlendMode.AlphaBlend ? 0u : 0x10u;
+        uint flags = highBits | (added.IsPlain ? PlainLight : (uint)BlendMode.Additive);
+        uint layerBits = isBlended ? AddedLightBits | NoSector : AddedLightBits;
+
+        (Vector3 c0, Vector3 c1, Vector3 c2) = added.Light;
+        ReadOnlySpan<uint> colors =
+        [
+            PackColor(c0, flags, 128.0f),
+            PackColor(c1, flags, 128.0f),
+            PackColor(c2, flags, 128.0f)
+        ];
+
+        for (int i = first; i < end; i++)
+        {
+            int corner = i - first;
+            RoomVertex vertex = verts[i];
+
+            // The back has the corners of the front in reverse.
+            vertex.ColorRgba8 = colors[corner < 3 ? corner : 5 - corner];
+            vertex.Layer |= layerBits;
+            verts[end + corner] = vertex;
+        }
     }
 
     public void Dispose()
@@ -1014,10 +1447,17 @@ public sealed class LevelRenderer : IDisposable
         _services?.Dispose();
         _gizmo?.Dispose();
         _text?.Dispose();
+        _crosshair?.Dispose();
         _sprites?.Dispose();
+        _emitters?.Dispose();
         _editorGeo?.Dispose();
+        _enemyReach?.Dispose();
+        _drawnLines?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);
         if (_viewCbHidden.IsValid)             _device.Destroy(_viewCbHidden);
+        if (_viewCbAdditive.IsValid)           _device.Destroy(_viewCbAdditive);
+        if (_viewCbLight.IsValid)              _device.Destroy(_viewCbLight);
+        if (_viewCbAdditiveLight.IsValid)      _device.Destroy(_viewCbAdditiveLight);
         if (_selectionMask.IsValid)            _device.Destroy(_selectionMask);
         if (_roomPipeline.IsValid)             _device.Destroy(_roomPipeline);
         if (_roomTransparentPipeline.IsValid)  _device.Destroy(_roomTransparentPipeline);

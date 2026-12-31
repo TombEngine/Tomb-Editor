@@ -35,9 +35,18 @@ internal static class WadAnimationPoses
     /// <param name="bones">The bones whose meshes count, or <see langword="null"/> for all.</param>
     /// <returns>The box of each key frame; an empty one when the meshes have no vertices.</returns>
     public static IReadOnlyList<BoundingBox> CalculateBoxes(Wad2 wad, WadMoveable moveable, IReadOnlyList<WadKeyFrame> keyFrames, IReadOnlyCollection<int>? bones)
+        => CalculateBoxes(moveable, GetSkin(wad, moveable), keyFrames, bones);
+
+    /// <summary>Calculates the bounding boxes of key frames around the meshes of a given skin.</summary>
+    /// <param name="moveable">The moveable, whose skeleton poses the meshes.</param>
+    /// <param name="shown">The moveable whose meshes count.</param>
+    /// <param name="keyFrames">The key frames, with a rotation for every bone.</param>
+    /// <param name="bones">The bones whose meshes count, or <see langword="null"/> for all.</param>
+    /// <returns>The box of each key frame; an empty one when the meshes have no vertices.</returns>
+    public static IReadOnlyList<BoundingBox> CalculateBoxes(WadMoveable moveable, WadMoveable shown, IReadOnlyList<WadKeyFrame> keyFrames, IReadOnlyCollection<int>? bones)
     {
         var pose = CreatePose(moveable);
-        var skin = CreatePose(GetSkin(wad, moveable));
+        var skin = CreatePose(shown);
 
         // A skin with more meshes than the moveable has bones has no pose for the others.
         List<int> meshes = [.. Enumerable.Range(0, Math.Min(pose.Bones.Count, skin.Meshes.Count)).Where(bone => bones is null || bones.Contains(bone))];
@@ -54,21 +63,12 @@ internal static class WadAnimationPoses
         }
     }
 
-    /// <summary>Pairs the left and the right bones of a moveable by the shape of its skeleton.</summary>
+    /// <summary>Finds the left and right bones that belong together, by their places in the skeleton.</summary>
     /// <param name="moveable">The moveable.</param>
-    /// <param name="flipDepth">Whether the pairs lie across the depth axis instead of the width axis.</param>
+    /// <param name="flipsDepth">Whether the model stands across, so that its left and right are along the depth axis (<see cref="TombLib.Wad.AnimationEditing.KeyFrameEdits.MirrorFlipsDepth"/>).</param>
     /// <returns>The pairs; a bone without a partner has <c>-1</c> as its second index.</returns>
-    /// <exception cref="ArgumentException">A bone is not connected to the skeleton.</exception>
-    public static IReadOnlyList<int[]> GetBonePairs(WadMoveable moveable, bool flipDepth)
-    {
-        var pose = CreatePose(moveable);
-
-        // The first bone is the root; a broken stack of links leaves other bones without a parent too.
-        if (pose.Bones.FindIndex(1, static bone => bone.Parent is null) is var loose and > 0)
-            throw new ArgumentException("Bone " + loose + " of the moveable is not connected to the skeleton, so the left and right bones cannot be paired: repair the skeleton first.");
-
-        return pose.GetBonePairs(flipDepth);
-    }
+    public static IReadOnlyList<int[]> GetBonePairs(WadMoveable moveable, bool flipsDepth)
+        => CreatePose(moveable).GetBonePairs(flipsDepth);
 
     // The pose of the skeleton alone: the animations of the moveable are not read.
     private static AnimationPose CreatePose(WadMoveable moveable)

@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.IO;
+using System.Numerics;
 using System.Text;
 using K4os.Compression.LZ4;
 using TestSupport;
@@ -100,12 +101,7 @@ internal static class LevelFileParts
             geometry.Add(room + " colors", geometry.RoundedFloats(vertices * 3));
             geometry.Take(room + " effects", vertices * 3 * sizeof(float));
 
-            int start = geometry.Position;
-
-            for (int buckets = geometry.Int(); buckets > 0; buckets--)
-                SkipBucket(geometry);
-
-            geometry.AddSince(room + " faces", start);
+            AddFaces(geometry, room);
             geometry.Take(room + " portals", geometry.Int() * (sizeof(ushort) + 15 * sizeof(int)));
             geometry.Take(room + " sectors", geometry.Int() * geometry.Int() * sectorSize);
 
@@ -121,20 +117,65 @@ internal static class LevelFileParts
         geometry.TakeRest("objects, pathfinding and materials");
     }
 
-    private static void SkipBucket(PartReader geometry)
+    // The older version gave the backs of faces with a texture on both sides no normals, tangents and binormals. They are a part of their own,
+    // and count as zero in the part of the faces, so that every other value of a face is still compared.
+    private static void AddFaces(PartReader geometry, string room)
     {
         const int triangle = 1;
-        geometry.Bytes(2 * sizeof(int) + 2);
+        const int vector = 3 * sizeof(float);
 
-        for (int polygons = geometry.Int(); polygons > 0; polygons--)
+        var faces = new MemoryStream();
+        var backs = new MemoryStream();
+        int buckets = geometry.Int();
+        faces.Write(BitConverter.GetBytes(buckets));
+
+        for (; buckets > 0; buckets--)
         {
-            int corners = geometry.Int() == triangle ? 3 : 4;
-            geometry.Bytes(2 * sizeof(int) + 3 * sizeof(float));
+            faces.Write(geometry.Bytes(2 * sizeof(int) + 2));
 
-            // An index, a texture coordinate, a normal, a tangent and a binormal for each corner.
-            geometry.Bytes(corners * (sizeof(int) + 11 * sizeof(float)));
+            int polygons = geometry.Int();
+            faces.Write(BitConverter.GetBytes(polygons));
+
+            for (; polygons > 0; polygons--)
+            {
+                int shape = geometry.Int();
+                int corners = shape == triangle ? 3 : 4;
+
+                faces.Write(BitConverter.GetBytes(shape));
+                faces.Write(geometry.Bytes(2 * sizeof(int)));
+
+                byte[] normal = geometry.Bytes(vector);
+                faces.Write(normal);
+                faces.Write(geometry.Bytes(corners * (sizeof(int) + 2 * sizeof(float))));
+
+                // A normal, a tangent and a binormal for each corner.
+                byte[] directions = geometry.Bytes(corners * 3 * vector);
+
+                if (IsBack(VectorAt(normal, 0), VectorAt(directions, corners * vector), VectorAt(directions, 2 * corners * vector)))
+                {
+                    backs.Write(directions);
+                    Array.Clear(directions);
+                }
+
+                faces.Write(directions);
+            }
         }
+
+        geometry.Add(room + " faces", CompilerStateText.Summary(faces.ToArray()));
+
+        if (backs.Length > 0)
+            geometry.Add(room + " backs", CompilerStateText.Summary(backs.ToArray()));
     }
+
+    // The binormal of a face is square to its normal and its tangent, to the side that the order of the two gives. A back has the binormal of
+    // the front, which is on the other side.
+    private static bool IsBack(Vector3 faceNormal, Vector3 tangent, Vector3 binormal)
+        => Vector3.Dot(Vector3.Cross(faceNormal, tangent), binormal) < 0.0f;
+
+    private static Vector3 VectorAt(byte[] data, int position)
+        => new(BitConverter.ToSingle(data, position),
+            BitConverter.ToSingle(data, position + sizeof(float)),
+            BitConverter.ToSingle(data, position + 2 * sizeof(float)));
 
     // The last value of the dynamic data is the script with the properties of the objects, whose lines end as the platform ends them.
     private static void ReadDynamicData(byte[] data, List<(string Name, string Summary)> parts)
@@ -187,12 +228,12 @@ internal static class LevelFileParts
 
     private sealed class PartReader(byte[] data, List<(string Name, string Summary)> parts)
     {
-        public int Position { get; private set; }
+        private int _position;
 
         public byte[] Bytes(int count)
         {
-            Position += count;
-            return data[(Position - count)..Position];
+            _position += count;
+            return data[(_position - count).._position];
         }
 
         public int Int()
@@ -207,10 +248,7 @@ internal static class LevelFileParts
         public void Take(string name, int count)
             => Add(name, CompilerStateText.Summary(Bytes(count)));
 
-        public void AddSince(string name, int start)
-            => Add(name, CompilerStateText.Summary(data[start..Position]));
-
         public void TakeRest(string name)
-            => Take(name, data.Length - Position);
+            => Take(name, data.Length - _position);
     }
 }

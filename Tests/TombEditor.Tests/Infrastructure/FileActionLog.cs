@@ -17,7 +17,6 @@ using TombLib.LevelData.IO;
 using TombLib.Services.Abstract;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -56,17 +55,17 @@ internal sealed class FileActionLog(string folder, [CallerMemberName] string nam
             application.MainWindow = null;
 
         using var scenario = new FileActionScenario();
-        Editor editor = scenario.Editor;
+        Workspace workspace = scenario.Workspace;
         List<string> lines = [];
 
         prepare(scenario);
 
         Dictionary<string, string> before = scenario.DescribeFiles();
-        int steps = editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+        int steps = workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
         using (var dialogs = new DialogAnswers(answers, line => Add(lines, line)))
         {
-            RaisedEvents.Write(editor, () =>
+            HeardMessages.Write(workspace, () =>
             {
                 object? result = action(scenario);
 
@@ -80,7 +79,7 @@ internal sealed class FileActionLog(string folder, [CallerMemberName] string nam
                 lines.Add($"nobody asked for the answer {answer}");
         }
 
-        lines.AddRange(scenario.DescribeLevel(editor.UndoManager.Bridge.History.UndoDescriptions.Count - steps));
+        lines.AddRange(scenario.DescribeLevel(workspace.Undo.Bridge.History.UndoDescriptions.Count - steps));
 
         Dictionary<string, string> after = scenario.DescribeFiles();
 
@@ -119,17 +118,17 @@ internal sealed class FileActionScenario : IDisposable
     public FileActionScenario()
     {
         Folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "te-files-" + Guid.NewGuid().ToString("N"))).FullName;
-        Editor = new Editor(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher), TestSettings.Quiet(), Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+        Workspace = new Workspace(TestSettings.Quiet(), Level.CreateSimpleLevel(TRVersion.Game.TombEngine), new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
     }
 
     // Files that another program has open.
     private readonly List<FileStream> _held = [];
 
-    public Editor Editor { get; }
+    public Workspace Workspace { get; }
 
     public string Folder { get; }
 
-    public LevelSettings Settings => Editor.Level.Settings;
+    public LevelSettings Settings => Workspace.Level.Settings;
 
     /// <summary>Gives the full path of a file of the folder, whether it exists or not.</summary>
     /// <param name="name">The path within the folder.</param>
@@ -218,7 +217,7 @@ internal sealed class FileActionScenario : IDisposable
 
         ShownView.Pump();
 
-        while (Editor.UndoManager.CurrentBlockReason is not null)
+        while (Workspace.Undo.CurrentBlockReason is not null)
         {
             Assert.IsTrue(Environment.TickCount64 < deadline, "The change of the resources did not end.");
             Thread.Sleep(5);
@@ -230,9 +229,9 @@ internal sealed class FileActionScenario : IDisposable
     /// <param name="steps">The number of undo steps that the action made.</param>
     public IEnumerable<string> DescribeLevel(int steps)
     {
-        yield return $"level '{Settings.LevelFilePath}' {Settings.GameVersion} to '{Path.GetFileName(Settings.GameLevelFilePath)}' first room '{Editor.Level.Rooms[0].Name}' unsaved {Editor.HasUnsavedChanges} undo steps {steps}";
+        yield return $"level '{Settings.LevelFilePath}' {Settings.GameVersion} to '{Path.GetFileName(Settings.GameLevelFilePath)}' first room '{Workspace.Level.Rooms[0].Name}' unsaved {Workspace.Document.HasUnsavedChanges} undo steps {steps}";
 
-        yield return $"recent files [{string.Join(", ", Editor.Settings.Get(UiStateSettings.RecentLevelFiles))}]";
+        yield return $"recent files [{string.Join(", ", Workspace.Settings.Get(UiStateSettings.RecentLevelFiles))}]";
 
         IEnumerable<IReloadableResource> resources = [.. Settings.Wads, .. Settings.SoundCatalogs, .. Settings.Textures, .. Settings.ImportedGeometries];
 
@@ -247,7 +246,7 @@ internal sealed class FileActionScenario : IDisposable
 
     public void Dispose()
     {
-        Editor.Dispose();
+        Workspace.Dispose();
         _held.ForEach(static file => file.Dispose());
 
         try

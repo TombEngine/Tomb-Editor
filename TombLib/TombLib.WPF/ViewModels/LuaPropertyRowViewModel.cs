@@ -261,7 +261,7 @@ public partial class LuaPropertyRowViewModel : ObservableObject
     /// <param name="copyText">Puts text on the clipboard, or <see langword="null"/> for the clipboard of the user.</param>
     public LuaPropertyRowViewModel(LuaPropertyDefinition definition, string? initialBoxedValue = null, string? globalDefault = null, Action<string>? copyText = null)
     {
-        _copyText = copyText ?? ClipboardText.SetTextOrLog;
+        _copyText = copyText ?? (static text => ClipboardText.TrySetText(text));
 
         Definition = definition;
         EffectiveDefault = definition.GetEffectiveDefault(globalDefault);

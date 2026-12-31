@@ -10,8 +10,8 @@ namespace TombEditor.Selection;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A change is committed first and then announced on the messenger of the editor (<see cref="RoomSelectionChangedMessage"/>, <see cref="ObjectSelectionChangedMessage"/>,
-/// <see cref="SectorSelectionChangedMessage"/>, <see cref="SectorHighlightChangedMessage"/>). All values are one state, so a change of the rooms and the sectors that it clears
+/// A change is committed first and then announced on the messenger of the program (<see cref="RoomSelectionChangedMessage"/>, <see cref="ObjectSelectionChangedMessage"/>,
+/// <see cref="SectorSelectionChangedMessage"/>, <see cref="SectorHighlightChangedMessage"/>, <see cref="LastSelectionKindChangedMessage"/>). All values are one state, so a change of the rooms and the sectors that it clears
 /// is one step: a recipient of the room message already reads the sectors as cleared. The values can be read on any thread; the changes are made on the UI thread.
 /// </para>
 /// <para>
@@ -48,7 +48,7 @@ public interface ISelectionService
     /// <summary>Gets the sectors that the pointer highlights, or <see cref="SectorSelection.None"/>.</summary>
     SectorSelection HighlightedSectors { get; }
 
-    /// <summary>Gets what was selected last: sectors, a spatial object, or nothing yet.</summary>
+    /// <summary>Gets what was selected last: sectors, a spatial object, a trigger or a portal after sectors, or nothing yet.</summary>
     LastSelectionType LastKind { get; }
 
     /// <summary>
@@ -67,10 +67,11 @@ public interface ISelectionService
 
     /// <summary>
     /// Selects an object, or none. A spatial object (<see cref="ISpatial"/>) makes <see cref="LastKind"/> <see cref="LastSelectionType.SpatialObject"/>, also when it is already
-    /// selected, because selecting it again after sectors makes it the target of the next raise. The sectors stay selected.
+    /// selected, because selecting it again after sectors makes it the target of the next raise. Any other object that is selected after sectors makes it
+    /// <see cref="LastSelectionType.ObjectAfterSector"/>. The sectors stay selected.
     /// </summary>
-    /// <param name="instance">The object, which is inside a room, or <see langword="null"/> for none.</param>
-    /// <exception cref="System.ArgumentException">The object is not inside a room.</exception>
+    /// <param name="instance">The object, which is inside a room of the level, or <see langword="null"/> for none.</param>
+    /// <exception cref="System.ArgumentException">The object is not inside a room of the level.</exception>
     void SelectObject(ObjectInstance? instance);
 
     /// <summary>
@@ -93,6 +94,14 @@ public interface ISelectionService
     /// </summary>
     /// <param name="removed">The object that was removed.</param>
     void Forget(ObjectInstance removed);
+
+    /// <summary>
+    /// Selects the object that took the place of a selected one, such as the cut part of a trigger after the room got another size. The objects that were selected with it stay selected, and
+    /// <see cref="LastKind"/> stays as it is, because nothing was picked. Nothing happens when the old object is not selected.
+    /// </summary>
+    /// <param name="old">The object that is gone. It is no member of a selected group.</param>
+    /// <param name="current">The object that is there instead, inside a room.</param>
+    void Replace(ObjectInstance old, ObjectInstance current);
 
     /// <summary>
     /// Records that a spatial object was picked without changing the selected object (a pick with Alt, or one of a group): <see cref="LastKind"/> becomes

@@ -138,6 +138,21 @@ public class TombEngineSlotTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4, "LARA", "0")]
+    [DataRow(TRVersion.Game.TR4, "PISTOLS_ANIM", "1")]
+    [DataRow(TRVersion.Game.TR4, "SMOKE_EMITTER", "382")]
+    [DataRow(TRVersion.Game.TRNG, "PISTOLS_ANIM", "1")]
+    [DataRow(TRVersion.Game.TR3, "SLAMMING_DOORS", "94")]
+    [DataRow(TRVersion.Game.TR3, "LASER_BEAM", "66,67,68")]
+    [DataRow(TRVersion.Game.TR1, "LARA_SKIN", "")]
+    public void ASlotOfTombEngineLeadsBackToTheObjectsOfAnOlderGame(TRVersion.Game version, string name, string expected)
+    {
+        uint slot = TrCatalog.GetItemIndex(TRVersion.Game.TombEngine, name, out _) ?? throw new ArgumentException(name);
+
+        Assert.AreEqual(expected, string.Join(",", TrCatalog.GetMoveableSlotsOfTombEngine(version, slot)));
+    }
+
+    [TestMethod]
     [DataRow(460, "SKY_GRAPHICS")]
     [DataRow(494, "CUSTOM_SPRITES")]
     public void ASpriteSequenceOfTR4LeadsToItsCounterpart(int id, string expected)

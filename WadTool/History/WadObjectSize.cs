@@ -22,7 +22,7 @@ public static class WadObjectSize
         => wadObject switch
         {
             WadMoveable moveable => EstimateMoveable(moveable),
-            WadStatic wadStatic => ObjectOverhead + EstimateMesh(wadStatic.Mesh) + wadStatic.Lights.Count * 32L,
+            WadStatic wadStatic => ObjectOverhead + EstimateMesh(wadStatic.Mesh) + wadStatic.Lights.Count * 32L + EstimateNote(wadStatic.ScaleNote),
             WadSpriteSequence sequence => ObjectOverhead + sequence.Sprites.Count * SpriteBytes,
             _ => 0
         };
@@ -33,9 +33,12 @@ public static class WadObjectSize
     public static long EstimateMesh(WadMesh? mesh)
         => mesh is null ? 0 : ObjectOverhead + mesh.VertexPositions.Count * VertexBytes + mesh.Polys.Count * PolygonBytes;
 
+    private static long EstimateNote(WadScaleNote? note)
+        => note is null ? 0 : ObjectOverhead + note.Meshes.Concat(note.Movements).Concat(note.Boxes).Sum(static numbers => (long)(numbers.Original.Length + numbers.Current.Length) * sizeof(float));
+
     private static long EstimateMoveable(WadMoveable moveable)
     {
-        long bytes = ObjectOverhead + EstimateMesh(moveable.Skin);
+        long bytes = ObjectOverhead + EstimateMesh(moveable.Skin) + EstimateNote(moveable.ScaleNote);
 
         foreach (var bone in moveable.Bones)
             bytes += ObjectOverhead + EstimateMesh(bone.Mesh);

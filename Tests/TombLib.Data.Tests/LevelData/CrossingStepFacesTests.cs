@@ -1,13 +1,8 @@
-using System.IO;
 using System.Numerics;
-using System.Threading;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.LevelData.SectorStructs;
-using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 
 namespace TombLib.Data.Tests.LevelData;
@@ -44,7 +39,7 @@ public class CrossingStepFacesTests
         Level loaded = SaveAndLoad(room.Level);
         Sector sector = loaded.Rooms[0]!.Sectors[s_step.X, s_step.Y];
 
-        CollectionAssert.AreEquivalent(new[] { SectorFace.Wall_Diagonal_QA_Reverse, SectorFace.Wall_Diagonal_WS_Reverse }, sector.GetFaceTextures().Keys);
+        CollectionAssert.AreEquivalent(new[] { SectorFace.Wall_Diagonal_QA_Reverse, SectorFace.Wall_Diagonal_WS_Reverse }, sector.GetFaceTextures().Keys.ToArray());
         Assert.AreEqual(TextureArea.Invisible, sector.GetFaceTexture(SectorFace.Wall_Diagonal_QA_Reverse));
         Assert.IsTrue(sector.Floor.HalvesCross && sector.Ceiling.HalvesCross);
         Assert.IsFalse(loaded.Settings.HasUnknownData);
@@ -114,31 +109,19 @@ public class CrossingStepFacesTests
         }
     }
 
-    [TestMethod]
-    public void ATexturingRuleForWallsTakesTheFaces()
-    {
-        Room room = CreateLevel(crossing: true).Rooms[0]!;
-        var area = new RectangleInt2(s_step, s_step);
-
-        SectorFace[] faces = [.. FaceSelector.Select(room, area, new FaceRule(FaceSurfaces.All)).Select(static face => face.Face)];
-
-        CollectionAssert.IsSubsetOf(new[] { SectorFace.Wall_Diagonal_QA, SectorFace.Wall_Diagonal_QA_Reverse, SectorFace.Wall_Diagonal_WS, SectorFace.Wall_Diagonal_WS_Reverse }, faces);
-    }
-
     // The textured corners in the room.
     private static List<(Vector3 Corner, Vector2 Texture)> Corners(Room room)
     {
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
         var corners = new List<(Vector3 Corner, Vector2 Texture)>();
 
-        for (int i = 0; i < geometry.VertexPositions.Count; i++)
+        foreach (RoomFace face in faces.Faces)
         {
-            TextureArea texture = geometry.TriangleTextureAreas[i / 3];
-
-            if (texture.Texture is null)
+            if (faces.TextureOf(face).Texture is null)
                 continue;
 
-            corners.Add((geometry.VertexPositions[i], (i % 3) switch { 0 => texture.TexCoord0, 1 => texture.TexCoord1, _ => texture.TexCoord2 }));
+            for (int i = face.FirstVertex; i < face.FirstVertex + face.VertexCount; i++)
+                corners.Add((faces.Positions[i], faces.TextureCoordinates[i]));
         }
 
         return corners;

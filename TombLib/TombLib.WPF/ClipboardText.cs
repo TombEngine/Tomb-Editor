@@ -29,15 +29,23 @@ public static class ClipboardText
     /// Copies text to the clipboard, or logs that another program held it. For a copy that the user can simply ask for again.
     /// </summary>
     /// <param name="text">The text to copy.</param>
-    public static void SetTextOrLog(string text)
+    /// <returns><see langword="true"/> when the clipboard holds the text, <see langword="false"/> when it stayed held by another program.</returns>
+    public static bool TrySetText(string text)
+        => TryCopy(() => Clipboard.SetText(text), WaitMilliseconds);
+
+    internal static bool TryCopy(Action copy, int waitMilliseconds)
     {
         try
         {
-            SetText(text);
+            Retry(copy, waitMilliseconds);
+
+            return true;
         }
         catch (ExternalException exception)
         {
             s_logger.Warn(exception, "The clipboard was held by another program, so the text was not copied.");
+
+            return false;
         }
     }
 

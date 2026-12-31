@@ -3,25 +3,25 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
-using TombEditor.Commands.Texturing;
+using TombEditor.Documents;
+using TombEditor.Modes;
+using TombEditor.Notifications;
 using TombEditor.SectorEditing;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
-using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
-using TombLib.Rendering;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Texturing;
 
 /// <summary>
-/// The texturing of faces in the editor: what the Fill, Group, Brush, Pencil and Grid paint tools, the Texture floor, Texture ceiling and Texture walls commands, the clearing of
-/// textures and the agent cores of texturing (<see cref="TexturingServices"/>) do to the faces of a room.
+/// The texturing of faces in the editor: what the Fill, Group, Brush, Pencil and Grid paint tools, the Texture floor, Texture ceiling and Texture walls commands, and the clearing of
+/// textures do to the faces of a room.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -29,11 +29,23 @@ namespace TombEditor.Texturing;
 /// and raises the change of the textures of the room once. Applying the invisible texture can switch the room to a skybox (an option of the configuration), in the same undo step.
 /// </para>
 /// <para>
-/// The toast about a double-sided texture on a face that is not a portal is shown once and then again every twentieth time, over all the instances: a drag applies many faces, each through a
-/// new instance.
+/// The toast about a double-sided texture on a face that is not a portal is shown once and then again every twentieth time. The count is kept for the whole program, so it goes on when another
+/// level is opened.
 /// </para>
 /// </remarks>
-public sealed class FaceTexturing
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selectionService">The selection of the user.</param>
+/// <param name="modes">Holds the tool of the user, which says whether the UV fixer of the toolbar is on.</param>
+/// <param name="settings">The settings, which say whether to warn about attributes and whether the invisible texture makes a skybox.</param>
+/// <param name="notifications">Shows messages to the user.</param>
+public sealed class FaceTexturing(
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selectionService,
+    IModeService modes,
+    ISettings settings,
+    INotificationService notifications)
 {
     // The two triangles of a floor and of a ceiling, which texturing a whole sector covers both of.
     private static readonly SectorFace[] s_floorTriangles = [SectorFace.Floor, SectorFace.Floor_Triangle2];
@@ -41,15 +53,6 @@ public sealed class FaceTexturing
 
     private static bool s_attributeWarningShown;
     private static int s_attributeWarningCount;
-
-    private readonly Editor _editor;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="FaceTexturing"/> class.
-    /// </summary>
-    /// <param name="editor">The editor whose undo, toolbar, configuration and change events the texturing uses.</param>
-    public FaceTexturing(Editor editor)
-        => _editor = editor;
 
     /// <summary>
     /// Removes the textures of every face of every room of a level, as one undo step for the rooms that had a textured face.
@@ -65,7 +68,7 @@ public sealed class FaceTexturing
             .ToList();
 
         if (texturedRooms.Count > 0)
-            _editor.UndoManager.PushGeometryChanged(texturedRooms);
+            history.PushGeometryChanged(texturedRooms);
 
         foreach (var room in level.Rooms)
         {
@@ -96,7 +99,7 @@ public sealed class FaceTexturing
 
     private void CheckTextureAttributes(Room room, VectorInt2 pos, SectorFace face, TextureArea texture)
     {
-        if (!_editor.Settings.Get(TextureMapSettings.WarnAboutIncorrectAttributes))
+        if (!settings.Get(TextureMapSettings.WarnAboutIncorrectAttributes))
             return;
 
         // Identify if double-sided texture is applied to non-double-sided face
@@ -104,8 +107,8 @@ public sealed class FaceTexturing
         if (texture.DoubleSided && !FaceIsPortal(room, pos, face))
         {
             if (!s_attributeWarningShown)
-                _editor.SendMessage("Double-sided texture is applied to a single-sided face.\n" +
-                                    "Check if it's intentional.", PopupType.Warning);
+                notifications.NotifyOrClear("Double-sided texture is applied to a single-sided face.\n" +
+                                            "Check if it's intentional.", PopupType.Warning);
 
             // Increase message count and reset it every 20th time to make sure user is aware of the message.
 
@@ -124,13 +127,13 @@ public sealed class FaceTexturing
     }
 
     private bool ShouldAutoSwitchToSkybox(Room room, TextureArea texture)
-        => _editor.Settings.Get(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture) &&
-            !room.Properties.FlagHorizon && texture.Texture == TextureInvisible.Instance; // Clearing a texture (null) does not make a skybox.
+        => settings.Get(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture) &&
+            room.Level.Settings.Engine.Rooms.HasSkyAndOutside && !room.Properties.FlagHorizon && texture.Texture == TextureInvisible.Instance; // Clearing a texture (null) does not make a skybox.
 
     private void SwitchToSkybox(Room room)
     {
         room.Properties.FlagHorizon = true;
-        _editor.RoomPropertiesChange(room);
+        document.AnnounceRoomPropertiesChange(room);
     }
 
     /// <summary>
@@ -143,11 +146,11 @@ public sealed class FaceTexturing
     {
         if (!ShouldAutoSwitchToSkybox(room, texture))
         {
-            _editor.UndoManager.PushGeometryChanged(room);
+            history.PushGeometryChanged(room);
             return;
         }
 
-        _editor.UndoManager.PushGeometryAndRoomPropertiesChanged(room, room);
+        history.PushGeometryAndRoomPropertiesChanged(room, room);
         SwitchToSkybox(room);
     }
 
@@ -159,228 +162,31 @@ public sealed class FaceTexturing
     /// <param name="face">The face.</param>
     /// <param name="texture">The texture.</param>
     /// <param name="autocorrectCeiling">Whether a texture on a ceiling face is mirrored first, which makes it read as it does on a floor.</param>
-    /// <param name="options">The UV fixer and the warnings that an agent command gives explicitly, or <see langword="null"/> for the toolbar and the configuration.</param>
     /// <returns><see langword="true"/> when the face changed.</returns>
-    public bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true, FaceTexturingOptions? options = null)
+    public bool ApplyTextureToFace(Room room, VectorInt2 pos, SectorFace face, TextureArea texture, bool autocorrectCeiling = true)
     {
-        bool uvFixer = options?.UvFixer ?? _editor.Tool.TextureUVFixer;
-        bool warn = options?.WarnAboutAttributes ?? true;
-
         // Callers that push their own undo step switch the room before this point. Only callers that disabled
         // undo (brush and grid-paint drags) get here with the switch pending, and it gets its own step.
         if (ShouldAutoSwitchToSkybox(room, texture))
         {
-            _editor.UndoManager.PushRoomPropertiesChanged(room);
+            history.PushRoomPropertiesChanged(room);
             SwitchToSkybox(room);
         }
 
         Sector sector = room.GetSector(pos);
-        FaceShape shape = room.GetFaceShape(pos.X, pos.Y, face);
-        bool wasDoubleSided = sector.GetFaceTexture(face).DoubleSided;
-        bool textureApplied = false;
 
-        // FIXME: Do we really need that now, when TextureOutOfBounds function was fixed?
-        texture.ClampToBounds();
-
-        // HACK: Ceiling vertex order is hardly messed up, we need to do some transforms.
-        if (autocorrectCeiling && face.IsCeiling()) texture.Mirror();
-
-        if (!uvFixer ||
-            (shape == FaceShape.Triangle && texture.TextureIsTriangle))
-        {
-            if (shape == FaceShape.Triangle)
-            {
-                if (face.IsCeiling())
-                    texture.Rotate(3); // WTF? But it works!
-                texture.TexCoord3 = texture.TexCoord2;
-            }
-
-            textureApplied = sector.SetFaceTexture(face, texture);
-
-            if (textureApplied)
-            {
-                TextureArea currentTexture = sector.GetFaceTexture(face);
-                if (warn)
-                    CheckTextureAttributes(room, pos, face, currentTexture);
-                room.RoomGeometry.UpdateFaceTexture(pos.X, pos.Y, face, currentTexture, wasDoubleSided);
-            }
-
-            return textureApplied;
-        }
-
-        TextureArea processedTexture = texture;
-        switch (face)
-        {
-            case SectorFace.Floor:
-            case SectorFace.Ceiling:
-                SectorSurface surface = face == SectorFace.Floor ? sector.Floor : sector.Ceiling;
-                if (shape == FaceShape.Quad)
-                    break;
-                if (room.RoomGeometry.IsCutAlongXEqualsZ(pos.X, pos.Y, face) ?? surface.SplitDirectionIsXEqualsZWithDiagonalSplit)
-                {
-                    if (surface.DiagonalSplit == DiagonalSplit.None)
-                    {
-                        Swap.Do(ref processedTexture.TexCoord0, ref processedTexture.TexCoord2);
-                        processedTexture.TexCoord1 = processedTexture.TexCoord3;
-                    }
-                }
-                else
-                {
-                    processedTexture.TexCoord0 = processedTexture.TexCoord1;
-                    processedTexture.TexCoord1 = processedTexture.TexCoord2;
-                    processedTexture.TexCoord2 = processedTexture.TexCoord3;
-                }
-                processedTexture.TexCoord3 = processedTexture.TexCoord2;
-                break;
-
-            case SectorFace.Floor_Triangle2:
-            case SectorFace.Ceiling_Triangle2:
-                SectorSurface surface2 = face == SectorFace.Floor_Triangle2 ? sector.Floor : sector.Ceiling;
-                if (shape == FaceShape.Quad)
-                    break;
-                if (!(room.RoomGeometry.IsCutAlongXEqualsZ(pos.X, pos.Y, face) ?? surface2.SplitDirectionIsXEqualsZWithDiagonalSplit))
-                {
-                    processedTexture.TexCoord2 = processedTexture.TexCoord1;
-                    processedTexture.TexCoord1 = processedTexture.TexCoord0;
-                    processedTexture.TexCoord0 = processedTexture.TexCoord3;
-                }
-                else
-                {
-                    if (surface2.DiagonalSplit != DiagonalSplit.None)
-                    {
-                        Swap.Do(ref processedTexture.TexCoord0, ref processedTexture.TexCoord2);
-                        processedTexture.TexCoord1 = processedTexture.TexCoord3;
-                    }
-                }
-                processedTexture.TexCoord3 = processedTexture.TexCoord2;
-                break;
-
-            default:
-                if (room.RoomGeometry != null)
-                {
-                    // Get current face
-                    VertexRange vertexRange = new VertexRange(0, 0);
-                    if (!room.RoomGeometry.VertexRangeLookup.TryGetValue(new SectorFaceIdentity(pos.X, pos.Y, face), out vertexRange))
-                        return false;
-
-                    if (vertexRange.Count == 6)
-                    {
-                        Vector3 p0 = room.RoomGeometry.VertexPositions[vertexRange.Start + 2];
-                        Vector3 p1 = room.RoomGeometry.VertexPositions[vertexRange.Start + 0];
-                        Vector3 p2 = room.RoomGeometry.VertexPositions[vertexRange.Start + 1];
-                        Vector3 p3 = room.RoomGeometry.VertexPositions[vertexRange.Start + 3];
-
-                        float maxUp = Math.Max(p0.Y, p1.Y);
-                        float minDown = Math.Min(p2.Y, p3.Y);
-
-                        float difference = maxUp - minDown;
-
-                        float delta0 = (minDown - p3.Y) / difference;
-                        float delta1 = (maxUp - p0.Y) / difference;
-                        float delta2 = (maxUp - p1.Y) / difference;
-                        float delta3 = (minDown - p2.Y) / difference;
-
-                        if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
-                        {
-                            processedTexture.TexCoord0.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta0;
-                            processedTexture.TexCoord1.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta1;
-                            processedTexture.TexCoord2.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta2;
-                            processedTexture.TexCoord3.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta3;
-                        }
-                        else
-                        {
-                            processedTexture.TexCoord0.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta0;
-                            processedTexture.TexCoord1.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta1;
-                            processedTexture.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
-                            processedTexture.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
-                        }
-                    }
-                    else
-                    {
-                        Vector3 p0 = room.RoomGeometry.VertexPositions[vertexRange.Start + 0];
-                        Vector3 p1 = room.RoomGeometry.VertexPositions[vertexRange.Start + 1];
-                        Vector3 p2 = room.RoomGeometry.VertexPositions[vertexRange.Start + 2];
-
-                        float maxUp = Math.Max(Math.Max(p0.Y, p1.Y), p2.Y);
-                        float minDown = Math.Min(Math.Min(p0.Y, p1.Y), p2.Y);
-                        float difference = maxUp - minDown;
-
-                        if (p0.X == p2.X && p0.Z == p2.Z)
-                        {
-                            float delta0 = (minDown - p2.Y) / difference;
-                            float delta1 = (maxUp - p0.Y) / difference;
-                            float delta2 = (maxUp - p1.Y) / difference;
-                            float delta3 = (minDown - p1.Y) / difference;
-
-                            if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
-                            {
-                                processedTexture.TexCoord0.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta0;
-                                processedTexture.TexCoord1.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta1;
-                                processedTexture.TexCoord2.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta2;
-                                processedTexture.TexCoord3.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta3;
-                            }
-                            else
-                            {
-                                processedTexture.TexCoord0.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta0;
-                                processedTexture.TexCoord1.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta1;
-                                processedTexture.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
-                                processedTexture.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
-                            }
-
-                            processedTexture.TexCoord3 = processedTexture.TexCoord0;
-                            processedTexture.TexCoord0 = processedTexture.TexCoord1;
-                            processedTexture.TexCoord1 = processedTexture.TexCoord2;
-                            processedTexture.TexCoord2 = processedTexture.TexCoord3;
-                        }
-                        else
-                        {
-
-                            float delta0 = (minDown - p0.Y) / difference;
-                            float delta1 = (maxUp - p0.Y) / difference;
-                            float delta2 = (maxUp - p1.Y) / difference;
-                            float delta3 = (minDown - p2.Y) / difference;
-
-                            if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
-                            {
-                                processedTexture.TexCoord0.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta0;
-                                processedTexture.TexCoord1.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta1;
-                                processedTexture.TexCoord2.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta2;
-                                processedTexture.TexCoord3.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta3;
-                            }
-                            else
-                            {
-                                processedTexture.TexCoord0.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta0;
-                                processedTexture.TexCoord1.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta1;
-                                processedTexture.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
-                                processedTexture.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
-                            }
-
-                            processedTexture.TexCoord0 = processedTexture.TexCoord3;
-
-                            Vector2 tempTexCoord = processedTexture.TexCoord2;
-                            processedTexture.TexCoord2 = processedTexture.TexCoord3;
-                            processedTexture.TexCoord3 = processedTexture.TexCoord0;
-                            processedTexture.TexCoord0 = processedTexture.TexCoord1;
-                            processedTexture.TexCoord1 = tempTexCoord;
-                        }
-                    }
-                }
-                break;
-        }
-
-        // FIXME: Do we really need that now, when TextureOutOfBounds function was fixed?
-        processedTexture.ClampToBounds();
+        if (!FaceTextureFit.TryFit(room, pos, face, texture, modes.Tool.TextureUVFixer, autocorrectCeiling, out TextureArea processedTexture))
+            return false;
 
         // Try to apply texture (returns false if same texture is already applied)
-        textureApplied = sector.SetFaceTexture(face, processedTexture);
+        bool textureApplied = sector.SetFaceTexture(face, processedTexture);
 
         // Check if texture attributes are correct
         if (textureApplied)
         {
             TextureArea currentTexture = sector.GetFaceTexture(face);
-            if (warn)
-                CheckTextureAttributes(room, pos, face, currentTexture);
-            room.RoomGeometry?.UpdateFaceTexture(pos.X, pos.Y, face, currentTexture, wasDoubleSided);
+            CheckTextureAttributes(room, pos, face, currentTexture);
+            room.Drawn.SetTexture(new FaceId(pos.X, pos.Y, face), currentTexture);
         }
 
         return textureApplied;
@@ -405,7 +211,7 @@ public sealed class FaceTexturing
         bool textureApplied = ApplyTextureToFace(room, pos, face, texture);
 
         if (textureApplied)
-            _editor.RoomTextureChange(room);
+            document.AnnounceRoomTextureChange(room);
 
         return textureApplied;
     }
@@ -675,9 +481,8 @@ public sealed class FaceTexturing
     /// <param name="subdivisions">The number of further sectors that share the width of the texture.</param>
     /// <param name="iteration">Which part of the width this sector takes, from 0.</param>
     /// <param name="overrideHeights">The lowest and the highest point that the texture spans, or <see langword="null"/> for the faces of this side.</param>
-    /// <param name="options">The UV fixer and the warnings that an agent command gives explicitly, or <see langword="null"/> for the toolbar and the configuration.</param>
     /// <param name="rows">The row of the texture that each face takes instead of a part by its height, or <see langword="null"/> for the heights.</param>
-    public void TexturizeWallSection(Room room, VectorInt2 pos, Direction direction, SectorFaceType section, TextureArea texture, int subdivisions = 0, int iteration = 0, float[]? overrideHeights = null, FaceTexturingOptions? options = null, WallPieceRows? rows = null)
+    public void TexturizeWallSection(Room room, VectorInt2 pos, Direction direction, SectorFaceType section, TextureArea texture, int subdivisions = 0, int iteration = 0, float[]? overrideHeights = null, WallPieceRows? rows = null)
     {
         if (subdivisions < 0 || iteration < 0)
             subdivisions = 0;
@@ -774,7 +579,7 @@ public sealed class FaceTexturing
                 }
             }
 
-            ApplyTextureToFace(room, pos, segment.Key, processedTexture, options: options);
+            ApplyTextureToFace(room, pos, segment.Key, processedTexture);
         }
     }
 
@@ -789,15 +594,14 @@ public sealed class FaceTexturing
     /// <param name="subdivideWalls">Whether each wall sector takes the whole texture instead of a part of it.</param>
     /// <param name="unifyHeight">Whether the walls share the height of the highest and the lowest wall of the area.</param>
     /// <param name="disableUndo">Whether the caller pushed the undo step itself.</param>
-    /// <param name="options">The UV fixer and the warnings that an agent command gives explicitly, or <see langword="null"/> for the toolbar and the configuration.</param>
     /// <param name="rows">The rows of the texture that the pieces of the walls take, whatever their heights are, or <see langword="null"/> to stretch the texture over the height of the walls.</param>
-    public void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false, FaceTexturingOptions? options = null, WallPieceRows? rows = null)
+    public void TexturizeGroup(Room room, SectorSelection selection, SectorSelection workArea, TextureArea texture, SectorFace pickedFace, bool subdivideWalls, bool unifyHeight, bool disableUndo = false, WallPieceRows? rows = null)
     {
         if (!disableUndo)
             PushTextureUndo(room, texture);
 
         if (pickedFace.IsCeiling()) texture.Mirror();
-        RectangleInt2 area = selection != SectorSelection.None ? selection.Bounds : _editor.SelectedRoom.LocalArea;
+        RectangleInt2 area = selection != SectorSelection.None ? selection.Bounds : (selectionService.Room ?? room).LocalArea;
 
         if (pickedFace.IsWall())
         {
@@ -817,16 +621,16 @@ public sealed class FaceTexturing
                     {
                         case Direction.PositiveZ:
                         case Direction.NegativeZ:
-                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, xSubs, iterX, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, options, rows);
+                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, xSubs, iterX, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, rows);
                             break;
 
                         case Direction.PositiveX:
                         case Direction.NegativeX:
-                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, zSubs, iterZ, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, options, rows);
+                            TexturizeWallSection(room, new VectorInt2(x, z), direction, faceType, texture, zSubs, iterZ, unifyHeight ? GetAreaExtremums(room, area, direction, faceType) : null, rows);
                             break;
 
                         case Direction.Diagonal:
-                            TexturizeWallSection(room, new VectorInt2(x, z), Direction.Diagonal, faceType, texture, options: options, rows: rows);
+                            TexturizeWallSection(room, new VectorInt2(x, z), Direction.Diagonal, faceType, texture, rows: rows);
                             break;
                     }
                 }
@@ -852,13 +656,13 @@ public sealed class FaceTexturing
                     foreach (SectorFace face in ceiling ? s_ceilingTriangles : s_floorTriangles)
                     {
                         if (SectorHalf.TexturesFace(room.Sectors[x, z], part, face))
-                            ApplyTextureToFace(room, new VectorInt2(x, z), face, currentTexture, !ceiling, options);
+                            ApplyTextureToFace(room, new VectorInt2(x, z), face, currentTexture, !ceiling);
                     }
                 }
             }
         }
 
-        _editor.RoomTextureChange(room);
+        document.AnnounceRoomTextureChange(room);
     }
 
     /// <summary>
@@ -875,7 +679,7 @@ public sealed class FaceTexturing
             PushTextureUndo(room, texture);
 
         if (type == SectorFaceType.Ceiling) texture.Mirror();
-        SectorRegion region = selection.Valid ? selection.Region : _editor.SelectedRoom.LocalArea;
+        SectorRegion region = selection.Valid ? selection.Region : (selectionService.Room ?? room).LocalArea;
         RectangleInt2 area = region.Bounds;
 
         texture = KeepParentAreaOfPart(texture);
@@ -913,6 +717,6 @@ public sealed class FaceTexturing
 
             }
 
-        _editor.RoomTextureChange(room);
+        document.AnnounceRoomTextureChange(room);
     }
 }

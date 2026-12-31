@@ -25,6 +25,7 @@ AddTexture | Global | -
 AddTrigger | Global | T
 AddTriggerWithBookmark | Global | Shift+T
 AddWad | Global | -
+AnimateTexturesAndEffects | Global | -
 ApplyRoomProperties | Global | -
 AssignAndClipboardScriptId | Global | -
 AverageCeiling | Global | Control+Alt+J
@@ -36,6 +37,7 @@ BuildAndPlayPreview | Global | -
 BuildLevel | Global | Shift+F5
 CancelAnyAction | Global | Escape
 ChangeTextureSelectionTileSize | Global | -
+CheckLevel | Global | -
 ClearAllTexturesInLevel | Global | -
 ClearAllTexturesInRoom | Global | -
 ConvertCeilingToQuads | Global | -
@@ -59,7 +61,9 @@ DisableHiddenRoomPicking | Global | -
 DrawAllRooms | Global | -
 DrawBoundingBoxes | Global | -
 DrawCardinalDirections | Global | -
+DrawEnemyReach | Global | -
 DrawExtraBlendingModes | Global | -
+DrawFlyModeCrosshair | Global | -
 DrawGhostBlocks | Global | -
 DrawHorizon | Global | -
 DrawIllegalSlopes | Global | -
@@ -93,6 +97,7 @@ FlipCeilingSplit | Global | -
 FlipFloorSplit | Global | -
 GenerateObjectNames | Global | -
 GetObjectStatistics | Global | -
+GizmoFollowsObject | Global | -
 GridWallsIn3 | Global | Control+3
 GridWallsIn3Squares | Global | -
 GridWallsIn5 | Global | Control+5
@@ -175,6 +180,7 @@ NewRoomRight | Global | -
 NewRoomUp | Global | Control+Shift+U
 OpenLevel | Global | Control+O
 Paste | Global | Control+V
+PasteTextures | Global | -
 PopOut2DMap | Global | -
 PopOut3DView | Global | -
 PreviewCamera | Global | F8
@@ -207,6 +213,7 @@ ReloadTextures | Global | -
 ReloadWads | Global | -
 RelocateCamera | Global | Alt+Y
 RemapTexture | Global | Control+Alt+R
+RemoveAddedFaces | Global | -
 RemoveTextures | Global | -
 RemoveWads | Global | -
 RenameObject | Global | N
@@ -278,14 +285,19 @@ SharpRandomFloorDown | Global | Control+Alt+F
 SharpRandomFloorUp | Global | Control+Alt+E
 ShowCommandPalette | Global | Control+Shift+P
 ShowContentBrowser | Global | -
+ShowDistanceFog | Global | -
 ShowFlybyTimeline | Global | -
+ShowFogBulbs | Global | -
 ShowImportedGeometryBrowser | Global | -
 ShowItemBrowser | Global | -
 ShowItemProperties | Global | -
+ShowLevelProblems | Global | -
 ShowLighting | Global | -
 ShowObjectList | Global | -
 ShowPalette | Global | -
+ShowParticleEffects | Global | -
 ShowRealTintForObjects | Global | -
+ShowRoomLightsOnObjects | Global | -
 ShowRoomOptions | Global | -
 ShowSectorOptions | Global | -
 ShowStatistics | Global | -

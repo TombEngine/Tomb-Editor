@@ -4,14 +4,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Sessions;
 using TombLib.Wad;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.QuickItemGroup;
 
-public partial class QuickItemGroupWindowViewModel : DialogViewModel
+internal partial class QuickItemGroupWindowViewModel : DialogViewModel
 {
     public sealed record QuickItem(IWadObjectId Id, string DisplayText);
 
@@ -24,13 +23,10 @@ public partial class QuickItemGroupWindowViewModel : DialogViewModel
     public IWadObjectId? SelectedValue => SelectedItem?.Id;
 
     public QuickItemGroupWindowViewModel(
-        Editor? editor = null,
-        ILocalizationService? localizationService = null)
+        LevelSession session)
     {
-        editor ??= Editor.Instance;
-        _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        var settings = editor.Level.Settings;
+        var settings = session.Level.Settings;
         var version = settings.GameVersion;
 
         IEnumerable<IWadObjectId> ids = settings.WadGetAllMoveables().Keys

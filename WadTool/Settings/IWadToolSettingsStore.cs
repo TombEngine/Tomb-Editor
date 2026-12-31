@@ -13,7 +13,7 @@ public interface IWadToolSettingsStore
     /// <summary>Gets the path of the settings file, or <see langword="null"/> for a store that has none.</summary>
     string? FilePath { get; }
 
-    /// <summary>Gets a value indicating whether a change is in <see cref="Current"/> and not in the file, because the write of it failed. It is diagnostic: the agent bridge does not read it.</summary>
+    /// <summary>Gets a value indicating whether a change is in <see cref="Current"/> and not in the file, because the write of it failed. It is diagnostic.</summary>
     bool HasUnwrittenChanges { get; }
 
     /// <summary>Gets a value indicating whether the store never writes in this session, because the file is of a newer version or cannot be read.</summary>

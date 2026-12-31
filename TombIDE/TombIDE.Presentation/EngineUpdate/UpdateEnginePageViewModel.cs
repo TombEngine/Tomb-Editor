@@ -61,9 +61,7 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase, IRec
 		_engine = services.EngineStatus.For(session);
 
 		// A build that runs already did not tell this page: the build output of the session answers.
-		BuildRunningRequest request = session.Messenger.Send(new BuildRunningRequest(session.Session));
-
-		_isBuildRunning = request.HasReceivedResponse && request.Response;
+		_isBuildRunning = session.IsBuildingLevels();
 
 		Title = services.Text["TombIDE.Shell.EngineUpdate.Title"];
 		Checks = new ReadOnlyObservableCollection<UpdateCheckRow>(_checks);
@@ -303,17 +301,11 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase, IRec
 				Subline = _services.Text["TombIDE.Shell.EngineUpdate.Page.InstalledLine"];
 				ShowOffer(status, UpdatePageState.Reapply);
 				break;
-			case EngineStatusKind.ManualUpdate:
-				ShowNotUpdatable(_engine.Notice?.Message ?? string.Empty, _services.Text.Format("TombIDE.Shell.EngineUpdate.Page.UsesLine", engine, status.Installed));
-				break;
-			case EngineStatusKind.NewerThanIde:
-				ShowNotUpdatable(_engine.Notice?.Message ?? string.Empty, _services.Text.Format("TombIDE.Shell.EngineUpdate.Page.UsesLine", engine, status.Installed));
-				break;
-			case EngineStatusKind.PackageUnavailable:
-				ShowNotUpdatable(_services.Text.Format("TombIDE.Shell.EngineUpdate.Page.NoPackage", engine), _services.Text.Format("TombIDE.Shell.EngineUpdate.Page.UsesLine", engine, status.Installed));
+			case EngineStatusKind.ManualUpdate or EngineStatusKind.NewerThanIde or EngineStatusKind.PackageUnavailable:
+				ShowNotUpdatable(_engine.NotUpdatableReason ?? string.Empty, _services.Text.Format("TombIDE.Shell.EngineUpdate.Page.UsesLine", engine, status.Installed));
 				break;
 			default:
-				ShowNotUpdatable(_services.Text.Format("TombIDE.Shell.EngineUpdate.Page.NotSupported", engine), string.Empty);
+				ShowNotUpdatable(_engine.NotUpdatableReason ?? string.Empty, string.Empty);
 				break;
 		}
 	}

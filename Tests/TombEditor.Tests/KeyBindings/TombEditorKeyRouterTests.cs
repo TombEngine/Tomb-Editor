@@ -7,10 +7,8 @@ using Nickelony.Toolkit.KeyBindings.Wpf;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
-using TombEditor.Services;
 using TombLib.Workbench.Wpf.Input;
 
 namespace TombEditor.Tests.KeyBindings;
@@ -214,7 +212,7 @@ public class TombEditorKeyRouterTests
             var first = new DockBox("first");
             var second = new DockBox("second");
             Window window = OffscreenWindow.Create(new Grid { Children = { first.Manager, second.Manager } });
-            WorkbenchKeyRouter router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(static () => null, rig.Keys, rig.Focus, static () => null));
+            WorkbenchKeyRouter router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(Mock.Of<IKeyGateCamera>(), rig.Keys, rig.Focus, static () => null));
 
             try
             {
@@ -256,8 +254,8 @@ public class TombEditorKeyRouterTests
             var button = new Button();
             Window window = OffscreenWindow.Create(viewport);
             var toolbox = new FloatingToolbox(viewport, new StackPanel { Children = { button } });
-            var mode = new Mock<IEditorMode>();
-            WorkbenchKeyRouter router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
+            var camera = new Mock<IKeyGateCamera>();
+            WorkbenchKeyRouter router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(camera.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
 
             try
             {
@@ -336,8 +334,8 @@ public class TombEditorKeyRouterTests
             var control = new Button();
             var seen = new List<Key>();
             Window window = OffscreenWindow.Create(control);
-            var mode = new Mock<IEditorMode>();
-            WorkbenchKeyRouter router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
+            var camera = new Mock<IKeyGateCamera>();
+            WorkbenchKeyRouter router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(camera.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
 
             try
             {
@@ -413,16 +411,16 @@ public class TombEditorKeyRouterTests
         {
             int previewEnded = 0;
             bool preview = true;
-            var mode = new Mock<IEditorMode>();
+            var camera = new Mock<IKeyGateCamera>();
 
-            mode.SetupGet(static editor => editor.CameraPreviewMode).Returns(() => preview ? CameraPreviewType.Static : CameraPreviewType.None);
-            mode.Setup(static editor => editor.ToggleCameraPreview(false, null)).Callback(() =>
+            camera.SetupGet(static camera => camera.IsPreviewing).Returns(() => preview);
+            camera.Setup(static camera => camera.EndPreview()).Callback(() =>
             {
                 previewEnded++;
                 preview = false;
             });
 
-            var gate = new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, static () => null);
+            var gate = new TombEditorKeyGate(camera.Object, rig.Keys, rig.Focus, static () => null);
 
             Assert.AreEqual(KeyGateDecision.Handle, gate.Check(SyntheticKeyEvents.KeyDown(source, Key.Escape, isDeadKey: true)));
             Assert.AreEqual(1, previewEnded, "Escape under a pending accent leaves the preview, as the virtual key of the message did.");
@@ -436,8 +434,8 @@ public class TombEditorKeyRouterTests
     {
         using var rig = TombEditorKeyRig.Create(defaults);
         Window window = OffscreenWindow.Create();
-        var mode = new Mock<IEditorMode>();
-        WorkbenchKeyRouter router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(() => mode.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
+        var camera = new Mock<IKeyGateCamera>();
+        WorkbenchKeyRouter router = TombEditorKeys.CreateRouter(rig.Keys, new TombEditorKeyGate(camera.Object, rig.Keys, rig.Focus, () => rig.FocusedElement));
 
         try
         {

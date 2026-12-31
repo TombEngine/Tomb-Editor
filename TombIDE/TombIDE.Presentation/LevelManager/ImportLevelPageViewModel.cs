@@ -231,13 +231,14 @@ public sealed class ImportLevelPageViewModel : LevelFormViewModelBase
 			EnableHorizon = script.EnableHorizon
 		};
 
+		var written = new WrittenFiles(new ImmediateProgress<LevelImportProgress>(ReportProgress));
 		CancellationToken token = BeginOperation();
 
 		Services.Status.Report(Text.Format("TombIDE.Shell.LevelManager.Import.Status.Importing", name));
 
 		try
 		{
-			LevelImportResult result = await Services.Importer.ImportAsync(CurrentProject, request, new ImmediateProgress<LevelImportProgress>(ReportProgress), token);
+			LevelImportResult result = await Services.Importer.ImportAsync(CurrentProject, request, written, token);
 
 			await RegisterInScriptsAsync(result.Registration, result.Level.Name);
 			await ShowInListAsync(result.Level);
@@ -257,7 +258,10 @@ public sealed class ImportLevelPageViewModel : LevelFormViewModelBase
 		{
 			Services.Status.Report(Text.Format("TombIDE.Shell.LevelManager.Import.Status.Canceled", name));
 
-			UpdateSummary();
+			if (written.Describe(request.Mode, Text) is { } changed)
+				ShowSummary(changed, "General/severity-warning");
+			else
+				UpdateSummary();
 		}
 		catch (Exception exception) when (exception is LevelOperationException or IOException or UnauthorizedAccessException or ProjectFileException)
 		{
@@ -265,7 +269,9 @@ public sealed class ImportLevelPageViewModel : LevelFormViewModelBase
 
 			Services.Status.ReportFailure(Text.Format("TombIDE.Shell.LevelManager.Import.Status.Failed", name));
 
-			ShowSummary(Errors.Describe(exception), string.Empty, isError: true);
+			string problem = Errors.Describe(exception);
+
+			ShowSummary(written.Describe(request.Mode, Text) is { } changed ? problem + " " + changed : problem, string.Empty, isError: true);
 		}
 		finally
 		{

@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:licenses="clr-namespace:TombLib.WPF.Dialogs.Licenses"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     Background="{DynamicResource Brush_Surface}"
@@ -19,19 +20,6 @@
             <Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <Style x:Key="LicenseText" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Brush_Text}" />
-            <Setter Property="FontSize" Value="{StaticResource Metric_CaptionFontSize}" />
-            <Setter Property="Margin" Value="0,0,0,2" />
-        </Style>
-        <Style x:Key="LicenseLink" TargetType="TextBlock" BasedOn="{StaticResource LicenseText}">
-            <Setter Property="HorizontalAlignment" Value="Right" />
-        </Style>
-        <Style TargetType="Hyperlink">
-            <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Link}" />
-            <Setter Property="TextDecorations" Value="Underline" />
-            <EventSetter Event="Click" Handler="Link_Click" />
         </Style>
     </Window.Resources>
 
@@ -70,10 +58,12 @@
                 IsDefault="True" />
         </controls:DialogFooter>
 
-        <spaced:SpacedStackPanel
+        <!--  The table takes what a small screen leaves.  -->
+        <spaced:SpacedGrid
             Width="612"
             Margin="8,8,8,4"
-            Spacing="{StaticResource Metric_MediumThicknessWidth}">
+            RowDefinitions="Auto,*,Auto"
+            RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
             <!--  Credits (same entries as the shared FormAbout)  -->
             <Grid ColumnDefinitions="125,*" RowDefinitions="Auto,Auto,Auto,Auto">
@@ -90,55 +80,18 @@
                 <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource BodyText}" Text="1mustard, Caesum, Dark Enchanter, Dustie, Gecko, Gemini, JMN, Joey79100, Lore, Titak" />
             </Grid>
 
-            <!--  Licensing  -->
-            <spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
-                <TextBlock
-                    FontWeight="Bold"
-                    Foreground="{DynamicResource Brush_Text}"
-                    Text="Licensing Information" />
-
-                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-                    <TextBlock Style="{StaticResource LicenseText}" Text="NCalc is used under MIT license." />
-                    <TextBlock Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="github.com/sklose/NCalc2">github.com/sklose/NCalc2</Hyperlink></TextBlock>
-
-                    <TextBlock Grid.Row="1" Style="{StaticResource LicenseText}" Text="Silk.NET is used under the MIT license." />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="github.com/dotnet/Silk.NET">github.com/dotnet/Silk.NET</Hyperlink></TextBlock>
-
-                    <TextBlock Grid.Row="2" Style="{StaticResource LicenseText}" Text="DarkUI is used under MIT license." />
-                    <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="github.com/RobinPerris/DarkUI">github.com/RobinPerris/DarkUI</Hyperlink></TextBlock>
-
-                    <TextBlock Grid.Row="3" Style="{StaticResource LicenseText}" Text="NLog is used under BSD 3-clause license." />
-                    <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="nlog-project.org">nlog-project.org</Hyperlink></TextBlock>
-
-                    <TextBlock Grid.Row="4" Style="{StaticResource LicenseText}" Text="NAudio is used under Microsoft Public License." />
-                    <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="github.com/naudio/NAudio">github.com/naudio/NAudio</Hyperlink></TextBlock>
-
-                    <TextBlock Grid.Row="5" Style="{StaticResource LicenseText}" Text="Assimp is used under BSD 3-clause license." />
-                    <TextBlock Grid.Row="5" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="github.com/assimp/assimp">github.com/assimp/assimp</Hyperlink></TextBlock>
-
-                    <TextBlock Grid.Row="6" Style="{StaticResource LicenseText}" Text="AssimpNetter is used under MIT license." />
-                    <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="nuget.org/packages/AssimpNetter">nuget.org/packages/AssimpNetter</Hyperlink></TextBlock>
-
-                    <TextBlock Grid.Row="7" Style="{StaticResource LicenseText}" Text="OpenFolderDialog is used under MIT license." />
-                    <TextBlock Grid.Row="7" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="medo64.com/2011/12/openfolderdialog">medo64.com/2011/12/openfolderdialog</Hyperlink></TextBlock>
-
-                    <TextBlock Grid.Row="8" Style="{StaticResource LicenseText}" Text="AvalonEdit is used under MIT license." />
-                    <TextBlock Grid.Row="8" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="github.com/icsharpcode/AvalonEdit">github.com/icsharpcode/AvalonEdit</Hyperlink></TextBlock>
-
-                    <TextBlock Grid.Row="9" Style="{StaticResource LicenseText}" Text="ColorThief for .NET is used under MIT license." />
-                    <TextBlock Grid.Row="9" Grid.Column="1" Style="{StaticResource LicenseLink}"><Hyperlink Tag="github.com/KSemenenko/ColorThief">github.com/KSemenenko/ColorThief</Hyperlink></TextBlock>
-                </Grid>
-            </spaced:SpacedStackPanel>
-
-            <TextBlock FontSize="{StaticResource Metric_CaptionFontSize}" Foreground="{DynamicResource Brush_Text}">
-                Additional icons and graphics used under CC-BY ND 3.0 license, from
-                <Hyperlink Tag="icons8.com">icons8.com</Hyperlink></TextBlock>
+            <licenses:ShippedComponentsView
+                x:Name="components"
+                Grid.Row="1"
+                MinHeight="120"
+                MaxHeight="240" />
 
             <TextBlock
+                Grid.Row="2"
                 FontSize="{StaticResource Metric_SmallFontSize}"
                 Foreground="{DynamicResource Brush_Text}"
                 Text="Tomb Raider, Tomb Raider Level Editor, Lara Croft are &#x00A9; and trademarks of Embracer Group AB.&#x0a;This software is a freeware and intended only for personal and non-commercial use."
                 TextWrapping="Wrap" />
-        </spaced:SpacedStackPanel>
+        </spaced:SpacedGrid>
     </DockPanel>
 </Window>

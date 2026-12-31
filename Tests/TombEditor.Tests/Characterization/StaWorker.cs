@@ -9,7 +9,7 @@ namespace TombEditor.Tests.Characterization;
 /// machine), with a timeout, and with the exception of the work passed back to the test.
 /// </summary>
 /// <remarks>
-/// A worker that does not finish in time cannot be stopped, and its editor stays alive as <c>Editor.Instance</c>. The run is then poisoned: this and every later
+/// A worker that does not finish in time cannot be stopped, and its services stay alive as the ones of <c>ServiceLocator.Current</c>. The run is then poisoned: this and every later
 /// piece of work fails at once, so no later case shares the state of the stuck one.
 /// </remarks>
 internal static class StaWorker
@@ -28,7 +28,7 @@ internal static class StaWorker
     public static T Run<T>(string what, Func<T> work, TimeSpan? timeout = null, CultureInfo? culture = null)
     {
         if (s_poisonedBy is not null)
-            Assert.Fail($"{what} was not started: the work \"{s_poisonedBy}\" did not finish earlier and may still hold the editor, so this run is poisoned.");
+            Assert.Fail($"{what} was not started: the work \"{s_poisonedBy}\" did not finish earlier and may still hold its services, so this run is poisoned.");
 
         var completion = new TaskCompletionSource<T>();
 

@@ -4,7 +4,7 @@ rooms: 6
   0 Upper0:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=61 fnv=72d9a2faedfb1686
-    Buckets: n=4 fnv=228430b0634bf6a6
+    Buckets: n=4 fnv=85fa5f492cf8b0da
     Portals: n=1 fnv=91cdc7d8559a59a5
       {AdjoiningRoom=1 Normal={X=0 Y=-1 Z=0} Vertices=[{X=6144 Y=0 Z=5120}, {X=2048 Y=0 Z=5120}, {X=2048 Y=0 Z=1024}, {X=6144 Y=0 Z=1024}] Direction=Floor}
     NumZSectors: 6
@@ -21,7 +21,7 @@ rooms: 6
   1 Lower0:
     Info: {X=1024 Z=0 YBottom=1024 YTop=0}
     Vertices: n=41 fnv=1d0ee7b836c42ed1
-    Buckets: n=3 fnv=6a7f997dbdb27961
+    Buckets: n=3 fnv=3f05a4ed8228bfb5
     Portals: n=1 fnv=c973065c7e63b562
       {AdjoiningRoom=0 Normal={X=0 Y=1 Z=0} Vertices=[{X=5120 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=5120 Y=-1 Z=5120}] Direction=Ceiling}
     NumZSectors: 6
@@ -38,7 +38,7 @@ rooms: 6
   2 Upper1:
     Info: {X=0 Z=10240 YBottom=0 YTop=-3072}
     Vertices: n=70 fnv=5b2b9f52ffec54f0
-    Buckets: n=4 fnv=ec84e9ea49aaeb66
+    Buckets: n=4 fnv=5e30769e37645f69
     Portals: n=1 fnv=8a7d790d582e5c6f
       {AdjoiningRoom=3 Normal={X=0 Y=-1 Z=0} Vertices=[{X=6144 Y=0 Z=5120}, {X=2048 Y=0 Z=5120}, {X=2048 Y=0 Z=1024}, {X=6144 Y=0 Z=1024}] Direction=Floor}
     NumZSectors: 6
@@ -55,7 +55,7 @@ rooms: 6
   3 Lower1:
     Info: {X=1024 Z=10240 YBottom=1024 YTop=0}
     Vertices: n=41 fnv=638b858fc4174f1f
-    Buckets: n=3 fnv=9fa7420cbb446267
+    Buckets: n=3 fnv=9a859d170db11499
     Portals: n=1 fnv=2385035049e4fdf4
       {AdjoiningRoom=2 Normal={X=0 Y=1 Z=0} Vertices=[{X=5120 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=5120 Y=-1 Z=5120}] Direction=Ceiling}
     NumZSectors: 6
@@ -72,7 +72,7 @@ rooms: 6
   4 Upper2:
     Info: {X=0 Z=20480 YBottom=0 YTop=-3072}
     Vertices: n=70 fnv=5b2b9f52ffec54f0
-    Buckets: n=4 fnv=ec84e9ea49aaeb66
+    Buckets: n=4 fnv=5e30769e37645f69
     Portals: n=1 fnv=c373ed1482d32a51
       {AdjoiningRoom=5 Normal={X=0 Y=-1 Z=0} Vertices=[{X=6144 Y=0 Z=5120}, {X=2048 Y=0 Z=5120}, {X=2048 Y=0 Z=1024}, {X=6144 Y=0 Z=1024}] Direction=Floor}
     NumZSectors: 6
@@ -89,7 +89,7 @@ rooms: 6
   5 Lower2:
     Info: {X=1024 Z=20480 YBottom=1024 YTop=0}
     Vertices: n=41 fnv=5406118291be80b4
-    Buckets: n=3 fnv=9fa7420cbb446267
+    Buckets: n=3 fnv=9a859d170db11499
     Portals: n=1 fnv=ed87c08219a9194e
       {AdjoiningRoom=4 Normal={X=0 Y=1 Z=0} Vertices=[{X=5120 Y=-1 Z=1024}, {X=1024 Y=-1 Z=1024}, {X=1024 Y=-1 Z=5120}, {X=5120 Y=-1 Z=5120}] Direction=Ceiling}
     NumZSectors: 6

@@ -231,6 +231,11 @@ public class NumericUpDown : Control
 	public ButtonBase? IncreaseButton { get; private set; }
 	public ButtonBase? DecreaseButton { get; private set; }
 
+	/// <summary>
+	/// Gets a value indicating whether the text is a number, and not the beginning of one: an empty text, or a sign or a decimal point alone.
+	/// </summary>
+	public bool HasNumberText => TextBox is not null && TryParseText(TextBox.Text, out _);
+
 	public override void OnApplyTemplate()
 	{
 		ClearTemplatePartHandlers();

@@ -7,18 +7,15 @@ using TombIDE.Core.Game;
 using TombIDE.Core.Launching;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
-using TombIDE.Core.Processes;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Publish;
 using TombIDE.Core.Recents;
-using TombIDE.Core.Settings;
 using TombIDE.Core.Utilities;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Shell;
 using TombLib.Workbench.AgentBridge;
-using TombLib.Workbench.AgentBridge.Instances;
 using TombLib.Workbench.AgentBridge.Reference;
 using TombLib.Workbench.Commands;
 using TombLib.WPF;
@@ -79,11 +76,6 @@ public static class ProjectAgentReference
 		_ = host.Register(new ProjectSetupCommands(shell, DescribeOnlyService.For<IProjectImporter>(), new ProjectFolderService(), DescribeOnlyService.For<IShellStatus>(), text));
 		_ = host.Register(new EngineCommands(shell, engines, DescribeOnlyService.For<ILogCleaner>(), DescribeOnlyService.For<IShellStatus>(), text));
 		_ = host.Register(new PublishCommands(shell, DescribeOnlyService.For<IPublishService>(), DescribeOnlyService.For<IShellStatus>(), text));
-
-		_ = host.Register(new LevelEditorCommands(
-			shell,
-			new LevelEditorLauncher(new SuiteTools([]), DescribeOnlyService.For<IProgramStarter>()),
-			new AgentInstanceLookup(new AgentInstanceRegistry(AgentInstanceRegistry.FolderName), static _ => AgentSwitchState.Off, TimeProvider.System)));
 
 		return new AgentToolReference(AgentTools.TombIdeProjects, ProjectAgentDefinition.Instructions, ProjectAgentDefinition.CreatePermissions(host), [.. host.Catalog.Descriptors])
 			.RequireEvery(ProjectAgentDefinition.CommandIds);

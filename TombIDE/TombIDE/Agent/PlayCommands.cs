@@ -14,7 +14,9 @@ using TombIDE.Core.Build;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Launching;
 using TombIDE.Core.Processes;
+using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
+using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
@@ -52,8 +54,9 @@ internal sealed class PlayCommands(
 	private const int MaxLogLines = 2000;
 	private const int MaxScriptProblems = 200;
 
-	private static readonly TimeSpan s_stopWait = TimeSpan.FromSeconds(10);
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+	private readonly GameSteps _game = new(launcher, stopper, status, text);
 
 	// When game.start last started the game of each session, so a log can be told to be of that run.
 	private readonly ConcurrentDictionary<Guid, DateTime> _starts = new();
@@ -68,7 +71,7 @@ internal sealed class PlayCommands(
 			.Create<BuildLevelsArguments, BuildLevelsResult>(AgentCommandIds.BuildLevels, CommandKind.Action, BuildAsync)
 			.WithTitle("Build Levels")
 			.WithCategory("Build")
-			.WithDescription("Builds one level, or every level of a project, with Tomb Editor in its batch mode, as Re-build Level and Re-build All Levels do: the .prj2 file that each level opens is compiled into the level file that the game reads. The saved file is built, so changes that are unsaved in Tomb Editor are not in it: run level.save of the tombeditor server first. The build is queued behind a build that runs and shows in the Output pane of the Level Manager, where the user can cancel it. The answer comes when it ended: the outcome, and for each level its status, the compiled file, the reason of a failure and the warnings. A level takes from seconds to minutes.");
+			.WithDescription("Builds one level, or every level of a project, with Tomb Editor in its batch mode, as Re-build Level and Re-build All Levels do: the .prj2 file that each level opens is compiled into the level file that the game reads. The saved file is built, so changes that are unsaved in Tomb Editor are not in it: ask the user to save the level first. The build is queued behind a build that runs and shows in the Output pane of the Level Manager, where the user can cancel it. The answer comes when it ended: the outcome, and for each level its status, the compiled file, the reason of a failure and the warnings. A level takes from seconds to minutes.");
 
 		yield return CommandDescriptor
 			.Create<ProjectArguments, ScriptBuildResult>(AgentCommandIds.BuildProjectScript, CommandKind.Action, BuildScriptAsync)
@@ -80,7 +83,7 @@ internal sealed class PlayCommands(
 			.Create<ProjectArguments, GameStartResult>(AgentCommandIds.StartGame, CommandKind.Action, StartAsync)
 			.WithTitle("Start Game")
 			.WithCategory("Game")
-			.WithDescription("Starts the game of a project, as Launch Game does: the launcher of the project (or the engine executable), with the debug argument of the engine when it has one. A game that runs already is not started again (status AlreadyRunning). An engine that reads a compiled script needs one first: build the script with project.buildScript. The game plays the levels as they were built last: after a change, run level.save of the tombeditor server, then levels.build, before it starts. Read what the game writes with game.readLog and stop it with game.stop.");
+			.WithDescription("Starts the game of a project, as Launch Game does: the launcher of the project (or the engine executable), with the debug argument of the engine when it has one. A game that runs already is not started again (status AlreadyRunning). An engine that reads a compiled script needs one first: build the script with project.buildScript. The game plays the levels as they were built last: after a change, build it with levels.build before it starts. Read what the game writes with game.readLog and stop it with game.stop.");
 
 		yield return CommandDescriptor
 			.Create<ProjectArguments, GameStopEntry>(AgentCommandIds.StopGame, CommandKind.Action, StopAsync)
@@ -121,7 +124,7 @@ internal sealed class PlayCommands(
 			// A level that the list has not read yet (made outside of TombIDE a moment ago) is read once more before the build is refused.
 			if (row is null)
 			{
-				await page.List.ReloadAsync(select: level.Directory).ConfigureAwait(true);
+				await page.List.ReloadAsync(select: level).ConfigureAwait(true);
 
 				row = FindRow(page, level)
 					?? throw new CommandUnavailableException($"The Level Manager does not list '{level.Name}' yet. Try again in a moment.");
@@ -203,7 +206,15 @@ internal sealed class PlayCommands(
 	};
 
 	private static LevelRowViewModel? FindRow(LevelManagerPageViewModel page, ProjectLevel level)
-		=> page.List.AllRows.FirstOrDefault(candidate => FolderPaths.IsSame(candidate.Level.Directory, level.Directory));
+		=> page.List.FindRow(level);
+
+	// Two levels can be in one folder: the one that opens the file is meant.
+	private static ProjectLevel? FindBuilt(IReadOnlyList<ProjectLevel> levels, string file)
+	{
+		ProjectLevel[] inFolder = [.. levels.Where(candidate => FolderPaths.IsSame(candidate.Directory, Path.GetDirectoryName(file) ?? string.Empty))];
+
+		return inFolder.Length < 2 ? inFolder.FirstOrDefault() : inFolder.FirstOrDefault(candidate => string.Equals(LevelFiles.ResolveMain(candidate), file, StringComparison.OrdinalIgnoreCase)) ?? inFolder[0];
+	}
 
 	private static BuildLevelsResult Describe(Project project, BuildResult result)
 	{
@@ -212,7 +223,7 @@ internal sealed class PlayCommands(
 		LevelBuildEntry[] entries =
 		[
 			.. result.Levels.Select(level => new LevelBuildEntry(
-				levels.FirstOrDefault(candidate => FolderPaths.IsSame(candidate.Directory, Path.GetDirectoryName(level.Prj2Path) ?? string.Empty))?.Name,
+				FindBuilt(levels, level.Prj2Path)?.Name,
 				level.Prj2Path,
 				level.Status.ToString(),
 				level.Reason,
@@ -231,20 +242,14 @@ internal sealed class PlayCommands(
 		// The game reads the levels that a build writes, and the files that a page writes.
 		AgentProjects.RequireIdle(session);
 
-		// The game reads the files of the project: what a page kept back for a moment is written first.
-		await session.FlushPendingWorkAsync().ConfigureAwait(true);
-
-		Project project = session.Session.Project;
 		GameLaunchDecision decision;
 
 		try
 		{
-			decision = launcher.Launch(project);
+			decision = await _game.StartAsync(session).ConfigureAwait(true);
 		}
 		catch (ProcessStartException exception)
 		{
-			s_logger.Warn(exception, "An agent could not start the game of {0}.", session.Name);
-
 			throw new CommandUnavailableException($"The game could not be started: {exception.Message}", exception);
 		}
 
@@ -255,9 +260,6 @@ internal sealed class PlayCommands(
 				DateTime started = time.GetUtcNow().UtcDateTime;
 
 				_starts[session.Session.Id] = started;
-
-				status.Report(text.Format("TombIDE.Shell.Launch.Started", session.Name));
-				s_logger.Info("An agent started the game of {0}.", session.Name);
 
 				return new GameStartResult(Started: true, decision.Status.ToString(), decision.LauncherPath, decision.Arguments, [], started);
 			}
@@ -276,10 +278,7 @@ internal sealed class PlayCommands(
 	private async Task<GameStopEntry> StopAsync(ProjectArguments arguments, CommandContext context, CancellationToken cancellationToken)
 	{
 		ProjectSessionViewModel session = AgentProjects.Find(shell, arguments.Project);
-		GameStopResult result = await stopper.StopAsync(session.Session.Project, s_stopWait, cancellationToken).ConfigureAwait(true);
-
-		if (result.Stopped.Count > 0)
-			s_logger.Info("An agent stopped the game of {0}: {1}.", session.Name, string.Join(", ", result.Stopped));
+		GameStopResult result = await _game.StopAsync(session, cancellationToken).ConfigureAwait(true);
 
 		return new GameStopEntry(result.Stopped, result.Failed);
 	}

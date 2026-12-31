@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    What an extension can use in Tomb Editor alone, beside TombLib.Extensions, which every extension builds against. It uses no user interface and nothing else of the suite. Its version follows the
+    same rules as the one of TombLib.Extensions.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The editor makes what an extension only gets, such as the stroke of a tool. -->
+    <InternalsVisibleTo Include="TombEditor" />
+    <ProjectReference Include="..\TombLib\TombLib.Extensions\TombLib.Extensions.csproj" />
+  </ItemGroup>
+</Project>

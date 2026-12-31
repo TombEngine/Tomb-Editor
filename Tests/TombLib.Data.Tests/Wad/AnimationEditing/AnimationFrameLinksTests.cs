@@ -46,6 +46,39 @@ public sealed class AnimationFrameLinksTests
     }
 
     [TestMethod]
+    [DataRow(1, 0, 1, true)]
+    [DataRow(1, 0, 2, false)]
+    [DataRow(1, 0, 9, true)]
+    [DataRow(2, 1, 2, true)]
+    [DataRow(2, 0, 4, false)]
+    public void ARangeAtTheStartWhoseFramesAreGone_IsCountedToo(int frameRate, int first, int last, bool isEmptied)
+    {
+        // The first two key frames are deleted, or all when the range has the whole animation.
+        bool isWhole = last == 9;
+        var animation = KeyFrameEditsTests.Animation(keyFrames: isWhole ? 10 : 6, (byte)frameRate);
+        var range = AddRange(animation, (ushort)first, (ushort)last);
+
+        int emptied = AnimationFrameLinks.MoveRanges(animation, KeyFrameEdits.Delete(animation, 0, isWhole ? 9 : 1));
+
+        Assert.AreEqual(isEmptied ? 1 : 0, emptied);
+        Assert.AreEqual((0, 0), (range.InFrame, range.OutFrame));
+    }
+
+    [TestMethod]
+    [DataRow(0, 0, 9, 1)]
+    [DataRow(0, 0, 8, 0)]
+    [DataRow(5, 5, 9, 1)]
+    [DataRow(5, 6, 9, 0)]
+    [DataRow(10, 0, 9, 0)]
+    public void ARangeThatEndsAfterTheLastFrame_IsCountedWhenItsFramesAreGone(int rangeStart, int first, int last, int expected)
+    {
+        var animation = KeyFrameEditsTests.Animation(keyFrames: 10, 1);
+        AddRange(animation, (ushort)rangeStart, 10);
+
+        Assert.AreEqual(expected, AnimationFrameLinks.MoveRanges(animation, KeyFrameEdits.Delete(animation, first, last)));
+    }
+
+    [TestMethod]
     public void AReversalTurnsOnlyTheRangesInsideItAround()
     {
         var animation = KeyFrameEditsTests.Animation(keyFrames: 6, frameRate: 1);
@@ -82,8 +115,6 @@ public sealed class AnimationFrameLinksTests
 
         var map = KeyFrameEdits.Insert(animation, 0, [KeyFrameEdits.CreateRestPose(2)]);
 
-        Assert.IsTrue(AnimationFrameLinks.LeadsTo(other, 3));
-        Assert.IsFalse(AnimationFrameLinks.LeadsTo(other, 2));
         Assert.IsTrue(AnimationFrameLinks.MoveLinks(other, 3, map));
         Assert.AreEqual(3, other.NextFrame);
         Assert.AreEqual((0, 3), (toStart.NextLowFrame, toStart.NextHighFrame));
@@ -155,10 +186,6 @@ public sealed class AnimationFrameLinksTests
         Assert.AreEqual((9, 1, 3), (past.NextAnimation, past.NextLowFrame, past.NextHighFrame));
         Assert.AreEqual((1, 3, 4), (across.NextAnimation, across.NextLowFrame, across.NextHighFrame));
         Assert.IsFalse(AnimationSplit.MoveLinks(other, 1, 9, 4));
-
-        AnimationSplit.Link(other, 5);
-
-        Assert.AreEqual((5, 1), (other.NextAnimation, other.NextFrame));
     }
 
     private static WadAnimDispatch AddRange(WadAnimation animation, ushort first, ushort last)

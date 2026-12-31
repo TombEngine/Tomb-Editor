@@ -4,16 +4,21 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Documents;
 using TombEditor.Lighting;
+using TombEditor.Viewport;
 using TombLib.LevelData;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Objects;
 
 /// <summary>Colors objects of the level.</summary>
-/// <param name="editor">The editor.</param>
-public sealed class ObjectColors(Editor editor)
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="lighting">Lights the rooms of changed lights again.</param>
+/// <param name="viewport">Hides the frame of the selection while the user tries out colors.</param>
+/// <param name="picker">Asks the user for a color.</param>
+public sealed class ObjectColors(ILevelDocument document, EditorUndoManager history, ILevelLighting lighting, IViewportService viewport, IColorPickerService picker)
 {
     /// <summary>Gives an object a color, without an undo step.</summary>
     /// <param name="instance">The object. A group gives the color to each of its objects that can have one.</param>
@@ -28,19 +33,20 @@ public sealed class ObjectColors(Editor editor)
     /// <param name="instance">The object.</param>
     /// <param name="whenClosed">Gets the color that was picked, or the one that the object had, as the picker shows it: half as bright as the object stores it.</param>
     /// <param name="recordUndo">Whether a color that was picked is an undo step. The window of an object records the color with everything else that it changes.</param>
-    public void Pick(IColorable instance, Action<Vector3>? whenClosed = null, bool recordUndo = true)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Pick(IColorable instance, Action<Vector3>? whenClosed = null, bool recordUndo = true)
     {
         List<(IColorable Instance, Vector3 Color)> before = instance is ObjectGroup group
             ? [.. group.OfType<IColorable>().Select(static member => (member, member.Color))]
             : [(instance, instance.Color)];
 
-        Vector3 shown = instance.Color * 0.5f;
+        Vector3 shown = instance.Color.ToShownColor();
 
-        editor.ToggleHiddenSelection(true);
+        viewport.HideSelection(true);
 
         try
         {
-            Vector3? picked = ServiceLocator.ResolveService<IColorPickerService>().PickColor(shown, color => Apply(instance, color * 2.0f));
+            Vector3? picked = picker.PickColor(shown, color => Apply(instance, color.ToStoredColor()));
 
             foreach ((IColorable member, Vector3 color) in before)
                 member.Color = color;
@@ -48,9 +54,9 @@ public sealed class ObjectColors(Editor editor)
             if (picked is { } newColor)
             {
                 if (recordUndo && instance is PositionBasedObjectInstance positioned)
-                    editor.UndoManager.PushObjectPropertyChanged(positioned);
+                    history.PushObjectPropertyChanged(positioned);
 
-                Apply(instance, newColor * 2.0f);
+                Apply(instance, newColor.ToStoredColor());
             }
             else
             {
@@ -58,10 +64,12 @@ public sealed class ObjectColors(Editor editor)
             }
 
             whenClosed?.Invoke(picked ?? shown);
+
+            return picked is not null;
         }
         finally
         {
-            editor.ToggleHiddenSelection(false);
+            viewport.HideSelection(false);
         }
     }
 
@@ -70,7 +78,7 @@ public sealed class ObjectColors(Editor editor)
         if (colored is not ObjectInstance instance)
             return;
 
-        editor.UpdateRoomsLighting(LitRooms.Of(instance));
-        editor.ObjectChange(instance, ObjectChangeType.Change);
+        lighting.UpdateRooms(LitRooms.Of(instance).OfType<Room>());
+        document.AnnounceObjectChange(instance, ObjectChangeType.Change);
     }
 }

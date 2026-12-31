@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using TombEditor.SectorEditing;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Seams;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -22,6 +25,7 @@ namespace TombEditor.Rendering;
 internal sealed class EditorGeometryRenderer : IDisposable
 {
     private readonly IRhiDevice     _device;
+    private readonly SeamCache      _seamCracks;
     private readonly PipelineHandle _pipeline;     // LineList - wireframe overlays
     private readonly PipelineHandle _triPipeline;
     private readonly BufferHandle   _viewCb;
@@ -66,6 +70,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private const uint RoomBoundsColor = 0xFF_FF_FF_FFu; // white
     private const uint BBoxColor       = 0xFF_00_FF_00u;  // green
     private const uint HeightColor     = 0xFF_FF_FF_FFu;  // white
+    private const uint PointedModelColor = 0xA0_FF_FF_FFu; // white like the outline of a pointed volume, but fainter
 
     // Volume state colours derived from the editor's configured ColorTrigger,
     // matching the legacy DrawVolumes formula:
@@ -103,9 +108,10 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private const float FlybyPathThickness  = 32f;
     private const int   FlybyPathSmoothness = 7;
 
-    public EditorGeometryRenderer(IRhiDevice device)
+    public EditorGeometryRenderer(IRhiDevice device, SeamCache seamCracks)
     {
         _device = device;
+        _seamCracks = seamCracks;
 
         // Reuse the gizmo shader: world-space Position + RGBA8 Color.
         // Lines are depth-tested but write no depth, so the service icons drawn after them are not cut by them.
@@ -193,9 +199,10 @@ internal sealed class EditorGeometryRenderer : IDisposable
     }
 
     public void Render(ICommandList cl, ReadOnlySpan<Room> rooms, Level level,
-                       Matrix4x4 viewProjection, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts = default)
+                       Matrix4x4 viewProjection, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts = default, HiddenModels? hiddenModels = null)
     {
-        if (level is null || rooms.IsEmpty)
+        // Without a room in the picture there can still be lines that reach into it.
+        if (level is null || (rooms.IsEmpty && scene.MarkLines is null))
             return;
 
         int pathCount = scene.ShowServiceObjects && scene.FlybyPathSequence >= 0
@@ -209,7 +216,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         {
             var lines = MemoryMarshal.Cast<byte, LineVertex>(_vbCpu.AsSpan());
             var triangles = MemoryMarshal.Cast<byte, LineVertex>(_triCpu.AsSpan());
-            (n, tn) = Build(lines, triangles, rooms, level, scene, ghosts);
+            (n, tn) = Build(lines, triangles, rooms, level, scene, ghosts, hiddenModels);
 
             if (n <= _vbCapacity && tn <= _triCapacity)
                 break;
@@ -277,8 +284,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     // ============================================================ build
 
-    private static (int Lines, int Triangles) Build(Span<LineVertex> v, Span<LineVertex> triangles,
-        ReadOnlySpan<Room> rooms, Level level, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts)
+    private (int Lines, int Triangles) Build(Span<LineVertex> v, Span<LineVertex> triangles,
+        ReadOnlySpan<Room> rooms, Level level, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts, HiddenModels? hiddenModels)
     {
         int n = 0;
         int tn = 0;
@@ -301,8 +308,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
         if (scene.ObjectHeightLine is var hl && hl.HasValue)
             Line(v, ref n, hl.Value.From, hl.Value.To, HeightColor);
 
-        if (scene.ShowServiceObjects || scene.ShowVolumeGeometry || scene.ShowBoundingBoxes)
-            EmitRoomObjects(v, ref n, triangles, ref tn, rooms, level, scene);
+        if (scene.ShowServiceObjects || scene.ShowVolumeGeometry || scene.ShowBoundingBoxes || hiddenModels is { Count: > 0 })
+            EmitRoomObjects(v, ref n, triangles, ref tn, rooms, level, scene, hiddenModels);
 
         foreach (var ghost in ghosts)
         {
@@ -326,11 +333,41 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitSectorSplits(triangles, ref tn, scene);
         EmitHalfMarkers(v, ref n, scene);
 
+        if (scene.MarkLines is { } marks)
+            EmitMarkLines(v, ref n, scene, marks);
+
+        if (scene.ShowSeamCracks && scene.DrawKind == RenderScene.RoomDrawKind.Geometry)
+            EmitSeamCracks(triangles, ref tn, rooms, scene);
+
+        // Last, so that no other volume tints it.
+        if (scene.ShowVolumeGeometry && scene.PointedObject is VolumeInstance { Room: not null } pointed)
+            EmitPointedVolume(triangles, ref tn, pointed, scene);
+
         return (n, tn);
     }
 
+    private static void EmitMarkLines(Span<LineVertex> v, ref int n, in RenderScene scene, IReadOnlyDictionary<Room, MarkLine[]> marks)
+    {
+        IReadOnlyList<Room> rooms = scene.MarkRooms;
+
+        for (int i = 0; i < rooms.Count; i++)
+        {
+            Room room = rooms[i];
+
+            if (!marks.TryGetValue(room, out MarkLine[]? lines))
+                continue;
+
+            foreach (MarkLine line in lines)
+            {
+                // The others have a renderer of their own, because they are drawn over the rooms (DrawnLineRenderer).
+                if (line.Style is null && scene.Shows(line) && line.TryGetEnds(room, out Vector3 from, out Vector3 to))
+                    Line(v, ref n, from, to, PackRgba(line.Color));
+            }
+        }
+    }
+
     private static void EmitRoomObjects(Span<LineVertex> lines, ref int n, Span<LineVertex> triangles, ref int tn,
-        ReadOnlySpan<Room> rooms, Level level, in RenderScene scene)
+        ReadOnlySpan<Room> rooms, Level level, in RenderScene scene, HiddenModels? hiddenModels)
     {
         var highlighted = scene.Highlighted;
         uint selectionColor = PackRgba(scene.SelectionTint);
@@ -360,8 +397,12 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         bool selected = highlighted?.Contains(box) == true;
                         var transform = box.RotationPositionMatrix;
                         var halfSize = box.Size * 0.5f;
-                        EmitWireBox(lines, ref n, transform, halfSize, VolumeWireColor(scene.VolumeColor, box.Enabled, selected));
-                        EmitSolidBox(triangles, ref tn, transform, halfSize, VolumeFillColor(scene.VolumeColor, box.Enabled, selected), eye);
+
+                        // The thick lines of the outline take the place of the thin ones, which would be drawn over them.
+                        if (scene.PointedObject != box)
+                            EmitWireBox(lines, ref n, transform, halfSize, VolumeWireColor(scene.VolumeColor, box.Enabled, selected));
+
+                        EmitSolidBox(triangles, ref tn, transform, halfSize, VolumeFillColor(scene.VolumeColor, box.Enabled, selected), eye, isShaded: true);
                         break;
                     }
 
@@ -377,16 +418,31 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         break;
                     }
 
-                    case MoveableInstance moveable when scene.ShowBoundingBoxes:
-                        EmitMoveableBox(lines, ref n, moveable, level, highlighted?.Contains(moveable) == true ? selectionColor : BBoxColor);
+                    // One box, with all bounding boxes too.
+                    case MoveableInstance moveable when hiddenModels?.Contains(moveable) == true:
+                        if (GetHiddenModelColor(moveable, scene, selectionColor) is { } color && hiddenModels.TryGetBox(moveable, level.Settings, out Matrix4x4 modelTransform, out Vector3 modelHalfSize))
+                            EmitWireBox(lines, ref n, modelTransform, modelHalfSize, color);
+
                         break;
 
-                    case StaticInstance stat when scene.ShowBoundingBoxes:
-                        EmitStaticBox(lines, ref n, stat, level, highlighted?.Contains(stat) == true ? selectionColor : BBoxColor);
+                    case MoveableInstance or StaticInstance when scene.ShowBoundingBoxes && ObjectBox.TryGet(obj, level.Settings, out Matrix4x4 boxTransform, out Vector3 boxHalfSize):
+                        EmitWireBox(lines, ref n, boxTransform, boxHalfSize, highlighted?.Contains(obj) == true ? selectionColor : BBoxColor);
                         break;
                 }
             }
         }
+    }
+
+    // The box of a model that is left out takes the place of its tint while it is selected, and shows what a click would take while the pointer is over it. Nothing else shows it.
+    private static uint? GetHiddenModelColor(MoveableInstance moveable, in RenderScene scene, uint selectionColor)
+    {
+        if (scene.Highlighted?.Contains(moveable) == true && (scene.ShowBoundingBoxes || !scene.HideObjectSelection))
+            return selectionColor;
+
+        if (scene.PointedObject == moveable)
+            return PointedModelColor;
+
+        return scene.ShowBoundingBoxes ? BBoxColor : null;
     }
 
     // ---- Diagonal half markers ----------------------------------------------
@@ -473,7 +529,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     private static void EmitSectorSplits(Span<LineVertex> v, ref int n, in RenderScene scene)
     {
-        if (!scene.ShowOtherObjects || scene.HighlightedSplit == 0 || scene.SelectedRoom is not { RoomGeometry: not null } room)
+        if (!scene.ShowOtherObjects || scene.HighlightedSplit == 0 || scene.SelectedRoom is not { } room)
             return;
 
         SectorRegion selection = scene.Selection;
@@ -668,6 +724,146 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
         for (int i = 0; i < edges.Length; i += 2)
             Line(v, ref n, centre + edges[i] * radius, centre + edges[i + 1] * radius, color);
+    }
+
+    // The outline of the volume that a click would select.
+    private static void EmitPointedVolume(Span<LineVertex> v, ref int n, VolumeInstance volume, in RenderScene scene)
+    {
+        Vector3 eye = scene.Camera.GetPosition();
+
+        if (volume is BoxVolumeInstance box)
+        {
+            Matrix4x4 transform = box.RotationPositionMatrix;
+
+            for (int i = 0; i < VolumeOutline.EdgeCount; i++)
+            {
+                (Vector3 from, Vector3 to) = VolumeOutline.GetEdge(box, transform, i);
+                EmitThickLine(v, ref n, from, to, eye, scene, PointedVolumeLine(scene));
+            }
+        }
+        else if (volume is SphereVolumeInstance sphere && VolumeOutline.TryGetRim(sphere, eye, out VolumeOutline.Rim rim))
+        {
+            for (int i = 0; i < VolumeOutline.RimSegments; i++)
+                EmitThickLine(v, ref n, rim.GetPoint(i), rim.GetPoint(i + 1), eye, scene, PointedVolumeLine(scene));
+        }
+    }
+
+    private static ThickLine PointedVolumeLine(in RenderScene scene)
+        => new(0xFF_FF_FF_FFu, scene.PointedVolumeLineWidth, float.MaxValue);
+
+    // The color of a line, its width on the screen in pixels, and the width in the level that it does not go beyond, so that the lines far away do not hide what they mark.
+    private readonly record struct ThickLine(uint Color, float Pixels, float MaxWidth)
+    {
+        public float HalfWidthAt(Vector3 position, PixelSize pixels)
+            => MathF.Min(pixels.At(position) * Pixels, MaxWidth) * 0.5f;
+    }
+
+    // A line with the same thickness on the screen everywhere.
+    private static void EmitThickLine(Span<LineVertex> v, ref int n, Vector3 from, Vector3 to, Vector3 eye, in RenderScene scene, ThickLine line)
+    {
+        const float minDepth = 1.0f;
+
+        float GetDepth(Vector3 position, in Matrix4x4 matrix) => Vector4.Transform(position, matrix).W;
+
+        float start = GetDepth(from, scene.ViewProjection);
+        float end = GetDepth(to, scene.ViewProjection);
+
+        if (start < minDepth && end < minDepth)
+            return;
+
+        // A thickness behind the viewer has no meaning, so the line starts in front.
+        if (start < minDepth)
+            from = Vector3.Lerp(from, to, (minDepth - start) / (end - start));
+        else if (end < minDepth)
+            to = Vector3.Lerp(from, to, (minDepth - start) / (end - start));
+
+        Vector3 along = to - from;
+        Vector3 across = Vector3.Cross(along, eye - from);
+
+        if (along == Vector3.Zero || across == Vector3.Zero)
+            return;
+
+        var pixels = new PixelSize(scene.ViewProjection, scene.ViewportSize.Height);
+        float startHalf = line.HalfWidthAt(from, pixels);
+        float endHalf = line.HalfWidthAt(to, pixels);
+
+        along = Vector3.Normalize(along);
+        across = Vector3.Normalize(across);
+
+        // The lines meet at the corners, and stand a little before the faces that they lie on.
+        from -= along * startHalf;
+        to += along * endHalf;
+        from += (eye - from) * 0.004f;
+        to += (eye - to) * 0.004f;
+
+        Quad(v, ref n, from - (across * startHalf), from + (across * startHalf), to + (across * endHalf), to - (across * endHalf), line.Color);
+    }
+
+    // The width of the line of a seam crack and of the dot on it, in pixels of a display without scaling, and the most that they are in the level.
+    private const float SeamCrackLineWidth = 4.0f;
+    private const float SeamCrackLineMaxWidth = 48.0f;
+    private const float SeamCrackDotWidth = 12.0f;
+    private const float SeamCrackDotMaxWidth = 144.0f;
+
+    // The edges that T-junctions split, with a dot at each height where the corner of another face lies.
+    private void EmitSeamCracks(Span<LineVertex> v, ref int n, ReadOnlySpan<Room> rooms, in RenderScene scene)
+    {
+        Vector3 eye = scene.Camera.GetPosition();
+        uint color = PackRgba(scene.ColoringInfo.SectorColorScheme.ColorSeamCrack);
+        var line = new ThickLine(color, SeamCrackLineWidth * scene.DisplayScale, SeamCrackLineMaxWidth);
+        var dot = new ThickLine(color, SeamCrackDotWidth * scene.DisplayScale, SeamCrackDotMaxWidth);
+        var pixels = new PixelSize(scene.ViewProjection, scene.ViewportSize.Height);
+
+        foreach (Room room in rooms)
+        {
+            // By index, because this is run for each frame and the enumerator of a list interface is an object.
+            IReadOnlyList<SeamFinding> cracks = _seamCracks.Get(room);
+
+            for (int i = 0; i < cracks.Count; i++)
+            {
+                SeamFinding crack = cracks[i];
+                EmitThickLine(v, ref n, PositionAt(crack.Bottom), PositionAt(crack.Top), eye, scene, line);
+
+                for (int j = 0; j < crack.Heights.Count; j++)
+                {
+                    Vector3 position = PositionAt(crack.Heights[j]);
+                    EmitDot(v, ref n, position, eye, dot.HalfWidthAt(position, pixels), color);
+                }
+
+                Vector3 PositionAt(int height)
+                    => CornerPosition(room, crack.Sector.X, crack.Sector.Y, crack.Corner, height, 0.0f);
+            }
+        }
+    }
+
+    private static readonly Vector2[] s_dotCorners = [.. Enumerable.Range(0, 12).Select(static i => new Vector2(MathF.Cos(MathF.Tau * i / 12), MathF.Sin(MathF.Tau * i / 12)))];
+
+    // A disc that looks at the viewer, before the faces that meet at its middle.
+    private static void EmitDot(Span<LineVertex> v, ref int n, Vector3 center, Vector3 eye, float radius, uint color)
+    {
+        Vector3 toEye = eye - center;
+
+        if (radius <= 0.0f || toEye.Length() <= radius)
+            return;
+
+        toEye = Vector3.Normalize(toEye);
+        center += toEye * radius;
+
+        // Any direction that is not the way to the viewer does for the first axis.
+        Vector3 right = Vector3.Normalize(Vector3.Cross(MathF.Abs(toEye.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX, toEye));
+        Vector3 up = Vector3.Cross(toEye, right);
+
+        Vector3 previous = CornerAt(s_dotCorners.Length - 1);
+
+        for (int i = 0; i < s_dotCorners.Length; i++)
+        {
+            Vector3 corner = CornerAt(i);
+            EmitTri(v, ref n, center, previous, corner, color);
+            previous = corner;
+        }
+
+        Vector3 CornerAt(int index)
+            => center + (((right * s_dotCorners[index].X) + (up * s_dotCorners[index].Y)) * radius);
     }
 
     private const float GhostHandleRadius = 128.0f;
@@ -947,41 +1143,16 @@ internal sealed class EditorGeometryRenderer : IDisposable
         n = i + 3;
     }
 
-    // ---- Object bounding boxes ---------------------------------------------
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitMoveableBox(Span<LineVertex> v, ref int n, MoveableInstance mov,
-                                        Level level, uint color)
-    {
-        var wad = level.Settings?.WadTryGetMoveable(mov.WadObjectId);
-        if (wad == null || wad.Animations.Count == 0 || wad.Animations[0].KeyFrames.Count == 0)
-            return;
-        var bb = wad.Animations[0].KeyFrames[0].BoundingBox;
-        Matrix4x4 m = Matrix4x4.CreateTranslation(bb.Center) * mov.RotationPositionMatrix;
-        EmitWireBox(v, ref n, m, bb.Size * 0.5f, color);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitStaticBox(Span<LineVertex> v, ref int n, StaticInstance stat,
-                                      Level level, uint color)
-    {
-        var wad = level.Settings?.WadTryGetStatic(stat.WadObjectId);
-        if (wad?.Mesh is null || wad.Mesh.BoundingBox.Size == Vector3.Zero)
-            return;
-
-        var bb = wad.CollisionBox;
-        Matrix4x4 m = Matrix4x4.CreateTranslation(bb.Center * stat.Scale) * stat.RotationPositionMatrix;
-        EmitWireBox(v, ref n, m, bb.Size * stat.Scale * 0.5f, color);
-    }
-
     // ============================================ triangle (solid) geometry
 
     // Solid translucent box (12 triangles) - winding is irrelevant, the
     // triangle pass is CullNone. With a viewer, only the faces that look at
-    // it are emitted, as back-face culling would keep them.
+    // it are emitted, as back-face culling would keep them. Shaded, neighboring
+    // sides differ in brightness, so the box shows its shape; the shades
+    // belong to its own sides and turn with it.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitSolidBox(Span<LineVertex> v, ref int n, Matrix4x4 m,
-                                     Vector3 he, uint color, Vector3? viewer = null)
+                                     Vector3 he, uint color, Vector3? viewer = null, bool isShaded = false)
     {
         Vector3 C(float x, float y, float z) =>
             Vector3.Transform(new Vector3(x * he.X, y * he.Y, z * he.Z), m);
@@ -990,22 +1161,31 @@ internal sealed class EditorGeometryRenderer : IDisposable
         Vector3 c001 = C(-1, -1, 1),  c101 = C(1, -1, 1),  c111 = C(1, 1, 1),  c011 = C(-1, 1, 1);
         var centre = m.Translation;
 
-        void Face(Span<LineVertex> v, ref int n, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        void Face(Span<LineVertex> v, ref int n, Vector3 a, Vector3 b, Vector3 c, Vector3 d, float shade)
         {
             var faceCentre = (a + b + c + d) * 0.25f;
 
             if (viewer is { } eye && Vector3.Dot(faceCentre - centre, faceCentre - eye) >= 0.0f)
                 return;
 
-            Quad(v, ref n, a, b, c, d, color);
+            Quad(v, ref n, a, b, c, d, isShaded ? Darken(color, shade) : color);
         }
 
-        Face(v, ref n, c000, c100, c110, c010);  // -Z
-        Face(v, ref n, c101, c001, c011, c111);  // +Z
-        Face(v, ref n, c001, c000, c010, c011);  // -X
-        Face(v, ref n, c100, c101, c111, c110);  // +X
-        Face(v, ref n, c000, c001, c101, c100);  // -Y
-        Face(v, ref n, c010, c110, c111, c011);  // +Y
+        Face(v, ref n, c000, c100, c110, c010, 0.83f);  // -Z
+        Face(v, ref n, c101, c001, c011, c111, 0.83f);  // +Z
+        Face(v, ref n, c001, c000, c010, c011, 0.9f);  // -X
+        Face(v, ref n, c100, c101, c111, c110, 0.9f);  // +X
+        Face(v, ref n, c000, c001, c101, c100, 0.78f);  // -Y
+        Face(v, ref n, c010, c110, c111, c011, 1.0f);  // +Y
+    }
+
+    // Keeps the opacity.
+    private static uint Darken(uint color, float factor)
+    {
+        uint r = (uint)((color & 0xFF) * factor);
+        uint g = (uint)(((color >> 8) & 0xFF) * factor);
+        uint b = (uint)(((color >> 16) & 0xFF) * factor);
+        return r | (g << 8) | (b << 16) | (color & 0xFF000000u);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
@@ -1308,7 +1488,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static uint PackRgba(Vector4 c)
+    internal static uint PackRgba(Vector4 c)
     {
         uint r = (uint)Math.Clamp((int)(c.X * 255f + 0.5f), 0, 255);
         uint g = (uint)Math.Clamp((int)(c.Y * 255f + 0.5f), 0, 255);

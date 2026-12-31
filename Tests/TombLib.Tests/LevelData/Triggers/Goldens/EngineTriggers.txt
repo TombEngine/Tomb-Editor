@@ -34,11 +34,11 @@ the plugins                                              | a         | a        
 every type, with the target type Object                                                                | 2d600330  | 51618b8c  | 641efbcc  | 4f297d58  | b0bc3570  | 2d600330  | 51618b8c  | 641efbcc  | d8176d38  | d8176d38  | 2f3ffd60
 every type, with the target type Camera                                                                | c666f4c0  | c666f4c0  | c666f4c0  | c666f4c0  | c666f4c0  | c666f4c0  | c666f4c0  | c666f4c0  | 2bfd3a84  | 2bfd3a84  | c666f4c0
 every type, with the target type Sink                                                                  | 3551907c  | 3551907c  | 3551907c  | 3551907c  | 3551907c  | 3551907c  | 3551907c  | 3551907c  | 162a6c1c  | 162a6c1c  | 3551907c
-every type, with the target type FlipMap                                                               | c9a95372  | c9a95372  | c9a95372  | c9a95372  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e  | f3d8f13e
-every type, with the target type FlipOn                                                                | 9749615e  | 9749615e  | 9749615e  | 9749615e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e  | 15fadb5e
-every type, with the target type FlipOff                                                               | 5a4c70fc  | 5a4c70fc  | 5a4c70fc  | 5a4c70fc  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8  | d6bf36e8
+every type, with the target type FlipMap                                                               | c9a95372  | c9a95372  | c9a95372  | c9a95372  | f3d8f13e  | c9a95372  | c9a95372  | c9a95372  | f3d8f13e  | f3d8f13e  | f3d8f13e
+every type, with the target type FlipOn                                                                | 9749615e  | 9749615e  | 9749615e  | 9749615e  | 15fadb5e  | 9749615e  | 9749615e  | 9749615e  | 15fadb5e  | 15fadb5e  | 15fadb5e
+every type, with the target type FlipOff                                                               | 5a4c70fc  | 5a4c70fc  | 5a4c70fc  | 5a4c70fc  | d6bf36e8  | 5a4c70fc  | 5a4c70fc  | 5a4c70fc  | d6bf36e8  | d6bf36e8  | d6bf36e8
 every type, with the target type Target                                                                | df12b79c  | e23207a0  | b91b6738  | 969d856c  | b7cc9104  | df12b79c  | e23207a0  | b91b6738  | 3fd467ac  | 3fd467ac  | b0ccad2c
-every type, with the target type FinishLevel                                                           | afd5792a  | afd5792a  | afd5792a  | afd5792a  | 67ab17aa  | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a
+every type, with the target type FinishLevel                                                           | 67ab17aa  | afd5792a  | afd5792a  | afd5792a  | 67ab17aa  | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a  | afd5792a
 every type, with the target type PlayAudio                                                             | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc  | f84cb8cc
 every type, with the target type FlipEffect                                                            | 343fec69  | 343fec69  | 343fec69  | 1ed76872  | 343fec69  | 343fec69  | 343fec69  | 343fec69  | 513cbfb6  | 513cbfb6  | 343fec69
 every type, with the target type Secret                                                                | 90a30e42  | 90a30e42  | 90a30e42  | 90a30e42  | 90a30e42  | 90a30e42  | 90a30e42  | 90a30e42  | 90a30e42  | 90a30e42  | 90a30e42
@@ -448,46 +448,47 @@ the timer word, of a plugin: conditions 0 to 9                                  
 the timer word, of a plugin: conditions 10 to 19                                 | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8  | 657556d8
 
 == Which values of a second trigger the game ignores ==                              | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-every type and second target after a first trigger with the target type Object       | 5e932de9  | ea02e6c7  | a8ccf49b  | eeb27557  | 52b40c2e  | d0a1cf4e  | a1bf9232  | 5ae231d2  | dc0fa925  | 821b49e9  | 1f3193c7
-every type and second target after a first trigger with the target type Camera       | b1610f6e  | c6532729  | d7251c1d  | 43610753  | 329c44ef  | bde2e7d5  | 90cefb2f  | 33be66bf  | b66351ef  | 099985c7  | 7b237e83
-every type and second target after a first trigger with the target type Sink         | a3970768  | 1c300df9  | eba72421  | c8fe889d  | cb304613  | 43c78cf5  | 4ce6d627  | 826bb9e3  | 2f228a0a  | c1336ae6  | 7215832f
-every type and second target after a first trigger with the target type FlipMap      | 2e685a18  | 69425149  | f7b28e01  | f266975d  | dee668eb  | 4d207555  | 1c15a38f  | 5bb1a6db  | 514959b0  | 31ba72ac  | aca93c07
-every type and second target after a first trigger with the target type FlipOn       | 01d733a1  | a8bf30c1  | a48fb1f1  | fcc467ca  | 6fef3c1f  | 6819d843  | aac0bc5b  | 0f5edcef  | bb19cd49  | d1414e55  | 45e36755
-every type and second target after a first trigger with the target type FlipOff      | de5a7909  | 44f3f6cf  | d7f56cb3  | 11e7648a  | d50cb6e5  | d1821521  | 127902f1  | f143243d  | d9661099  | 2afa3ed9  | e99f880f
-every type and second target after a first trigger with the target type Target       | 18c53afd  | 6b6c7cb3  | 7b99757f  | 6f3915e5  | c79480fb  | 6cc21fbb  | b929c145  | 750d9e65  | fe549ca3  | c3ecb8d3  | 1f0fbdfb
-every type and second target after a first trigger with the target type FinishLevel  | 0168cbb8  | e641bd39  | 76811281  | 120e6f9d  | 92604778  | 85866f95  | 6e679023  | 71d19eef  | a5cd01b0  | 33804a0c  | 33e2a84b
-every type and second target after a first trigger with the target type PlayAudio    | 7276dba1  | 7e896553  | 679549b7  | 3af976e6  | 3ce07fe5  | 5027ae79  | 7bb0cc79  | 0fca0ddd  | 9df27e4d  | 61d36c5d  | 48ef6e0b
-every type and second target after a first trigger with the target type FlipEffect   | 7e95f82f  | e6dae495  | a634e749  | f55a58d5  | b2805fcd  | 9cc901ad  | 0bdb88e7  | bd60b3ef  | f425c1fd  | 3184e811  | 0d6fe4aa
-every type and second target after a first trigger with the target type Secret       | 6e0141f3  | 03224b01  | 51bc8a45  | 4ce8d3b4  | 4da50802  | ab75940b  | 6bdf99f3  | a5d9f0fb  | 9ae23197  | 731a1383  | fb0c4e51
-every type and second target after a first trigger with the target type ActionNg     | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | b9c70613  | c30d204f  | 860471bd
-every type and second target after a first trigger with the target type FlyByCamera  | 860471bd  | 860471bd  | 860471bd  | 7811a63f  | a642b577  | 173474fd  | 7cca9a9f  | 91691957  | d3f355ed  | 2cf68969  | 897b6213
-every type and second target after a first trigger with the target type ParameterNg  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 38455d82  | b9fc2ba6  | 860471bd
-every type and second target after a first trigger with the target type FmvNg        | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | d659109f  | b48f2bb7  | 860471bd
-every type and second target after a first trigger with the target type TimerfieldNg | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 9b96129c  | 65708d0c  | 860471bd
+every type and second target after a first trigger with the target type Object       | 1d30400f  | ea02e6c7  | a8ccf49b  | eeb27557  | 52b40c2e  | d0a1cf4e  | a1bf9232  | 5ae231d2  | e0f0fc93  | 9afaf247  | 1f3193c7
+every type and second target after a first trigger with the target type Camera       | 987df35d  | c6532729  | d7251c1d  | 43610753  | 329c44ef  | bde2e7d5  | 90cefb2f  | 33be66bf  | 2665a74f  | 5fd53083  | 7b237e83
+every type and second target after a first trigger with the target type Sink         | b77a26fd  | 1c300df9  | eba72421  | c8fe889d  | cb304613  | 43c78cf5  | 4ce6d627  | 826bb9e3  | f22ec046  | 7143509a  | 7215832f
+every type and second target after a first trigger with the target type FlipMap      | 3a814dc5  | 69425149  | f7b28e01  | f266975d  | dee668eb  | 4d207555  | 1c15a38f  | 5bb1a6db  | cb28b274  | 72a26b10  | aca93c07
+every type and second target after a first trigger with the target type FlipOn       | dc1e915d  | a8bf30c1  | a48fb1f1  | fcc467ca  | 6fef3c1f  | 6819d843  | aac0bc5b  | 0f5edcef  | 7894226d  | d170aac5  | 45e36755
+every type and second target after a first trigger with the target type FlipOff      | 1ad331c5  | 44f3f6cf  | d7f56cb3  | 11e7648a  | d50cb6e5  | d1821521  | 127902f1  | f143243d  | b25dbf79  | dbedded5  | e99f880f
+every type and second target after a first trigger with the target type Target       | e2017585  | 6b6c7cb3  | 7b99757f  | 6f3915e5  | c79480fb  | 6cc21fbb  | b929c145  | 750d9e65  | ce8eea0b  | ed696f3f  | 1f0fbdfb
+every type and second target after a first trigger with the target type FinishLevel  | ac1eb5f9  | e641bd39  | 76811281  | 120e6f9d  | 92604778  | 85866f95  | 6e679023  | 71d19eef  | f6808cf4  | e3027330  | 33e2a84b
+every type and second target after a first trigger with the target type PlayAudio    | a1baa959  | 7e896553  | 679549b7  | 3af976e6  | 3ce07fe5  | 5027ae79  | 7bb0cc79  | 0fca0ddd  | 93be0eed  | f88ba5a9  | 48ef6e0b
+every type and second target after a first trigger with the target type FlipEffect   | 799e1819  | e6dae495  | a634e749  | f55a58d5  | b2805fcd  | 9cc901ad  | 0bdb88e7  | bd60b3ef  | e9bd50cb  | 883be633  | 0d6fe4aa
+every type and second target after a first trigger with the target type Secret       | d5370abd  | 03224b01  | 51bc8a45  | 4ce8d3b4  | 4da50802  | ab75940b  | 6bdf99f3  | a5d9f0fb  | 41edacbb  | 1793ff13  | fb0c4e51
+every type and second target after a first trigger with the target type ActionNg     | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 3c907799  | fb3f53d9  | 860471bd
+every type and second target after a first trigger with the target type FlyByCamera  | 860471bd  | 860471bd  | 860471bd  | 7811a63f  | a642b577  | 173474fd  | 7cca9a9f  | 91691957  | dda950b9  | c1efd379  | 897b6213
+every type and second target after a first trigger with the target type ParameterNg  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 4826c10e  | fd0266c2  | 860471bd
+every type and second target after a first trigger with the target type FmvNg        | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 5d45e43f  | 8f07b3bb  | 860471bd
+every type and second target after a first trigger with the target type TimerfieldNg | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 03db33cc  | 6babdc6c  | 860471bd
 every type and second target after a first trigger with the target type VolumeEvent  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 07edc24b
 every type and second target after a first trigger with the target type GlobalEvent  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 860471bd  | 56a21b27
 
 == The words of the level file, for a sector with one trigger == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
-the triggers of all families, and how many words they are        | a         | a         | a         | b         | c         | d         | d         | d         | e         | e         | f
-    a = 1706fb5b 2897
-    b = 37c49763 3039
-    c = 39a167bc 3191
-    d = e7faab9a 3115
-    e = fd555ead 5639
-    f = 199b9834 3256
+the triggers of all families, and how many words they are        | a         | b         | b         | c         | d         | e         | e         | e         | f         | f         | g
+    a = fff39616 2897
+    b = 1706fb5b 2897
+    c = 37c49763 3039
+    d = 39a167bc 3191
+    e = 2519a046 3115
+    f = fd555ead 5639
+    g = 199b9834 3256
 the warnings about them                                          | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | k
-    a = aa0ce86a 820
+    a = 031f3e33 1716
     b = 3c74ffcd 808
     c = cfa96fad 808
     d = 8a0b954a 781
     e = 2c6e4d64 766
-    f = eaf2f229 765
-    g = 2de4218f 765
-    h = 24bec8f1 765
+    f = b9a71ff3 765
+    g = 048d48fd 765
+    h = c5d53e67 765
     i = ff9e7644 501
     j = a7a61c49 500
     k = e9a14ac9 663
-every type and target type                                       | 75dc430c  | 75dc430c  | 75dc430c  | 11fcca21  | b6983481  | 3fa5325d  | 3fa5325d  | 3fa5325d  | 443d0d2c  | 443d0d2c  | none
+every type and target type                                       | 881230eb  | 75dc430c  | 75dc430c  | 11fcca21  | b6983481  | 69cb319d  | 69cb319d  | 69cb319d  | 443d0d2c  | 443d0d2c  | none
 flip effects 0 to 9                                              | 2ec5847d  | 2ec5847d  | 2ec5847d  | 2bbe9069  | 2ec5847d  | 2ec5847d  | 2ec5847d  | 2ec5847d  | 0ca83ee3  | 0ca83ee3  | none
 flip effects 10 to 19                                            | a49592a5  | a49592a5  | a49592a5  | 3e99a350  | a49592a5  | a49592a5  | a49592a5  | a49592a5  | daadaa77  | daadaa77  | none
 flip effects 20 to 29                                            | 7f8506a9  | 7f8506a9  | 7f8506a9  | 3ba0ed47  | 7f8506a9  | 7f8506a9  | 7f8506a9  | 7f8506a9  | e12019ab  | e12019ab  | none

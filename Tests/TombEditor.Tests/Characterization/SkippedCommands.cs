@@ -51,11 +51,11 @@ public static class SkippedCommands
         Skip(SkipCategory.Dialog, "opens the room name input box", "EditRoomName");
         Skip(SkipCategory.Dialog, "asks for a confirmation in a message box before it deletes", "DeleteMissingObjects", "DeleteAllObjects", "DeleteAllTriggers", "DeleteAllLights");
         Skip(SkipCategory.Dialog, "opens a tool or dialog window of the main window", "Search", "ApplyRoomProperties", "EditAnimationRanges", "SearchTextures",
-            "EditLevelSettings", "EditOptions", "EditVolumeEventSets", "EditGlobalEventSets", "SearchAndReplaceObjects", "EditAmbientLight");
+            "EditLevelSettings", "EditOptions", "EditVolumeEventSets", "EditGlobalEventSets", "SearchAndReplaceObjects", "EditAmbientLight", "SelectRoomsByTags");
         Skip(SkipCategory.Dialog, "opens a dialog that asks for a color, or warns that the rooms overlap", "MergeRoomsHorizontally", "SetStaticMeshesColor", "AddBoxVolumeInSelectedArea");
         Skip(SkipCategory.Shell, "needs the main window of the application to pop a document out", "PopOut2DMap", "PopOut3DView");
-        Skip(SkipCategory.DialogService, "builds the view model of a dialog (the transform, the crop area, the texture remap, the keyboard layout, the tags), which needs the localization or message service that a headless run lacks, and then shows it with DialogHost.Show",
-            "EditObjectTransform", "CropRoom", "RemapTexture", "EditKeyboardLayout", "SelectRoomsByTags");
+        Skip(SkipCategory.DialogService, "builds the view model of a dialog (the transform, the crop area, the texture remap, the keyboard layout) or the command of the level check, which need the localization or message service that a headless run lacks, and then shows it with DialogHost.Show",
+            "EditObjectTransform", "CropRoom", "RemapTexture", "EditKeyboardLayout", "CheckLevel");
         Skip(SkipCategory.Dialog, "asks for a confirmation in a message box before it removes the files", "RemoveWads", "RemoveTextures", "UnloadTextures");
 
         Skip(SkipCategory.FileSystem, "shows a file dialog or opens, saves or imports a level", "OpenLevel", "SaveLevel", "SaveLevelAs", "ImportPrj", "ConvertLevelToTombEngine");
@@ -66,7 +66,7 @@ public static class SkippedCommands
 
         Skip(SkipCategory.Process, "starts another program of the suite", "StartWadTool", "StartSoundTool");
 
-        Skip(SkipCategory.Clipboard, "writes or reads the system clipboard", "Cut", "Copy", "Paste", "GetObjectStatistics", "AssignAndClipboardScriptId");
+        Skip(SkipCategory.Clipboard, "writes or reads the system clipboard", "Cut", "Copy", "Paste", "PasteTextures", "GetObjectStatistics", "AssignAndClipboardScriptId");
 
         Skip(SkipCategory.Random, "uses an unseeded Random, so no golden can hold its result; RandomCommandTests checks its invariants", "SmoothRandomFloorUp", "SmoothRandomFloorDown", "SmoothRandomCeilingUp", "SmoothRandomCeilingDown",
             "SharpRandomFloorUp", "SharpRandomFloorDown", "SharpRandomCeilingUp", "SharpRandomCeilingDown");

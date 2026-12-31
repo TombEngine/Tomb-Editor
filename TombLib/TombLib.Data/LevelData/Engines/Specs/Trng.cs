@@ -31,15 +31,23 @@ internal static class Trng
         Rooms = Tr4.Spec.Rooms with
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand, RoomType.Rain, RoomType.Snow],
+            Reverb = ReverbSupport.WithPatch,
             HasCold = true,
             HasDamage = true,
             MaxFlipGroup = static _ => 14,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 14
         },
 
         Lights = Tr4.Spec.Lights with
         {
             RoomLightDepth = static settings => settings.Room32BitLighting ? LightColorDepth.Full : LightColorDepth.Bits15
+        },
+
+        Fog = Tr4.Spec.Fog with
+        {
+            MaxVisibleBulbs = 32,
+            Script = FogScript.TrngScript
         },
 
         Cameras = Tr4.Spec.Cameras with
@@ -84,6 +92,7 @@ internal static class Trng
             TargetTypes = [.. Tr4.Spec.Triggers.TargetTypes, TriggerTargetType.ActionNg, TriggerTargetType.FmvNg, TriggerTargetType.TimerfieldNg],
             MaxFlipMap = null,
             FlipEffects = FlipEffectSet.Extended,
+            FlippingEffects = [124, 125, 126, 333, 334],
             HasPlugins = true,
             HasExtraValue = true,
             HasScriptText = true,

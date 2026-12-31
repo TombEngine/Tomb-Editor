@@ -3,6 +3,7 @@ using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.SectorEditing;
 
@@ -71,6 +72,9 @@ public sealed class SectorPasteTests
         Sector[,] copied = CreateRaisedSectors(1, 1);
         copied[0, 0].Type = SectorType.BorderWall;
 
+        Assert.IsFalse(SectorPaste.TakesAny(room, new RectangleInt2(3, 3, 3, 3), null, copied));
+        Assert.IsTrue(SectorPaste.TakesAny(room, new RectangleInt2(0, 3, 0, 3), null, copied));
+
         SectorPaste.Apply(level, room, new RectangleInt2(3, 3, 3, 3), null, copied);
         SectorPaste.Apply(level, room, new RectangleInt2(0, 3, 0, 3), null, copied);
 
@@ -79,21 +83,38 @@ public sealed class SectorPasteTests
         Assert.AreEqual(Step, room.Sectors[0, 3].Floor.Max);
     }
 
+    [TestMethod]
+    public void APastedSectorHasTheTexturesThatWereCopied()
+    {
+        var level = new Level();
+        Room room = CreateRoom(level, 0);
+        Sector[,] copied = CreateRaisedSectors(1, 1);
+
+        foreach (SectorFace face in new[] { SectorFace.Wall_PositiveX_QA, SectorFace.Ceiling, SectorFace.Floor })
+            copied[0, 0].SetFaceTexture(face, TextureArea.Invisible);
+
+        room.Sectors[3, 3].SetFaceTexture(SectorFace.Wall_NegativeZ_WS, TextureArea.Invisible);
+        SectorPaste.Apply(level, room, new RectangleInt2(3, 3, 3, 3), null, copied);
+
+        Assert.IsTrue(room.Sectors[3, 3].HasSameGeometry(copied[0, 0]));
+        Assert.AreEqual("Wall_PositiveX_QA Ceiling Floor", string.Join(' ', room.Sectors[3, 3].GetFaceTextures().Keys));
+    }
+
     private static void AssertThePasteReachesTheNeighbor(Level level, Room room, Room neighbor, VectorInt2 target)
     {
         RectangleInt2 area = SectorPaste.GetArea(room, target, new VectorInt2(1, 1)) ?? throw new AssertFailedException("The sector is inside the room.");
         room.Rebuild(relight: false);
         neighbor.Rebuild(relight: false);
-        Vector3[] before = [.. neighbor.RoomGeometry.VertexPositions];
+        Vector3[] before = [.. neighbor.Drawn.Positions];
 
         SectorPaste.Apply(level, room, area, null, CreateRaisedSectors(1, 1));
         room.SmartBuildGeometry(area, relight: false);
 
-        Vector3[] after = [.. neighbor.RoomGeometry.VertexPositions];
+        Vector3[] after = [.. neighbor.Drawn.Positions];
         neighbor.Rebuild(relight: false);
 
         CollectionAssert.AreNotEqual(before, after, "The raised sector changes the room behind the portal.");
-        CollectionAssert.AreEqual(neighbor.RoomGeometry.VertexPositions.ToArray(), after, "The room behind the portal is up to date.");
+        CollectionAssert.AreEqual(neighbor.Drawn.Positions.ToArray(), after, "The room behind the portal is up to date.");
         CollectionAssert.AreEqual(new[] { neighbor }, SectorPaste.GetNeighborsTouched(room, area).ToArray());
     }
 

@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using NLog;
 using Nickelony.Toolkit.Dialogs;
 using System;
 using System.Collections.Generic;
@@ -17,6 +16,7 @@ using System.Windows.Media;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
+using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
@@ -31,8 +31,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     /// </summary>
     public partial class NodeEditorViewModel : ObservableObject
     {
-        private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
-
         private readonly Event _event;
         private readonly EventType _eventType;
         private readonly NodeEditorOptions _options;
@@ -48,6 +46,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         /// <summary>Asks the view to scroll the given node into view (a purely visual concern).</summary>
         public event Action<NodeViewModel>? BringNodeIntoViewRequested;
+
+        /// <summary>Raised after the user changed the event: its nodes, their links or arguments, or the call counter.</summary>
+        public event Action? Edited;
 
         /// <summary>Raised to show a transient information toast next to the editor.</summary>
         public event Action<string>? MessageRequested;
@@ -66,6 +67,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
                 _event.CallCounter = value;
                 OnPropertyChanged();
+                Edited?.Invoke();
             }
         }
 
@@ -137,6 +139,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                     HasNodeFunctions = Functions.Count > 0
                 };
                 vm.FunctionChangeRequested += OnNodeFunctionChangeRequested;
+                vm.Edited += () => Edited?.Invoke();
                 map[node] = vm;
                 Nodes.Add(vm);
             }
@@ -162,6 +165,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             nodeViewModel.Node.Function = function.Signature;
             nodeViewModel.Node.Arguments.Clear();
             nodeViewModel.Node.FixArguments(function);
+            Edited?.Invoke();
 
             // Rebuilding makes a new combo. Its list stays open while a search goes through the functions, so the new arguments show when it closes.
             if (!nodeViewModel.IsFunctionListOpen)
@@ -183,11 +187,14 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private void RebuildLater()
             => System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(Rebuild));
 
-        private void SyncRootsAndRebuild(IEnumerable<TriggerNode>? knownNodes = null)
+        private void SyncRootsAndRebuild(IEnumerable<TriggerNode>? knownNodes = null, bool isEdited = true)
         {
             var all = knownNodes ?? TriggerNode.LinearizeNodes(_event.Nodes);
             _event.Nodes = all.Where(n => n.Previous is null).ToList();
             Rebuild();
+
+            if (isEdited)
+                Edited?.Invoke();
         }
 
         // Node creation.
@@ -547,15 +554,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (string.IsNullOrEmpty(script))
                 return;
 
-            try
-            {
-                Clipboard.SetText(script);
-            }
-            catch (Exception ex)
-            {
-                Logger.Warn(ex, "Node graph could not be copied to the clipboard.");
+            if (!ClipboardText.TrySetText(script))
                 return;
-            }
 
             MessageRequested?.Invoke(_localizationService["ExportDone"]);
         }
@@ -571,6 +571,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Removes every node in the event without asking (the Shift+Delete shortcut).</summary>
         public void ClearAllNodes()
         {
+            if (!HasNodes)
+                return;
+
             _event.Nodes = new List<TriggerNode>();
             ClearSelection();
             SyncRootsAndRebuild();
@@ -601,6 +604,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         {
             // Collected before detaching: the node that loses its link is no longer reachable from the roots and must stay in the event.
             var allNodes = TriggerNode.LinearizeNodes(_event.Nodes).ToList();
+            bool isLinked = GetLinked(node, connection) is not null;
 
             switch (connection)
             {
@@ -619,8 +623,15 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                     break;
             }
 
-            SyncRootsAndRebuild(allNodes);
+            SyncRootsAndRebuild(allNodes, isLinked);
         }
+
+        private static TriggerNode? GetLinked(TriggerNode node, NodeConnection connection) => connection switch
+        {
+            NodeConnection.Previous => node.Previous,
+            NodeConnection.Next => node.Next,
+            _ => (node as TriggerNodeCondition)?.Else
+        };
 
         /// <summary>Gets whether a link dragged from <paramref name="dragMode"/> of a node may end on the given grip of the target.</summary>
         private static bool CanConnect(TriggerNode dragged, NodeConnection dragMode, TriggerNode target, NodeConnection targetMode)

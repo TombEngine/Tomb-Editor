@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace TombLib.Workbench.AgentBridge.Instances;
 
 /// <summary>
-/// The relay that an agent starts for one tool of the suite (<c>WadTool.exe --mcp-relay</c>): it speaks MCP with the agent over the standard streams and passes the messages on
+/// The relay that an agent starts for one tool of the suite (<c>TombIDE.exe --mcp-relay</c>): it speaks MCP with the agent over the standard streams and passes the messages on
 /// to the bridge of one running instance of the tool, which the agent can pick while the relay runs.
 /// </summary>
 /// <remarks>
@@ -709,15 +709,22 @@ public sealed class AgentInstanceRelay
 
     private string DescribeMissingInstance()
     {
-        int running = ReadInstances().Count(instance => instance.ToolId == _tool.Id);
+        AgentInstance[] running = [.. ReadInstances().Where(instance => instance.ToolId == _tool.Id)];
 
-        if (running == 0)
+        if (running.Length == 0)
         {
             return $"No {_tool.DisplayName} with its agent bridge on is running. Ask the user to start {_tool.DisplayName} and turn on its switch for agents, then call "
                 + $"{AgentInstanceRelayTools.SelectName}.";
         }
 
-        return $"No {_tool.DisplayName} is selected; running now: {running}. Call {AgentInstanceRelayTools.ListName} and pick one with {AgentInstanceRelayTools.SelectName}.";
+        // The relay does not go to it by itself: it can have another file open than the one before, or the user stopped the agents there.
+        if (running.Length == 1)
+        {
+            return $"No {_tool.DisplayName} is selected. One is running: {DescribeInstance(running[0])}. If that is the right one, call {AgentInstanceRelayTools.SelectName} with "
+                + $"\"{AgentInstanceRelayTools.InstanceArgument}\": \"{running[0].Bridge}\", then call this again.";
+        }
+
+        return $"No {_tool.DisplayName} is selected; running now: {running.Length}. Call {AgentInstanceRelayTools.ListName} and pick one with {AgentInstanceRelayTools.SelectName}.";
     }
 
     private string DescribeInstance(AgentInstance instance)

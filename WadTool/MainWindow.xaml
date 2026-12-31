@@ -4,9 +4,10 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
+    xmlns:bars="clr-namespace:TombLib.Workbench.Wpf.StatusBars;assembly=TombLib.Workbench.Wpf.Hosting"
     xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:extensions="clr-namespace:TombLib.Workbench.Wpf.Extensions;assembly=TombLib.Workbench.Wpf.Hosting"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
     xmlns:tombLibControls="clr-namespace:TombLib.WPF.CustomControls;assembly=TombLib.WPF"
@@ -128,6 +129,17 @@
             </MenuItem>
 
             <MenuItem Header="{tombLib:Localize ~WadTool.Main.Selection}">
+                <MenuItem Command="{Binding Commands[object.exportModel], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.ExportModel}">
+                    <MenuItem.Icon>
+                        <Image Source="{tomb:Icon General/Export}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Command="{Binding Commands[object.resizeModel], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.ResizeModel}">
+                    <MenuItem.Icon>
+                        <Image Source="{tomb:Icon Misc/resize}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <Separator />
                 <MenuItem Header="{tombLib:Localize ~WadTool.Main.Lighting}">
                     <MenuItem
                         x:Name="convertToStaticLightingMenu"
@@ -189,18 +201,15 @@
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator />
-                <MenuItem
-                    Header="{Binding AgentSwitch.SwitchText, ElementName=Root}"
-                    IsCheckable="True"
-                    IsChecked="{Binding AgentSwitch.IsOn, ElementName=Root, Mode=TwoWay}" />
-                <MenuItem Command="{Binding AgentSwitch.CopySetupCommand, ElementName=Root}" Header="{Binding AgentSwitch.CopySetupText, ElementName=Root}" />
-                <Separator />
                 <MenuItem Command="{Binding Commands[tools.options], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.Options}">
                     <MenuItem.Icon>
                         <Image Source="{tomb:Icon General/options}" />
                     </MenuItem.Icon>
                 </MenuItem>
             </MenuItem>
+
+            <!--  Filled by the code; hidden while no extension has a command.  -->
+            <MenuItem x:Name="extensionsMenu" Header="{tombLib:Localize ~WadTool.Main.Extensions}" />
 
             <MenuItem Header="{tombLib:Localize ~WadTool.Main.Help}">
                 <MenuItem Command="{Binding Commands[help.about], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.AboutWadTool}">
@@ -219,14 +228,6 @@
                 <MenuItem Click="DebugMeshEditorMenu_Click" Header="{tombLib:Localize ~WadTool.Main.DebugAction9MeshEditor}" />
             </MenuItem>
         </Menu>
-
-        <!--  Bottom: the status bar, which holds only the agent status, so it is there only while an agent is connected.  -->
-        <StatusBar
-            Height="22"
-            DockPanel.Dock="Bottom"
-            Visibility="{Binding Visibility, ElementName=agentStatusIndicator}">
-            <agentBridge:AgentStatusIndicator x:Name="agentStatusIndicator" DataContext="{Binding AgentStatus, ElementName=Root}" />
-        </StatusBar>
 
         <!--  Top toolbar: Destination | Source | Reference project.  -->
         <Border
@@ -299,16 +300,23 @@
         </Border>
 
         <!--  Bottom: status bar with destination wad statistics.  -->
-        <Border
-            Background="{DynamicResource Brush_Surface_Header}"
-            BorderBrush="{DynamicResource Brush_Border}"
-            BorderThickness="0,1,0,0"
+        <StatusBar
+            x:Name="statusBar"
+            Padding="{StaticResource Metric_SmallThickness}"
             DockPanel.Dock="Bottom">
-            <TextBlock
-                x:Name="labelStatistics" Text="{Binding Statistics}"
-                Margin="{StaticResource Metric_SmallThickness}"
-                Foreground="{DynamicResource Brush_Text}" />
-        </Border>
+            <StatusBar.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <bars:StatusBarPanel />
+                </ItemsPanelTemplate>
+            </StatusBar.ItemsPanel>
+            <StatusBarItem Padding="0">
+                <TextBlock
+                    x:Name="labelStatistics"
+                    Text="{Binding Statistics}"
+                    TextTrimming="CharacterEllipsis" />
+            </StatusBarItem>
+            <extensions:ExtensionStatusItemsView x:Name="extensionItems" Margin="12,0,0,0" />
+        </StatusBar>
 
         <!--  Center: Destination tree | 3D preview | Source tree, a 26/48/26 split with grid splitters.  -->
         <Grid Margin="{StaticResource Metric_SmallThickness}">

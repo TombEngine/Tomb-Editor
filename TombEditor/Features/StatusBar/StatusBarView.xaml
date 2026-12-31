@@ -3,14 +3,19 @@
 	x:Name="Root"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-	xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
+	xmlns:bars="clr-namespace:TombLib.Workbench.Wpf.StatusBars;assembly=TombLib.Workbench.Wpf.Hosting"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:extensions="clr-namespace:TombLib.Workbench.Wpf.Extensions;assembly=TombLib.Workbench.Wpf.Hosting"
 	xmlns:local="clr-namespace:TombEditor.Features.StatusBar"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:problems="clr-namespace:TombLib.WPF.Controls.Problems;assembly=TombLib.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	d:DataContext="{d:DesignInstance Type=local:StatusBarViewModel}"
 	mc:Ignorable="d">
 
 	<UserControl.Resources>
+		<BooleanToVisibilityConverter x:Key="BoolToVis" />
+
 		<Style x:Key="StatusText" TargetType="TextBlock">
 			<Setter Property="FontSize" Value="{StaticResource Metric_CaptionFontSize}" />
 			<Setter Property="VerticalAlignment" Value="Center" />
@@ -38,34 +43,44 @@
 				</DataTrigger>
 			</Style.Triggers>
 		</Style>
+
+		<!--  As low as the texts, so that the bar keeps its height when the button appears. The numbers of a check that is older than the level are muted.  -->
+		<Style
+			x:Key="ProblemsButton"
+			BasedOn="{StaticResource StatusBarButton}"
+			TargetType="Button">
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="Padding" Value="6,0" />
+			<Style.Triggers>
+				<DataTrigger Binding="{Binding AreProblemsOutdated}" Value="True">
+					<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+				</DataTrigger>
+			</Style.Triggers>
+		</Style>
 	</UserControl.Resources>
 
-	<!--  The DarkUI StatusBar draws the band: Brush_StatusBar_Background, the top rule and Brush_StatusBar_Text for the texts.  -->
-	<StatusBar Padding="6,2">
+	<!--  The band, the rule at its top and the color of the texts come from the DarkUI style of the status bar.  -->
+	<StatusBar x:Name="Bar" Padding="6,2">
 		<StatusBar.ItemsPanel>
 			<ItemsPanelTemplate>
-				<Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
-				</Grid>
+				<bars:StatusBarPanel />
 			</ItemsPanelTemplate>
 		</StatusBar.ItemsPanel>
 
-		<StatusBarItem Grid.Column="0" Padding="0">
+		<StatusBarItem Padding="0">
 			<TextBlock Style="{StaticResource StatusText}" Text="{Binding SelectedRoomText}" />
 		</StatusBarItem>
 		<StatusBarItem
-			Grid.Column="1"
 			Margin="16,0,0,0"
 			Padding="0">
 			<TextBlock Style="{StaticResource StatusText}" Text="{Binding SelectionAreaText}" />
 		</StatusBarItem>
 		<StatusBarItem
-			Grid.Column="2"
 			Margin="16,0,0,0"
 			Padding="0">
 			<TextBlock Style="{StaticResource StatusText}" Text="{Binding SelectionSizeText}" />
 		</StatusBarItem>
 		<StatusBarItem
-			Grid.Column="3"
 			Margin="16,0,0,0"
 			Padding="0">
 			<TextBlock
@@ -73,15 +88,47 @@
 				Text="{Binding StepHintText}"
 				ToolTip="{Binding StepHintTooltip}" />
 		</StatusBarItem>
-		<agentBridge:AgentStatusIndicator
-			Grid.Column="4"
-			DataContext="{Binding AgentStatus, ElementName=Root}"
-			FontSize="{StaticResource Metric_CaptionFontSize}" />
+
+		<!--  The time of the last backup is nothing that the user waits for, so it gives way to everything else. That one failed is told before the items of the extensions.  -->
 		<StatusBarItem
-			Grid.Column="5"
-			Margin="16,0,0,0"
-			Padding="0">
-			<TextBlock Style="{StaticResource AutosaveText}" Text="{Binding AutosaveText}" />
+			Padding="0"
+			bars:StatusBarPanel.Place="Center"
+			ToolTip="{Binding AutosaveTooltip}">
+			<bars:FittingText ShortText="{Binding AutosaveShortText}" Text="{Binding AutosaveText}">
+				<TextBlock Style="{StaticResource AutosaveText}" />
+			</bars:FittingText>
+			<StatusBarItem.Style>
+				<Style TargetType="StatusBarItem">
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding AutosaveText}" Value="">
+							<Setter Property="Visibility" Value="Collapsed" />
+						</DataTrigger>
+						<DataTrigger Binding="{Binding AutosaveFailed}" Value="True">
+							<Setter Property="bars:StatusBarPanel.IsUrgent" Value="True" />
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</StatusBarItem.Style>
 		</StatusBarItem>
+		<StatusBarItem
+			Margin="16,0,0,0"
+			Padding="0"
+			bars:StatusBarPanel.Place="Right"
+			Visibility="{Binding HasCheckedLevel, Converter={StaticResource BoolToVis}}">
+			<Button
+				AutomationProperties.Name="{Binding ProblemsTooltip}"
+				Command="{Binding OpenProblemsCommand}"
+				Style="{StaticResource ProblemsButton}"
+				ToolTip="{Binding ProblemsTooltip}">
+				<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+					<spaced:SpacedStackPanel.Resources>
+						<Style BasedOn="{StaticResource StatusText}" TargetType="TextBlock" />
+					</spaced:SpacedStackPanel.Resources>
+					<problems:SeverityCount Count="{Binding ErrorCount}" Severity="Error" />
+					<problems:SeverityCount Count="{Binding WarningCount}" Severity="Warning" />
+				</spaced:SpacedStackPanel>
+			</Button>
+		</StatusBarItem>
+		<extensions:ExtensionStatusItemsView x:Name="ExtensionItems" Margin="12,0,0,0" />
 	</StatusBar>
 </UserControl>

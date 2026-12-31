@@ -4,6 +4,7 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.Wad;
 
@@ -34,6 +35,7 @@ public sealed class WadChange : IDisposable
     private readonly Dictionary<IWadObjectId, IWadObject> _before;
     private readonly List<MeshState> _meshesBefore;
     private readonly IReadOnlyList<AnimatedTextureSet> _animatedSetsBefore;
+    private readonly ExtensionParts _extensionPartsBefore;
     private bool _finished;
 
     internal WadChange(WadHistory history, Wad2? wad, string description, IEnumerable<WadMesh>? meshes, WadMeshParts parts, IReadOnlyList<AnimatedTextureSet>? animatedSetsBefore = null)
@@ -44,13 +46,16 @@ public sealed class WadChange : IDisposable
         _before = wad is null ? [] : Snapshot(wad);
         _meshesBefore = [.. (meshes ?? []).Distinct().Select(mesh => MeshState.Take(mesh, parts))];
         _animatedSetsBefore = animatedSetsBefore ?? (wad is null ? [] : CopySets(wad));
+        _extensionPartsBefore = wad?.ExtensionParts ?? ExtensionParts.None;
 
         _history.BeginRecording();
     }
 
     /// <summary>Records the step when the wad differs from what it was at <see cref="WadHistory.Begin"/>.</summary>
+    /// <param name="announce">Tells the program of the change, before the step is recorded, or <see langword="null"/> when the caller has done it. It is called when there is a step.</param>
+    /// <param name="owner">What the change is a part of (<see cref="WadHistory.RunWhole"/>), or <see langword="null"/>.</param>
     /// <returns><see langword="true"/> when a step was recorded; <see langword="false"/> when nothing changed.</returns>
-    public bool Commit()
+    public bool Commit(Action? announce = null, object? owner = null, string? author = null)
     {
         if (_finished)
             return false;
@@ -64,7 +69,8 @@ public sealed class WadChange : IDisposable
             if (entry is null)
                 return false;
 
-            _history.Record(entry);
+            announce?.Invoke();
+            _history.Record(entry, owner, author);
 
             return true;
         }
@@ -94,6 +100,24 @@ public sealed class WadChange : IDisposable
         catch (Exception exception)
         {
             s_logger.Error(exception, "The undo step of '{0}' could not be recorded after the command failed.", _description);
+        }
+    }
+
+    /// <summary>Puts back what the change did until now, and records no step. Nobody was told of the change, so nobody is told of this.</summary>
+    public void TakeBack()
+    {
+        if (_finished)
+            return;
+
+        _finished = true;
+
+        try
+        {
+            CreateEntry()?.PutBack(undo: true);
+        }
+        finally
+        {
+            _history.EndRecording();
         }
     }
 
@@ -139,15 +163,17 @@ public sealed class WadChange : IDisposable
 
         var animatedSets = AnimatedTextureSet.AreSame(_animatedSetsBefore, _wad.AnimatedTextureSets) ? null : new AnimatedSetsChange(_animatedSetsBefore, CopySets(_wad));
 
-        if (objects.Count == 0 && meshes.Count == 0 && animatedSets is null)
+        var extensionParts = _wad.ExtensionParts == _extensionPartsBefore ? null : new ExtensionPartsChange(_extensionPartsBefore, _wad.ExtensionParts);
+
+        if (objects.Count == 0 && meshes.Count == 0 && animatedSets is null && extensionParts is null)
             return null;
 
-        long bytes = WadChangeSize.Estimate(_wad, objects, meshes, animatedSets);
+        long bytes = WadChangeSize.Estimate(_wad, objects, meshes, animatedSets, extensionParts);
 
         // The conversions changed the meshes in place, and what caches a model by the version of its object has to rebuild it.
         WadChangeEntry.TouchOwners(_wad, meshes.Select(static pair => pair.Item1.Mesh));
 
-        return new WadChangeEntry(_history, _description, _wad, objects, meshes, animatedSets, bytes);
+        return new WadChangeEntry(_history, _description, _wad, objects, meshes, animatedSets, extensionParts, bytes);
     }
 
     // The sets are few and small, and the window changes them in place, so a step keeps copies; the images of their frames are shared.

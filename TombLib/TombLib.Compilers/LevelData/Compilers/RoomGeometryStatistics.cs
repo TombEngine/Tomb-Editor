@@ -6,7 +6,6 @@ using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Engines;
-using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -21,8 +20,12 @@ namespace TombLib.LevelData.Compilers;
 public sealed class RoomGeometryStatistics
 {
     private readonly List<tr_room_vertex> _vertices = [];
+    private readonly ImportedGeometryVertices _importedVertices;
     private readonly List<WadMesh> _mergedMeshes = [];
     private readonly List<(ImportedGeometryInstance Instance, ImportedGeometry.Model Model)> _importedGeometry = [];
+    private readonly List<AddedVertex<tr_room_vertex>[]> _addedFaces = [];
+    private readonly RoomVertexMerger<tr_room_vertex> _merger;
+    private readonly AddedVertexMerger<tr_room_vertex> _addedMerger;
     private readonly LevelSettings _settings;
     private readonly bool _hasFaceForEachSide;
     private readonly float _roomHeight;
@@ -33,6 +36,9 @@ public sealed class RoomGeometryStatistics
         _settings = room.Level.Settings;
         _hasFaceForEachSide = _settings.Engine.Textures.HasFaceForEachSide;
         _roomHeight = room.WorldPos.Y;
+        _merger = new RoomVertexMerger<tr_room_vertex>(room, _vertices, ClassicRoomGeometryRules.Instance);
+        _addedMerger = new AddedVertexMerger<tr_room_vertex>(room, _vertices, ClassicRoomGeometryRules.Instance, _merger);
+        _importedVertices = new ImportedGeometryVertices(_vertices);
 
         AddRoomFaces(room);
         FindMeshes(room);
@@ -54,29 +60,48 @@ public sealed class RoomGeometryStatistics
         foreach ((ImportedGeometryInstance instance, ImportedGeometry.Model model) in _importedGeometry)
             AddImportedGeometry(instance, model);
 
+        foreach (AddedVertex<tr_room_vertex>[] face in _addedFaces)
+            _addedMerger.GetOrAdd(face);
+
         return (_vertices.Count, _faces);
     }
 
     private void AddRoomFaces(Room room)
     {
-        var roomVertexMerger = new RoomVertexMerger<tr_room_vertex>(room, _vertices, ClassicRoomGeometryRules.Instance);
+        float maxSpan = GetMaxTexCoordSpan(room.Level);
 
-        foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, GetMaxTexCoordSpan(room.Level), reporter: null))
+        foreach (WrittenRoomFace face in RoomGeometryFaces.Written(room, maxSpan, reporter: null))
+            AddRoomFace(face);
+
+        if (room.Added is null)
+            return;
+
+        IReadOnlyList<WrittenAddedGroup> groups = RoomGeometryFaces.WrittenGroups(room, maxSpan, ClassicRoomGeometryRules.Instance, reporter: null);
+        var covered = new CoveredFaces(groups);
+
+        foreach (WrittenAddedGroup group in groups.Where(static group => group.HasPlaces))
         {
-            var copyFace = _hasFaceForEachSide && face.Texture.DoubleSided;
+            covered.Write(group);
 
-            roomVertexMerger.GetOrAdd(face.Corner0, 0);
-            roomVertexMerger.GetOrAdd(face.Corner1, 1);
-            roomVertexMerger.GetOrAdd(face.Corner2, 2);
-
-            if (face.Shape == FaceShape.Quad)
-                roomVertexMerger.GetOrAdd(face.Corner3, 3);
-
-            _faces++;
-
-            if (copyFace)
-                _faces++;
+            // The compiler adds these faces after the meshes, whose vertices do not join theirs.
+            foreach (WrittenAddedFace face in group.Faces)
+            {
+                _addedFaces.Add(_addedMerger.CreateVertices(face));
+                _faces += _hasFaceForEachSide && face.FrontTexture.DoubleSided ? 2 : 1;
+            }
         }
+
+        foreach (RoomFace face in covered.Left)
+        {
+            if (RoomGeometryFaces.Find(room, face, maxSpan, reporter: null) is { } written)
+                AddRoomFace(written);
+        }
+    }
+
+    private void AddRoomFace(WrittenRoomFace face)
+    {
+        _merger.GetOrAdd(face.Face);
+        _faces += _hasFaceForEachSide && face.Texture.DoubleSided ? 2 : 1;
     }
 
     private void FindMeshes(Room room)
@@ -167,7 +192,7 @@ public sealed class RoomGeometryStatistics
                 if (geometry.LightingModel == ImportedGeometryLightingModel.VertexColors)
                     (trVertex.Lighting1, trVertex.Lighting2) = LevelCompilerClassicTR.PackLightColor(vertex.Color * geometry.Color, _settings);
 
-                indexList.Add(ImportedGeometryVertices.GetOrAdd(geometry, trVertex, _vertices));
+                indexList.Add(_importedVertices.GetOrAdd(geometry, trVertex));
                 currentMeshIndexCount++;
             }
 

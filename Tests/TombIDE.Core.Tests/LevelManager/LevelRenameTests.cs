@@ -10,8 +10,7 @@ namespace TombIDE.Core.Tests.LevelManager;
 
 /// <summary>
 /// Renaming a level. The cases of the rename of the removed WinForms TombIDE hold through Core: the options of the page for
-/// every engine (the shared <c>level-rename.json</c>), the external folder, the folder move, the refusals and the cleaning of the name. One difference, which is not a change of
-/// behavior: the legacy rename left the <c>.trlvl</c> to the next save of the project, and Core writes it with the rename.
+/// every engine (the shared <c>level-rename.json</c>), the external folder, the folder move, the refusals and the cleaning of the name.
 /// </summary>
 [TestClass]
 public class LevelRenameTests
@@ -107,7 +106,7 @@ public class LevelRenameTests
 		// The folder only: the .prj2 keeps its name, and so does the compiled level.
 		Assert.IsTrue(File.Exists(fixture.Absolute("Levels/Mossy Court/Moss Garden.prj2")));
 		Assert.AreEqual("Moss Garden.prj2", result.Level.StartupFile);
-		StringAssert.Contains(File.ReadAllText(fixture.Absolute("Levels/Mossy Court/project.trlvl")), "<Name>Mossy Court</Name>");
+		StringAssert.Contains(File.ReadAllText(fixture.Absolute("Levels/Mossy Court/project.trlvl")), "<Name>Moss Garden</Name>", "The level file of an older release is left alone");
 
 		ProjectDocument reread = new ProjectFileReader(EngineCatalog.BuiltIn).Read(project.FilePath).Document;
 
@@ -168,6 +167,37 @@ public class LevelRenameTests
 	}
 
 	[TestMethod]
+	public async Task TheFolderOfAnotherLevelIsNotTaken_AlsoWhenItIsMissing()
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+		LevelRenameResult pepper = await _renamer.RenameAsync(project, Find(project, "Salt Cellar"), new LevelRenameRequest("Pepper", RenameFolder: false, RenameScriptEntries: false));
+
+		Directory.Delete(fixture.Absolute("Levels/Salt Cellar"), recursive: true);
+
+		LevelOperationException exception = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _renamer.RenameAsync(pepper.Project, Find(pepper.Project, "Moss Garden"), new LevelRenameRequest("Salt Cellar", RenameFolder: true, RenameScriptEntries: false)));
+
+		Assert.AreEqual(LevelProblem.AlreadyListed, exception.Problem);
+		Assert.IsTrue(Directory.Exists(fixture.Absolute("Levels/Moss Garden")));
+		Assert.IsFalse(Directory.Exists(fixture.Absolute("Levels/Salt Cellar")));
+	}
+
+	[TestMethod]
+	public async Task AFolderThatAnotherLevelIsInTooKeepsItsName()
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+		ProjectDocument document = project.Document with { Levels = [.. project.Document.Levels, new LevelEntry("Pepper", "Levels/Moss Garden/Inside", null)] };
+
+		_ = Directory.CreateDirectory(fixture.Absolute("Levels/Moss Garden/Inside"));
+		await new ProjectFileWriter().WriteAsync(project.FilePath, document);
+		project = project.WithDocument(document);
+
+		LevelOperationException exception = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _renamer.RenameAsync(project, Find(project, "Moss Garden"), new LevelRenameRequest("Mossy Court", RenameFolder: true, RenameScriptEntries: false)));
+
+		Assert.AreEqual((LevelProblem.FolderShared, "Pepper"), (exception.Problem, exception.Detail));
+		Assert.IsTrue(Directory.Exists(fixture.Absolute("Levels/Moss Garden/Inside")));
+	}
+
+	[TestMethod]
 	public async Task ALevelCannotTakeTheNameOfAnotherLevelOfTheProject()
 	{
 		(_, Project project) = CreateProject();
@@ -225,7 +255,7 @@ public class LevelRenameTests
 	public async Task ALevelThatTheProjectDoesNotListCannotBeRenamed()
 	{
 		(FixtureProject fixture, Project project) = CreateProject();
-		var unlisted = new ProjectLevel("Ghost", fixture.Absolute("Levels/Ghost"), null, IsListed: false, IsExternal: false);
+		var unlisted = new ProjectLevel("Ghost", fixture.Absolute("Levels/Ghost"), null, IsExternal: false);
 
 		LevelOperationException exception = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _renamer.RenameAsync(project, unlisted, new LevelRenameRequest("Spirit", RenameFolder: false, RenameScriptEntries: false)));
 

@@ -18,7 +18,6 @@ using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LuaProperties;
-using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -359,7 +358,7 @@ public class TombLibWpfViewTests
     {
         StaUiThread.Run(() =>
         {
-            var window = new AboutWindow(new DrawingImage());
+            var window = new AboutWindow(new DrawingImage(), SuiteApp.TombEditor);
 
             try
             {

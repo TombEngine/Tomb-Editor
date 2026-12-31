@@ -12,6 +12,7 @@ using System.Windows.Threading;
 using TombLib;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -42,11 +43,18 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
 
     private readonly Action<IProgressReporter, CancellationToken> _operation;
     private readonly bool _autoCloseWhenDone;
+
+    // For a caller that gets the reason and shows it in its own way.
+    private readonly bool _closesWhenFailed;
     private readonly CancellationTokenSource _cts = new();
     private readonly Dispatcher _dispatcher;
     private readonly ILocalizationService _localizationService;
 
+    // Ends the operation and closes the window, without the user.
+    private readonly CancellationToken _cancellationToken;
+
     private Task? _task;
+    private string? _failure;
     private IntPtr _hwnd = IntPtr.Zero;
 
     [ObservableProperty] private bool _isProgressVisible = true;
@@ -63,10 +71,14 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
         bool autoCloseWhenDone,
         bool noProgressBar,
         Action<IProgressReporter, CancellationToken> operation,
-        ILocalizationService? localizationService = null)
+        ILocalizationService? localizationService = null,
+        CancellationToken cancellationToken = default,
+        bool closesWhenFailed = false)
     {
+        _cancellationToken = cancellationToken;
         Title = operationName;
         _autoCloseWhenDone = autoCloseWhenDone;
+        _closesWhenFailed = closesWhenFailed;
         IsProgressVisible = !noProgressBar;
         _operation = operation;
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
@@ -76,8 +88,15 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
     /// <summary>Provided by the View on Loaded; owns sub-dialogs raised during the operation.</summary>
     public void SetWindowHandle(IntPtr hwnd) => _hwnd = hwnd;
 
+    /// <summary>Gets how the operation ended, once the window is closed.</summary>
+    /// <returns>The end, with the message of the error when it failed.</returns>
+    public CommandEnd GetEnd()
+        => DialogResult == true ? CommandEnd.Done : _failure is { } failure ? CommandEnd.Failed(failure) : CommandEnd.Cancelled;
+
     public async void Start()
     {
+        using CancellationTokenRegistration cancellation = _cancellationToken.Register(() => _dispatcher.BeginInvoke(EndThread));
+
         try
         {
             IsCancelEnabled = true;
@@ -102,6 +121,11 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
                 message += " : " + ex.InnerException.Message;
 
             AppendLine(message, StatusSeverity.Error);
+            if (_closesWhenFailed || (State is OperationState.Cancelled && _cancellationToken.IsCancellationRequested))
+            {
+                RequestClose(false);
+                return;
+            }
 #if DEBUG
             throw;
 #endif
@@ -114,6 +138,7 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
         // has ended, so the red error bar keeps its last value.
         State = ex is not OperationCanceledException ? OperationState.Failed : OperationState.Cancelled;
 
+        _failure = State is OperationState.Failed ? ex.Message : null;
         Progress = 0;
         IsCancelEnabled = true;
         IsOkEnabled = false;
@@ -192,6 +217,9 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
 
     private void EndThread()
     {
+        if (State is not OperationState.Running || _cts.IsCancellationRequested)
+            return;
+
         _cts.Cancel();
         AppendLine(_localizationService["StoppingProcess"], StatusSeverity.Error);
     }

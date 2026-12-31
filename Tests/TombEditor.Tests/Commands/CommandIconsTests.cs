@@ -10,7 +10,6 @@ using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Features.Toolbar;
-using TombEditor.Tests.Characterization;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib.Icons;
@@ -52,9 +51,9 @@ public partial class CommandIconsTests
             foreach (SurfaceRig.MenuEntry entry in rig.Menu)
                 AssertIcon(entry.Command, (entry.Item.Icon as Image)?.Source, "menu");
 
-            ButtonBase[] buttons = [.. ToolbarButtonRegistry.Specs.Select(ToolbarButtonRegistry.CreateButton).OfType<ButtonBase>()];
+            ButtonBase[] buttons = [.. ToolbarButtonRegistry.Specs.Where(static spec => spec.Menu is null).Select(ToolbarButtonRegistry.CreateButton)];
 
-            Assert.AreEqual(ToolbarButtonRegistry.Specs.Count - 1, buttons.Length, "Every button but the dropdown runs a command.");
+            Assert.AreEqual(ToolbarButtonRegistry.Specs.Count - 2, buttons.Length, "Every button but the two with a menu runs a command.");
 
             foreach (ButtonBase button in buttons)
                 AssertIcon(EditorToolButton.GetCommand(button) ?? string.Empty, ((Image)button.Content).Source, "toolbar");

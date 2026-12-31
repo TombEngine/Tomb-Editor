@@ -7,7 +7,7 @@ namespace TombLib.Tests.LevelData.Engines;
 
 /// <summary>
 /// What a light does in an engine (<see cref="LightRules"/>) is what the agent answers state, so its baked part must follow the baking that the compilers run
-/// (<see cref="RoomGeometry.CalculateLightForVertex"/>), and the ambient light of a room keeps the rule of the editor's ambient light dialog.
+/// (<see cref="VertexLighting.CalculateLightForVertex"/>), and the ambient light of a room keeps the rule of the editor's ambient light dialog.
 /// </summary>
 [TestClass]
 public class LightRulesTests
@@ -37,14 +37,14 @@ public class LightRulesTests
                 IsObstructedByRoomGeometry = false
             };
 
-            Vector3 baked = RoomGeometry.CalculateLightForVertex(room, light, vertex, Vector3.UnitY, true, false);
+            Vector3 baked = VertexLighting.CalculateLightForVertex(room, light, vertex, Vector3.UnitY, true, false);
 
             Assert.AreEqual(baked != Vector3.Zero, LightTypeTraits.IsBaked(type), $"{type}: baked light {baked}.");
         }
     }
 
     [TestMethod]
-    public void ATypeThatIsNeitherBakedNorGivenToTheGameIsUnavailable_AndSaysSo()
+    public void ATypeThatIsNeitherBakedNorGivenToTheGameIsUnavailable()
     {
         foreach (LightType type in Enum.GetValues<LightType>())
         {
@@ -53,14 +53,29 @@ public class LightRulesTests
                 LightRules rules = EngineSpec.Of(version).Lights;
 
                 Assert.AreEqual(LightTypeTraits.IsBaked(type) || rules.LightsMoveables(type), rules.IsAvailable(type), $"{type} in {version}");
-
-                if (!rules.IsAvailable(type) || (!rules.LightsMoveables(type) && type != LightType.Effect))
-                    Assert.IsTrue(LightNotes.For(type, version).Count > 0, $"{type} in {version} tells what the game version leaves out.");
             }
         }
 
         Assert.IsFalse(EngineSpec.Of(TRVersion.Game.TR3X).Lights.IsAvailable(LightType.FogBulb), "A TRX version follows its native game.");
         Assert.IsTrue(EngineSpec.Of(TRVersion.Game.TRNG).Lights.IsAvailable(LightType.FogBulb), "TRNG follows TR4.");
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1X, BrightLight.BrightensTexture, 1.5f)]
+    [DataRow(TRVersion.Game.TR2, BrightLight.BrightensTexture, 1.0f)]
+    [DataRow(TRVersion.Game.TR2X, BrightLight.BrightensTexture, 1.5f)]
+    [DataRow(TRVersion.Game.TR3X, BrightLight.BrightensTexture, 2.0f)]
+    [DataRow(TRVersion.Game.TR4, BrightLight.AddsQuarter, 2.0f)]
+    [DataRow(TRVersion.Game.TRNG, BrightLight.AddsQuarter, 2.0f)]
+    [DataRow(TRVersion.Game.TRNGCE, BrightLight.AddsQuarter, 2.0f)]
+    [DataRow(TRVersion.Game.TR5, BrightLight.AddsQuarter, 2.0f)]
+    [DataRow(TRVersion.Game.TombEngine, BrightLight.BrightensTexture, 2.0f)]
+    public void EachEngineHasItsWayWithRoomLightAboveOne(TRVersion.Game version, BrightLight bright, float brightest)
+    {
+        LightRules rules = EngineSpec.Of(version).Lights;
+
+        Assert.AreEqual(bright, rules.BrightRoomLight);
+        Assert.AreEqual(brightest, rules.MaxRoomLight);
     }
 
     [TestMethod]

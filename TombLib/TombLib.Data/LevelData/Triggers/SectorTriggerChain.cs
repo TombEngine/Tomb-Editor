@@ -40,7 +40,7 @@ public sealed class SectorTriggerChain
     /// <returns>The triggers.</returns>
     public static SectorTriggerChain Of(LevelSettings settings, Sector sector)
     {
-        List<TriggerInstance> triggers = [.. sector.Triggers.Where(trigger => TriggerSlots.IsValid(settings, trigger))];
+        List<TriggerInstance> triggers = [.. sector.Triggers.Where(trigger => NgParameterInfo.TriggerIsValid(settings, trigger))];
 
         if (triggers.Count > 1)
             TriggerInstance.SortTriggerList(ref triggers);

@@ -79,13 +79,13 @@ internal sealed class ServiceIconAtlas
             Format.B8G8R8A8_UNorm, TextureBindFlags.ShaderResource, mipLevels: 1, debugName: "ServiceIconAtlas"), _pixels.ToByteArray());
     }
 
-    public bool HasCoverage(ServiceObjectTexture icon, float distanceInSteps, Vector2 uv, bool bilinear)
+    public bool HasCoverage(ServiceObjectTexture icon, float distanceInSteps, Vector2 uv)
     {
         var region = GetRegion(icon, distanceInSteps);
         var texel = new Vector2(
             (region.X + uv.X * (region.Z - region.X)) * Width,
             (region.Y + uv.Y * (region.W - region.Y)) * _height);
-        return _pixels.SampleAlpha(texel, bilinear) > 0.0f;
+        return _pixels.SampleAlpha(texel, bilinear: true) > 0.0f;
     }
 
     public Vector4 GetRegion(ServiceObjectTexture icon, float distanceInSteps)

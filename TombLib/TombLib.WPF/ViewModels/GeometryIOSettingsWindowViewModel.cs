@@ -184,6 +184,11 @@ public partial class GeometryIOSettingsWindowViewModel : DialogViewModel
     /// </summary>
     private bool _applyingSelectedPreset;
 
+    /// <summary>
+    /// How the rotations of an animation are read, which has no control: it stays with the preset that was chosen last.
+    /// </summary>
+    private bool _rotationsFollowAxes;
+
     private readonly string _unsavedPresetName;
     private readonly string _customPresetConfigFilePath;
 
@@ -287,7 +292,8 @@ public partial class GeometryIOSettingsWindowViewModel : DialogViewModel
         PackTextures = PackTextures,
         PadPackedTextures = PadPackedTextures,
         SortByName = SortByName,
-        KeepTexturesExternal = KeepTexturesExternal
+        KeepTexturesExternal = KeepTexturesExternal,
+        RotationsFollowAxes = _rotationsFollowAxes
     };
 
     #endregion Public Methods
@@ -343,6 +349,7 @@ public partial class GeometryIOSettingsWindowViewModel : DialogViewModel
         PadPackedTextures = value.Settings.PadPackedTextures;
         SortByName = value.Settings.SortByName;
         KeepTexturesExternal = value.Settings.KeepTexturesExternal;
+        _rotationsFollowAxes = value.Settings.RotationsFollowAxes;
 
         _applyingSelectedPreset = false;
     }
@@ -458,7 +465,8 @@ public partial class GeometryIOSettingsWindowViewModel : DialogViewModel
                 && preset.Settings.PackTextures == PackTextures
                 && preset.Settings.PadPackedTextures == PadPackedTextures
                 && preset.Settings.SortByName == SortByName
-                && preset.Settings.KeepTexturesExternal == KeepTexturesExternal;
+                && preset.Settings.KeepTexturesExternal == KeepTexturesExternal
+                && preset.Settings.RotationsFollowAxes == _rotationsFollowAxes;
 
             if (isMatch)
                 return preset;

@@ -1,6 +1,6 @@
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
-using TombLib.LevelData.Triggers;
+using TombLib.NG;
 
 namespace TombLib.Tests.LevelData;
 
@@ -26,10 +26,10 @@ public class TRVersionTests
         LevelSettings trng = new() { GameVersion = TRVersion.Game.TRNG };
         LevelSettings ce = new() { GameVersion = TRVersion.Game.TRNGCE };
 
-        CollectionAssert.AreEqual(TriggerSlots.TypesOf(trng).ToArray(), TriggerSlots.TypesOf(ce).ToArray());
+        CollectionAssert.AreEqual(NgParameterInfo.GetTriggerTypeRange(trng).ToArray(), NgParameterInfo.GetTriggerTypeRange(ce).ToArray());
 
-        foreach (TriggerType type in TriggerSlots.TypesOf(trng))
-            CollectionAssert.AreEqual(TriggerSlots.TargetTypesOf(trng, type).ToArray(), TriggerSlots.TargetTypesOf(ce, type).ToArray(), type.ToString());
+        foreach (TriggerType type in NgParameterInfo.GetTriggerTypeRange(trng))
+            CollectionAssert.AreEqual(NgParameterInfo.GetTargetTypeRange(trng, type).ToArray(), NgParameterInfo.GetTargetTypeRange(ce, type).ToArray(), type.ToString());
 
         CollectionAssert.AreEqual(EngineSpec.Of(TRVersion.Game.TRNG).Textures.AnimatedTextureKinds.ToArray(), EngineSpec.Of(TRVersion.Game.TRNGCE).Textures.AnimatedTextureKinds.ToArray());
         CollectionAssert.AreEqual(EngineSpec.Of(TRVersion.Game.TRNG).Options.Unused.ToArray(), EngineSpec.Of(TRVersion.Game.TRNGCE).Options.Unused.ToArray());

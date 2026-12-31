@@ -1,25 +1,25 @@
 #nullable enable
 
-using Nickelony.Toolkit.Commands;
 using System.Numerics;
-using System.Text;
-using System.Text.Json;
 using TombEditor.Commands;
-using TombEditor.Commands.Blueprints;
-using TombEditor.Commands.Building;
+using TombEditor.Rooms;
+using TombEditor.SectorEditing;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Rendering;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Composition;
 
 /// <summary>
 /// One random run of the commands that shape rooms (<see cref="PortalCornerTests"/>). It keeps where each corner of the ground has to stand by what each command says it does, and compares.
 /// </summary>
-/// <param name="editor">The editor of the level.</param>
-/// <param name="rig">Runs the commands.</param>
+/// <param name="workspace">The workspace of the level.</param>
 /// <param name="random">Chooses the commands and their arguments.</param>
-internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random random)
+internal sealed class PortalCornerWalk(Workspace workspace, Random random)
 {
     // The rooms of the runs lie apart from the rooms of the fixture.
     private const int Start = 60;
@@ -28,13 +28,11 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
     // How many commands a failure lists.
     private const int Listed = 12;
 
-    private static readonly JsonSerializerOptions s_json = new(JsonSerializerDefaults.Web);
-
     private readonly List<string> _log = [];
     private Dictionary<VectorInt2, Ground> _expected = [];
 
     private IReadOnlyList<Room> Rooms
-        => [.. editor.Level.ExistingRooms.Where(static room => room.SectorPos.X >= Start - 20)];
+        => [.. workspace.Level.ExistingRooms.Where(static room => room.SectorPos.X >= Start - 20)];
 
     /// <summary>Runs commands one after the other and compares the ground after each.</summary>
     /// <param name="steps">The number of commands.</param>
@@ -52,7 +50,7 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
             int undoSteps = UndoSteps;
             _expected = new Dictionary<VectorInt2, Ground>(before);
 
-            Action command = random.Next(26) switch
+            Action command = random.Next(24) switch
             {
                 0 or 1 or 2 => BuildBeside,
                 3 or 4 => Reshape,
@@ -70,8 +68,6 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
                 18 or 19 => ShapeArea,
                 20 => RaiseWithBorder,
                 21 or 22 => SmoothOut,
-                23 => ConnectRooms,
-                24 => BuildCorridor,
                 _ => UndoAndRedo
             };
 
@@ -154,34 +150,55 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
         Dictionary<VectorInt2, Ground> after = Read();
 
         _expected = before;
-        _ = rig.Run("edit.undo");
-        _log.Add("edit.undo");
+        workspace.Undo.Undo();
+        _log.Add("undo");
 
         if (Compare() is { } undone)
             return undone;
 
-        _ = rig.Run("edit.redo");
-        _log.Add("edit.redo");
+        workspace.Undo.Redo();
+        _log.Add("redo");
         _expected = after;
 
         return Compare();
     }
 
     private int UndoSteps
-        => editor.UndoManager.Bridge.History.UndoDescriptions.Count;
+        => workspace.Undo.Bridge.History.UndoDescriptions.Count;
 
-    private bool Command(string id, object arguments)
+    private SectorServices Sectoring
+        => workspace.Get<SectorServices>();
+
+    // Runs a command and logs it. A refused command changes nothing; the level itself refuses a portal over another one with an ApplicationException.
+    private bool Command(string text, Action run)
+        => Command(text, () =>
+        {
+            run();
+            return true;
+        });
+
+    private bool Command(string text, Func<bool> run)
     {
-        string json = JsonSerializer.Serialize(arguments, s_json);
-        CommandRunResult result = rig.Host.CreateRunner().RunAsync(GroupHostRig.CreateRequest(id, json)).GetAwaiter().GetResult();
+        string outcome;
+        bool isDone = false;
 
-        _log.Add($"{id} {json.Replace("\\n", "|", StringComparison.Ordinal)} -> {result.Outcome} {result.Message}");
+        try
+        {
+            isDone = run();
+            outcome = isDone ? "done" : "declined";
+        }
+        catch (Exception refusal) when (refusal is CommandRefusedException or ApplicationException)
+        {
+            outcome = refusal.Message;
+        }
 
-        return result.Outcome == CommandRunOutcome.Completed;
+        _log.Add($"{text} -> {outcome}");
+
+        return isDone;
     }
 
     private int Slot(Room room)
-        => Array.IndexOf(editor.Level.Rooms, room);
+        => Array.IndexOf(workspace.Level.Rooms, room);
 
     private Room Any()
         => Rooms[random.Next(Rooms.Count)];
@@ -189,69 +206,59 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
     private int Height()
         => random.Next(3) == 0 ? random.Next(-6, 7) : 0;
 
-    private string Cell(int level)
+    // The ground of a sector: flat at a random height, or a slope to one of the four sides.
+    private Ground Cell(int level)
     {
-        int height = level + Height();
+        int from = (level + Height()) * Click;
 
-        return random.Next(4) == 0 ? $"{height}{"><^v"[random.Next(4)]}{height + random.Next(1, 4)}" : height.ToString();
-    }
+        if (random.Next(4) != 0)
+            return new Ground().Raised(from);
 
-    private static Ground Surface(string cell)
-    {
-        int sign = cell.IndexOfAny("><^v".ToCharArray(), 1);
+        int to = from + (random.Next(1, 4) * Click);
 
-        if (sign < 0)
-            return new Ground().Raised(int.Parse(cell) * Click);
-
-        int from = int.Parse(cell[..sign]) * Click;
-        int to = int.Parse(cell[(sign + 1)..]) * Click;
-
-        return cell[sign] switch
+        return random.Next(4) switch
         {
-            '>' => new Ground(from, to, to, from),
-            '<' => new Ground(to, from, from, to),
-            '^' => new Ground(to, to, from, from),
+            0 => new Ground(from, to, to, from),
+            1 => new Ground(to, from, from, to),
+            2 => new Ground(to, to, from, from),
             _ => new Ground(from, from, to, to)
         };
     }
 
-    // Builds a room of random ground whose west border holds a portal when there is a letter.
-    private bool Build(int x, int z, int width, int depth, int y, string direction = "", int level = 0)
+    // Makes a room of random ground.
+    private Room Build(int x, int z, int width, int depth, int y, int level = 0)
     {
-        var plan = new StringBuilder("plan\nz\\x " + string.Join(' ', Enumerable.Range(0, width)));
-        var floor = new StringBuilder("\nfloor\nz\\x " + string.Join(' ', Enumerable.Range(0, width)));
-        var ceiling = new StringBuilder("\nceiling\nz\\x " + string.Join(' ', Enumerable.Range(0, width)));
-        var cells = new Dictionary<VectorInt2, Ground>();
+        Level target = workspace.Level;
+        var room = new Room(target, width, depth, Vector3.One, "R" + _log.Count) { Position = new VectorInt3(x, y, z) };
 
-        for (int row = depth - 1; row >= 0; row--)
+        for (int column = 1; column < width - 1; column++)
         {
-            plan.Append("\n" + row);
-            floor.Append("\n" + row);
-            ceiling.Append("\n" + row);
-
-            for (int column = 0; column < width; column++)
+            for (int row = 1; row < depth - 1; row++)
             {
-                bool border = column == 0 || row == 0 || column == width - 1 || row == depth - 1;
-                bool corner = (column == 0 || column == width - 1) && (row == 0 || row == depth - 1);
-                bool portal = !corner && direction switch { "west" => column == 0, "east" => column == width - 1, "south" => row == 0, "north" => row == depth - 1, _ => false };
-                string cell = Cell(level);
+                Ground ground = Cell(level);
 
-                plan.Append(portal ? " K" : border ? " #" : " .");
-                floor.Append(portal ? " K" : border ? " #" : " " + cell);
-                ceiling.Append(portal ? " K" : border ? " #" : " " + (level + 24));
-
-                if (!border)
-                    cells[new VectorInt2(x + column, z + row)] = Surface(cell).Raised(y);
+                Give(room.Sectors[column, row], ground);
+                room.Sectors[column, row].Ceiling.SetHeight((level + 24) * Click);
+                _expected[new VectorInt2(x + column, z + row)] = ground.Raised(y);
             }
         }
 
-        if (!Command(BlueprintCommandIds.Build, new { blueprint = plan.ToString() + floor + ceiling, x, y, z, name = "R" + _log.Count }))
-            return false;
+        using var undo = new RoomStructureUndoInstance(workspace.Undo, []);
 
-        foreach ((VectorInt2 position, Ground ground) in cells)
-            _expected[position] = ground;
+        target.AssignRoomToFree(room);
+        room.Rebuild(false);
+        undo.Push();
+        _log.Add($"build a room of {width} by {depth} at {room.Position}");
 
-        return true;
+        return room;
+    }
+
+    private static void Give(Sector sector, Ground ground)
+    {
+        sector.Floor.XnZp = ground.XnZp;
+        sector.Floor.XpZp = ground.XpZp;
+        sector.Floor.XpZn = ground.XpZn;
+        sector.Floor.XnZn = ground.XnZn;
     }
 
     private void BuildBeside()
@@ -264,12 +271,12 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
         int alongX = room.SectorPos.X + random.Next(-2, 3);
         int alongZ = room.SectorPos.Y + random.Next(-2, 3);
 
-        (int x, int z, string direction) = random.Next(4) switch
+        (int x, int z) = random.Next(4) switch
         {
-            0 => (room.SectorPos.X + room.NumXSectors - 2, alongZ, "west"),
-            1 => (room.SectorPos.X - width + 2, alongZ, "east"),
-            2 => (alongX, room.SectorPos.Y + room.NumZSectors - 2, "south"),
-            _ => (alongX, room.SectorPos.Y - depth + 2, "north")
+            0 => (room.SectorPos.X + room.NumXSectors - 2, alongZ),
+            1 => (room.SectorPos.X - width + 2, alongZ),
+            2 => (alongX, room.SectorPos.Y + room.NumZSectors - 2),
+            _ => (alongX, room.SectorPos.Y - depth + 2)
         };
 
         var area = new RectangleInt2(x + 1, z + 1, x + width - 2, z + depth - 2);
@@ -277,8 +284,10 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
         if (Rooms.Any(other => other.WorldArea.Inflate(-1).Intersect(area) is { Width: >= 0, Height: >= 0 }))
             return;
 
-        if (!Build(x, z, width, depth, y, random.Next(2) == 0 ? direction : string.Empty, level))
-            _ = Build(x, z, width, depth, y, string.Empty, level);
+        Room built = Build(x, z, width, depth, y, level);
+
+        if (random.Next(2) == 0)
+            AddPortal(built, room);
     }
 
     private void Reshape()
@@ -288,31 +297,26 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
         int x1 = random.Next(x0, room.NumXSectors - 1);
         int z0 = random.Next(1, room.NumZSectors - 1);
         int z1 = random.Next(z0, room.NumZSectors - 1);
-        var floor = new StringBuilder("floor\nz\\x " + string.Join(' ', Enumerable.Range(x0, x1 - x0 + 1)));
-        var cells = new Dictionary<VectorInt2, Ground>();
+        var area = new RectangleInt2(x0, z0, x1, z1);
 
-        for (int z = z1; z >= z0; z--)
+        _ = Command($"reshape room {Slot(room)} at {area}", () =>
         {
-            floor.Append("\n" + z);
-
-            for (int x = x0; x <= x1; x++)
+            _ = workspace.Undo.RecordGeometry([room], () =>
             {
-                string cell = room.Sectors[x, z].Type == SectorType.Floor ? Cell(0) : "#";
-                floor.Append(" " + cell);
+                foreach (VectorInt2 position in Sectors(room, area).Where(position => IsFloor(room, position)))
+                {
+                    Ground ground = Cell(0);
 
-                if (cell != "#")
-                    cells[room.SectorPos + new VectorInt2(x, z)] = Surface(cell).Raised(room.Position.Y);
-            }
-        }
+                    Give(room.GetSector(position - room.SectorPos), ground);
+                    _expected[position] = ground.Raised(room.Position.Y);
+                }
+            });
 
-        if (!Command(BlueprintCommandIds.Build, new { blueprint = floor.ToString(), room = Slot(room) }))
-            return;
-
-        foreach ((VectorInt2 position, Ground ground) in cells)
-            _expected[position] = ground;
+            workspace.Get<RoomRebuild>().RebuildArea(room, area);
+        });
     }
 
-    private (Room Room, RectangleInt2 Area, object Argument) Region(bool withBorder)
+    private (Room Room, RectangleInt2 Area) Region(bool withBorder)
     {
         Room room = Any();
         int edge = withBorder ? 0 : 1;
@@ -321,16 +325,16 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
         int z0 = random.Next(edge, room.NumZSectors - edge);
         int z1 = random.Next(z0, room.NumZSectors - edge);
 
-        return (room, new RectangleInt2(x0, z0, x1, z1), new { x0, z0, x1, z1 });
+        return (room, new RectangleInt2(x0, z0, x1, z1));
     }
 
     private void Raise()
     {
-        (Room room, RectangleInt2 area, object argument) = Region(withBorder: false);
-        string arrow = new[] { "entireFace", "entireFace", "edgeN", "edgeE", "cornerNW", "cornerSE" }[random.Next(6)];
+        (Room room, RectangleInt2 area) = Region(withBorder: false);
+        ArrowType arrow = new[] { ArrowType.EntireFace, ArrowType.EntireFace, ArrowType.EdgeN, ArrowType.EdgeE, ArrowType.CornerNW, ArrowType.CornerSE }[random.Next(6)];
         int amount = (random.Next(2) == 0 ? 1 : -1) * random.Next(1, 5) * Click;
 
-        if (!Command(SectorCommandIds.Raise, new { room = Slot(room), area = argument, amount, arrow }))
+        if (!Raise(room, area, amount, smooth: false, arrow))
             return;
 
         foreach (VectorInt2 position in Sectors(room, area))
@@ -339,10 +343,10 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
             {
                 _expected[position] = arrow switch
                 {
-                    "entireFace" => ground.Raised(amount),
-                    "edgeN" => ground.Raised(amount, true, true, false, false),
-                    "edgeE" => ground.Raised(amount, false, true, true, false),
-                    "cornerNW" => ground.Raised(amount, true, false, false, false),
+                    ArrowType.EntireFace => ground.Raised(amount),
+                    ArrowType.EdgeN => ground.Raised(amount, true, true, false, false),
+                    ArrowType.EdgeE => ground.Raised(amount, false, true, true, false),
+                    ArrowType.CornerNW => ground.Raised(amount, true, false, false, false),
                     _ => ground.Raised(amount, false, false, true, false)
                 };
             }
@@ -352,14 +356,14 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
     // The corners of the sectors around the area that touch it move with it, in this room and, where a portal opens, in the next one.
     private void RaiseSmoothly()
     {
-        (Room room, RectangleInt2 area, object argument) = Region(withBorder: false);
+        (Room room, RectangleInt2 area) = Region(withBorder: false);
         int amount = (random.Next(2) == 0 ? 1 : -1) * random.Next(1, 5) * Click;
 
         VectorInt2 first = room.SectorPos + area.Start;
         VectorInt2 last = room.SectorPos + area.End + new VectorInt2(1, 1);
 
         // An area of walls only smooths into the walls around it.
-        if (!Command(SectorCommandIds.Raise, new { room = Slot(room), area = argument, amount, smooth = true }) || !Sectors(room, area).Any(position => IsFloor(room, position)))
+        if (!Raise(room, area, amount, smooth: true, ArrowType.EntireFace) || !Sectors(room, area).Any(position => IsFloor(room, position)))
             return;
 
         foreach (VectorInt2 position in _expected.Keys.ToList())
@@ -374,6 +378,9 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
         }
     }
 
+    private bool Raise(Room room, RectangleInt2 area, int amount, bool smooth, ArrowType arrow)
+        => Command($"raise room {Slot(room)} at {area} by {amount}, {arrow}, smooth {smooth}", () => Sectoring.Raise(room, area, amount, SectorVerticalPart.QA, smooth, false, arrow));
+
     private static bool IsFloor(Room room, VectorInt2 position)
         => room.GetSectorTry(position - room.SectorPos)?.Type == SectorType.Floor;
 
@@ -387,9 +394,10 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
     }
 
     private void AddPortal()
+        => AddPortal(Any(), Any());
+
+    private void AddPortal(Room room, Room other)
     {
-        Room room = Any();
-        Room other = Any();
         RectangleInt2 shared = room.WorldArea.Intersect(other.WorldArea);
 
         if (room == other || shared.Width < 0 || shared.Height < 0)
@@ -404,25 +412,7 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
         else
             return;
 
-        _ = Command(SectorCommandIds.AddPortal, new { room = Slot(room), area = new { x0 = area.X0, z0 = area.Y0, x1 = area.X1, z1 = area.Y1 } });
-    }
-
-    private void ConnectRooms()
-    {
-        Room room = Any();
-        Room other = Any();
-
-        if (room != other)
-            _ = Command(BuildingCommandIds.ConnectRooms, new { from = Slot(room), to = Slot(other) });
-    }
-
-    private void BuildCorridor()
-    {
-        Room room = Any();
-        Room other = Any();
-
-        if (room != other)
-            _ = Command(BuildingCommandIds.Corridor, new { from = Slot(room), to = Slot(other), height = random.Next(3, 7) * Click });
+        _ = Command($"add a portal to room {Slot(room)} at {area}", () => Sectoring.AddPortal(room, area, null));
     }
 
     private void MoveAll()
@@ -436,7 +426,9 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
                 owners[position] = room;
         }
 
-        if (!Command(RoomCommandIds.Move, new { rooms = Rooms.Select(Slot).ToArray(), x = random.Next(-1, 2), y = random.Next(-4, 5) * Click, z = random.Next(-1, 2) }))
+        var delta = new VectorInt3(random.Next(-1, 2), random.Next(-4, 5) * Click, random.Next(-1, 2));
+
+        if (!Command($"move the rooms by {delta}", () => workspace.Get<RoomServices>().Move(Rooms, delta)))
             return;
 
         var moved = new Dictionary<VectorInt2, Ground>();
@@ -456,14 +448,17 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
         int[] sides = [0, 0, 0, 0];
         sides[random.Next(4)] = random.Next(-1, 2);
 
-        _ = Command(RoomCommandIds.Resize, new { room = Slot(room), west = sides[0], east = sides[1], south = sides[2], north = sides[3], useFloor = false, removeOutside = true });
+        RectangleInt2 area = RoomResize.NewArea(room.SectorSize, new RoomSides(sides[0], sides[1], sides[2], sides[3]));
+
+        if (area != room.LocalArea && area.Width >= 2 && area.Height >= 2)
+            _ = Command($"resize room {Slot(room)} to {area}", () => workspace.Get<RoomCropping>().Crop(room, area, false));
     }
 
     private void Split()
     {
-        (Room room, _, object argument) = Region(withBorder: false);
+        (Room room, RectangleInt2 area) = Region(withBorder: false);
 
-        _ = Command(RoomCommandIds.Split, new { room = Slot(room), area = argument });
+        _ = Command($"split room {Slot(room)} at {area}", () => _ = workspace.Get<RoomSplitting>().Split(room, area));
     }
 
     private void Merge()
@@ -471,18 +466,18 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
         Room room = Any();
 
         if (room.Portals.Select(static portal => portal.AdjoiningRoom).Distinct().FirstOrDefault() is { } other)
-            _ = Command(RoomCommandIds.Merge, new { rooms = new[] { Slot(room), Slot(other) } });
+            _ = Command($"merge room {Slot(room)} with room {Slot(other)}", () => workspace.Get<RoomMerging>().Merge([room, other], static _ => false, static (_, _) => false) is not null);
     }
 
     private void CreateAdjoining()
     {
         Room room = Any();
-        (string side, RectangleInt2 area) = random.Next(4) switch
+        (PortalDirection side, RectangleInt2 area) = random.Next(4) switch
         {
-            0 => ("left", new RectangleInt2(0, 1, 0, room.NumZSectors - 2)),
-            1 => ("right", new RectangleInt2(room.NumXSectors - 1, 1, room.NumXSectors - 1, room.NumZSectors - 2)),
-            2 => ("front", new RectangleInt2(1, room.NumZSectors - 1, room.NumXSectors - 2, room.NumZSectors - 1)),
-            _ => ("back", new RectangleInt2(1, 0, room.NumXSectors - 2, 0))
+            0 => (PortalDirection.WallNegativeX, new RectangleInt2(0, 1, 0, room.NumZSectors - 2)),
+            1 => (PortalDirection.WallPositiveX, new RectangleInt2(room.NumXSectors - 1, 1, room.NumXSectors - 1, room.NumZSectors - 2)),
+            2 => (PortalDirection.WallPositiveZ, new RectangleInt2(1, room.NumZSectors - 1, room.NumXSectors - 2, room.NumZSectors - 1)),
+            _ => (PortalDirection.WallNegativeZ, new RectangleInt2(1, 0, room.NumXSectors - 2, 0))
         };
 
         RectangleInt2 world = area + room.SectorPos;
@@ -490,24 +485,24 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
         // The new room lies in free space.
         RectangleInt2 taken = side switch
         {
-            "left" => new RectangleInt2(world.X0 - 3, world.Y0, world.X0, world.Y1),
-            "right" => new RectangleInt2(world.X1, world.Y0, world.X1 + 3, world.Y1),
-            "front" => new RectangleInt2(world.X0, world.Y1, world.X1, world.Y1 + 3),
+            PortalDirection.WallNegativeX => new RectangleInt2(world.X0 - 3, world.Y0, world.X0, world.Y1),
+            PortalDirection.WallPositiveX => new RectangleInt2(world.X1, world.Y0, world.X1 + 3, world.Y1),
+            PortalDirection.WallPositiveZ => new RectangleInt2(world.X0, world.Y1, world.X1, world.Y1 + 3),
             _ => new RectangleInt2(world.X0, world.Y0 - 3, world.X1, world.Y0)
         };
 
         if (Read().Keys.Any(taken.Contains))
             return;
 
-        _ = Command(RoomCommandIds.CreateAdjoining, new { room = Slot(room), side, area = new { x0 = area.X0, z0 = area.Y0, x1 = area.X1, z1 = area.Y1 }, depth = 4 });
+        _ = Command($"make a room beside room {Slot(room)} at {area}", () => _ = workspace.Get<AdjoiningRooms>().Make(room, new SectorSelection { Region = area }, side, true, 4));
     }
 
     private void Crop()
     {
-        (Room room, RectangleInt2 area, object argument) = Region(withBorder: true);
+        (Room room, RectangleInt2 area) = Region(withBorder: true);
 
         if (area.Width >= 2 && area.Height >= 2)
-            _ = Command(RoomCommandIds.Crop, new { room = Slot(room), area = argument, removeOutside = true });
+            _ = Command($"crop room {Slot(room)} to {area}", () => workspace.Get<RoomCropping>().Crop(room, area, false));
     }
 
     // The rooms turn round the middle of all of them, so the ground is compared as the set of its corners.
@@ -515,7 +510,14 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
     {
         Dictionary<Vector3, int> before = Points();
 
-        if (!Command(RoomCommandIds.Transform, new { rooms = Rooms.Select(Slot).ToArray(), transformation = new[] { "rotateClockwise", "mirrorX", "mirrorZ" }[random.Next(3)], removeOutsidePortals = true }))
+        RectTransformation transformation = new[]
+        {
+            new RectTransformation { QuadrantRotation = -1 },
+            new RectTransformation { MirrorX = true },
+            new RectTransformation { MirrorX = true, QuadrantRotation = 2 }
+        }[random.Next(3)];
+
+        if (!Command($"turn the rooms by {transformation.QuadrantRotation}, mirrored {transformation.MirrorX}", () => workspace.Get<RoomTransforms>().Transform(Rooms, transformation, static _ => true) is not null))
             return;
 
         if (!before.Values.Order().SequenceEqual(Points().Values.Order()) || !Heights(before).SequenceEqual(Heights(Points())))
@@ -543,23 +545,35 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
             return;
 
         _log.Add($"delete the {portal.Direction} portal of room {Slot(portal.Room)}");
-        portal.Room.RemoveObject(editor.Level, portal);
+        portal.Room.RemoveObject(workspace.Level, portal);
     }
 
     // The commands that work on the area only: the ground beside it stays.
     private void ShapeArea()
     {
-        (Room room, RectangleInt2 area, object argument) = Region(withBorder: true);
-        string id = new[] { SectorCommandIds.Average, SectorCommandIds.Flatten, SectorCommandIds.Realign, SectorCommandIds.ConvertToQuads, SectorCommandIds.Reset, SectorCommandIds.Randomize }[random.Next(6)];
+        (Room room, RectangleInt2 area) = Region(withBorder: true);
+        int seed = random.Next(100);
 
-        object arguments = id switch
+        int kind = random.Next(6);
+
+        bool isDone = Command($"shape the area {area} of room {Slot(room)} in the way {kind}", () =>
         {
-            SectorCommandIds.Randomize => new { room = Slot(room), area = argument, surface = "floor", direction = "up", seed = random.Next(100) },
-            SectorCommandIds.Reset => new { room = Slot(room), area = argument },
-            _ => new { room = Slot(room), area = argument, surface = "floor" }
-        };
+            switch (kind)
+            {
+                case 0: Sectoring.Average(room, area, SectorLayer.Floor, Click); break;
+                case 1: Sectoring.Flatten(room, area, SectorLayer.Floor); break;
+                case 2: Sectoring.Realign(room, area, SectorLayer.Floor, Click); break;
+                case 3: Sectoring.ConvertToQuads(room, area, SectorLayer.Floor, Click); break;
+                case 4: Sectoring.Reset(room, area); break;
+                default:
+                    // With a seed, so that a failure can be repeated.
+                    _ = workspace.Undo.RecordGeometry([room], () => SurfaceHeightEdits.SmoothRandom(room, area, 1.0f, SectorVerticalPart.QA, new Random(seed), Click));
+                    workspace.Get<RoomRebuild>().RebuildArea(room, area);
+                    break;
+            }
+        });
 
-        if (!Command(id, arguments))
+        if (!isDone)
             return;
 
         Dictionary<VectorInt2, Ground> after = Read();
@@ -571,10 +585,10 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
     // A border sector with a portal shows the floor of the next room, which moves with it.
     private void RaiseWithBorder()
     {
-        (Room room, RectangleInt2 area, object argument) = Region(withBorder: true);
+        (Room room, RectangleInt2 area) = Region(withBorder: true);
         int amount = random.Next(1, 5) * Click;
 
-        if (!Command(SectorCommandIds.Raise, new { room = Slot(room), area = argument, amount, arrow = "cornerNW" }))
+        if (!Raise(room, area, amount, smooth: false, ArrowType.CornerNW))
             return;
 
         foreach (VectorInt2 position in Sectors(room, area))
@@ -587,10 +601,10 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
     // Corners that meet in the world still meet after a smoothing, and ground that was level stays level.
     private void SmoothOut()
     {
-        (Room room, RectangleInt2 area, object argument) = Region(withBorder: false);
+        (Room room, RectangleInt2 area) = Region(withBorder: false);
         Dictionary<VectorInt2, Ground> before = Read();
 
-        if (!Command(SectorCommandIds.Smooth, new { room = Slot(room), area = argument, surface = "floor" }))
+        if (!Command($"smooth room {Slot(room)} at {area}", () => Sectoring.Smooth(room, area, SectorLayer.Floor, Click)))
             return;
 
         Dictionary<VectorInt2, Ground> after = Read();
@@ -607,9 +621,11 @@ internal sealed class PortalCornerWalk(Editor editor, GroupHostRig rig, Random r
 
     private void UndoAndRedo()
     {
-        if (rig.Run("edit.undo").Outcome != CommandRunOutcome.Completed)
+        if (!workspace.Undo.UndoPossible)
             return;
 
-        _ = rig.Run("edit.redo");
+        workspace.Undo.Undo();
+        workspace.Undo.Redo();
+        _log.Add("undo and redo");
     }
 }

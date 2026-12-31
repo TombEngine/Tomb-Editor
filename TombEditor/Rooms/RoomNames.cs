@@ -1,12 +1,14 @@
 #nullable enable
 
+using TombEditor.Documents;
 using TombLib.LevelData;
 
 namespace TombEditor.Rooms;
 
 /// <summary>The names of the rooms.</summary>
-/// <param name="editor">The editor whose level holds the rooms.</param>
-public sealed class RoomNames(Editor editor)
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+public sealed class RoomNames(ILevelDocument document, EditorUndoManager history)
 {
     /// <summary>Renames a room. The name that the room has is no undo step.</summary>
     /// <param name="room">The room.</param>
@@ -16,10 +18,12 @@ public sealed class RoomNames(Editor editor)
         if (room.Name == name)
             return;
 
-        editor.UndoManager.PushRoomNameChanged(room);
+        var undo = new RoomNameUndoInstance(history, room);
 
+        // The history of the level has the new name.
         room.Name = name;
-        editor.RoomPropertiesChange(room);
-        editor.RoomListChange();
+        history.Push(undo);
+        document.AnnounceRoomPropertiesChange(room);
+        document.AnnounceRoomListChange();
     }
 }

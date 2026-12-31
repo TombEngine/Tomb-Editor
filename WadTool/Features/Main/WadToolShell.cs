@@ -7,9 +7,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Wpf.Extensions;
 using WadTool.Documents;
 using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.History;
@@ -36,8 +38,8 @@ public enum WadObjectKind
 }
 
 /// <summary>
-/// What the main window does for the user, apart from the window itself: the operations of its menus, buttons and trees, and the operations that the commands of an agent run
-/// without a dialog. The menus, the keys and the commands all call these methods.
+/// What the main window does for the user, apart from the window itself: the operations of its menus, buttons and trees. The menus, the keys and the commands all call
+/// these methods.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -54,6 +56,8 @@ public enum WadObjectKind
 /// </remarks>
 public sealed class WadToolShell : IDisposable
 {
+    private const string NoDestinationObject = "No object of the destination wad is selected.";
+
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     private readonly WadToolSettingsSession _settings;
@@ -68,7 +72,7 @@ public sealed class WadToolShell : IDisposable
     private readonly IWadWorkspace _workspace;
     private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
-    private readonly UserRunActivity _activity;
+    private readonly MissingExtensionNotice? _missingExtensions;
     private bool _saveAsLatched;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
@@ -87,7 +91,7 @@ public sealed class WadToolShell : IDisposable
     /// </param>
     /// <param name="referenceLevel">The reference level, which the shell loads and unloads.</param>
     /// <param name="messenger">The messenger of WadTool, whose changes of the destination the availability of Save As follows.</param>
-    /// <param name="activity">Counts what the user is doing, which the agent bridge reads; the questions that the shell asks outside a command run are recorded in it.</param>
+    /// <param name="missingExtensions">Words the warning about data of extensions that do not run, or <see langword="null"/> without extensions.</param>
     public WadToolShell(
         WadToolSettingsSession settings,
         INotificationService notifications,
@@ -101,7 +105,7 @@ public sealed class WadToolShell : IDisposable
         IWadWorkspace workspace,
         IReferenceLevelService referenceLevel,
         IMessenger messenger,
-        UserRunActivity activity)
+        MissingExtensionNotice? missingExtensions = null)
     {
         _settings = settings;
         _notifications = notifications;
@@ -115,7 +119,7 @@ public sealed class WadToolShell : IDisposable
         _workspace = workspace;
         _referenceLevel = referenceLevel;
         _messenger = messenger;
-        _activity = activity;
+        _missingExtensions = missingExtensions;
 
         _messenger.Register<WadToolShell, WadSessionChangedMessage>(this, static (shell, _) => shell.UpdateSaveAsLatch());
         _messenger.Register<WadToolShell, WadChangedMessage>(this, static (shell, _) => shell.UpdateSaveAsLatch());
@@ -146,11 +150,8 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Asks what to do with unsaved changes before the destination is replaced or the program closes.</summary>
     /// <returns><see langword="false"/> when the user cancels, or asked for a save that did not happen (its file prompt was canceled or the write failed); otherwise <see langword="true"/>.</returns>
-    /// <remarks>The questions, and the save that the user asks for, are the user's work: the agent bridge refuses the runs of an agent while they are open.</remarks>
     public bool CanDiscardChanges()
     {
-        using var userRun = _activity.BeginUserRun();
-
         if (!CanSave || _workspace.Destination?.Wad is not { WadIsEmpty: false } wad)
             return true;
 
@@ -159,34 +160,40 @@ public sealed class WadToolShell : IDisposable
         if (choice == MessageBoxOutcome.Cancel)
             return false;
 
-        return choice != MessageBoxOutcome.Yes || SaveWad(wad, ask: false);
+        return choice != MessageBoxOutcome.Yes || SaveWad(wad, ask: false).IsDone;
     }
 
-    /// <summary>Makes a new destination wad of the game version that the user chooses, after the user decided what happens to the unsaved changes of the old one.</summary>
-    public void NewWad()
+    /// <summary>Makes a new destination wad, after the user decided what happens to the unsaved changes of the old one.</summary>
+    /// <param name="version">The game version, or <see langword="null"/> to ask the user with the New window.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd NewWad(TRVersion.Game? version = null)
     {
-        if (CanDiscardChanges() && _filePrompts.PickNewWadGameVersion() is { } gameVersion)
-            _files.CreateNew(gameVersion, discardUnsavedChanges: true);
+        if (!CanDiscardChanges() || (version ?? _filePrompts.PickNewWadGameVersion()) is not { } gameVersion)
+            return CommandEnd.Cancelled;
+
+        _files.CreateNew(gameVersion);
+
+        return CommandEnd.Done;
     }
 
     /// <summary>Opens a wad as the destination, after the user decided what happens to the unsaved changes of the old one.</summary>
     /// <param name="path">The wad to open, or <see langword="null"/> to ask the user with the file dialog.</param>
-    public void OpenDestination(string? path = null)
-    {
-        if (CanDiscardChanges())
-            Open(WadArea.Destination, path);
-    }
+    /// <returns>How it ended.</returns>
+    public CommandEnd OpenDestination(string? path = null)
+        => CanDiscardChanges() ? Open(WadArea.Destination, path) : CommandEnd.Cancelled;
 
     /// <summary>Opens a wad as the source.</summary>
     /// <param name="path">The wad to open, or <see langword="null"/> to ask the user with the file dialog.</param>
-    public void OpenSource(string? path = null)
+    /// <returns>How it ended.</returns>
+    public CommandEnd OpenSource(string? path = null)
         => Open(WadArea.Source, path);
 
     /// <summary>Loads a wad file into a role without asking about the wad it replaces: a load that fails or that the user cancels is told and changes nothing.</summary>
     /// <param name="area">The role.</param>
     /// <param name="path">The file: a wad2, a legacy wad or a level of the classic games.</param>
-    /// <remarks>A legacy wad asks for the files it misses while it loads; a wad2 of a newer version of WadTool loads with a warning that data was lost, and so does a wad2 that is damaged.</remarks>
-    public void Load(WadArea area, string path)
+    /// <returns>How it ended.</returns>
+    /// <remarks>A legacy wad asks for the files it misses while it loads; a wad2 of a newer version of WadTool loads with a warning that data was lost, and so does a wad2 that is damaged. A destination with data of extensions that do not run loads with a warning that names them; a source is never saved, so there is nothing to warn of.</remarks>
+    public CommandEnd Load(WadArea area, string path)
     {
         Wad2 wad;
 
@@ -194,57 +201,92 @@ public sealed class WadToolShell : IDisposable
         {
             wad = _files.Read(path, _filePrompts.LoadQuestions);
 
-            if (wad.HasUnknownData)
-                _notifications.Notify("Loaded wad2 is of newer version.\nSome data was lost. Don't save this wad2 and use newest version of Wad Tool.", PopupType.Warning);
-            else if (wad.HasDamagedData)
-                _notifications.Notify("Parts of this wad2 are damaged and could not be read.\nIf you save it over its file, they are lost for good. Save it under another name and keep the original file.", PopupType.Warning);
+            string?[] warnings =
+            [
+                wad.HasUnknownData ? "Loaded wad2 is of newer version.\nSome data was lost. Don't save this wad2 and use newest version of Wad Tool."
+                    : wad.HasDamagedData ? "Parts of this wad2 are damaged and could not be read.\nIf you save it over its file, they are lost for good. Save it under another name and keep the original file."
+                    : null,
+                area is WadArea.Destination ? _missingExtensions?.Describe(path, wad.ExtensionParts.Parts.Select(static part => (part.Id, part.Name))) : null
+            ];
+
+            // One popup takes the place of another.
+            if (string.Join("\n\n", warnings.OfType<string>()) is { Length: > 0 } warning)
+                _notifications.Notify(warning, PopupType.Warning);
         }
         catch (OperationCanceledException)
         {
-            return;
+            return CommandEnd.Cancelled;
         }
         catch (Exception exc)
         {
             s_logger.Info(exc, "Unable to load " + (area == WadArea.Destination ? "destination" : "source") + " file from '" + path + "'.");
-            _notifications.Notify("Loading the file failed! \n" + exc.Message, PopupType.Error);
-            return;
+
+            return Fail("Loading the file failed! \n" + exc.Message);
         }
 
         _files.Install(area, wad, path);
+
+        return CommandEnd.Done;
     }
 
     // Opens a wad in a role, asking for the file when none is given.
-    private void Open(WadArea area, string? path)
+    private CommandEnd Open(WadArea area, string? path)
     {
         if (string.IsNullOrWhiteSpace(path))
             path = _filePrompts.PickWadToOpen(_workspace.Get(area)?.Wad.FileName, area == WadArea.Destination);
 
-        if (path is not null)
-            Load(area, path);
+        return path is null ? CommandEnd.Cancelled : Load(area, path);
     }
 
     /// <summary>Saves the destination wad.</summary>
     /// <param name="saveAs"><see langword="true"/> to ask for the file even when the wad has one.</param>
-    public void Save(bool saveAs)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Save(bool saveAs)
         => SaveWad(_workspace.Destination?.Wad, saveAs);
+
+    /// <summary>Saves the destination wad to a file without asking for one. A save that fails is not shown: the caller tells it.</summary>
+    /// <param name="path">The file, which is replaced when it exists.</param>
+    /// <returns>How it ended.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    public CommandEnd SaveTo(string path)
+        => Write(RequireDestination().Wad, path);
+
+    /// <summary>Closes a wad, so none is open in its role. The user decides first what happens to unsaved changes of the destination.</summary>
+    /// <param name="area">The role.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd Close(WadArea area)
+    {
+        if (area is WadArea.Destination && !CanDiscardChanges())
+            return CommandEnd.Cancelled;
+
+        _files.Replace(area, null);
+
+        return CommandEnd.Done;
+    }
 
     /// <summary>Clears the list of the recent wads.</summary>
     public void ClearRecentFiles()
         => _settings.ClearRecentFiles();
 
     /// <summary>Closes the main window, which asks about unsaved changes.</summary>
-    public void Exit()
-        => _dialogs.RequestClose();
+    /// <returns>How it ended.</returns>
+    public CommandEnd Exit()
+        => CommandEnd.FromWindow(_dialogs.RequestClose());
 
     /// <summary>Loads the reference level, which is remembered for the next start.</summary>
     /// <param name="path">The project to load, or <see langword="null"/> to ask the user with the file dialog.</param>
-    public void LoadReference(string? path = null)
+    /// <returns>How it ended; a file that cannot be read throws.</returns>
+    public CommandEnd LoadReference(string? path = null)
     {
         if (string.IsNullOrWhiteSpace(path))
             path = _filePrompts.PickReferenceLevel();
 
-        if (!string.IsNullOrEmpty(path))
-            _referenceLevel.Load(path);
+        if (string.IsNullOrEmpty(path))
+            return CommandEnd.Cancelled;
+
+        _referenceLevel.Load(path);
+
+        return CommandEnd.Done;
     }
 
     /// <summary>
@@ -272,13 +314,11 @@ public sealed class WadToolShell : IDisposable
 
     /// <summary>Creates a new object in a slot that the user chooses, and selects it.</summary>
     /// <param name="kind">The kind of the object.</param>
-    public void CreateObject(WadObjectKind kind)
+    /// <returns>How it ended.</returns>
+    public CommandEnd CreateObject(WadObjectKind kind)
     {
         if (_workspace.Destination?.Wad is not { } wad)
-        {
-            _notifications.Notify("You must have a destination wad opened.", PopupType.Error);
-            return;
-        }
+            return Refuse("You must have a destination wad opened.");
 
         IWadObjectId initial = kind switch
         {
@@ -288,16 +328,15 @@ public sealed class WadToolShell : IDisposable
         };
 
         if (_objectPrompts.PickSlot(wad, initial, null, null) is not { } id)
-            return;
+            return CommandEnd.Cancelled;
 
         if (wad.Contains(id))
-        {
-            _notifications.Notify("The slot " + id.ToString(wad.GameVersion) + " is already occupied.", PopupType.Error);
-            return;
-        }
+            return Refuse("The slot " + id.ToString(wad.GameVersion) + " is already occupied.");
 
         _content.CreateObject(id);
         _dialogs.SelectInDestinationTree([id]);
+
+        return CommandEnd.Done;
     }
 
     /// <summary>Opens the editor of the selected object: the animation, static or sprite sequence editor.</summary>
@@ -308,32 +347,54 @@ public sealed class WadToolShell : IDisposable
     /// into the object whenever the user accepts the window and have no flag of an edit that is reliable enough to skip that write, so an accepted window without an edit ends the history
     /// too: a barrier that was not needed costs a few steps, and a barrier that was missed would cost an object.
     /// </remarks>
-    public void EditObject()
-        => RunUnrecorded("BarrierEditObject", _editors.EditObject);
+    /// <returns>How it ended.</returns>
+    public CommandEnd EditObject()
+    {
+        if (_workspace.MainSelection is not { WadArea: WadArea.Destination } selection || _workspace.Destination?.Wad.TryGet(selection.Id) is null)
+            return CommandEnd.NotPossible(NoDestinationObject);
+
+        return CommandEnd.FromWindow(RunUnrecorded("BarrierEditObject", _editors.EditObject));
+    }
 
     /// <summary>Opens the skeleton editor for the selected moveable.</summary>
-    public void EditSkeleton()
-        => RunUnrecorded("BarrierEditSkeleton", _editors.EditSkeleton);
+    /// <returns>How it ended.</returns>
+    public CommandEnd EditSkeleton()
+    {
+        if (_workspace.MainSelection is not { WadArea: WadArea.Destination, Id: WadMoveableId } || _workspace.Destination is null)
+            return CommandEnd.NotPossible(NoDestinationObject);
+
+        return CommandEnd.FromWindow(RunUnrecorded("BarrierEditSkeleton", _editors.EditSkeleton));
+    }
 
     /// <summary>Opens the Lua properties of the destination wad.</summary>
     /// <param name="focusSelected"><see langword="true"/> to start on the selected object.</param>
-    public void EditProperties(bool focusSelected)
+    /// <returns>How it ended.</returns>
+    public CommandEnd EditProperties(bool focusSelected)
     {
         var focus = focusSelected && _workspace.MainSelection?.Id is { } selectedId ? _workspace.Destination?.Wad.TryGet(selectedId)?.Id : null;
 
-        RunUnrecorded("BarrierEditProperties", () => LuaPropertiesLaunch.EditLuaProperties(_workspace.Destination, _notifications, _dialogs.Owner, focus));
+        if (_workspace.Destination is null)
+            return Refuse("No destination wad is loaded.", PopupType.Info);
+
+        return CommandEnd.FromWindow(RunUnrecorded("BarrierEditProperties", () => LuaPropertiesLaunch.EditLuaProperties(_workspace.Destination, _dialogs.Owner, focus)));
     }
 
     /// <summary>Opens the mesh editor on the selected object.</summary>
     public void ShowMeshEditor()
-        => RunUnrecorded("BarrierEditMeshes", () => _editors.ShowMeshEditor(_workspace.MainSelection?.Id));
+        => ShowMeshEditor(_workspace.MainSelection?.Id);
 
     /// <summary>Opens the mesh editor on the first object of the destination wad (the item of the Debug menu).</summary>
     public void ShowDebugMeshEditor()
-    {
-        using var userRun = _activity.BeginUserRun();
+        => ShowMeshEditor(null);
 
-        RunUnrecorded("BarrierEditMeshes", () => _editors.ShowMeshEditor(null));
+    private void ShowMeshEditor(IWadObjectId? focus)
+    {
+        RunUnrecorded("BarrierEditMeshes", () =>
+        {
+            _editors.ShowMeshEditor(focus);
+
+            return true;
+        });
     }
 
     /// <summary>Opens the editor of the animated textures.</summary>
@@ -343,80 +404,89 @@ public sealed class WadToolShell : IDisposable
     public void ShowAnimatedTextures()
         => _dialogs.ShowAnimatedTextures();
 
+    /// <summary>Asks how and where to write the selected moveable to a 3D file, and writes it.</summary>
+    /// <returns>How it ended.</returns>
+    public CommandEnd ExportModel()
+        => _dialogs.ExportModel();
+
+    /// <summary>Asks for the factors of the selected moveable or static of the destination, and resizes it.</summary>
+    /// <returns>How it ended.</returns>
+    public CommandEnd ResizeModel()
+        => _dialogs.ResizeModel();
+
     /// <summary>Opens the dialog of the options; an editor opened later reads the depth of its undo stack from them.</summary>
-    public void ShowOptions()
-        => _dialogs.ShowOptions();
+    /// <returns>How it ended.</returns>
+    public CommandEnd ShowOptions()
+        => CommandEnd.FromWindow(_dialogs.ShowOptions());
 
     /// <summary>Opens the About window.</summary>
     public void ShowAbout()
         => _dialogs.ShowAbout();
 
     /// <summary>Asks for a new slot for the selected object of the destination and moves it there; the selection moves with it.</summary>
-    public void ChangeSlot()
+    /// <returns>How it ended.</returns>
+    public CommandEnd ChangeSlot()
     {
         if (_workspace.MainSelection is { WadArea: WadArea.Source })
-            return;
+            return CommandEnd.NotPossible(NoDestinationObject);
 
         var wad = _workspace.Destination?.Wad;
 
         if (_workspace.MainSelection?.Id is not { } selectedId || wad?.TryGet(selectedId) is not { } wadObject)
-        {
-            _notifications.Notify("You must have an object selected", PopupType.Error);
-            return;
-        }
+            return Refuse("You must have an object selected");
 
         var newId = _objectPrompts.PickSlot(wad, wadObject.Id, null, null);
 
         if (newId is null || newId.Equals(wadObject.Id))
-            return;
+            return CommandEnd.Cancelled;
 
         if (wad.Contains(newId))
-        {
-            _notifications.Notify("The slot " + newId.ToString(wad.GameVersion) + " is already occupied.", PopupType.Error);
-            return;
-        }
+            return Refuse("The slot " + newId.ToString(wad.GameVersion) + " is already occupied.");
 
         AssignId(wadObject.Id, newId);
         _dialogs.SelectInDestinationTree([newId]);
+
+        return CommandEnd.Done;
     }
 
     /// <summary>Deletes the objects that are selected in the destination tree, after the user confirms, and clears the main selection.</summary>
     /// <remarks>The key Delete and the button of the toolbar are this operation.</remarks>
-    public void DeleteSelected()
+    /// <returns>How it ended.</returns>
+    public CommandEnd DeleteSelected()
     {
         var ids = WadTreeSelection.ObjectsOf(_workspace, WadArea.Destination);
 
         if (ids.Count == 0 || _workspace.Destination is null)
-            return;
+            return CommandEnd.NotPossible(NoDestinationObject);
 
         if (!_objectPrompts.ConfirmDeleteObjects(ids.Count))
-            return;
+            return CommandEnd.Cancelled;
 
         RemoveObjects(ids);
+
+        return CommandEnd.Done;
     }
 
     /// <summary>Copies the objects that are selected in the source tree into the destination wad.</summary>
     /// <param name="otherSlot"><see langword="true"/> to ask for a slot for every object.</param>
-    public void CopyFromSource(bool otherSlot)
+    /// <returns>How it ended.</returns>
+    public CommandEnd CopyFromSource(bool otherSlot)
     {
-        var result = CopyObjects(WadTreeSelection.ObjectsOf(_workspace, WadArea.Source), otherSlot, out bool failed);
+        var result = CopyObjects(WadTreeSelection.ObjectsOf(_workspace, WadArea.Source), otherSlot, out var end);
 
         // The popup of the main window shows the last message, so the error that stopped the copy is the one that stays.
-        if (failed)
-            return;
+        if (end == CommandEnd.Cancelled)
+            _notifications.Notify("No objects were copied.", PopupType.Info);
 
         if (result is null)
-        {
-            _notifications.Notify("No objects were copied.", PopupType.Info);
-        }
-        else if (result.Count > 0)
-        {
-            _dialogs.SelectInDestinationTree(result);
-        }
-        else
-        {
-            _notifications.Notify("No objects were copied because they are already in different slots.", PopupType.Warning);
-        }
+            return end;
+
+        if (result.Count == 0)
+            return Refuse("No objects were copied because they are already in different slots.", PopupType.Warning);
+
+        _dialogs.SelectInDestinationTree(result);
+
+        return CommandEnd.Done;
     }
 
     /// <summary>
@@ -433,20 +503,20 @@ public sealed class WadToolShell : IDisposable
     public IReadOnlyList<IWadObjectId>? CopyObjects(IReadOnlyList<IWadObjectId> ids, bool otherSlot)
         => CopyObjects(ids, otherSlot, out _);
 
-    // The copy of CopyObjects; failed tells that the copy stopped on an error that the user was told about.
-    private IReadOnlyList<IWadObjectId>? CopyObjects(IReadOnlyList<IWadObjectId> ids, bool otherSlot, out bool failed)
+    // The copy of CopyObjects; end tells how it ended.
+    private IReadOnlyList<IWadObjectId>? CopyObjects(IReadOnlyList<IWadObjectId> ids, bool otherSlot, out CommandEnd end)
     {
-        failed = false;
-
         if (_workspace.Destination?.Wad is not { } destination || _workspace.Source?.Wad is not { } source || ids.Count == 0)
         {
-            _notifications.Notify("You must have two wads loaded and at least one source object selected.", PopupType.Error);
-            failed = true;
+            end = Refuse("You must have two wads loaded and at least one source object selected.");
             return null;
         }
 
         if (CopyQuestions.AskSlots(source, destination, ids, otherSlot, _objectPrompts) is not { } requests)
+        {
+            end = CommandEnd.Cancelled;
             return null;
+        }
 
         CopyPlan plan;
 
@@ -458,8 +528,7 @@ public sealed class WadToolShell : IDisposable
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
             s_logger.Warn(exception, "The copy of objects was not possible.");
-            _notifications.Notify("Nothing was copied. " + exception.Message, PopupType.Error);
-            failed = true;
+            end = Fail("Nothing was copied. " + exception.Message);
             return null;
         }
 
@@ -468,37 +537,65 @@ public sealed class WadToolShell : IDisposable
         _content.RunCopy(WadArea.Source, plan, useReferenceLara);
         _notifications.Notify((ids.Count == 1 ? "Object" : "Objects") + " successfully copied.", PopupType.Info);
 
+        end = CommandEnd.Done;
+
         return [.. plan.Items.Select(static item => item.To)];
     }
 
     /// <summary>Converts the destination wad to the newer engine format, saves it under a name that the user chooses and opens it, after the user decided what happens to the unsaved changes of the older one.</summary>
-    public void ConvertToTombEngine()
+    /// <returns>How it ended.</returns>
+    public CommandEnd ConvertToTombEngine()
     {
         var destination = _workspace.Destination?.Wad ?? throw new InvalidOperationException("No destination wad is open.");
 
-        if (DescribeConversionLosses(destination) is { } losses && !_objectPrompts.ConfirmConversionLosses(losses))
-            return;
+        var losses = WadEngineConversion.FindLosses(destination);
 
-        // The converted wad takes the place of the older one, whose changes would be gone with it. A wad of an older format has no file to save to, which is no change of the user.
-        if (WadDocumentState.Of(_workspace.Destination).HasUnsavedChanges && !CanDiscardChanges())
-            return;
+        if (!losses.IsEmpty && !_objectPrompts.ConfirmConversionLosses(AskAboutLosses(destination, losses)))
+            return CommandEnd.Cancelled;
 
-        var converted = WadEngineConversion.ToTombEngine(_workspace.Destination.Wad, _referenceWad.Path);
+        if (Convert() is not { } converted)
+            return CommandEnd.Cancelled;
 
         // A wad without a file is read back as the destination when it is saved.
-        if (SaveWad(converted, ask: true))
+        var saved = SaveWad(converted, ask: true);
+
+        if (saved.IsDone)
             _notifications.Notify("Destination wad was converted and saved to " + converted.FileName + ".", PopupType.Info);
+
+        return saved;
     }
 
-    // The question about what the converted wad does not hold any more, or null when it holds everything.
-    private static string? DescribeConversionLosses(Wad2 wad)
+    /// <summary>
+    /// Converts the destination wad to the newer engine format, saves it to a file and opens it, after the user decided what happens to the unsaved changes of the older one. What the conversion loses is not
+    /// asked, and a save that fails is not shown: the caller tells both.
+    /// </summary>
+    /// <param name="path">The file, which is replaced when it exists, unless it is the one of the older wad.</param>
+    /// <returns>How it ended.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    public CommandEnd ConvertToTombEngine(string path)
+    {
+        _ = RequireDestination();
+
+        if (Convert() is not { } converted)
+            return CommandEnd.Cancelled;
+
+        // The user can have saved the older wad to this file just now.
+        return WadFileService.IsOwnFile(_workspace.Destination!.Wad, path) ? CommandEnd.NotPossible("The older wad has this file.") : Write(converted, path);
+    }
+
+    // Makes the converted wad, or null when the user keeps the older one. It takes the place of the older one, whose changes would be gone with it. A wad of an older format has no file to save to, which is no
+    // change of the user.
+    private Wad2? Convert()
+        => WadDocumentState.Of(_workspace.Destination!).HasUnsavedChanges && !CanDiscardChanges() ? null : WadEngineConversion.ToTombEngine(_workspace.Destination!.Wad, _referenceWad.Path);
+
+    // The question about what the converted wad does not hold any more.
+    private static string AskAboutLosses(Wad2 wad, WadConversionLosses conversion)
     {
         const int maxNames = 10;
 
-        var plan = WadEngineConversion.Plan(wad);
         var losses = new List<string>();
 
-        void Add(string reason, IEnumerable<IWadObjectId> ids)
+        void Add(string reason, IReadOnlyList<IWadObjectId> ids)
         {
             string[] names = [.. ids.Select(id => id.ToString(wad.GameVersion))];
 
@@ -506,52 +603,76 @@ public sealed class WadToolShell : IDisposable
                 losses.Add(reason + ": " + string.Join(", ", names.Take(maxNames)) + (names.Length > maxNames ? " and " + (names.Length - maxNames) + " more" : string.Empty));
         }
 
-        Add("No slot in Tomb Engine", plan.Where(static item => item.To is null).Select(static item => item.From));
-        Add("Another object takes the same slot", WadEngineConversion.FindOverwritten(plan));
+        Add("No slot in Tomb Engine", conversion.WithoutSlot);
+        Add("Another object takes the same slot", conversion.Overwritten);
 
-        if (wad.AnimatedTextureSets.Count > 0)
-            losses.Add("The animated texture sets (" + wad.AnimatedTextureSets.Count + ")");
+        if (conversion.AnimatedTextures > 0)
+            losses.Add("The animated texture sets (" + conversion.AnimatedTextures + ")");
 
-        if (!string.IsNullOrEmpty(wad.UserNotes))
+        if (conversion.Notes)
             losses.Add("The notes of the wad");
 
-        return losses.Count == 0 ? null : "The converted wad will not hold:\n\n" + string.Join("\n", losses) + "\n\nDo you want to convert it anyway?";
+        return "The converted wad will not hold:\n\n" + string.Join("\n", losses) + "\n\nDo you want to convert it anyway?";
     }
 
     // Saves a wad to its file with the wad2 extension, or to a file that the user chooses, through the file service. Tells the user what failed; the details are in the log.
-    private bool SaveWad(Wad2? wad, bool ask)
+    private CommandEnd SaveWad(Wad2? wad, bool ask)
     {
         if (wad is null)
-        {
-            _notifications.Notify("You have no wad opened. Nothing to save.", PopupType.Warning);
-            return false;
-        }
+            return Refuse("You have no wad opened. Nothing to save.", PopupType.Warning);
 
         string? outPath = string.IsNullOrWhiteSpace(wad.FileName) ? wad.FileName : Path.ChangeExtension(wad.FileName, "wad2");
 
         if (ask || string.IsNullOrWhiteSpace(outPath))
         {
             if (_filePrompts.PickWadToSave(outPath) is not { } pickedPath)
-                return false;
+                return CommandEnd.Cancelled;
 
             outPath = pickedPath;
         }
 
+        var end = Write(wad, outPath);
+
+        if (end is { IsDone: false, Reason: { } reason } && end != CommandEnd.Cancelled)
+            _filePrompts.ShowSaveError(outPath, reason);
+
+        return end;
+    }
+
+    // Writes a wad to a file, after the question about a file that something else has changed.
+    private CommandEnd Write(Wad2 wad, string path)
+    {
         try
         {
-            if (WadFileService.IsOwnFileChanged(wad, outPath) && !_filePrompts.ConfirmReplaceChangedFile(outPath))
-                return false;
+            if (WadFileService.IsOwnFileChanged(wad, path) && !_filePrompts.ConfirmReplaceChangedFile(path))
+                return CommandEnd.Cancelled;
 
-            _files.Write(wad, outPath);
+            _files.Write(wad, path);
         }
         catch (Exception exc)
         {
-            s_logger.Warn(exc, "Unable to save to '" + outPath + "'");
-            _filePrompts.ShowSaveError(outPath, exc.Message);
-            return false;
+            s_logger.Warn(exc, "Unable to save to '" + path + "'");
+
+            return CommandEnd.Failed(exc.Message);
         }
 
-        return true;
+        return CommandEnd.Done;
+    }
+
+    // Tells the user what is missing for the operation.
+    private CommandEnd Refuse(string message, PopupType type = PopupType.Error)
+    {
+        _notifications.Notify(message, type);
+
+        return CommandEnd.NotPossible(message);
+    }
+
+    // Tells the user what went wrong.
+    private CommandEnd Fail(string message)
+    {
+        _notifications.Notify(message, PopupType.Error);
+
+        return CommandEnd.Failed(message);
     }
 
     // Operations without a dialog.
@@ -632,7 +753,7 @@ public sealed class WadToolShell : IDisposable
         {
             WadObjectOperations.RemoveObjects(wad, objects);
 
-            // The selection goes only when it names one of the objects that left; another object, or the source tree, stays selected (what an agent removes does not move the user's selection).
+            // The selection goes only when it names one of the objects that left; another object, or the source tree, stays selected.
             if (_workspace.MainSelection is { WadArea: WadArea.Destination } selection && objects.Contains(selection.Id))
                 _workspace.MainSelection = null;
 
@@ -673,13 +794,8 @@ public sealed class WadToolShell : IDisposable
     }
 
     // An editor or a dialog of the wad that runs while no destination is open has no history to end.
-    private void RunUnrecorded(string barrier, Action operation)
-    {
-        if (_workspace.Destination is { } destination)
-            WadHistory.Of(destination).RunUnrecorded(barrier, operation);
-        else
-            operation();
-    }
+    private bool RunUnrecorded(string barrier, Func<bool> operation)
+        => _workspace.Destination is { } destination ? WadHistory.Of(destination).RunUnrecorded(barrier, operation) : operation();
 
     private static int Changed(WadDocumentState document, int count)
     {

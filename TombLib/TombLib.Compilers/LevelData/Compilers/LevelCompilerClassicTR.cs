@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
+using TombLib.IO;
 using TombLib.LevelData.Cameras;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Engines;
@@ -307,31 +308,17 @@ namespace TombLib.LevelData.Compilers
             _moveablesTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
             _aiObjectsTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
 
-            bool laraPlaced = false;
+            var placedMoveables = new PlacedMoveables(_level.Settings, _progressReporter);
 
             MissingStatics.Report(_level.Settings, _sortedRooms.Where(room => room != null), _progressReporter);
+            HighStaticSlots.Report(_level, _sortedRooms.Where(room => room != null), _progressReporter);
 
             foreach (var room in _sortedRooms.Where(room => room != null))
                 foreach (var instance in room.Objects.OfType<MoveableInstance>())
                 {
-                    var wadMoveable = _level.Settings.WadTryGetMoveable(instance.WadObjectId);
+                    WadMoveable wadMoveable = placedMoveables.Take(instance);
                     if (wadMoveable == null)
-                    {
-                        _progressReporter.ReportWarn("Moveable '" + instance + "' was not included in the level because it is missing the *.wad file.");
                         continue;
-                    }
-
-                    // Keep track on Lara count, since more than 1 Lara causes engine to crash.
-                    if (wadMoveable.Id.TypeId == 0)
-                    {
-                        if (laraPlaced)
-                        {
-                            _progressReporter.ReportWarn("Extra Lara was found and removed from room " + instance.Room + " to prevent crashes. Please use only one Lara in level.");
-                            continue;
-                        }
-                        else
-                            laraPlaced = true;
-                    }
 
                     Vector3 position = instance.Room.WorldPos + instance.Position;
                     double angle = Math.Round(instance.RotationY * (65536.0 / 360.0));
@@ -368,11 +355,13 @@ namespace TombLib.LevelData.Compilers
                         if (!instance.CanBeColored())
                             instanceColor = Vector3.One;
 
-                        // Calculate TR color
-                        ushort color = instanceColor.Equals(Vector3.One) ? (ushort)0xFFFF : PackLightColor(instanceColor, _level.Settings).Item2;
-
                         // Substitute ID is needed to convert visible menu items to pick-up sprites in TR1-2
                         var realID = TrCatalog.GetSubstituteID(_level.Settings.GameVersion, instance.WadObjectId.TypeId);
+
+                        // Calculate TR color. TR1 takes the mark for no tint as a light when it draws a sprite, and then reads before its light table.
+                        bool isUntinted = instanceColor.Equals(Vector3.One);
+                        bool needsLight = _level.Settings.Engine.Objects.NeedsLightForSpritePickups && realID != instance.WadObjectId.TypeId;
+                        ushort color = isUntinted && !needsLight ? (ushort)0xFFFF : PackLightColor(instanceColor, _level.Settings).Item2;
 
                         _items.Add(new tr_item
                         {

@@ -8,7 +8,7 @@ using TombLib.Wad.Catalog;
 namespace TombLib.Tests.LevelData.RoomEditing;
 
 /// <summary>
-/// The rules of the Resize room window that <c>rooms.resize</c> shares: the new area from the moves of the four sides, how far a side may move while the side across moves, and the
+/// The rules of the Resize room window: the new area from the moves of the four sides, how far a side may move while the side across moves, and the
 /// largest size of a room with and without oversized rooms.
 /// </summary>
 [TestClass]
@@ -32,8 +32,6 @@ public class RoomResizeTests
         RectangleInt2 area = RoomResize.NewArea(new VectorInt2(5, 6), default);
 
         Assert.AreEqual(new RectangleInt2(0, 0, 4, 5), area);
-        Assert.IsTrue(default(RoomSides).IsNone);
-        Assert.IsFalse(new RoomSides(0, 0, 0, 1).IsNone);
     }
 
     [TestMethod]
@@ -88,15 +86,46 @@ public class RoomResizeTests
     }
 
     [TestMethod]
-    [DataRow(0, true, DisplayName = "The wall of the portal stays, which counts as removed")]
-    [DataRow(1, false, DisplayName = "The wall of the portal moves outwards")]
-    public void APortalInAWallCountsUnlessTheRoomGrowsThere(int grow, bool removes)
+    [DataRow(-1, true, DisplayName = "The wall of the portal moves inwards")]
+    [DataRow(0, false, DisplayName = "The wall of the portal stays")]
+    [DataRow(1, true, DisplayName = "The wall of the portal moves outwards")]
+    public void APortalInAWallGoesWhenItsWallMoves(int grow, bool removes)
     {
         Room room = CreateRoom();
 
         AddPortal(room, new VectorInt3(8, 0, 0), new RectangleInt2(9, 1, 9, 8), PortalDirection.WallPositiveX);
 
-        Assert.AreEqual(removes, RoomResize.RemovesPortalsOrTriggers(room, new RectangleInt2(0, 0, 9 + grow, 9)));
+        var area = new RectangleInt2(0, 0, 9 + grow, 9);
+
+        Assert.AreEqual(removes, RoomResize.RemovesPortalsOrTriggers(room, area));
+
+        RoomArea.Resize(room, room.Level, area);
+
+        Assert.AreEqual(!removes, room.Portals.Any());
+    }
+
+    [TestMethod]
+    [DataRow(PortalDirection.WallNegativeX)]
+    [DataRow(PortalDirection.WallPositiveX)]
+    [DataRow(PortalDirection.WallNegativeZ)]
+    [DataRow(PortalDirection.WallPositiveZ)]
+    public void ARoomThatGrowsKeepsOnlyThePortalsInTheWallsThatStay(PortalDirection grown)
+    {
+        Room room = CreateRoom();
+
+        AddPortal(room, new VectorInt3(-8, 0, 0), new RectangleInt2(0, 1, 0, 8), PortalDirection.WallNegativeX);
+        AddPortal(room, new VectorInt3(8, 0, 0), new RectangleInt2(9, 1, 9, 8), PortalDirection.WallPositiveX);
+        AddPortal(room, new VectorInt3(0, 0, -8), new RectangleInt2(1, 0, 8, 0), PortalDirection.WallNegativeZ);
+        AddPortal(room, new VectorInt3(0, 0, 8), new RectangleInt2(1, 9, 8, 9), PortalDirection.WallPositiveZ);
+
+        int Growth(PortalDirection side) => grown == side ? 2 : 0;
+
+        RoomArea.Resize(room, room.Level, RoomResize.NewArea(room.SectorSize, new RoomSides(
+            Growth(PortalDirection.WallNegativeX), Growth(PortalDirection.WallPositiveX), Growth(PortalDirection.WallNegativeZ), Growth(PortalDirection.WallPositiveZ))));
+
+        PortalDirection[] expected = [.. new[] { PortalDirection.WallNegativeX, PortalDirection.WallPositiveX, PortalDirection.WallNegativeZ, PortalDirection.WallPositiveZ }.Where(side => side != grown)];
+
+        CollectionAssert.AreEquivalent(expected, room.Portals.Select(static portal => portal.Direction).ToArray());
     }
 
     private static Room CreateRoom()
@@ -110,7 +139,7 @@ public class RoomResizeTests
     {
         var neighbor = new Room(room.Level, 10, 10, Vector3.One) { Position = position };
 
-        room.Level.Rooms[1] = neighbor;
+        room.Level.Rooms[Array.IndexOf(room.Level.Rooms, null)] = neighbor;
         room.AddObject(room.Level, new PortalInstance(area, direction, neighbor));
     }
 }

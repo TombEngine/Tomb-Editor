@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿#nullable enable
+
+using System.Collections.Generic;
 using System.Numerics;
 using TombLib.Utils;
 
@@ -18,6 +20,12 @@ namespace TombLib.GeometryIO
 
         /// <summary>Gets or sets a value indicating whether the normals come from the file. When they do not, they were calculated on import.</summary>
         public bool HasFileNormals { get; set; }
+
+        /// <summary>
+        /// Gets or sets the first mesh of the object in the file that this mesh is a part of, or <see langword="null"/> for the first mesh itself. An object has several meshes when it has several
+        /// materials, or faces with three and with four corners.
+        /// </summary>
+        public IOMesh? PartOf { get; set; }
 
         public IOMesh(string name)
         {

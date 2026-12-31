@@ -3,17 +3,18 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 
 namespace DarkUI.WPF.CustomControls;
 
 /// <summary>
 /// Moves the keyboard focus from a search box into the list that it filters: to the selected row, or to the first row, which is selected then, when no row that the list shows is
-/// selected. An empty list does not take the focus.
+/// selected. An empty list does not take the focus. A list of controls that takes no focus itself gives it to its first control.
 /// </summary>
 internal static class ListEntry
 {
     /// <summary>Enters a list.</summary>
-    /// <param name="list">A list box, a tab control, a data grid, a tree view, or another control, which only takes the focus.</param>
+    /// <param name="list">A list box, a tab control, a data grid, a tree view, or another control, which only takes the focus or gives it to its first control.</param>
     public static void Enter(FrameworkElement list)
     {
         switch (list)
@@ -31,7 +32,9 @@ internal static class ListEntry
                 break;
 
             default:
-                _ = list.Focus();
+                if (!list.Focus())
+                    _ = list.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+
                 break;
         }
     }

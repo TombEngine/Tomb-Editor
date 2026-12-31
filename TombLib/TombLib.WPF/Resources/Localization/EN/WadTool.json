@@ -58,6 +58,35 @@
         "LegacyEngineWarningTitle": "Warning",
         "LegacyEngineWarningMessage": "Make sure you know what you are doing.\nThis action may break compatibility with legacy engines!"
     },
+    "ExportModel": {
+        "Title": "Export 3D model",
+        "Format": "Format:",
+        "FormatTooltip": "glTF is recommended: most 3D programs, Blender too, read it with the animations and textures.",
+        "Animations": "Animations:",
+        "AllAnimations": "All animations ({0})",
+        "SelectedAnimations": "Selected animations ({0})",
+        "NoAnimations": "No animations",
+        "Scale": "Scale:",
+        "ScaleTooltip": "At normal scale, one sector is one unit in the 3D program.\nImport the animations again with the preset of the same scale.",
+        "Export": "Export...",
+        "MsgExported": "Exported the model to {0}.",
+        "MsgExportedWithAnimations": "Exported the model to {0}.\nAnimations: {1}."
+    },
+    "ResizeModel": {
+        "Title": "Resize object",
+        "Hint": "Counted from the original size: 2 is twice as large, 0.5 is half as large.",
+        "Width": "Width (X):",
+        "Height": "Height (Y):",
+        "Depth": "Depth (Z):",
+        "KeepProportions": "Keep proportions",
+        "Movement": "Resize the movement of the animations",
+        "MovementTooltip": "Speeds, jumps and position changes follow the new size, so that the feet do not slide.\nLeave it off for Lara, whose moves fit the sectors of a level, and for whatever else must move as far as before.",
+        "Size": "Size: {0} x {1} x {2}\nNew size: {3} x {4} x {5}",
+        "SizeWithOriginal": "Original size: {6} x {7} x {8}\nSize: {0} x {1} x {2}\nNew size: {3} x {4} x {5}",
+        "Reset": "Reset",
+        "ResetTooltip": "Sets all factors to 1, the original size.",
+        "Resize": "Resize"
+    },
     "BlendCurveEditor": {
         "Title": "Blend curve",
         "Preset": "Preset:",
@@ -134,9 +163,8 @@
         "Tab_FileTypes": "File types",
         "Group_FileTypes": "Programs that open the file types",
         "Opt_FileTypes": "File type associations (.prj2, .wad2, .trproj)",
-        "Tab_Agents": "Agents",
-        "Group_Agents": "Agents (MCP)",
-        "Opt_Agents": "Agents",
+        "Tab_Extensions": "Extensions",
+        "Opt_Extensions": "Extensions",
         "Group_Editing": "Editing",
         "Group_UserInterface": "User interface",
         "Group_System": "System",
@@ -228,7 +256,10 @@
         "Copy": "Copy",
         "Paste": "Paste",
         "Import": "Import...",
+        "ImportFrames": "Import frames only...",
+        "ImportFramesTooltip": "Replaces the frames of the current animation with those of a file.\nIts name, state, speeds, state changes, commands and links stay.",
         "Export": "Export...",
+        "ExportModel": "Export 3D model with animations...",
         "Batch": "Batch",
         "ExportSelected": "Export selected...",
         "ExportAll": "Export all...",
@@ -270,6 +301,7 @@
         "ResetLayout": "Reset layout",
         "SaveAllChanges": "Save all changes (Ctrl+S)",
         "ResetCamera": "Reset camera",
+        "ArrowsFollowObject": "Point the arrows of the root the way it is turned, instead of along the grid.",
         "Anims": "Anims:",
         "AddAnimation": "Add animation",
         "CutAnimation": "Cut animation",
@@ -351,6 +383,8 @@
         "NewStatic": "New static",
         "NewSpriteSequence": "New sprite sequence",
         "Selection": "_Selection",
+        "ExportModel": "Export 3D model...",
+        "ResizeModel": "Resize...",
         "Lighting": "Lighting",
         "ConvertToStatic": "Convert to static",
         "ConvertToDynamic": "Convert to dynamic",
@@ -359,6 +393,7 @@
         "ConvertToUVMapped": "Convert to UV-mapped",
         "ConsolidateTextures": "Consolidate textures",
         "Tools": "_Tools",
+        "Extensions": "E_xtensions",
         "AnimatedTextures": "Animated textures",
         "MeshEditor": "Mesh editor",
         "PropertyEditor": "Property editor",
@@ -393,6 +428,16 @@
         "AddObject": "Add object",
         "CopySelectedObjectsToDestination2": "Copy selected objects to destination wad, choosing the slot",
         "AddObjectToDifferentSlot": "Add object to different slot"
+    },
+    "ObjectMenu": {
+        "EditAnimations": "Edit animations...",
+        "EditSkeleton": "Edit skeleton...",
+        "EditMeshes": "Edit meshes...",
+        "EditObject": "Edit object...",
+        "EditMesh": "Edit mesh...",
+        "EditProperties": "Edit properties...",
+        "ChangeSlot": "Change slot...",
+        "DeleteObject": "Delete object"
     },
     "MeshEditor": {
         "OK": "OK",
@@ -480,7 +525,8 @@
         "Materials": "Materials",
         "EditMaterials": "Edit materials",
         "AnimatedTextures": "Animated textures",
-        "EditAnimatedTextureSets": "Edit animated texture sets"
+        "EditAnimatedTextureSets": "Edit animated texture sets",
+        "MsgUnsavedChanges": "You have unsaved changes. Do you want to save changes to current mesh?"
     },
     "StaticEditor": {
         "Import": "Import",
@@ -494,6 +540,9 @@
         "Translation": "Translation",
         "Rotation": "Rotation",
         "Scale": "Scale",
+        "KeepProportions": "Keep proportions",
+        "ArrowsFollowObject": "Point the arrows the way the static is turned, instead of along the grid.",
+        "KeepProportionsTooltip": "Turn it off to scale the static along one axis with the handle of that axis.",
         "VisibilityBox": "Visibility box",
         "Clear": "Clear",
         "Calculate": "Calculate",
@@ -571,6 +620,15 @@
         "ReplaceModelTooltip": "Replace all meshes in skeleton from single 3D model",
         "ClearSkinTooltip": "Remove skinned mesh",
         "AddSkinTooltip": "Add skinned mesh"
+    },
+    "AnimationBoxes": {
+        "MsgOldMesh": "The collision boxes in the animations of {0} are still those of the old mesh and do not fit the new one.\nThe game collides with these boxes, and puts a pickup down by them.\nTo renew them, open the animation editor and use \"{2}\" in the \"{1}\" panel for each animation."
+    },
+    "CopyObjects": {
+        "NoCounterpart": "{0} has no counterpart in {1}. Choose the slot that it goes to, or cancel to copy nothing."
+    },
+    "UnsavedChanges": {
+        "Caption": "Confirm"
     },
     "WadFiles": {
         "ChangedFileCaption": "File has changed",

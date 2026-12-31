@@ -12,8 +12,6 @@ internal static class TombLibLayerExceptions
         // Core files that still name level types.
         new("Utils/IDialogDescription.cs", "The unloadable-file dialog descriptions name level resources; they move to LevelData, the handler interfaces stay.",
             "TombLib.LevelData.LevelSettings", "TombLib.LevelData.LevelTexture", "TombLib.LevelData.ReferencedSoundCatalog", "TombLib.LevelData.ReferencedWad"),
-        new("Utils/RectTransformation.cs", "TransformValueQuad takes a dictionary keyed by sector faces; it becomes an extension method in LevelData.",
-            "TombLib.LevelData.SectorEnums.SectorFace"),
         new("Utils/ScriptingUtils.cs",
             "The visual scripting node parser shares the file with the Lua syntax helpers; the Lua part stays, the rest moves to LevelData.",
             "TombLib.LevelData.EventType", "TombLib.LevelData.VisualScripting.ArgumentLayout", "TombLib.LevelData.VisualScripting.ArgumentType",
@@ -48,8 +46,6 @@ internal static class TombLibLayerExceptions
     public static readonly IReadOnlyList<PlatformException> Platform =
     [
         new(PlatformApi.SystemDrawing, "Decodes and encodes images through GDI+.", "Utils/ImageC.cs"),
-        new(PlatformApi.SystemDrawing, "The octree quantizer reads pixels through GDI+ bitmaps.", "Utils/ImageQuantizer.cs"),
-        new(PlatformApi.SystemDrawing, "The TR1 to TR3 palette is quantized through a bitmap.", "LevelData/Compilers/Textures.cs"),
         new(PlatformApi.SystemDrawing, "Animated UV textures are resampled with GDI+ bicubic filtering, which compiled levels depend on byte for byte.",
             "LevelData/Compilers/Util/ScrollingPicture.cs"),
         new(PlatformApi.SystemDrawing, "A debug build draws the texture atlas to an image.", "LevelData/Compilers/TombEngine/Textures.cs"),

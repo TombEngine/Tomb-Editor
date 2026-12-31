@@ -42,14 +42,14 @@ internal static class ClassicFloorData
     {
         var build = typeof(LevelCompilerClassicTR).GetMethod("BuildFloorDataForSector", Flags)
             ?? throw new InvalidOperationException("BuildFloorDataForSector was not found; the test has to follow the change.");
-        var shapeType = typeof(LevelCompilerClassicTR).Assembly.GetType("TombLib.LevelData.Compilers.Collision.RoomSectorShape")
+        var shapeType = typeof(Room).Assembly.GetType("TombLib.LevelData.SectorCollision.RoomSectorShape")
             ?? throw new InvalidOperationException("RoomSectorShape was not found; the test has to follow the change.");
-        var rules = typeof(LevelCompilerClassicTR).Assembly.GetType("TombLib.LevelData.Compilers.Collision.SectorShapeRules")
+        var rules = typeof(Room).Assembly.GetType("TombLib.LevelData.SectorCollision.SectorShapeRules")
             ?.GetProperty("Classic", BindingFlags.Static | BindingFlags.Public)?.GetValue(null)
             ?? throw new InvalidOperationException("The classic shape rules were not found; the test has to follow the change.");
         var sector = room.Sectors[position.X, position.Y];
-        var floor = Activator.CreateInstance(shapeType, sector, true, Room.RoomConnectionType.NoPortal, false, rules);
-        var ceiling = Activator.CreateInstance(shapeType, sector, false, Room.RoomConnectionType.NoPortal, false, rules);
+        var floor = Activator.CreateInstance(shapeType, sector, true, RoomConnectionType.NoPortal, false, rules);
+        var ceiling = Activator.CreateInstance(shapeType, sector, false, RoomConnectionType.NoPortal, false, rules);
         var words = new List<ushort>();
         var pluginBytes = new List<byte>();
 

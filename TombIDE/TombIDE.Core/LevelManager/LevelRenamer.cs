@@ -53,9 +53,16 @@ public sealed class LevelRenamer : ILevelRenamer
 		if (folderChanged && project.IsExternal(Path.GetFullPath(level.Directory)))
 			throw new LevelOperationException(LevelProblem.ExternalFolder, level.Directory, "The folder of an external level cannot be renamed.");
 
+		if (folderChanged && LevelRemovalPlan.FindOtherLevel(project, level) is { } inside)
+			throw new LevelOperationException(LevelProblem.FolderShared, inside, "The level " + inside + " is in the folder " + level.Directory + " too, so the folder is not renamed.");
+
 		// A folder that only differs in case from the old one is the old one: it is renamed, not refused.
 		if (folderChanged && !string.Equals(newFolder, level.Directory, StringComparison.OrdinalIgnoreCase) && (Directory.Exists(newFolder) || File.Exists(newFolder)))
 			throw new LevelOperationException(LevelProblem.FolderExists, newFolder, "A folder with the name " + newName + " is already in " + parent + ".");
+
+		// The folder of another level can be missing for now, such as one on a drive that is not there.
+		if (folderChanged && LevelRecords.IndexOfFolder(project.Document, project.Root, newFolder) is >= 0 and int taken && taken != index)
+			throw new LevelOperationException(LevelProblem.AlreadyListed, newFolder, "The project lists a level in " + newFolder + " already.");
 
 		if (nameChanged && project.Document.Levels.Where((_, other) => other != index).Any(other => string.Equals(other.Name, newName, StringComparison.OrdinalIgnoreCase)))
 			throw new LevelOperationException(LevelProblem.NameInUse, newName, "The project has a level called " + newName + " already.");
@@ -80,7 +87,7 @@ public sealed class LevelRenamer : ILevelRenamer
 				currentProject,
 				current =>
 				{
-					int position = LevelRecords.IndexOfFolder(current, project.Root, Path.GetFullPath(level.Directory));
+					int position = LevelRecords.IndexOfFolder(current, project.Root, Path.GetFullPath(level.Directory), level.Name);
 
 					if (position < 0)
 						throw new LevelOperationException(LevelProblem.NotListed, level.Directory, "The project does not list the level in " + level.Directory + ".");
@@ -88,15 +95,15 @@ public sealed class LevelRenamer : ILevelRenamer
 					if (nameChanged && current.Levels.Where((_, other) => other != position).Any(other => string.Equals(other.Name, newName, StringComparison.OrdinalIgnoreCase)))
 						throw new LevelOperationException(LevelProblem.NameInUse, newName, "The project has a level called " + newName + " already.");
 
+					if (folderChanged && LevelRecords.IndexOfFolder(current, project.Root, newFolder) is >= 0 and int listed && listed != position)
+						throw new LevelOperationException(LevelProblem.AlreadyListed, newFolder, "The project lists a level in " + newFolder + " already.");
+
 					return current with { Levels = [.. current.Levels.Select((existing, other) => other == position ? existing with { Name = renamed.Name, Folder = renamed.Folder } : existing)] };
 				},
 				cancellationToken).ConfigureAwait(false);
 
-			int written = LevelRecords.IndexOfFolder(document, project.Root, folder);
+			int written = LevelRecords.IndexOfFolder(document, project.Root, folder, newName);
 			LevelEntry result = written >= 0 ? document.Levels[written] : renamed;
-
-			// The level file in the folder names the level too (the older releases read it, and the scan of the levels folder does).
-			TryWriteLevelFile(folder, newName, result.StartupFile);
 
 			Project changed = currentProject().WithDocument(document);
 
@@ -123,18 +130,6 @@ public sealed class LevelRenamer : ILevelRenamer
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			throw new LevelOperationException(LevelProblem.FolderLocked, oldFolder, "The level folder cannot be renamed (a file in it is in use?): " + exception.Message, exception);
-		}
-	}
-
-	private static void TryWriteLevelFile(string folder, string name, string? startupFile)
-	{
-		try
-		{
-			LevelRecords.WriteLevelFile(folder, name, startupFile);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			// The project file has the new name; the level file only helps the releases that read it.
 		}
 	}
 }

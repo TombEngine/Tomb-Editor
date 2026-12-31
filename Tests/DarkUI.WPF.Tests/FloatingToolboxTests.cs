@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -5,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Tests.Infrastructure;
@@ -178,6 +180,60 @@ public class FloatingToolboxTests
 
         return null;
     }
+
+    [TestMethod]
+    public void AChangeOfTheScale_OpensTheToolboxAgain()
+        => Run((owner, toolbox) =>
+        {
+            int openings = 0;
+
+            toolbox.IsShown = true;
+            ElementKit.Settle();
+            toolbox.Opened += (_, _) => openings++;
+            RaiseDpiChanged(owner);
+            ElementKit.Settle();
+
+            Assert.AreEqual(1, openings, "A popup takes the scale of the screen when it opens.");
+            AssertOverItsWindow(owner, toolbox);
+
+            toolbox.IsShown = false;
+            RaiseDpiChanged(owner);
+            ElementKit.Settle();
+
+            Assert.IsFalse(toolbox.IsOpen);
+        });
+
+    [TestMethod]
+    public void AMenuWithIconsThatOpensForTheFirstTime_LeavesTheToolboxOpen()
+        => Run((owner, toolbox) =>
+        {
+            var picture = new WriteableBitmap(16, 16, 96.0, 96.0, PixelFormats.Bgra32, null);
+            var menu = new MenuItem { Header = "File", Items = { new MenuItem { Header = "New", Icon = new Image { Source = picture } } } };
+            int events = 0;
+            int openings = 0;
+
+            ((Border)owner.Content).Child = new Menu { Items = { menu } };
+            toolbox.IsShown = true;
+            ElementKit.Settle();
+            owner.DpiChanged += (_, _) => events++;
+            toolbox.Opened += (_, _) => openings++;
+            menu.IsSubmenuOpen = true;
+            ElementKit.Settle();
+
+            Assert.IsTrue(events > 0, "The icon tells the window about a scale.");
+            Assert.AreEqual(0, openings, "It was not closed and opened again.");
+            AssertOverItsWindow(owner, toolbox);
+
+            menu.IsSubmenuOpen = false;
+        });
+
+    private static void RaiseDpiChanged(Window window)
+        => window.RaiseEvent((DpiChangedEventArgs)Activator.CreateInstance(
+            typeof(DpiChangedEventArgs),
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            null,
+            [new DpiScale(1.0, 1.0), new DpiScale(1.5, 1.5), Window.DpiChangedEvent, window],
+            null)!);
 
     private static void Run(Action<Window, FloatingToolbox> test) => DarkUiTestHost.Run(() =>
     {

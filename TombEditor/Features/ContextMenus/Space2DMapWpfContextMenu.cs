@@ -4,29 +4,35 @@ using static TombEditor.Features.ContextMenus.WpfContextMenuHelper;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
-using TombLib;
+using TombEditor.Commands.CopyPaste;
+using TombEditor.ExtensionHosting;
+using TombEditor.Extensions;
+using TombLib.LevelData;
 using TombLib.Services;
-using TombLib.Utils;
 
 namespace TombEditor.Features.ContextMenus;
 
-internal static class Space2DMapWpfContextMenu
+/// <summary>The menu of the free space of the 2D map and of the rooms that are not selected.</summary>
+/// <param name="clipboard">The rooms of the clipboard.</param>
+/// <param name="extensions">Adds the commands of the extensions, or <see langword="null"/> without them.</param>
+internal sealed class Space2DMapWpfContextMenu(RoomClipboard clipboard, ExtensionMenuItems? extensions = null)
 {
-    public static ContextMenu Show(Editor editor, IWindowOwner owner,
-                                   Vector2 position, UIElement? target)
+    /// <summary>Shows the menu at the pointer.</summary>
+    /// <param name="owner">The window that owns the dialogs.</param>
+    /// <param name="position">The place in the map that was clicked, in sectors.</param>
+    /// <param name="room">The room that was clicked, or <see langword="null"/>.</param>
+    /// <param name="target">The view that was clicked.</param>
+    /// <returns>The menu.</returns>
+    public ContextMenu Show(IWindowOwner owner, Vector2 position, Room? room, UIElement? target)
     {
         var menu = new ContextMenu();
 
         menu.Items.Add(Item("Paste rooms", "General/paste",
-            () =>
-            {
-                var data = ClipboardHelper.Get<RoomClipboardData>();
-                if (data == null)
-                    editor.SendMessage("Clipboard contains no room data.", PopupType.Error);
-                else
-                    data.Paste(owner, editor, VectorInt2.FromRounded(position - data.DropPosition));
-            },
+            () => clipboard.Paste(owner, position),
             enabled: ClipboardHelper.Contains<RoomClipboardData>()));
+
+        if (room is not null)
+            extensions?.AddTo(menu, LevelMenus.Room, new ClickedPart(room));
 
         Open(menu, target);
         return menu;

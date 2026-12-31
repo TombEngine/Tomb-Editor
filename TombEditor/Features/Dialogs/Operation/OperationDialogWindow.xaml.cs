@@ -7,6 +7,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Shell;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Operation;
@@ -41,7 +42,7 @@ public partial class OperationDialogWindow : DialogView
 
         var text = string.Join(Environment.NewLine, lines.Select(line => line.Text));
         if (text.Length > 0)
-            System.Windows.Clipboard.SetText(text);
+            ClipboardText.TrySetText(text);
 
         e.Handled = true;
     }

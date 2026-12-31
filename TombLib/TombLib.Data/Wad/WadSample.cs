@@ -425,6 +425,7 @@ namespace TombLib.Wad
                 catch (Exception exc)
                 {
                     logger.Warn(exc, "Unable to read file '" + samples[i].FileName + "' from provided location.");
+                    reporter?.ReportWarn("Sample " + samples[i].FileName + " could not be read, so it is silent in the level: " + exc.Message);
                 }
 
                 loadedSamples.Add(i, currentSample);

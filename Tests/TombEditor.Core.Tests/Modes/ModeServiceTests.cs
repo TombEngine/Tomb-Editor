@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using TombEditor.Composition;
+using TombEditor.ExtensionHosting;
+using TombEditor.Extensions;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Selection;
@@ -159,6 +161,38 @@ public sealed class ModeServiceTests
 
         Assert.AreEqual(SectorSelection.None, seen);
         Assert.AreEqual(new ToolState(EditorToolType.Group, false, PaintGridSize.Grid2x2), rig.Settings.Get(UiStateSettings.LastTexturingTool));
+    }
+
+    [TestMethod]
+    public void AToolOfAnExtension_IsATool_ThatNoSettingsRememberOrReplace_AndAnotherModeLeaves()
+    {
+        using var rig = new Rig();
+        List<ToolChangedMessage> changes = rig.Record<ToolChangedMessage>();
+        var tool = new ExtensionTool("Test", "Test", new LevelTool("Paint", "Paint", static _ => Task.CompletedTask));
+
+        rig.Modes.SwitchMode(EditorMode.FaceEdit);
+        rig.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection });
+        rig.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Brush });
+        rig.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection });
+        changes.Clear();
+
+        rig.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection, ExtensionTool = tool });
+        rig.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection, ExtensionTool = tool });
+        Assert.AreEqual(1, changes.Count);
+
+        rig.Messenger.Send(new SettingsAppliedMessage(UpdateKeyboardShortcuts: false, UpdateLayout: false, UpdateToolbarLayout: false));
+        Assert.AreSame(tool, rig.Modes.Tool.ExtensionTool);
+
+        rig.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection });
+        Assert.IsNull(rig.Modes.Tool.ExtensionTool);
+        Assert.AreEqual(2, changes.Count);
+
+        rig.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Brush });
+        rig.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection, ExtensionTool = tool });
+        rig.Modes.SwitchMode(EditorMode.Geometry);
+        Assert.IsNull(rig.Modes.Tool.ExtensionTool);
+        rig.Modes.SwitchMode(EditorMode.FaceEdit);
+        Assert.AreEqual((EditorToolType.Brush, null), (rig.Modes.Tool.Tool, rig.Modes.Tool.ExtensionTool));
     }
 
     [TestMethod]

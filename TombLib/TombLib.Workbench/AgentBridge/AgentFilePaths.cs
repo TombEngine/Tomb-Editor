@@ -42,21 +42,6 @@ public static class AgentFilePaths
         return fullPath;
     }
 
-    /// <summary>Checks that a path is a full path to a folder that exists.</summary>
-    /// <param name="path">The path that the agent gave.</param>
-    /// <param name="what">What the folder is, for the message, for example <c>sample folder</c>.</param>
-    /// <returns>The full path.</returns>
-    /// <exception cref="CommandInvalidArgumentsException">The path is empty or relative, or names no folder.</exception>
-    public static string RequireExistingFolder(string? path, string what)
-    {
-        string fullPath = RequireFullPath(path, what, extension: null);
-
-        if (!Directory.Exists(fullPath))
-            throw new CommandInvalidArgumentsException("The " + what + " does not exist: \"" + fullPath + "\".");
-
-        return fullPath;
-    }
-
     /// <summary>Checks that a file may be written: it does not exist, or the agent said to replace it.</summary>
     /// <param name="fullPath">The full path.</param>
     /// <param name="overwrite">Whether an existing file may be replaced, the argument <c>overwrite</c> of the command.</param>
@@ -65,20 +50,6 @@ public static class AgentFilePaths
     {
         if (!overwrite && File.Exists(fullPath))
             throw new CommandInvalidArgumentsException("The file already exists: \"" + fullPath + "\". Give overwrite to replace it.");
-    }
-
-    /// <summary>Tells whether two full paths name the same file, in the way the file system of the platform compares names.</summary>
-    /// <param name="first">The first full path, or <see langword="null"/>.</param>
-    /// <param name="second">The second full path, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when both are given and name the same file.</returns>
-    public static bool AreSameFile(string? first, string? second)
-    {
-        if (first is null || second is null)
-            return false;
-
-        StringComparison comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-
-        return string.Equals(Path.GetFullPath(first), Path.GetFullPath(second), comparison);
     }
 
     private static string RequireFullPath(string? path, string what, string? extension)

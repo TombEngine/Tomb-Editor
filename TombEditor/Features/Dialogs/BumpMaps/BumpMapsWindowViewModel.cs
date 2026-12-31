@@ -8,12 +8,14 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using TombEditor.Controls;
+using TombEditor.Documents;
+using TombEditor.Sessions;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.BumpMaps;
@@ -22,9 +24,10 @@ namespace TombEditor.Features.Dialogs.BumpMaps;
 /// The Bump maps window: assigns bump mapping levels to the squares of the textures of the level, or a custom bump file to a texture, which the level shows at
 /// once. The changes of one opening of the window are one undo step, pushed when the window closes, whatever the way, and only when they changed anything.
 /// </summary>
-public partial class BumpMapsWindowViewModel : DialogViewModel
+internal partial class BumpMapsWindowViewModel : DialogViewModel
 {
-    private readonly Editor _editor;
+    private readonly LevelSession _session;
+    private readonly ILevelDocument _document;
     private readonly TextureTileMapsUndoStep _undoStep;
     private readonly IDialogService _dialogService;
     private readonly IMessageService _messageService;
@@ -39,6 +42,9 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
 
     [ObservableProperty] private BumpMappingLevel _selectedLevel = BumpMappingLevel.None;
 
+    /// <summary>Gets what the texture map of the window reads.</summary>
+    public TextureMapSource MapSource { get; }
+
     public ObservableCollection<LevelTexture> Textures { get; } = new();
     public IReadOnlyList<BumpMappingLevel> Levels { get; }
 
@@ -49,7 +55,7 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
     public bool IsAssignEnabled => SelectedTexture is not null && !IsCustomMapped;
 
     public string CustomPathText => SelectedTexture is { } t && !string.IsNullOrEmpty(t.BumpPath)
-        ? _editor.Level.Settings.MakeAbsolute(t.BumpPath) ?? string.Empty
+        ? _session.Level.Settings.MakeAbsolute(t.BumpPath) ?? string.Empty
         : _localizationService["NoCustomFile"];
 
     public event EventHandler<LevelTexture?>? RequestResetVisibleTexture;
@@ -60,21 +66,26 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
     public Func<TextureArea>? MapSelectionProvider { get; set; }
 
     public BumpMapsWindowViewModel(
-        LevelTexture? texture,
-        Editor? editor = null,
-        IDialogService? dialogService = null,
-        IMessageService? messageService = null,
-        ILocalizationService? localizationService = null)
+        LevelSession session,
+        ILevelDocument document,
+        EditorUndoManager undo,
+        TextureMapSource mapSource,
+        IDialogService dialogService,
+        IMessageService messageService,
+        ILocalizationService localizationService,
+        LevelTexture? texture = null)
     {
-        _editor = editor ?? Editor.Instance;
-        _undoStep = new TextureTileMapsUndoStep(_editor.UndoManager);
-        _dialogService = ServiceLocator.ResolveService(dialogService);
-        _messageService = ServiceLocator.ResolveService(messageService);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _session = session;
+        _document = document;
+        _undoStep = new TextureTileMapsUndoStep(undo);
+        MapSource = mapSource;
+        _dialogService = dialogService;
+        _messageService = messageService;
+        _localizationService = localizationService.WithKeysFor(this);
 
         Levels = Enum.GetValues<BumpMappingLevel>().ToList();
 
-        foreach (var tex in _editor.Level.Settings.Textures)
+        foreach (var tex in _session.Level.Settings.Textures)
             Textures.Add(tex);
 
         _selectedTexture = texture ?? Textures.FirstOrDefault();
@@ -103,7 +114,7 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
         OnPropertyChanged(nameof(IsCustomMapped));
         OnPropertyChanged(nameof(CustomPathText));
         OnPropertyChanged(nameof(IsAssignEnabled));
-        _editor.BumpmapsChange();
+        _document.AnnounceBumpmapsChange();
     }
 
     // The path of the picked file, relative to the level where it can be; empty when the user picks none or the image does not have the size of the texture.
@@ -113,7 +124,7 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
         {
             Title = _localizationService["BrowseCustomTitle"],
             Filters = FilePickerFilter.Parse(ImageC.FileExtensions.GetFilter()),
-            InitialFolderPath = string.IsNullOrWhiteSpace(texture.Path) ? null : _editor.Level.Settings.MakeAbsolute(texture.Path) ?? texture.Path
+            InitialFolderPath = string.IsNullOrWhiteSpace(texture.Path) ? null : _session.Level.Settings.MakeAbsolute(texture.Path) ?? texture.Path
         };
 
         var picked = await _dialogService.PickOpenFilesAsync(this, options);
@@ -127,7 +138,7 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
             return string.Empty;
         }
 
-        return _editor.Level.Settings.MakeRelative(fileName, VariableType.LevelDirectory);
+        return _session.Level.Settings.MakeRelative(fileName, VariableType.LevelDirectory);
     }
 
     [RelayCommand]
@@ -144,7 +155,7 @@ public partial class BumpMapsWindowViewModel : DialogViewModel
         TextureTileMaps.SetBumpMappingLevels(texture, TextureTileRange.Of(selected, LevelTexture.BumpMappingGranularity), SelectedLevel);
 
         RequestInvalidate?.Invoke(this, EventArgs.Empty);
-        _editor.BumpmapsChange();
+        _document.AnnounceBumpmapsChange();
     }
 
     [RelayCommand]

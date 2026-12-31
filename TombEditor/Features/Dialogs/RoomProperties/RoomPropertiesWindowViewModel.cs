@@ -7,107 +7,81 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Notifications;
+using TombEditor.Rooms;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.RoomProperties;
 
-public partial class RoomPropertiesWindowViewModel : DialogViewModel, IDisposable
+internal partial class RoomPropertiesWindowViewModel : DialogViewModel, IDisposable
 {
-    public partial class PropertyRow : ObservableObject
+    /// <summary>What the window offers under one caption.</summary>
+    /// <param name="names">The names of the properties that have the caption, which are copied together.</param>
+    /// <param name="displayName">The caption.</param>
+    public partial class PropertyRow(IReadOnlyList<string> names, string displayName) : ObservableObject
     {
         [ObservableProperty] private bool _replace;
-        public string Name { get; init; } = string.Empty;
-        public string DisplayName { get; init; } = string.Empty;
+        public IReadOnlyList<string> Names { get; } = names;
+        public string DisplayName { get; } = displayName;
     }
 
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<RoomPropertyCopy> _copy;
+    private readonly INotificationService _notifications;
     private readonly ILocalizationService _localizationService;
 
     public ObservableCollection<PropertyRow> Rows { get; } = new();
 
     public RoomPropertiesWindowViewModel(
-        Editor? editor = null,
-        ILocalizationService? localizationService = null)
+        ViewMessages messages,
+        ICurrent<ISelectionService> selection,
+        ICurrent<RoomPropertyCopy> copy,
+        INotificationService notifications,
+        ILocalizationService localizationService)
     {
-        _editor = editor ?? Editor.Instance;
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _messages = messages;
+        _selection = selection;
+        _copy = copy;
+        _notifications = notifications;
+        _localizationService = localizationService.WithKeysFor(this);
 
-        // Collect every property of RoomProperties exactly once (by DisplayName).
-        var seen = new HashSet<string>();
-        foreach (PropertyDescriptor p in TypeDescriptor.GetProperties(typeof(TombLib.LevelData.RoomProperties)))
+        foreach (IGrouping<string, PropertyDescriptor> caption in TypeDescriptor.GetProperties(typeof(TombLib.LevelData.RoomProperties)).Cast<PropertyDescriptor>().GroupBy(static p => p.DisplayName))
         {
-            if (!seen.Add(p.DisplayName))
-                continue;
-
-            var row = new PropertyRow { Name = p.Name, DisplayName = p.DisplayName };
+            var row = new PropertyRow([.. caption.Select(static p => p.Name)], caption.Key);
             row.PropertyChanged += OnRowChanged;
             Rows.Add(row);
         }
 
-        _editor.EditorEventRaised += OnEditorEvent;
+        messages.For(this)
+            .On<RoomSelectionChangedMessage>(static (window, _) => window.Refresh())
+            .On<RoomListChangedMessage>(static (window, _) => window.Refresh())
+            .On<LevelOpenedMessage>(static (window, _) => window.Refresh());
+
         Refresh();
     }
 
     private void OnRowChanged(object? sender, PropertyChangedEventArgs e) => Refresh();
 
-    private void OnEditorEvent(IEditorEvent obj)
-    {
-        if (obj is Editor.SelectedRoomChangedEvent
-            || obj is Editor.SelectedRoomsChangedEvent
-            || obj is Editor.RoomListChangedEvent
-            || obj is Editor.LevelChangedEvent)
-        {
-            Refresh();
-        }
-    }
-
     private void Refresh()
         => ApplyCommand.NotifyCanExecuteChanged();
 
     private bool CanApply
-        => Rows.Any(r => r.Replace) && _editor.SelectedRooms.Count > 1;
+        => Rows.Any(r => r.Replace) && _selection.Value.Rooms.Count > 1;
 
     [RelayCommand(CanExecute = nameof(CanApply))]
     private void Apply()
     {
-        var undoList = new List<UndoRedoInstance>();
-        var propInfo = typeof(TombLib.LevelData.RoomProperties).GetProperties();
-        var curr = _editor.SelectedRoom;
+        ISelectionService selection = _selection.Value;
 
-        foreach (var r in _editor.SelectedRooms.Skip(1))
-        {
-            undoList.Add(new RoomPropertyUndoInstance(_editor.UndoManager, r));
-
-            // Clone so reference-type properties (e.g. room tags) don't get aliased across rooms.
-            var newProp = curr.Properties.Clone();
-
-            foreach (var row in Rows)
-            {
-                if (!row.Replace)
-                    continue;
-
-                foreach (var prop in propInfo)
-                {
-                    var attrib = prop.GetCustomAttributes(typeof(DisplayNameAttribute), true).FirstOrDefault();
-                    if (attrib is DisplayNameAttribute dna && dna.DisplayName == row.DisplayName)
-                    {
-                        prop.SetValue(r.Properties, prop.GetValue(newProp));
-
-                        // HACK: rebuild lighting when AmbientLight changes.
-                        if (prop.Name == nameof(r.Properties.AmbientLight))
-                            _editor.UpdateRoomLighting(r);
-                    }
-                }
-            }
-
-            _editor.RoomPropertiesChange(r);
-        }
-
-        _editor.UndoManager.Push(undoList);
-        _editor.SendMessage(_localizationService["PropertiesAppliedMessage"], PopupType.Info, true);
+        _copy.Value.Copy(selection.Room, selection.Rooms.Skip(1), [.. Rows.Where(static row => row.Replace).SelectMany(static row => row.Names)]);
+        _notifications.NotifyOrClear(_localizationService["PropertiesAppliedMessage"], PopupType.Info, true);
     }
 
     [RelayCommand]
@@ -117,6 +91,6 @@ public partial class RoomPropertiesWindowViewModel : DialogViewModel, IDisposabl
     {
         foreach (var row in Rows)
             row.PropertyChanged -= OnRowChanged;
-        _editor.EditorEventRaised -= OnEditorEvent;
+        _messages.Stop(this);
     }
 }

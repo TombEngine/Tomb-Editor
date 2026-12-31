@@ -18,7 +18,7 @@ namespace WadTool.Features.Dialogs.Options
         public DataTemplate? ColorTemplate { get; set; }
         public DataTemplate? ThemePickerTemplate { get; set; }
         public DataTemplate? FileTypesTemplate { get; set; }
-        public DataTemplate? AgentsTemplate { get; set; }
+        public DataTemplate? ExtensionsTemplate { get; set; }
 
         public override DataTemplate? SelectTemplate(object item, DependencyObject container)
         {
@@ -31,7 +31,7 @@ namespace WadTool.Features.Dialogs.Options
                 OptionKind.Color => ColorTemplate,
                 OptionKind.ThemePicker => ThemePickerTemplate,
                 OptionKind.FileTypes => FileTypesTemplate,
-                OptionKind.Agents => AgentsTemplate,
+                OptionKind.Extensions => ExtensionsTemplate,
                 _ => base.SelectTemplate(item, container)
             };
         }

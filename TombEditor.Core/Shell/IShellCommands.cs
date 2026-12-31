@@ -10,7 +10,8 @@ namespace TombEditor.Shell;
 public interface IShellCommands
 {
     /// <summary>Closes the main window, which ends the editor after it asked about unsaved changes.</summary>
-    void Quit();
+    /// <returns><see langword="false"/> when the user kept the editor open, or when it has no window.</returns>
+    bool Quit();
 
     /// <summary>Shows a tool window that is hidden, or hides one that is shown.</summary>
     /// <param name="name">The logical name of the tool window, such as <c>TexturePanel</c>.</param>
@@ -36,4 +37,9 @@ public interface IShellCommands
     /// <summary>Shows a texture area in the texture panel, scrolled to it and selected, and brings the panel forward.</summary>
     /// <param name="texture">The texture area; an area of no level texture changes nothing.</param>
     void ShowTexture(TextureArea texture);
+
+    /// <summary>
+    /// Gives the palette panel and the level the default colors, unless the panel takes its colors from the texture.
+    /// </summary>
+    void ResetPalette();
 }

@@ -25,11 +25,8 @@ internal sealed class SpriteRenderer : IDisposable
 {
     private readonly IRhiDevice     _device;
     private readonly PipelineHandle _pipeline;
-    private readonly BufferHandle   _viewCb;
+    private readonly SpriteQuadBuffer _quads;
 
-    private BufferHandle _vb;
-    private int          _vbCapacity;   // in vertices
-    private byte[] _vbCpu = [];
     private readonly List<ProjectedSprite> _sprites = [];
     private int _nextSprite;
 
@@ -39,78 +36,13 @@ internal sealed class SpriteRenderer : IDisposable
     private bool _bilinear;
 
     private readonly record struct ProjectedSprite(
-        Vector4 Bounds, Vector2 UvMin, Vector2 UvMax, uint Tint, uint Layer, float Depth, int Order);
-
-    private readonly BufferHandle[]        _scratchCbuf = new BufferHandle[1];
-    private readonly TextureHandle[]       _scratchTex  = new TextureHandle[1];
-    private readonly SamplerHandle[]       _scratchSamp = new SamplerHandle[1];
-    private readonly VertexBufferBinding[] _scratchVbs  = new VertexBufferBinding[1];
-
-    [StructLayout(LayoutKind.Sequential, Pack = 1)]
-    private struct SpriteVertex
-    {
-        public Vector3 Pos;     // Pixel coordinates and projected depth.
-        public Vector2 Uv;
-        public uint    Color;   // RGBA8
-        public uint    Layer;   // Texture2DArray layer
-    }
-    private const int Stride = 28;
-
-    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 256)]
-    private struct ViewParams
-    {
-        public Vector4 InvViewport;   // xy = 2 / viewport size
-    }
+        Vector4 Bounds, Vector2 UvMin, Vector2 UvMax, uint Tint, uint Fog, uint Layer, float Depth, int Order);
 
     public SpriteRenderer(IRhiDevice device)
     {
         _device = device;
-
-        var (vs, ps) = ShaderLibrary.Load("Sprite");
-        _pipeline = device.CreatePipeline(new PipelineDesc
-        {
-            VertexShader   = vs,
-            FragmentShader = ps,
-            VertexAttributes = new[]
-            {
-                new VertexAttribute("POSITION", 0, Format.R32G32B32_Float,   bufferSlot: 0, offset: 0),
-                new VertexAttribute("TEXCOORD", 0, Format.R32G32_Float,   bufferSlot: 0, offset: 12),
-                new VertexAttribute("COLOR",    0, Format.R8G8B8A8_UNorm, bufferSlot: 0, offset: 20),
-                new VertexAttribute("TEXCOORD", 1, Format.R32_UInt,       bufferSlot: 0, offset: 24),
-            },
-            VertexBufferLayouts    = new[] { new VertexBufferLayout(strideBytes: Stride) },
-            Topology               = PrimitiveTopology.TriangleList,
-            Rasterizer             = new RasterizerState(CullMode.None),
-            DepthStencil           = DepthStencilState.DepthReadOnly,
-            BlendStates            = new[] { BlendState.AlphaBlend },
-            ColorAttachmentFormats = new[] { Format.B8G8R8A8_UNorm },
-            DepthAttachmentFormat  = Format.D24_UNorm_S8_UInt,
-            DebugName              = "SpritePipeline",
-        });
-
-        _viewCb = device.CreateBuffer(
-            new BufferDesc(
-                sizeBytes: Unsafe.SizeOf<ViewParams>(),
-                usage:     BufferUsage.DynamicUniform,
-                bindFlags: BufferBindFlags.Constant,
-                debugName: "SpriteViewParams"),
-            ReadOnlySpan<byte>.Empty);
-
-        AllocVb(1024);
-    }
-
-    private void AllocVb(int vertexCapacity)
-    {
-        if (_vb.IsValid) _device.Destroy(_vb);
-        _vbCapacity = vertexCapacity;
-        _vbCpu = new byte[vertexCapacity * Stride];
-        _vb = _device.CreateBuffer(
-            new BufferDesc(
-                sizeBytes: vertexCapacity * Stride,
-                usage:     BufferUsage.DynamicVertex,
-                bindFlags: BufferBindFlags.Vertex,
-                debugName: "SpriteVertices"),
-            ReadOnlySpan<byte>.Empty);
+        _pipeline = SpriteQuadBuffer.CreatePipeline(device, BlendState.AlphaBlend, "SpritePipeline");
+        _quads = new SpriteQuadBuffer(device, "Sprite");
     }
 
     internal void ClearDisplayedSprites() => _displayed.Clear();
@@ -144,38 +76,22 @@ internal sealed class SpriteRenderer : IDisposable
         var camera = scene.Camera.GetPosition();
         var highlighted = scene.HideObjectSelection ? null : scene.Highlighted;
         var selectionTint = scene.SelectionTint;
-        uint selRgba = PackRgba(selectionTint);
+        uint selRgba = SpriteVertex.Pack(selectionTint);
 
-        CollectSprites(visibleRooms, atlas, scene.ViewProjection, viewport, highlighted, selRgba, camera, scene.LightingMode);
+        CollectSprites(visibleRooms, atlas, scene.ViewProjection, viewport, highlighted, selRgba, camera, scene.LightingMode, scene.Fog);
 
         if (_sprites.Count == 0)
             return false;
 
-        int vertexCount = _sprites.Count * 6;
+        _quads.Reserve(_sprites.Count);
 
-        if (vertexCount > _vbCapacity)
-            AllocVb(Math.Max(vertexCount, _vbCapacity * 2));
+        Span<ProjectedSprite> sprites = CollectionsMarshal.AsSpan(_sprites);
 
-        var vertices = MemoryMarshal.Cast<byte, SpriteVertex>(_vbCpu.AsSpan());
+        for (int index = 0; index < sprites.Length; index++)
+            SetQuad(index, sprites[index]);
 
-        foreach (ref readonly var sprite in CollectionsMarshal.AsSpan(_sprites))
-        {
-            EmitQuad(vertices, sprite);
-            vertices = vertices[6..];
-        }
-
-        cl.UpdateBuffer(_vb, 0, _vbCpu.AsSpan(0, vertexCount * Stride));
-        var vp = new ViewParams { InvViewport = new Vector4(2f / viewport.Width, 2f / viewport.Height, 0f, 0f) };
-        unsafe
-        {
-            var s = new ReadOnlySpan<byte>(&vp, sizeof(ViewParams));
-            cl.UpdateBuffer(_viewCb, 0, s);
-        }
-
+        _quads.Upload(cl, _sprites.Count, viewport, atlas, scene.BilinearFilter);
         _nextSprite = 0;
-        _scratchCbuf[0] = _viewCb;
-        _scratchTex[0]  = atlas.Texture;
-        _scratchSamp[0] = scene.BilinearFilter ? atlas.Sampler : atlas.PointSampler;
         return true;
     }
 
@@ -191,23 +107,16 @@ internal sealed class SpriteRenderer : IDisposable
         if (_nextSprite == first)
             return;
 
-        cl.SetPipeline(_pipeline);
-        cl.SetBindings(new Bindings
-        {
-            ConstantBuffers = _scratchCbuf,
-            Textures        = _scratchTex,
-            Samplers        = _scratchSamp,
-        });
-        _scratchVbs[0] = new VertexBufferBinding(_vb, 0);
-        cl.SetVertexBuffers(_scratchVbs);
-        cl.Draw((_nextSprite - first) * 6, firstVertex: first * 6);
+        _quads.Bind(cl, _pipeline);
+        SpriteQuadBuffer.Draw(cl, first, _nextSprite - first);
     }
 
     public void Dispose()
     {
-        if (_vb.IsValid)       _device.Destroy(_vb);
-        if (_viewCb.IsValid)   _device.Destroy(_viewCb);
-        if (_pipeline.IsValid) _device.Destroy(_pipeline);
+        _quads.Dispose();
+
+        if (_pipeline.IsValid)
+            _device.Destroy(_pipeline);
     }
 
     // ============================================================ helpers
@@ -222,7 +131,7 @@ internal sealed class SpriteRenderer : IDisposable
         };
 
     private void CollectSprites(ReadOnlySpan<Room> rooms,
-        TextureAtlas atlas, Matrix4x4 vp, Size viewport, HighlightedObjects? highlighted, uint selRgba, Vector3 camera, bool lighting)
+        TextureAtlas atlas, Matrix4x4 vp, Size viewport, HighlightedObjects? highlighted, uint selRgba, Vector3 camera, bool lighting, SceneFog? fog)
     {
         _sprites.Clear();
         bool needsSort = false;
@@ -267,17 +176,27 @@ internal sealed class SpriteRenderer : IDisposable
                 }
 
                 uint tint = uint.MaxValue;
+                uint addedFog = 0;
 
                 if (highlighted is not null && highlighted.Contains(sprite))
+                {
                     tint = selRgba;
+                }
                 else if (lighting)
-                    tint = PackRgba(new Vector4(ShownTint(sprite), 1.0f));
+                {
+                    var light = ShownTint(sprite);
+
+                    if (fog is not null)
+                        addedFog = SpriteVertex.Pack(new Vector4(fog.ShadeSprite(ref light, center, camera, GetDepth(center, vp)), 0.0f));
+
+                    tint = SpriteVertex.Pack(new Vector4(light, 1.0f));
+                }
 
                 if (!needsSort && _sprites.Count > 0 && depth > _sprites[^1].Depth)
                     needsSort = true;
 
                 _displayed[sprite] = (center, frame);
-                _sprites.Add(new ProjectedSprite(new Vector4(x0, y0, x1, y1), uvMin, uvMax, tint, (uint)layer, depth, _sprites.Count));
+                _sprites.Add(new ProjectedSprite(new Vector4(x0, y0, x1, y1), uvMin, uvMax, tint, addedFog, (uint)layer, depth, _sprites.Count));
             }
         }
 
@@ -306,27 +225,20 @@ internal sealed class SpriteRenderer : IDisposable
         return true;
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitQuad(Span<SpriteVertex> vertices, in ProjectedSprite sprite)
+    // The distance straight ahead of the camera.
+    private static float GetDepth(Vector3 world, in Matrix4x4 viewProjection)
+        => Vector4.Transform(new Vector4(world, 1.0f), viewProjection).W;
+
+    private void SetQuad(int index, in ProjectedSprite sprite)
     {
         var bounds = sprite.Bounds;
         var min = sprite.UvMin;
         var max = sprite.UvMax;
-        vertices[0] = new SpriteVertex { Pos = new(bounds.X, bounds.Y, sprite.Depth), Uv = min, Color = sprite.Tint, Layer = sprite.Layer };
-        vertices[1] = new SpriteVertex { Pos = new(bounds.Z, bounds.Y, sprite.Depth), Uv = new(max.X, min.Y), Color = sprite.Tint, Layer = sprite.Layer };
-        vertices[2] = new SpriteVertex { Pos = new(bounds.Z, bounds.W, sprite.Depth), Uv = max, Color = sprite.Tint, Layer = sprite.Layer };
-        vertices[3] = vertices[0];
-        vertices[4] = vertices[2];
-        vertices[5] = new SpriteVertex { Pos = new(bounds.X, bounds.W, sprite.Depth), Uv = new(min.X, max.Y), Color = sprite.Tint, Layer = sprite.Layer };
-    }
+        var topLeft = new SpriteVertex { Position = new(bounds.X, bounds.Y, sprite.Depth), Uv = min, Color = sprite.Tint, Layer = sprite.Layer, Fog = sprite.Fog };
+        SpriteVertex topRight = topLeft with { Position = new(bounds.Z, bounds.Y, sprite.Depth), Uv = new(max.X, min.Y) };
+        SpriteVertex bottomRight = topLeft with { Position = new(bounds.Z, bounds.W, sprite.Depth), Uv = max };
+        SpriteVertex bottomLeft = topLeft with { Position = new(bounds.X, bounds.W, sprite.Depth), Uv = new(min.X, max.Y) };
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static uint PackRgba(Vector4 c)
-    {
-        uint r = (uint)Math.Clamp((int)(c.X * 255f + 0.5f), 0, 255);
-        uint g = (uint)Math.Clamp((int)(c.Y * 255f + 0.5f), 0, 255);
-        uint b = (uint)Math.Clamp((int)(c.Z * 255f + 0.5f), 0, 255);
-        uint a = (uint)Math.Clamp((int)(c.W * 255f + 0.5f), 0, 255);
-        return r | (g << 8) | (b << 16) | (a << 24);
+        _quads.Set(index, topLeft, topRight, bottomRight, bottomLeft);
     }
 }

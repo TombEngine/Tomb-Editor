@@ -6,8 +6,13 @@ using System;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
+using TombIDE.ExtensionHosting;
+using TombIDE.Extensions;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Agent;
+using TombLib.Workbench.Commands;
+using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 
 namespace TombIDE.Views;
@@ -20,6 +25,7 @@ public partial class ShellWindow : Window
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	private readonly WindowCloseGate _closeGate;
+	private readonly TitleBarView _titleBar;
 
 	private IntPtr _dialogOwner;
 
@@ -37,12 +43,14 @@ public partial class ShellWindow : Window
 		DataContext = shell;
 
 		// The content of the title bar is not in the logical tree of the window, so it is given its own data context.
-		WindowOptions.SetTitleBarContent(this, new TitleBarView { DataContext = shell.TitleBar });
+		_titleBar = new TitleBarView { DataContext = shell.TitleBar };
+
+		WindowOptions.SetTitleBarContent(this, _titleBar);
 
 		// The close prompt of the studios is asynchronous, so the first close is canceled and the window closes again once the shell agreed. The question is the shell's (the review and the
 		// studio of every project); the stop is part of closing the projects, so there is nothing left to stop afterwards. The end of the Windows session skips the question when nothing is unsaved.
 		_closeGate = this.AttachCloseGate(
-			shell.CloseAllAsync,
+			shell.CloseAllToEndAsync,
 			isDirty: shell.HasUnsavedWork,
 			reportFault: static exception => s_logger.Error(exception, "The question before the window closes failed."));
 
@@ -78,6 +86,27 @@ public partial class ShellWindow : Window
 
 	/// <summary>Gets the status of the agent bridges, which the status bar shows.</summary>
 	public AgentStatusList AgentStatuses { get; }
+
+	/// <summary>
+	/// Puts the commands of the extensions into the menu of the title bar, which stays hidden when there are none, and into the menu of the script editors.
+	/// </summary>
+	/// <param name="menu">Fills the menus.</param>
+	/// <param name="host">Runs the commands.</param>
+	/// <param name="studios">Finds the script editors.</param>
+	internal void ShowExtensionCommands(ExtensionsMenu menu, CommandHost host, OpenStudios studios)
+	{
+		menu.Fill(_titleBar.ExtensionsMenuItem, id => new HostCommand(host, id));
+		menu.AddPanels(_titleBar.ExtensionsMenuItem, id => new HostCommand(host, id));
+		studios.Follow((_, studio) => studio.EditorMenuOpening += (_, e) => menu.AddToOpening(e.Menu, ScriptMenus.Editor, id => new HostCommand(host, id)));
+	}
+
+	/// <summary>
+	/// Shows the items of the extensions in the status bar of the window. The bar of the studio of a project has none.
+	/// </summary>
+	/// <param name="statusBar">Brings the items to the bar.</param>
+	/// <param name="host">Runs the commands of the items.</param>
+	internal void ShowExtensionStatusItems(ExtensionStatusBar statusBar, CommandHost host)
+		=> statusBar.Attach(StatusBarRegion.Bar, StatusBarRegion.ExtensionItems, id => new HostCommand(host, id));
 
 	private static async Task NotifyActivatedAsync(ShellViewModel shell)
 	{

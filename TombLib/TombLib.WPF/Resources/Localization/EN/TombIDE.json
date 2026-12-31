@@ -436,14 +436,6 @@
 			"Placeholder": "Type the name of a symbol to open"
 		}
 	},
-	"DocumentOutlineView": {
-		"EmptyState": "No outline items available.",
-		"SearchLabel": "Search",
-		"SearchPlaceholder": "Search"
-	},
-	"DocumentOutlineViewModel": {
-		"Title": "Document Outline"
-	},
 	"Documents": {
 		"CancelSave": "Cancel",
 		"ClearBookmarksPrompt": "Are you sure you want to clear all bookmarks from the current document?",
@@ -477,6 +469,7 @@
 		"SaveFailedCaption": "Cannot save",
 		"SaveFailedPrompt": "{0} could not be saved.\n\n{1}\n\nTry again?",
 		"SaveWithEncodingFailedPrompt": "{0} could not be saved as {1}.\n\n{2}",
+		"TakeBackDescription": "Take back '{0}'",
 		"UnencodableCaption": "Character cannot be saved",
 		"UnencodableGamePrompt": "{0} contains the character {1} (line {2}, column {3}), which Windows-1252 cannot store.\n\nThe game and its compilers read script files as Windows-1252, so the build rejects this character. Cancel keeps the file as it is. Save as UTF-8 with BOM keeps your text, but the build rejects the file until the character is removed.",
 		"UnencodablePrompt": "{0} contains the character {1} (line {2}, column {3}), which {4} cannot store.\n\nCancel keeps the file as it is. Save as UTF-8 with BOM keeps your text.",
@@ -498,38 +491,6 @@
 	"GameFlow": {
 		"ManualCaption": "Scripting documentation",
 		"ManualMissing": "The manual is not installed: {0}"
-	},
-	"FileExplorerView": {
-		"DeleteItem": "Delete",
-		"EmptyState": "No files to show.",
-		"NewFile": "New File",
-		"NewFileButton": "New File",
-		"NewFolder": "New Folder",
-		"NewFolderButton": "New Folder",
-		"OpenInExplorer": "Open In Explorer",
-		"RenameItem": "Rename",
-		"ViewCode": "View Code",
-		"ViewInEditor": "View In Editor"
-	},
-	"FileExplorerViewModel": {
-		"DefaultFolderName": "New Folder",
-		"DeleteFileMessage": "Move file '{0}' to the recycle bin?",
-		"DeleteFolderMessage": "Move folder '{0}' to the recycle bin?",
-		"DeleteTitle": "Are you sure?",
-		"EnterFileName": "Enter a file name.",
-		"EnterFolderName": "Enter a folder name.",
-		"EnterNewName": "Enter a new name.",
-		"ErrorTitle": "Error",
-		"FileAlreadyExistsMessage": "A file with the same name already exists in that directory.",
-		"FolderAlreadyExistsMessage": "A folder with the same name already exists in that directory.",
-		"InvalidNameMessage": "Invalid name.",
-		"ItemAlreadyExistsMessage": "An item with the same name already exists in that directory.",
-		"NewFileTitle": "Create New File",
-		"NewFolderTitle": "Create New Folder",
-		"RenameTitle": "Rename Item",
-		"UnsavedChangesMessage": "Save changes to '{0}' before deleting?",
-		"UnsavedChangesTitle": "Unsaved changes",
-		"Title": "File Explorer"
 	},
 	"Layouts": {
 		"BuiltInName": "'{0}' is the name of a built-in layout, which cannot be replaced. Choose another name.",
@@ -577,30 +538,33 @@
 		"StatusProjects": "Projects",
 		"StatusScripts": "Scripts of {0}",
 		"Toggle": "Let Agents Work in TombIDE",
-		"Review": {
-			"Accept": "Apply the selected changes",
-			"Caption": "Review the change of an agent",
-			"ChangesName": "Proposed changes",
-			"DescriptionLabel": "The agent describes this change as:",
-			"DocumentChanged": "{0} changed while the change was under review, so nothing was applied.",
-			"DocumentNotOpened": "{0} could not be opened, so nothing was applied.",
-			"DocumentNamedTwice": "{0} is named twice in one change, by two spellings of one path, so nothing was applied. Name each file once.",
-			"HunkInserted": "Before line {0}: {2} line(s) added",
-			"HunkRemoved": "Line {0}: {1} line(s) removed",
-			"HunkReplaced": "Line {0}: {1} line(s) replaced by {2}",
-			"Intro": "An agent proposes this change. Every changed line is listed below; choose the changes to apply. They stay unsaved in the open documents, and one undo step takes them back.",
-			"Reject": "Reject all",
-			"SelectAll": "Select all",
-			"SelectNone": "Select none",
-			"TooLarge": "{0} is too large to review: a change is taken up to {1} lines or {2} MB for each document. Propose it in smaller parts.",
-			"UndoName": "Change by an agent"
-		},
 		"Steps": {
 			"ApplyChange": "Agent: Apply Change",
 			"CreateFile": "Agent: Create {0}",
 			"RenameFile": "Agent: Rename {0} to {1}",
 			"WriteFile": "Agent: Write {0}"
 		}
+	},
+	"ChangeReview": {
+		"Accept": "Apply the selected changes",
+		"Caption": "Review the change of {0}",
+		"ChangesName": "Proposed changes",
+		"DescriptionLabel": "Described by {0} as:",
+		"DocumentChanged": "{0} changed while the change was under review, so nothing was applied.",
+		"DocumentNotOpened": "{0} could not be opened, so nothing was applied.",
+		"DocumentNamedTwice": "{0} is named twice in one change, by two spellings of one path, so nothing was applied. Name each file once.",
+		"HunkInserted": "Before line {0}: {2} line(s) added",
+		"HunkRemoved": "Line {0}: {1} line(s) removed",
+		"HunkReplaced": "Line {0}: {1} line(s) replaced by {2}",
+		"Intro": "This change was proposed by {0}. Every changed line is listed below; choose the changes to apply. They stay unsaved in the open documents, and one undo step takes them back.",
+		"IntroWithSave": "This change was proposed by {0}. Every changed line is listed below; choose the changes to apply. They stay unsaved in the open documents unless you choose to save them, and one undo step takes them back.",
+		"Reject": "Reject all",
+		"Save": "Save the changed files, except those with unsaved changes of your own",
+		"SelectAll": "Select all",
+		"SelectNone": "Select none",
+		"TooLarge": "{0} is too large to review: a change is taken up to {1} lines or {2} MB for each document. Propose it in smaller parts.",
+		"UndoName": "Change by {0}",
+		"WindowOpen": "The change cannot be shown while another window is open over TombIDE. Close that window first. Nothing was applied."
 	},
 	"Settings": {
 		"irisScript": {
@@ -1023,7 +987,7 @@
 		"ConflictManyPrompt": "{0} and {1} more already exist in the target folder.",
 		"ConflictPrompt": "{0} already exists in the target folder.",
 		"DeleteCaption": "Delete",
-		"DeletePermanentlyPrompt": "{0} is on a drive that has no recycle bin, so it would be deleted permanently and cannot be brought back.\n\nDelete it permanently?",
+		"DeleteNoRecycleBin": "{0} is on a drive that has no recycle bin, so it cannot be deleted from here.\n\nDelete it in Windows instead.",
 		"DeletePrompt": "Move {0} to the recycle bin?",
 		"Empty": "The script folder has no files to list.",
 		"ErrorCaption": "File Explorer",
@@ -1201,7 +1165,6 @@
 		"DescriptionTip": "Show the description beside the code and follow the selection",
 		"Empty": "The engine of this project has no Script Catalog.",
 		"Footer": "{0} of {1} entries",
-		"LookupCaption": "Script Catalog",
 		"NoDecimalValue": "Couldn't identify the decimal value for the given context.",
 		"NoDescription": "No description found for the {0} flag.",
 		"NoHexValue": "Couldn't identify the hexadecimal value for the given context.",
@@ -1263,32 +1226,6 @@
 			"Empty": "The Script Catalog is not available yet.",
 			"Title": "Script Catalog"
 		}
-	},
-	"ReferenceBrowserView": {
-		"CopyLabel": "Copy",
-		"SearchLabel": "Search",
-		"SearchPlaceholder": "Search"
-	},
-	"ReferenceBrowserViewModel": {
-		"ArgumentRange": "Argument {0} Range",
-		"DecimalValue": "Decimal Value",
-		"Description": "Description",
-		"EnemyDamageValues": "Enemy Damage Values",
-		"ErrorTitle": "Error",
-		"HexadecimalValue": "Hexadecimal Value",
-		"KeyboardScancodes": "Keyboard Scancodes",
-		"Macro": "Macro",
-		"MnemonicConstants": "Mnemonic Constants",
-		"MoveableSlotIndices": "Moveable Slot Indices",
-		"NewCommandsList": "New Commands List",
-		"OCBList": "OCB List",
-		"OldCommandsList": "Old Commands List",
-		"SoundIndices": "Sound Indices",
-		"Sounds": "Sounds",
-		"StaticObjectIndices": "Static Object Indices",
-		"Title": "Reference Browser",
-		"Variable": "Variable",
-		"VariablePlaceholders": "Variable Placeholders"
 	},
 	"StudioPlaceholder": {
 		"Message": "The new Scripting Studio opens here. Its workbench is not built yet."
@@ -1378,7 +1315,8 @@
 			"UnknownHolder": "another program",
 			"NotFoundInFolder": "The folder has no project file that can be told from the others ({0} found).",
 			"Failed": "The project {0} could not be opened.",
-			"Busy": "The project {0} is being renamed. Open it again when the rename is done."
+			"Busy": "The project {0} is being renamed. Open it again when the rename is done.",
+			"Ending": "TombIDE is being closed, so no project can be opened now."
 		},
 		"Close": {
 			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}",
@@ -1457,7 +1395,12 @@
 			"BackTo": "Back to {0} ({1})",
 			"Forward": "Forward ({0})",
 			"ForwardTo": "Forward to {0} ({1})",
-			"Shortcuts": "Keyboard Shortcuts..."
+			"Shortcuts": "Keyboard Shortcuts...",
+			"Extensions": "Extensions",
+			"ShowExtensions": "Extensions..."
+		},
+		"Instance": {
+			"ExtensionNotStarted": "TombIDE is already running, so the extension of the command line was not started. Close TombIDE first, or name another configuration folder with {0}."
 		},
 		"ConfigFolder": {
 			"IsLegacy": "The folder {0} is the configuration folder of the old TombIDE, which writes its own files there. Choose another folder for --config-dir or TOMBIDE_CONFIG_DIR."
@@ -1914,9 +1857,7 @@
 			"GameChangeMenuImage": "Change Menu Image...",
 			"GameChangeTitleLoadingScreen": "Change Title Loading Screen...",
 			"GameChangeIntroImage": "Change Intro Image...",
-			"OutOfFocus": "This key works while the list has the focus.",
-			"Unavailable": "This command cannot run right now.",
-			"InStudio": "The Scripting Studio has this key while it has the focus."
+			"Unavailable": "This command cannot run right now."
 		},
 		"CommandCenter": {
 			"Placeholder": "Go to file or command",
@@ -2018,6 +1959,99 @@
 			"Accept": "OK",
 			"Cancel": "Cancel"
 		},
+		"Extensions": {
+			"Title": "Extensions",
+			"Accept": "OK",
+			"Cancel": "Cancel",
+			"NoPlugins": "Extensions belong to TombIDE. The plugins of a TRNG project are something else: they are part of the game, and the project has a page for them.",
+			"SaveFailed": "The changes could not be saved: {0}",
+			"Category": "Extensions",
+			"WindowOpen": "Close the window that is open over the main window of TombIDE first.",
+			"PageWorks": "TombIDE is still working on the page in front. Wait until it is done, or cancel it, and try again.",
+			"Building": "The levels of {0} are being built. Wait until the build is done, or cancel it, and try again.",
+			"OpenCanceled": "Opening {0} was canceled.",
+			"Closing": "The project {0} is being closed.",
+			"KeptOpen": "The project {0} was not closed.",
+			"NotOpen": "The project is not open any more.",
+			"ProgramCloses": "TombIDE is being closed.",
+			"NotStartedHere": "The game of {0} was not started by this TombIDE and is not stopped.",
+			"StopFailed": "These programs could not be stopped: {0}",
+			"NoScriptEditor": "The script editor of {0} does not run.",
+			"PanelNeedsProject": "The panels of extensions are in the script editor of a project. Open a project first.",
+			"NoLevels": "{0} has no level that can be built.",
+			"NoSuchLevel": "The folder {0} is not one of a level of the project.",
+			"BuildNotRun": "The build did not run to its end.",
+			"NoScriptBuild": "The script of {0} is not compiled, because its engine reads the script files directly.",
+			"ScriptBuildFailed": "The script was not built without errors. The Problems list tells why.",
+			"ProblemSource": "{0} (extension)",
+			"ProjectFileReadOnly": "The project file {0} is read-only.",
+			"ProjectFileFailed": "The project file {0} cannot be written: {1}",
+			"OpenInEditor": "Tomb Editor has {0} open. Close the level there and try again.",
+			"FolderUnreadable": "The folder {0} cannot be read, so it is unknown whether Tomb Editor has a level of it open: {1}",
+			"GameRuns": "The game of {0} is running. End it and try again.",
+			"NotRenamed": "The project {0} was not renamed.",
+			"FolderMoved": "The folder {0} already has its new name. Close the project and open it from there.",
+			"Levels": {
+				"NoSuchPosition": "The list of {0} has no place {1}.",
+				"AmbientSound": "{0} is not a number of an ambient sound.",
+				"Kept": "The level {0} was not deleted.",
+				"FailedAndLeft": "{0} {1}",
+				"LeftFolder": "Something is left in the folder {0}.",
+				"LeftChanged": "These files already have the game settings of the project: {0}.",
+				"LeftMoved": "The folder of the level is now {0}, but the project still has the old one.",
+				"LeftRecycled": "The folder {0} is in the recycle bin, but the level is still in the list of the project.",
+				"ScriptsFailed": "The scripts were not changed: {0}",
+				"ScriptsNotRenamed": "The scripts do not have all that the engine needs about {0}, so nothing was renamed there.",
+				"FileNotUpdated": "{0} did not get the game settings of the project: {1}",
+				"FileRepaired": "{0} was repaired: {1}",
+				"ScriptEntry": "Script Entry of a Level",
+				"ScriptNothing": "The scripts have nothing about {0}.",
+				"ScriptNoPlace": "The scripts have no place about {0} that TombIDE can change. Change them in the script editor.",
+				"ScriptIncomplete": "The scripts have only a part of what the engine needs about {0}. Complete it in the script editor.",
+				"ScriptNotRemovable": "What the scripts have about {0} cannot be told apart from the rest. Remove it in the script editor.",
+				"ScriptLeft": "Something about {0} is left in the scripts."
+			},
+			"Plugins": {
+				"InstallTitle": "Install Plugin",
+				"InstallButton": "Install Plugin",
+				"Install": "The extension \"{0}\" wants to install the plugin {1} into the project {2}, from:",
+				"Replaces": "The project has this plugin already as {0}. Its files are replaced.",
+				"ReplacesFolder": "The project has the folder {0} already, but without the library of the plugin. Files in it are replaced when the plugin has files of the same names.",
+				"Trust": "A plugin is a program that the game runs, so install only one that you trust. It gets its entries in the scripts of the project.",
+				"NotInstalled": "The plugin {0} was not installed.",
+				"LeftPartly": "Some files of {0} may be replaced already. Install the plugin again.",
+				"Remove": "The extension \"{0}\" wants to change the plugins of the project {1}.",
+				"NotRemoved": "The plugin {0} was not removed.",
+				"NoSuchPlugin": "The folder {0} is not one of a plugin of the project.",
+				"LeftUndeployed": "The library of the plugin is not in the engine folder any more: {0}"
+			},
+			"Publish": {
+				"NoLevel": "{0} has no level that can be published.",
+				"NotReplaceable": "The file {0} is read-only or a folder, so it cannot be replaced.",
+				"Kept": "The file {0} was not replaced."
+			},
+			"Edit": {
+				"NoScript": "{0} is not a script file of the project.",
+				"Missing": "The file {0} does not exist.",
+				"Taken": "The file {0} exists already.",
+				"ReadOnly": "The file {0} cannot be changed.",
+				"RequiredByEngine": "The engine needs the file {0} under this name.",
+				"NoRecycleBin": "The file {0} is on a drive that has no recycle bin, so it cannot be deleted from here.",
+				"Unsaved": "The file {0} has changes that are not saved. Save them and try again.",
+				"Unreadable": "The text of {0} cannot be read at the moment.",
+				"TooLong": "The text of {0} would be too long.",
+				"Changed": "The text of {0} was changed meanwhile.",
+				"NoSuchPlace": "The text of {0} does not have the place that is to be changed.",
+				"Conflict": "Two changes are about the same part of {0}.",
+				"Character": "The file {0} cannot hold the character \"{1}\".",
+				"Failed": "The files could not be written, and nothing was changed: {0}",
+				"Broken": "The files could not be written, and some of the changes could not be taken back: {0}",
+				"Declined": "The file {0} was not deleted.",
+				"NotReviewable": "Only changes of a text can be shown before they are made, so {0} cannot be among them.",
+				"NotChosen": "The proposed changes were rejected.",
+				"NotDeleted": "The file {0} could not be deleted: {1}"
+			}
+		},
 		"Loading": {
 			"Title": "Opening {0}",
 			"Subtitle": "{0} \u00b7 {1}",
@@ -2076,6 +2110,7 @@
 			},
 			"Heading": {
 				"RebuildAll": "Re-build All Levels",
+				"RebuildSome": "Re-build Levels",
 				"Publish": "Publish...",
 				"DeleteLogs": "Delete Logs..."
 			},
@@ -2123,6 +2158,8 @@
 				"Running": "{0} %",
 				"Failed": "Failed",
 				"SucceededTooltip": "The last build succeeded",
+				"NotBuilt": "Not every level was built. The Output pane tells why.",
+				"Canceled": "The build was canceled.",
 				"Strip": {
 					"Level": "Re-build Level: {0}",
 					"All": "{0}: {1} of {2}"
@@ -2172,6 +2209,9 @@
 				"Title": "Delete Level",
 				"Folder": "Delete the level {0}? Its folder and all its files go into the recycle bin.",
 				"List": "Remove the level {0} from the list? Its folder and its files are not touched.",
+				"Link": "Remove the level {0} from the list? Its folder is a link to another folder, or is in one, so the link and the files stay.",
+				"Shared": "Remove the level {0} from the list? The level {1} is in its folder too, so the folder and all its files stay.",
+				"ComesBack": "The level comes back to the list with Refresh List and when the project is opened again, as long as its folder is in the levels folder.",
 				"Confirm": "Delete Level",
 				"ConfirmList": "Remove from List",
 				"Cancel": "Cancel",
@@ -2191,6 +2231,11 @@
 				"AddedOne": "Found a new level in the levels folder.",
 				"None": "No new levels in the levels folder.",
 				"Stray": "{0} .prj2 files lie directly in the levels folder; each level belongs in a folder of its own.",
+				"KeptSettings": "The folders of these new levels are links, so TombIDE did not change their files: {0}. Their game settings are not those of this project, or could not be read.",
+				"SettingsFailed": "The game settings of {0} .prj2 files of new levels could not be set:\n{1}",
+				"SettingsFailedOne": "The game settings of {0} .prj2 file of a new level could not be set:\n{1}",
+				"SettingsFailedMore": "and {0} more. The log names all of them.",
+				"CheckSettings": "Check the game settings in Tomb Editor before you build one of these levels.",
 				"Failed": "The levels folder could not be scanned: {0}"
 			},
 			"New": {
@@ -2319,6 +2364,8 @@
 				"FolderMissing": "The folder {0} is not there.",
 				"FolderExists": "A folder called {0} is there already.",
 				"FolderLocked": "The folder {0} is in use, so the level cannot be changed.",
+				"FolderShared": "The level {0} is in the folder too, so the folder is neither renamed nor deleted.",
+				"FolderIsLink": "The folder {0} is a link to another folder, or is in one, so it is not deleted.",
 				"FileNotInLevel": "{0} is not a .prj2 file in the folder of the level.",
 				"Failed": "The level could not be made: {0}",
 				"Other": "{0}"
@@ -2433,6 +2480,7 @@
 				"SeveralLibraries": "{0} has more than one plugin library. Install one plugin at a time.",
 				"SourceUnreadable": "{0} cannot be read: it is not there, or it is not a zip file that can be opened.",
 				"UnsafeArchive": "{0} has files that would be written outside of the plugin folder, so it was not installed.",
+				"SourceChanged": "{0} has another plugin than before, so nothing was installed.",
 				"InstallFailed": "The files of the plugin cannot be written into {0}: {1}",
 				"FileBlocked": "A file of the plugin could not be written. An antivirus or another program may have blocked it. Allow the folder {0} in your antivirus, then try again.",
 				"DeployFailed": "{0} cannot be written, so the plugins are not deployed: {1}",
@@ -2712,7 +2760,7 @@
 			"Notes": {
 				"Title": "Notes for agents",
 				"Guide": "Your agent reads these notes before it builds. You can also ask it to write them for you.",
-				"Details": "The notes are the file AGENTS.md beside the project file, and are saved as you write them. They count for every level of the project. A level can have notes of its own (in Tomb Editor: Level Settings, agents), which win where the two disagree. Notes describe the game and give an agent no permissions.",
+				"Details": "The notes are the file AGENTS.md beside the project file, and are saved as you write them. They count for every level of the project. Notes describe the game and give an agent no permissions.",
 				"Saved": "Saved AGENTS.md",
 				"SaveFailed": "AGENTS.md could not be saved. It may be open in another program.",
 				"OutsideChange": "The notes for agents of {0} changed on disk while you were writing. Replace the file with your text, or drop your text?",

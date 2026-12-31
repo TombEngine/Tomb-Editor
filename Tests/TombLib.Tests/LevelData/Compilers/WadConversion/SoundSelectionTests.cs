@@ -40,7 +40,7 @@ public class SoundSelectionTests
 
         string warning = reporter.Warnings.Single();
 
-        StringAssert.StartsWith(warning, "1 of the 2 selected sounds are left out");
+        StringAssert.StartsWith(warning, "1 of the 2 selected sounds is left out of the level, because none of its samples were found: #2 LOST.");
         StringAssert.Contains(warning, "#2 LOST");
         Assert.IsFalse(warning.Contains("SILENT", StringComparison.Ordinal), "A sound that names no sample has none to miss.");
         Assert.IsFalse(warning.Contains("NOT_SELECTED", StringComparison.Ordinal));
@@ -54,7 +54,7 @@ public class SoundSelectionTests
 
         LevelFinding silent = findings.Single(static finding => finding.Severity is LevelFindingSeverity.Information);
 
-        StringAssert.Contains(silent.Message, "#3 SILENT", "The check also names it, but as information.");
+        StringAssert.Contains(silent.Message.ToString(), "#3 SILENT", "The check also names it, but as information.");
         Assert.AreEqual(2, findings.Length);
     }
 
@@ -85,6 +85,12 @@ public class SoundSelectionTests
 
         Assert.AreEqual(1, SoundSelection.Of(settings, reporter).SoundInfos.Count);
         StringAssert.StartsWith(reporter.Warnings.Single(), "2 selected sounds are left out of the level, because no loaded sound catalog has them: #30, #40.");
+
+        settings.SelectedSounds = [1, 30];
+        reporter = new CollectingProgressReporter();
+        _ = SoundSelection.Of(settings, reporter);
+
+        StringAssert.StartsWith(reporter.Warnings.Single(), "The selected sound #30 is left out of the level, because no loaded sound catalog has it.");
     }
 
     [TestMethod]

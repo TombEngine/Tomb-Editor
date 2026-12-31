@@ -57,36 +57,29 @@ public sealed class EditorLauncher : IEditorLauncher
     }
 
     /// <inheritdoc/>
-    public void EditObject()
+    public bool EditObject()
     {
         if (_workspace.MainSelection is not { WadArea: WadArea.Destination } selection || _workspace.Destination is not { } session || session.Wad.TryGet(selection.Id) is not { } wadObject)
-            return;
+            return false;
 
         var target = new WadObjectTarget(session, wadObject.Id);
 
-        switch (wadObject)
+        return wadObject switch
         {
-            case WadStatic staticMesh:
-                Edit(target, editor => Show(new StaticEditorWindowViewModel(editor, _configuration, _referenceLevel, this, staticMesh), _dialogs.Owner));
-                break;
-
-            case WadMoveable:
-                Edit(target, editor => Show(new AnimationEditorWindowViewModel(editor, _configuration, _referenceLevel, _messenger), _dialogs.Owner));
-                break;
-
-            case WadSpriteSequence spriteSequence:
-                Edit(target, editor => Show(new SpriteSequenceEditorWindowViewModel(editor, spriteSequence), _dialogs.Owner));
-                break;
-        }
+            WadStatic staticMesh => Edit(target, editor => Show(new StaticEditorWindowViewModel(editor, _configuration, _referenceLevel, this, staticMesh), _dialogs.Owner)),
+            WadMoveable => Edit(target, editor => Show(new AnimationEditorWindowViewModel(editor, _configuration, _referenceLevel, _messenger), _dialogs.Owner)),
+            WadSpriteSequence spriteSequence => Edit(target, editor => Show(new SpriteSequenceEditorWindowViewModel(editor, spriteSequence), _dialogs.Owner)),
+            _ => false
+        };
     }
 
     /// <inheritdoc/>
-    public void EditSkeleton()
+    public bool EditSkeleton()
     {
         if (_workspace.MainSelection is not { WadArea: WadArea.Destination, Id: WadMoveableId moveableId } || _workspace.Destination is not { } session)
-            return;
+            return false;
 
-        Edit(new WadObjectTarget(session, moveableId), editor => Show(new SkeletonEditorWindowViewModel(editor, _configuration, this), _dialogs.Owner));
+        return Edit(new WadObjectTarget(session, moveableId), editor => Show(new SkeletonEditorWindowViewModel(editor, _configuration, this), _dialogs.Owner));
     }
 
     /// <inheritdoc/>

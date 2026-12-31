@@ -7,12 +7,14 @@
   undo steps 1, newest 'Change rooms'
   selected rooms [Room 5] object nothing sectors none action none
   #5 made 'Room 5' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4320
-== new room that is not selected, without a grid
+== new room without a grid
   HasUnsavedChangesChanged
   RoomListChanged
+  SelectedRoomChanged Room 4
+  ResetCamera
   UndoStackChanged
   undo steps 1, newest 'Change rooms'
-  selected rooms [Room 1] object nothing sectors none action none
+  selected rooms [Room 4] object nothing sectors none action none
   #4 made 'Room 4' at <0, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0.25, 0.25, 0.25> relight False vertices 4320
 == new room of another size, with a grid
   HasUnsavedChangesChanged

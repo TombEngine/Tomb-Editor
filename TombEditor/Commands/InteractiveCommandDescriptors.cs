@@ -3,9 +3,6 @@
 using Nickelony.Toolkit.Commands;
 using System;
 using System.Threading.Tasks;
-using TombEditor.Composition;
-using TombLib.Services;
-using TombLib.WPF;
 
 namespace TombEditor.Commands;
 
@@ -22,17 +19,9 @@ internal static class InteractiveCommandDescriptors
     /// <param name="states">Tells which commands are toggles and whether they are on; nothing else about the state of a command is declared (see <see cref="InteractiveCommandStates"/>).</param>
     /// <param name="run">Runs the command.</param>
     /// <returns>The descriptor.</returns>
-    public static CommandDescriptor Create(CommandObj command, InteractiveCommandStates states, Action<CommandObj> run)
+    public static CommandDescriptor Create(CommandObj command, InteractiveCommandStates states, Action<CommandObj, InteractiveCommandValues?> run)
     {
-        CommandDescriptor descriptor = CommandDescriptor.CreateWithoutResult(
-                command.Name,
-                CommandKind.Interactive,
-                (_, _) =>
-                {
-                    run(command);
-
-                    return Task.CompletedTask;
-                })
+        CommandDescriptor descriptor = (InteractiveCommandValues.AreTakenBy(command.Name) ? CreateWithValues(command, run) : CreateWithoutValues(command, run))
             .WithTitle(command.FriendlyName)
             .WithCategory(command.Type.ToString());
 
@@ -40,26 +29,26 @@ internal static class InteractiveCommandDescriptors
         return states.IsCheckable(command.Name) ? descriptor.WithChecked(() => states.IsChecked(command.Name)) : descriptor;
     }
 
-    /// <summary>
-    /// Gives the source of the window that owns the dialogs of an interactive command.
-    /// </summary>
-    /// <param name="getWindowOwner">The source that a test registers, or <see langword="null"/> for the window of the moment (<see cref="WPFUtils.GetWindowOwner"/>), which is what the main menu passes.</param>
-    /// <returns>The source.</returns>
-    public static Func<IWindowOwner?> GetWindowOwnerSource(Func<IWindowOwner?>? getWindowOwner)
-        => getWindowOwner ?? (static () => WPFUtils.GetWindowOwner());
+    private static CommandDescriptor CreateWithoutValues(CommandObj command, Action<CommandObj, InteractiveCommandValues?> run)
+        => CommandDescriptor.CreateWithoutResult(
+            command.Name,
+            CommandKind.Interactive,
+            (_, _) =>
+            {
+                run(command, null);
 
-    /// <summary>
-    /// Runs an interactive command as the main menu does: with the editor, and the window that owns the dialogs of the moment. The key is not given: a command reads the modifier keys live.
-    /// </summary>
-    /// <param name="command">The interactive command.</param>
-    /// <param name="editor">Gives the editor, which is read now and not when the descriptor was made.</param>
-    /// <param name="getWindowOwner">Returns the window that owns the dialogs, or <see langword="null"/> for none.</param>
-    public static void Run(CommandObj command, EditorAccessor editor, Func<IWindowOwner?> getWindowOwner)
-    {
-        command.Execute?.Invoke(new CommandArgs
-        {
-            Editor = editor.Current,
-            Window = getWindowOwner()
-        });
-    }
+                return Task.CompletedTask;
+            });
+
+    // It runs without the values too, as the menus and the keys run it. The result says only that the command did its work.
+    private static CommandDescriptor CreateWithValues(CommandObj command, Action<CommandObj, InteractiveCommandValues?> run)
+        => CommandDescriptor.Create<InteractiveCommandValues, bool>(
+            command.Name,
+            CommandKind.Interactive,
+            (values, _, _) =>
+            {
+                run(command, values);
+
+                return Task.FromResult(true);
+            });
 }

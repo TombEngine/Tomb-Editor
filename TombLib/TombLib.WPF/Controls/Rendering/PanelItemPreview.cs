@@ -214,8 +214,7 @@ public abstract class PanelItemPreview : RenderingPanel
     protected override void OnMouseWheel(PointerEventArgs e)
     {
         base.OnMouseWheel(e);
-        Camera.Zoom(-e.Delta * NavigationSpeedMouseWheelZoom);
-        Invalidate();
+        ZoomCamera(e.Delta);
     }
 
     protected override void OnMouseDown(PointerEventArgs e)
@@ -243,8 +242,23 @@ public abstract class PanelItemPreview : RenderingPanel
         if (CurrentObject is null || (e.Button != PointerButtons.Right && e.Button != PointerButtons.Middle))
             return;
 
-        var delta = NavigationDelta(e.Location);
-        ViewportMotion.Navigate(Camera, delta, e.Button, ModifierKeys,
+        NavigateCamera(NavigationDelta(e.Location), e.Button);
+    }
+
+    /// <summary>Zooms as a turn of the mouse wheel does.</summary>
+    /// <param name="wheelDelta">How far the wheel was turned.</param>
+    public void ZoomCamera(int wheelDelta)
+    {
+        Camera.Zoom(-wheelDelta * NavigationSpeedMouseWheelZoom);
+        Invalidate();
+    }
+
+    /// <summary>Turns, zooms or moves the camera as a drag with a mouse button does. The modifier keys that are held choose between them.</summary>
+    /// <param name="delta">The way of the mouse, as <see cref="RenderingPanel.Delta"/> gives it.</param>
+    /// <param name="button">The right or the middle button.</param>
+    public void NavigateCamera(Vector2 delta, PointerButtons button)
+    {
+        ViewportMotion.Navigate(Camera, delta, button, ModifierKeys,
             NavigationSpeedMouseRotate, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate);
 
         Invalidate();

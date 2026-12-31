@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad.Tr4Wad;
@@ -9,17 +10,6 @@ using TombLib.Wad.TrLevels;
 
 namespace TombLib.Wad
 {
-    public class ComparerWadTextures : IComparer<WadTexture>
-    {
-        public int Compare(WadTexture x, WadTexture y)
-        {
-            if (x == null || y == null)
-                return 0;
-
-            return -x.Image.Height.CompareTo(y.Image.Height);
-        }
-    }
-
     public class Wad2
     {
         public TRVersion.Game GameVersion { get; set; } = TRVersion.Game.TR4;
@@ -43,6 +33,16 @@ namespace TombLib.Wad
         /// Whether parts of the file that this wad was read from could not be read. They are missing from the wad, so a save over the file loses them for good.
         /// </summary>
         public bool HasDamagedData { get; set; }
+
+        /// <summary>
+        /// What was left out, repaired or missing when this wad was loaded. The list is about that moment, and an edit of the wad does not change it.
+        /// </summary>
+        public List<WadLoadNote> LoadNotes { get; } = new List<WadLoadNote>();
+
+        /// <summary>
+        /// What extensions keep in the wad file, also those that are not installed. It belongs to the file: an object that is copied into another wad takes none of it along.
+        /// </summary>
+        public ExtensionParts ExtensionParts { get; set; } = ExtensionParts.None;
 
         public WadSounds Sounds { get; set; }
 

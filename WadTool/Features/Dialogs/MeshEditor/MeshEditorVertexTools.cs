@@ -206,6 +206,7 @@ public sealed partial class MeshEditorVertexTools : ObservableObject
         else
             _context.Notifications.Notify(message, PopupType.Info);
 
+        panel.InvalidateMesh();
         panel.CurrentElement = newVertexIndex;
     }
 

@@ -62,6 +62,26 @@ public class FolderReaderTests
 	}
 
 	[TestMethod]
+	public void ASearchThatMustNotMissAFolderSaysThatItCannotReadOne_AndCanBeCanceled()
+	{
+		string inner = Path.Combine(_folder, "inner");
+		string file = Path.Combine(inner, "a.prj2");
+
+		_ = Directory.CreateDirectory(inner);
+		File.WriteAllText(file, "a");
+
+		Assert.AreEqual(0, FolderReader.EnumerateFiles(_folder, "*.prj2", includeSubfolders: false, CancellationToken.None).Count());
+		CollectionAssert.AreEqual(new[] { file }, FolderReader.EnumerateFiles(_folder, "*.prj2", includeSubfolders: true, CancellationToken.None).ToArray());
+		_ = Assert.ThrowsException<DirectoryNotFoundException>(() => FolderReader.EnumerateFiles(Path.Combine(_folder, "gone"), "*.prj2", includeSubfolders: true, CancellationToken.None).Count());
+		_ = Assert.ThrowsException<OperationCanceledException>(() => FolderReader.EnumerateFiles(_folder, "*.prj2", includeSubfolders: true, new CancellationToken(true)).Count());
+
+		if (!Junctions.TryCreate(Path.Combine(_folder, "loop"), _folder))
+			Assert.Inconclusive("This machine cannot make a junction.");
+
+		CollectionAssert.AreEqual(new[] { file }, FolderReader.EnumerateFiles(_folder, "*.prj2", includeSubfolders: true, CancellationToken.None).ToArray());
+	}
+
+	[TestMethod]
 	public void StarDotStar_ListsEveryFile_AlsoOneWithoutAnExtension()
 	{
 		File.WriteAllText(Path.Combine(_folder, "noext"), "n");

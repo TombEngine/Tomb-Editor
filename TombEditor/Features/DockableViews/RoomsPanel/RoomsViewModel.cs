@@ -2,17 +2,25 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Navigation;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 
 namespace TombEditor.Features.DockableViews.RoomsPanel;
 
 /// <summary>
 /// Backs the rooms dockable panel: a flat list of every existing room in the level, with
-/// two-way selection synchronized to <see cref="Editor.SelectedRoom"/>.
+/// two-way selection synchronized to <see cref="ISelectionService.Room"/>.
 /// </summary>
-public partial class RoomsViewModel : ObservableObject
+internal partial class RoomsViewModel : ObservableObject
 {
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ISelectionService> _selection;
+    private readonly ICurrent<RoomNavigation> _navigation;
     private bool _suppressEditorSync;
     private bool _disposed;
 
@@ -30,14 +38,27 @@ public partial class RoomsViewModel : ObservableObject
             if (_suppressEditorSync || value is null)
                 return;
 
-            _editor.SelectRoom(value);
+            _navigation.Value.SelectRoom(value);
         }
     }
 
-    public RoomsViewModel(Editor editor)
+    /// <summary>Initializes a new instance of the <see cref="RoomsViewModel"/> class, which shows the rooms of the open level until <see cref="Cleanup"/>.</summary>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="sessions">Holds the open level.</param>
+    /// <param name="selection">The selection of the user.</param>
+    /// <param name="navigation">Goes to rooms.</param>
+    public RoomsViewModel(ViewMessages messages, ILevelSessionHost sessions, ICurrent<ISelectionService> selection, ICurrent<RoomNavigation> navigation)
     {
-        _editor = editor;
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        _messages = messages;
+        _sessions = sessions;
+        _selection = selection;
+        _navigation = navigation;
+
+        messages.For(this)
+            .On<LevelOpenedMessage>(static (panel, _) => panel.RebuildRooms())
+            .On<RoomListChangedMessage>(static (panel, _) => panel.RebuildRooms())
+            .On<RoomSelectionChangedMessage>(static (panel, change) => panel.OnRoomSelectionChanged(change))
+            .On<RoomPropertiesChangedMessage>(static (panel, change) => panel.RefreshRoom(change.Room));
 
         RebuildRooms();
     }
@@ -47,51 +68,48 @@ public partial class RoomsViewModel : ObservableObject
         if (_disposed)
             return;
         _disposed = true;
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
-    private void OnEditorEventRaised(IEditorEvent obj)
+    private void OnRoomSelectionChanged(RoomSelectionChangedMessage change)
     {
-        if (obj is Editor.LevelChangedEvent || obj is Editor.RoomListChangedEvent)
-            RebuildRooms();
+        if (!change.IsOtherRoom)
+            return;
 
-        if (obj is Editor.SelectedRoomChangedEvent)
+        _suppressEditorSync = true;
+        try
         {
-            _suppressEditorSync = true;
-            try
-            {
-                SelectedRoom = _editor.SelectedRoom;
-            }
-            finally
-            {
-                _suppressEditorSync = false;
-            }
+            SelectedRoom = _selection.Value.Room;
         }
-
-        if (obj is Editor.RoomPropertiesChangedEvent propsChanged)
+        finally
         {
-            // Refresh the affected entry so a renamed room's label updates in place.
-            int index = Rooms.IndexOf(propsChanged.Room);
-            if (index >= 0)
-            {
-                _suppressEditorSync = true;
-                try
-                {
-                    Rooms.RemoveAt(index);
-                    Rooms.Insert(index, propsChanged.Room);
-                    SelectedRoom = _editor.SelectedRoom;
-                }
-                finally
-                {
-                    _suppressEditorSync = false;
-                }
-            }
+            _suppressEditorSync = false;
+        }
+    }
+
+    // Refreshes the entry of a room, so the label of a renamed room updates in place.
+    private void RefreshRoom(Room room)
+    {
+        int index = Rooms.IndexOf(room);
+        if (index < 0)
+            return;
+
+        _suppressEditorSync = true;
+        try
+        {
+            Rooms.RemoveAt(index);
+            Rooms.Insert(index, room);
+            SelectedRoom = _selection.Value.Room;
+        }
+        finally
+        {
+            _suppressEditorSync = false;
         }
     }
 
     private void RebuildRooms()
     {
-        if (_editor.Level is null)
+        if (_sessions.Current is not { Level: { } level })
         {
             Rooms.Clear();
             return;
@@ -101,10 +119,10 @@ public partial class RoomsViewModel : ObservableObject
         try
         {
             Rooms.Clear();
-            foreach (Room room in _editor.Level.ExistingRooms)
+            foreach (Room room in level.ExistingRooms)
                 Rooms.Add(room);
 
-            SelectedRoom = _editor.SelectedRoom;
+            SelectedRoom = _selection.Value.Room;
         }
         finally
         {

@@ -1,7 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Numerics;
-using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.Utils
 {
@@ -22,27 +20,6 @@ namespace TombLib.Utils
             set
             {
                 _quadrantRotation = value & 3; // Module won't do the right thing for negative numbers.
-            }
-        }
-
-        public void TransformValueQuad(Dictionary<SectorFace, TextureArea> faceTextures, SectorFace rotation0, SectorFace rotation1, SectorFace rotation2, SectorFace rotation3)
-        {
-            if (MirrorX)
-                faceTextures.TrySwap(rotation0, rotation2);
-
-            for (int i = 0; i < QuadrantRotation; ++i)
-            {
-                TextureArea? temp = null;
-
-                if (faceTextures.ContainsKey(rotation0))
-                    temp = faceTextures[rotation0];
-
-                faceTextures.TrySwap(rotation0, rotation3);
-                faceTextures.TrySwap(rotation3, rotation2);
-                faceTextures.TrySwap(rotation2, rotation1);
-
-                if (temp.HasValue)
-                    faceTextures[rotation1] = temp.Value;
             }
         }
 
@@ -107,12 +84,6 @@ namespace TombLib.Utils
         {
             Vector2 result = Transform(new Vector2(position.X, position.Z), new Vector2(oldWidth, oldHeight));
             return new Vector3(result.X, position.Y, result.Y);
-        }
-
-        public VectorInt3 TransformVecInt3(VectorInt3 position, int oldWidth, int oldHeight)
-        {
-            VectorInt2 result = Transform(new VectorInt2(position.X, position.Z), new VectorInt2(oldWidth, oldHeight));
-            return new VectorInt3(result.X, position.Y, result.Y);
         }
 
         public static RectTransformation operator *(RectTransformation first, RectTransformation second)

@@ -1,0 +1,475 @@
+TombLib.Extensions 1.0.0
+
+public enum TombLib.Extensions.AnimatedTextureKind : int
+    Frames = 0
+    ChosenFrames = 1
+    Rotate = 2
+    RiverRotate = 3
+    HalfRotate = 4
+    Video = 5
+
+public sealed record TombLib.Extensions.AnswerQuestion : Question
+    public AnswerQuestion(string Text, IReadOnlyList<OptionChoice> Answers)
+    public IReadOnlyList<OptionChoice> Answers { get; init; }
+    public bool IsWarning { get; init; }
+    public string? Suggested { get; init; }
+
+public readonly struct TombLib.Extensions.BoneWeight : IEquatable<BoneWeight>
+    public BoneWeight()
+    public BoneWeight(int Bone, float Strength)
+    public int Bone { get; init; }
+    public float Strength { get; init; }
+
+public enum TombLib.Extensions.BuildEnd : int
+    Done = 0
+    Failed = 1
+    Cancelled = 2
+    Refused = 3
+
+public sealed record TombLib.Extensions.ButtonAnswer
+    public ButtonAnswer(string Text)
+    public bool HasFailed { get; init; }
+    public string Text { get; init; }
+
+public sealed record TombLib.Extensions.ButtonOption : ExtensionOption
+    public ButtonOption(string Name, string Title, Func<ButtonRun, Task<ButtonAnswer>> RunAsync)
+    public Func<ButtonRun, Task<ButtonAnswer>> RunAsync { get; init; }
+
+public sealed class TombLib.Extensions.ButtonRun
+    public ButtonRun()
+    public CancellationToken CancellationToken { get; init; }
+    public T Get<T>(ExtensionOption<T> option)
+    public IReadOnlyDictionary<string, object> Values { get; init; }
+
+public sealed record TombLib.Extensions.CheckListEntry
+    public CheckListEntry(string Name, string Title)
+    public bool IsChecked { get; init; }
+    public string Name { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombLib.Extensions.CheckListOption : ExtensionOption<CheckListValue>
+    public CheckListOption(string Name, string Title, Func<IReadOnlyList<CheckListEntry>> GetEntries)
+    public CheckListOption(string name, string title, IReadOnlyList<CheckListEntry> entries)
+    public Func<IReadOnlyList<CheckListEntry>> GetEntries { get; init; }
+
+public sealed class TombLib.Extensions.CheckListValue : IEquatable<CheckListValue>
+    public CheckListValue(IReadOnlyDictionary<string, bool> changed)
+    public IReadOnlyDictionary<string, bool> Changed { get; }
+    public static CheckListValue Default { get; }
+    public bool Equals(CheckListValue? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public bool IsChecked(CheckListEntry entry)
+
+public sealed record TombLib.Extensions.ChoiceOption : ExtensionOption<string>
+    public ChoiceOption(string Name, string Title, string Default, IReadOnlyList<OptionChoice> Choices)
+    public IReadOnlyList<OptionChoice> Choices { get; init; }
+    public ChoiceStyle Style { get; init; }
+
+public sealed record TombLib.Extensions.ChoiceQuestion : Question
+    public ChoiceQuestion(string Text, IReadOnlyList<OptionChoice> Choices)
+    public IReadOnlyList<OptionChoice> Choices { get; init; }
+    public string? Suggested { get; init; }
+
+public enum TombLib.Extensions.ChoiceStyle : int
+    List = 0
+    Buttons = 1
+
+public sealed record TombLib.Extensions.ColorOption : ExtensionOption<Vector3>
+    public ColorOption(string Name, string Title, Vector3 Default)
+
+public sealed record TombLib.Extensions.CommandOutcome
+    public CommandOutcome(CommandOutcomeKind Kind)
+    public string? Answer { get; init; }
+    public CommandOutcomeKind Kind { get; init; }
+    public string? Reason { get; init; }
+
+public enum TombLib.Extensions.CommandOutcomeKind : int
+    Done = 0
+    Cancelled = 1
+    Unavailable = 2
+    NotFound = 3
+    InvalidValues = 4
+    Failed = 5
+
+public sealed record TombLib.Extensions.CommandProgress
+    public CommandProgress(string Text, double? Share = null)
+    public double? Share { get; init; }
+    public string Text { get; init; }
+
+public sealed class TombLib.Extensions.CommandRun
+    public CommandRun()
+    public string? Answer { get; set; }
+    public CancellationToken CancellationToken { get; init; }
+    public T Get<T>(ExtensionOption<T> value)
+    public HeldKeys HeldKeys { get; init; }
+    public IProgress<CommandProgress> Progress { get; init; }
+    public IReadOnlyDictionary<string, object> Values { get; init; }
+
+public readonly struct TombLib.Extensions.ContextMenuPlace : IEquatable<ContextMenuPlace>
+    public ContextMenuPlace()
+    public ContextMenuPlace(string Id)
+    public string Id { get; init; }
+
+public abstract record TombLib.Extensions.EditOutcome : Outcome
+    protected EditOutcome(OutcomeKind Kind, long Revision)
+    public int? RefusedChange { get; init; }
+    public long Revision { get; init; }
+
+public sealed record TombLib.Extensions.EngineInfo
+    public EngineInfo(string Name, string Title)
+    public int? MaxLightsInRoom { get; init; }
+    public int? MaxMoveables { get; init; }
+    public int? MaxRoomSize { get; init; }
+    public int? MaxRooms { get; init; }
+    public string Name { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombLib.Extensions.EngineSlot
+    public EngineSlot(WadSlot Slot, string Name)
+    public string Name { get; init; }
+    public WadSlot Slot { get; init; }
+
+public sealed record TombLib.Extensions.EngineState
+    public EngineState(int Number, string Name)
+    public string Name { get; init; }
+    public int Number { get; init; }
+
+public sealed record TombLib.Extensions.ExtensionCommand
+    public ExtensionCommand(string Name, string Title, Func<CommandRun, Task> RunAsync)
+    public IReadOnlyList<ContextMenuPlace> ContextMenus { get; init; }
+    public string? DefaultKey { get; init; }
+    public string Description { get; init; }
+    public string? Icon { get; init; }
+    public Func<bool>? IsChecked { get; init; }
+    public IReadOnlyList<string> MenuPath { get; init; }
+    public string Name { get; init; }
+    public Func<CommandRun, Task> RunAsync { get; init; }
+    public string Title { get; init; }
+    public Func<string?>? Unavailable { get; init; }
+    public IReadOnlyList<ExtensionOption> Values { get; init; }
+
+public sealed record TombLib.Extensions.ExtensionData
+    public ExtensionData(int Version, ReadOnlyMemory<byte> Bytes)
+    public ReadOnlyMemory<byte> Bytes { get; init; }
+    public bool Equals(ExtensionData? other)
+    public static ExtensionData FromText(int version, string text)
+    public override int GetHashCode()
+    public string ReadText()
+    public int Version { get; init; }
+
+public sealed record TombLib.Extensions.ExtensionMesh
+    public ExtensionMesh(IReadOnlyList<MeshCorner> Corners, IReadOnlyList<MeshFace> Faces)
+    public IReadOnlyList<MeshCorner> Corners { get; init; }
+    public IReadOnlyList<MeshFace> Faces { get; init; }
+    public bool IsHidden { get; init; }
+    public bool IsLitByColors { get; init; }
+    public string? Name { get; init; }
+    public MeshSphere? Sphere { get; init; }
+
+public abstract record TombLib.Extensions.ExtensionOption
+    public string Description { get; init; }
+    public SwitchOption? DisabledBy { get; init; }
+    public SwitchOption? EnabledBy { get; init; }
+    public bool IsOnPage { get; init; }
+    public string Name { get; init; }
+    public OptionSection? Section { get; init; }
+    public string Title { get; init; }
+
+public abstract record TombLib.Extensions.ExtensionOption<T> : ExtensionOption
+    public T Default { get; init; }
+
+public sealed class TombLib.Extensions.ExtensionPicture : IEquatable<ExtensionPicture>
+    public ExtensionPicture(int width, int height, ReadOnlySpan<byte> pixels)
+    public bool Equals(ExtensionPicture? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public int Height { get; }
+    public ReadOnlyMemory<byte> Pixels { get; }
+    public int Width { get; }
+
+public sealed record TombLib.Extensions.FileOption : ExtensionOption<string>
+    public FileOption(string Name, string Title, FileOptionKind Kind = FileToOpen, string Default = "")
+    public FileOptionKind Kind { get; init; }
+    public IReadOnlyList<FileType> Types { get; init; }
+
+public enum TombLib.Extensions.FileOptionKind : int
+    FileToOpen = 0
+    FileToSave = 1
+    Folder = 2
+
+public sealed record TombLib.Extensions.FileQuestion : Question
+    public FileQuestion(string Text, FileOptionKind Kind = FileToOpen)
+    public FileOptionKind Kind { get; init; }
+    public string Suggested { get; init; }
+    public IReadOnlyList<FileType> Types { get; init; }
+
+public sealed record TombLib.Extensions.FileType
+    public FileType(string Title, IReadOnlyList<string> Extensions)
+    public IReadOnlyList<string> Extensions { get; init; }
+    public string Title { get; init; }
+
+[Flags] public enum TombLib.Extensions.HeldKeys : int
+    None = 0
+    Shift = 1
+    Control = 2
+    Alt = 4
+
+public interface TombLib.Extensions.ICommandStates
+    void Refresh()
+
+public interface TombLib.Extensions.IEngineCatalog
+    IReadOnlyList<EngineInfo> Engines { get; }
+    IReadOnlyList<EngineSlot> GetSlots(string engine)
+    IReadOnlyList<EngineState> GetStates(string engine, WadSlot slot)
+
+public interface TombLib.Extensions.IExtension
+    void Register(IExtensionRegistration registration)
+
+public interface TombLib.Extensions.IExtensionFiles
+    string DataFolder { get; }
+    string ProgramFolder { get; }
+
+public interface TombLib.Extensions.IExtensionLog
+    void Error(string text, Exception? exception = null)
+    void Info(string text)
+    void Warning(string text, Exception? exception = null)
+
+public interface TombLib.Extensions.IExtensionMessages
+    void Show(string text, MessageKind kind = Information)
+
+public interface TombLib.Extensions.IExtensionOptions
+    event Func<OptionsNotice, Task> Changed
+    T Get<T>(ExtensionOption<T> option)
+    Task<OptionsOutcome> SetAsync(IReadOnlyList<OptionValue> values)
+    Task<OptionsOutcome> SetAsync<T>(ExtensionOption<T> option, T value)
+
+public interface TombLib.Extensions.IExtensionQuestions
+    Task<QuestionOutcome> AskAsync(Question question, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface TombLib.Extensions.IExtensionRegistration
+    void Add(ExtensionCommand command)
+    void Add(ExtensionOption option)
+    void Share<T>(T service) where T : class
+
+public interface TombLib.Extensions.IExtensionStatusBar
+    void Hide()
+    void Show(StatusItem item)
+
+public interface TombLib.Extensions.IExtensionTexts
+    string Format(string key, params object[] values)
+    string this[string key] { get; }
+
+public interface TombLib.Extensions.IProgram
+    CancellationToken CancellationToken { get; }
+    event Func<ProgramNotice, Task> Ending
+    string Id { get; }
+    bool IsDarkTheme { get; }
+    string Language { get; }
+    Version LibraryVersion { get; }
+    string Name { get; }
+    event Func<ProgramNotice, Task> Ready
+    event Func<ThemeNotice, Task> ThemeChanged
+    Version Version { get; }
+
+public interface TombLib.Extensions.IProgramCommands
+    IReadOnlyList<ProgramCommand> GetAll()
+    Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public sealed record TombLib.Extensions.LuaPropertyInfo
+    public LuaPropertyInfo(string Name, string Title, string Type, string Default)
+    public string Category { get; init; }
+    public IReadOnlyList<string> Choices { get; init; }
+    public string Default { get; init; }
+    public string Description { get; init; }
+    public bool HasAlpha { get; init; }
+    public double? Maximum { get; init; }
+    public double? Minimum { get; init; }
+    public string Name { get; init; }
+    public bool ReplacesOcb { get; init; }
+    public string Title { get; init; }
+    public string Type { get; init; }
+
+public readonly struct TombLib.Extensions.MeshCorner : IEquatable<MeshCorner>
+    public MeshCorner()
+    public MeshCorner(Vector3 Position)
+    public Vector3? Color { get; init; }
+    public int Glow { get; init; }
+    public int Move { get; init; }
+    public Vector3? Normal { get; init; }
+    public Vector3 Position { get; init; }
+    public IReadOnlyList<BoneWeight>? Weights { get; init; }
+
+public sealed record TombLib.Extensions.MeshFace
+    public MeshFace(int Corner1, int Corner2, int Corner3, int? Corner4 = null)
+    public int Corner1 { get; init; }
+    public int Corner2 { get; init; }
+    public int Corner3 { get; init; }
+    public int? Corner4 { get; init; }
+    public int Shine { get; init; }
+    public MeshTexture? Texture { get; init; }
+
+public readonly struct TombLib.Extensions.MeshSphere : IEquatable<MeshSphere>
+    public MeshSphere()
+    public MeshSphere(Vector3 Center, float Radius)
+    public Vector3 Center { get; init; }
+    public float Radius { get; init; }
+
+public sealed record TombLib.Extensions.MeshTexture
+    public MeshTexture(ExtensionPicture Picture, Vector2 Corner1, Vector2 Corner2, Vector2 Corner3, Vector2 Corner4)
+    public PictureArea? Area { get; init; }
+    public string Blend { get; init; }
+    public Vector2 Corner1 { get; init; }
+    public Vector2 Corner2 { get; init; }
+    public Vector2 Corner3 { get; init; }
+    public Vector2 Corner4 { get; init; }
+    public bool IsDoubleSided { get; init; }
+    public ExtensionPicture Picture { get; init; }
+
+public enum TombLib.Extensions.MessageKind : int
+    Information = 0
+    Warning = 1
+    Error = 2
+
+public sealed record TombLib.Extensions.MessageQuestion : Question
+    public MessageQuestion(string Text, MessageKind Kind = Information)
+    public MessageKind Kind { get; init; }
+
+public sealed record TombLib.Extensions.NumberOption : ExtensionOption<double>
+    public NumberOption(string Name, string Title, double Default, double Minimum, double Maximum)
+    public int Decimals { get; init; }
+    public double Maximum { get; init; }
+    public double Minimum { get; init; }
+    public double Step { get; init; }
+    public string Unit { get; init; }
+
+public sealed record TombLib.Extensions.OptionChoice
+    public OptionChoice(string Value, string Title)
+    public string Description { get; init; }
+    public string Title { get; init; }
+    public string Value { get; init; }
+
+public sealed record TombLib.Extensions.OptionSection
+    public OptionSection(string Title)
+    public bool IsFolded { get; init; }
+    public string Title { get; init; }
+
+public sealed class TombLib.Extensions.OptionValue
+    public static OptionValue Create<T>(ExtensionOption<T> option, T value)
+    public ExtensionOption Option { get; }
+    public object Value { get; }
+
+public sealed record TombLib.Extensions.OptionsNotice
+    public OptionsNotice(IReadOnlyList<string> Names)
+    public bool IsOwn { get; init; }
+    public IReadOnlyList<string> Names { get; init; }
+
+public sealed record TombLib.Extensions.OptionsOutcome : Outcome
+    public OptionsOutcome(OutcomeKind Kind)
+
+public abstract record TombLib.Extensions.Outcome
+    protected Outcome(OutcomeKind Kind)
+    public OutcomeKind Kind { get; init; }
+    public string? Reason { get; init; }
+    public RefusalKind? Refusal { get; init; }
+
+public enum TombLib.Extensions.OutcomeKind : int
+    Done = 0
+    Unchanged = 1
+    Refused = 2
+
+public readonly struct TombLib.Extensions.PictureArea : IEquatable<PictureArea>
+    public PictureArea()
+    public PictureArea(Vector2 Start, Vector2 End)
+    public Vector2 End { get; init; }
+    public Vector2 Start { get; init; }
+
+public sealed record TombLib.Extensions.ProgramCommand
+    public ProgramCommand(string Id, string Title, string Category, string Description)
+    public string Category { get; init; }
+    public string Description { get; init; }
+    public string Id { get; init; }
+    public string Title { get; init; }
+    public IReadOnlyList<ExtensionOption> Values { get; init; }
+
+public sealed record TombLib.Extensions.ProgramNotice
+    public ProgramNotice(CancellationToken CancellationToken)
+    public CancellationToken CancellationToken { get; init; }
+
+public abstract record TombLib.Extensions.Question
+    public string Text { get; init; }
+
+public sealed record TombLib.Extensions.QuestionOutcome : Outcome
+    public QuestionOutcome(OutcomeKind Kind)
+    public string? Answer { get; init; }
+
+public enum TombLib.Extensions.RefusalKind : int
+    NotPossible = 0
+    Busy = 1
+    Changed = 2
+    NothingOpen = 3
+    Declined = 4
+    Failed = 5
+
+public sealed record TombLib.Extensions.StatusItem
+    public StatusItem(string Text)
+    public ExtensionCommand? Command { get; init; }
+    public string? Icon { get; init; }
+    public int Order { get; init; }
+    public StatusItemState State { get; init; }
+    public string Text { get; init; }
+    public string? ToolTip { get; init; }
+
+public enum TombLib.Extensions.StatusItemState : int
+    Normal = 0
+    Warning = 1
+    Error = 2
+
+public sealed record TombLib.Extensions.SwitchOption : ExtensionOption<bool>
+    public SwitchOption(string Name, string Title, bool Default = false)
+
+public sealed record TombLib.Extensions.TextOption : ExtensionOption<string>
+    public TextOption(string Name, string Title, string Default = "")
+
+public sealed record TombLib.Extensions.TextQuestion : Question
+    public TextQuestion(string Text)
+    public bool AllowsEmpty { get; init; }
+    public string Suggested { get; init; }
+
+public sealed record TombLib.Extensions.ThemeNotice
+    public ThemeNotice(bool IsDark)
+    public bool IsDark { get; init; }
+
+public sealed record TombLib.Extensions.UndoStep
+    public UndoStep(string Title, bool IsOwn)
+    public bool IsOwn { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombLib.Extensions.WadModel
+    public WadModel(WadSlot Slot, string Name)
+    public string Name { get; init; }
+    public IReadOnlyList<WadModelPart> Parts { get; init; }
+    public ExtensionMesh? Skin { get; init; }
+    public WadSlot Slot { get; init; }
+    public IReadOnlyList<ExtensionPicture> Sprites { get; init; }
+
+public sealed record TombLib.Extensions.WadModelPart
+    public WadModelPart(ExtensionMesh Mesh, Vector3 Position)
+    public string? Bone { get; init; }
+    public ExtensionMesh Mesh { get; init; }
+    public int? Parent { get; init; }
+    public Matrix4x4 Pose { get; init; }
+    public Vector3 Position { get; init; }
+
+public enum TombLib.Extensions.WadObjectKind : int
+    Moveable = 0
+    Static = 1
+    SpriteSequence = 2
+
+public readonly struct TombLib.Extensions.WadSlot : IEquatable<WadSlot>
+    public WadSlot()
+    public WadSlot(WadObjectKind Kind, uint Number)
+    public WadObjectKind Kind { get; init; }
+    public uint Number { get; init; }
+    public override string ToString()
+    public static bool TryParse(string? text, out WadSlot slot)

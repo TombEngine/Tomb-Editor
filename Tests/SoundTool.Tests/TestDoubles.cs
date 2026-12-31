@@ -9,7 +9,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombLib.LevelData;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
 
@@ -30,15 +29,19 @@ internal sealed class MemorySoundToolSettings(SoundToolSettings? initial = null)
         Updates++;
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    public void Flush()
+    { }
 }
 
 /// <summary>
 /// The dialogs of the program with the answers a test sets, and a count of the requests. A strict instance fails on every request, which is how a test
-/// proves that a command of the kind Action or Query never opens a dialog.
+/// proves that a command of the kind Action never opens a dialog.
 /// </summary>
 internal sealed class TestDialogs : ISoundToolDialogs
 {
     public Queue<string?> Prompts { get; } = new();
+    public Action? Prompting { get; set; }
     public string? SavePath { get; set; }
     public string? OpenPath { get; set; }
     public string? FolderPath { get; set; }
@@ -79,12 +82,27 @@ internal sealed class TestDialogs : ISoundToolDialogs
     {
         Count();
         PromptRequests++;
+        Prompting?.Invoke();
         return Prompts.Dequeue();
     }
 
-    public void ShowOptions() => Count();
+    public bool ShowOptions()
+    {
+        Count();
+
+        return true;
+    }
     public void ShowAbout() => Count();
-    public void Close() => Count();
+
+    /// <summary>Gets or sets whether the user lets the main window close.</summary>
+    public bool ClosesOnRequest { get; set; } = true;
+
+    public bool Close()
+    {
+        Count();
+
+        return ClosesOnRequest;
+    }
 
     private void Count()
     {
@@ -97,7 +115,7 @@ internal sealed class TestDialogs : ISoundToolDialogs
 
 /// <summary>
 /// The message boxes of the program with the answer a test sets, and the texts that were shown, for both services that show them (the one of the program and the one of the
-/// workbench, which the agent bridge uses). A strict instance fails on every call.
+/// workbench). A strict instance fails on every call.
 /// </summary>
 internal sealed class TestMessages : IMessageService, IMessageBoxService
 {
@@ -157,7 +175,12 @@ internal sealed class TestMessages : IMessageService, IMessageBoxService
 
     public Task<TOutcome> ShowAsync<TOutcome>(string message, string? caption, MessageBoxIcon icon, IReadOnlyList<MessageBoxButton<TOutcome>> buttons, CancellationToken cancellationToken = default)
         where TOutcome : struct
-        => throw new InvalidOperationException("A box with buttons of its own was asked for.");
+    {
+        // The first button stands for the user.
+        ShowInformation(message, caption ?? string.Empty);
+
+        return Task.FromResult(buttons[0].Outcome);
+    }
 
     public Task<MessageBoxPromptResult> PromptAsync(
         string message,
@@ -217,21 +240,5 @@ internal sealed class FakeSoundPlayer : ISoundPlayer
             throw StopFailure;
 
         Stops++;
-    }
-}
-
-/// <summary>The question that asks the user before an agent runs a command, answered by a test.</summary>
-internal sealed class FakeAgentPrompt : IAgentApprovalPrompt
-{
-    public AgentApprovalDecision Decision { get; set; } = AgentApprovalDecision.AllowForSession;
-
-    public List<AgentApprovalRequest> Requests { get; } = [];
-
-    public Task<AgentApprovalDecision> AskAsync(AgentApprovalRequest request, CancellationToken cancellationToken)
-    {
-        lock (Requests)
-            Requests.Add(request);
-
-        return Task.FromResult(Decision);
     }
 }

@@ -20,7 +20,7 @@ update it, and the order of the entries must stay the order of the sectors). I r
 - Where: `TombEditor/RoomClipboardData.cs` l.129-137 (`CreateLevel`) and l.139-160 (`MergeInto`); `TombLib/TombLib.Data/LevelData/IO/Prj2Loader.cs` l.777-794.
 - Why slow: the copy holds all level settings, and the paste loads them with `IgnoreWads` only. So **every paste reads and decodes every texture file and every
   sound catalog of the level again, and every imported geometry model one after the other**. They are then compared with the loaded ones and thrown away
-  (`Room.CopyDependentLevelSettings`, Room.cs l.1697). In TombEngine levels each pasted object then collects all names of the level again (l.157).
+  (`DependentLevelSettings.Copy`). In TombEngine levels each pasted object then collects all names of the level again (l.157).
 - Now: 1-5 s with 20 textures of 4096x4096 or many models; about 0.2 s more for 500 pasted objects in a TombEngine level. After: under 0.1 s.
 - Change: load the copy without files. Match textures and models by path and flags, and read a file only when the level does not have it yet.
   Count the names once and keep the count up to date. The unused `Settings.Clone()` in l.150 goes away. Size: medium.
@@ -104,11 +104,11 @@ update it, and the order of the entries must stay the order of the sectors). I r
 - Held by: `ClearAllTexturesUndoTests`, `LegacyUndoBridgeBatchTests`, `UndoGroupNestedLoopTests`, `UndoRoundTripTests`.
 - Confidence: high. Benchmark: undo of one step over 1/20/200 connected rooms; compare geometry and event log.
 
-### 9. Group texture tool on walls with one height, and the agent command that stretches textures
+### 9. Group texture tool on walls with one height
 - Where: `TombEditor/Texturing/FaceTexturing.cs` l.770-805 and l.631-650.
 - Why slow: the highest and lowest point of the selection is worked out again **for each sector of the selection**: 30x30 sectors = 810,000 looks at a wall, each with a
   new Dictionary and arrays.
-- Now: 1-2 s for one click in a 32x32 room, up to four times that for the agent command over all directions. After: 5-10 ms.
+- Now: 1-2 s for one click in a 32x32 room. After: 5-10 ms.
 - Change: work it out once before the loop. The heights do not change while texturing. Size: small (three lines).
 - Risk: none seen; the selection in the picture tool "Grid paint" is 2x2 to 4x4 and wins little.
 - Held by: `EngineAnswersTests.Textures`; new test: all faces of a stepped room before and after.
@@ -213,7 +213,7 @@ Checked and in order: every `EditorEventRaised +=` in the view models has its `-
 | Lists in Item browser, Rooms, Content browser: clear, then add one by one | view models of the panels | 5000 rows: 20-50 ms -> 5-10 ms | small |
 | Content browser search: distance and lower case text per item and key; a disk question per geometry | `ContentBrowser` filter | 20-60 ms per key -> 5 ms | small |
 | Start of the program: catalogs (one XML of 671 KB, about 100 small ones) are read one after the other on the UI thread | `TombEditor/Program.cs` l.146, 306-322 | 100-300 ms -> 50-100 ms | medium |
-| Agent command "replace texture": counts each room, then rebuilds one after the other | `Commands/Texturing` | 2x-6x by cores | small |
+
 
 ## Needs another output (the maintainers decide)
 
@@ -224,9 +224,10 @@ Checked and in order: every `EditorEventRaised +=` in the view models has its `-
 
 ## Looked at and fine
 
-Counting of statistics (background, joined), state of commands and buttons, selection service, lighting service, smart build, notice before a delete, item and texture panels, status bar, main window
-events, flyby timeline (cheap filter), queries of the agent (one pass per call), event set snapshots, placing with the object brush, moving rooms in the 2D map (no rebuild when all connected
-rooms move together), session and level change.
+Counting of statistics (background, joined), state of commands and buttons, selection service, lighting service, smart
+build, notice before a delete, item and texture panels, status bar, main window events, flyby timeline (cheap filter),
+event set snapshots, placing with the object brush, moving rooms in the 2D map (no rebuild when all connected rooms move
+together), session and level change.
 
 ## Not looked at
 

@@ -11,6 +11,7 @@ using System.IO.Pipes;
 using System.Text.Json;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Workbench.AgentBridge;
@@ -49,7 +50,7 @@ public class AgentBridgeTests
 		}
 	}
 
-	private sealed class Kit(StudioHarness studio, Prompt prompt, ScriptedMessageBox messages, ScriptedAgentChangePrompt review, string name) : IAsyncDisposable
+	private sealed class Kit(StudioHarness studio, Prompt prompt, ScriptedMessageBox messages, ScriptedChangeReviewPrompt review, string name) : IAsyncDisposable
 	{
 		private readonly List<(McpClient Client, NamedPipeClientStream Pipe)> _clients = [];
 
@@ -59,7 +60,7 @@ public class AgentBridgeTests
 
 		public ScriptedMessageBox Messages { get; } = messages;
 
-		public ScriptedAgentChangePrompt Review { get; } = review;
+		public ScriptedChangeReviewPrompt Review { get; } = review;
 
 		public AgentBridgeHost Bridge => Studio.Provider.GetRequiredService<AgentBridgeHost>();
 
@@ -124,7 +125,7 @@ public class AgentBridgeTests
 		string name = $"t{Guid.NewGuid():N}"[..20];
 		var prompt = new Prompt();
 		var messages = new ScriptedMessageBox(answers);
-		var review = new ScriptedAgentChangePrompt();
+		var review = new ScriptedChangeReviewPrompt();
 
 		StudioHarness studio = await StudioHarness.StartAsync(
 			seed: seed,
@@ -132,7 +133,7 @@ public class AgentBridgeTests
 			configure: services =>
 			{
 				services.AddSingleton<IMessageBoxService>(messages);
-				services.AddSingleton<IAgentChangePrompt>(review);
+				services.AddSingleton<IChangeReviewPrompt>(review);
 
 				// The bridge of the test is on a pipe of its own and asks a prompt that the test answers.
 				services.RemoveAll<AgentBridgeHost>();
@@ -207,11 +208,11 @@ public class AgentBridgeTests
 	{
 		await using Kit kit = await StartAsync();
 
-		Assert.IsTrue(kit.Agents.Update(AgentTools.WadToolId, static current => current with
+		Assert.IsTrue(kit.Agents.Update(AgentTools.TombIdeProjectsId, static current => current with
 		{
 			Enabled = true,
 			Mode = AgentMode.FullControl,
-			AutoChoices = new Dictionary<string, bool> { ["wad.save"] = true }
+			AutoChoices = new Dictionary<string, bool> { ["project.build"] = true }
 		}).IsSaved);
 
 		var page = new AgentSuiteViewModel(kit.Agents, kit.Controller.Tool, [new AgentToolPermissions(kit.Controller.Tool, kit.Controller.Permissions)], static () => new LocalizationService(), copyText: static _ => true);
@@ -225,12 +226,12 @@ public class AgentBridgeTests
 
 		Assert.IsNull(page.Apply());
 
-		AgentToolSettings wadTool = kit.Agents.Get(AgentTools.WadToolId);
+		AgentToolSettings projects = kit.Agents.Get(AgentTools.TombIdeProjectsId);
 		AgentToolSettings tombIde = kit.Agents.Get(AgentTools.TombIdeId);
 
-		Assert.IsFalse(wadTool.Enabled);
-		Assert.AreEqual(AgentMode.Auto, wadTool.Mode);
-		Assert.AreEqual(0, wadTool.AutoChoices.Count, "The choices of a tool that this process does not run are dropped.");
+		Assert.IsFalse(projects.Enabled);
+		Assert.AreEqual(AgentMode.Auto, projects.Mode);
+		Assert.AreEqual(0, projects.AutoChoices.Count, "The choices of a tool that this process does not run are dropped.");
 		Assert.AreEqual(AgentMode.Auto, tombIde.Mode);
 		CollectionAssert.AreEquivalent(new[] { AgentCommandIds.GoTo }, tombIde.AutoChoices.Keys.ToArray(), "Only the choice made after the reset is kept.");
 	});
@@ -367,6 +368,10 @@ public class AgentBridgeTests
 		Assert.AreEqual(1, kit.Review.Shown.Count);
 		CollectionAssert.AreEqual(new[] { "- File= 0,English.txt", "+ File= 0,German.txt" }, kit.Review.Shown[0].Documents[0].Hunks[0].Lines.Select(static line => line.Marker + line.Text).ToArray(), "The review shows what changes.");
 		Assert.AreEqual("Name the language file", kit.Review.Shown[0].Description);
+		Assert.AreEqual("Review the change of an agent", kit.Review.Shown[0].Texts.Caption);
+		StringAssert.StartsWith(kit.Review.Shown[0].Texts.Intro, "This change was proposed by an agent. ");
+		Assert.AreEqual("Described by an agent as:", kit.Review.Shown[0].Texts.DescriptionLabel);
+		Assert.IsFalse(kit.Review.Shown[0].OffersToSave);
 
 		kit.Review.Answer = static _ => Task.FromResult(true);
 
@@ -378,6 +383,8 @@ public class AgentBridgeTests
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri), "An applied change stays unsaved: the user saves it.");
 		StringAssert.Contains(File.ReadAllText(scriptPath), "English.txt");
 		Assert.IsFalse(File.ReadAllText(scriptPath).Contains("German.txt", StringComparison.Ordinal));
+
+		StringAssert.Contains(documents.Undo.GetOrCreateHistory(tab.DocumentUri).NextUndoDescription, "Change by an agent");
 
 		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(tab.DocumentUri));
 

@@ -4,7 +4,7 @@ rooms: 4
   0 Hall:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=100 fnv=99d6cf0460fd056f
-    Buckets: n=4 fnv=648d6750f6a4c003
+    Buckets: n=4 fnv=7c4be139a4015030
     Portals: n=1 fnv=8c7f32aa266917e6
       {AdjoiningRoom=1 Normal={X=-1 Y=0 Z=0} Vertices=[{X=7168 Y=0 Z=7168}, {X=7168 Y=-3072 Z=7168}, {X=7168 Y=-3072 Z=1024}, {X=7168 Y=0 Z=1024}] Direction=WallPositiveX}
     NumZSectors: 8
@@ -21,7 +21,7 @@ rooms: 4
   1 Side:
     Info: {X=6144 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=100 fnv=56e015fee4e1f769
-    Buckets: n=5 fnv=83b3eac9e82adbce
+    Buckets: n=5 fnv=5eb6a1c997ea226d
     Portals: n=1 fnv=7b6d35229039c7e0
       {AdjoiningRoom=0 Normal={X=1 Y=0 Z=0} Vertices=[{X=1023 Y=0 Z=1024}, {X=1023 Y=-3072 Z=1024}, {X=1023 Y=-3072 Z=7168}, {X=1023 Y=0 Z=7168}] Direction=WallNegativeX}
     NumZSectors: 8
@@ -38,7 +38,7 @@ rooms: 4
   2 Pool:
     Info: {X=1024 Z=1024 YBottom=1024 YTop=-2048}
     Vertices: n=50 fnv=51f75c2a8a529253
-    Buckets: n=4 fnv=4fa36929b56c54b8
+    Buckets: n=4 fnv=0f2592adfb9c73bc
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 6
     NumXSectors: 6
@@ -54,7 +54,7 @@ rooms: 4
   3 Glow:
     Info: {X=20480 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=32 fnv=f4b51c9add8e9a15
-    Buckets: n=4 fnv=cb015270222ad357
+    Buckets: n=4 fnv=9a1ee460dd113a60
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 5
     NumXSectors: 5

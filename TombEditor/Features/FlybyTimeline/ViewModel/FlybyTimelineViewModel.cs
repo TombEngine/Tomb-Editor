@@ -5,12 +5,16 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
+using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Features.FlybyTimeline.Sequence;
+using TombEditor.Notifications;
+using TombEditor.Selection;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.WPF;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.FlybyTimeline.ViewModel;
@@ -19,7 +23,7 @@ namespace TombEditor.Features.FlybyTimeline.ViewModel;
 /// Main view model for the Flyby Sequence Manager window.
 /// Delegates data operations to FlybySequenceHelper and preview to FlybyPreviewController.
 /// </summary>
-public partial class FlybyTimelineViewModel : ObservableObject
+internal partial class FlybyTimelineViewModel : ObservableObject
 {
     [Flags]
     private enum SelectionUpdateBehavior
@@ -31,10 +35,12 @@ public partial class FlybyTimelineViewModel : ObservableObject
         All = SyncEditorSelection | RestoreSelectedCameraState | RefreshTimeline
     }
 
-    private readonly Editor _editor;
+    private readonly FlybyTimelineLevel _level;
     private readonly FlybyPreviewController _preview;
+    private readonly ICameraRequests _camera;
+    private readonly INotificationService _notifications;
+    private readonly ViewMessages _messages;
     private readonly Dispatcher _dispatcher;
-    private readonly IWindowOwner? _dialogOwner;
     private readonly IMessageService _messageService;
     private readonly ILocalizationService _localizationService;
 
@@ -88,12 +94,12 @@ public partial class FlybyTimelineViewModel : ObservableObject
     /// <summary>
     /// Gets whether the editor is currently showing a flyby preview.
     /// </summary>
-    public bool IsPreviewActive => _editor.CameraPreviewMode != CameraPreviewType.None;
+    public bool IsPreviewActive => _preview.IsPreviewActive;
 
     /// <summary>
     /// Gets whether a flyby slows down before a pause and speeds up behind it.
     /// </summary>
-    private bool UseSmoothPause => FlybyConstants.UseSmoothPause(_editor.Level);
+    private bool UseSmoothPause => FlybyConstants.UseSmoothPause(_level.Level);
 
     // Camera properties for the selected camera.
     /// <summary>
@@ -199,36 +205,49 @@ public partial class FlybyTimelineViewModel : ObservableObject
     /// <summary>
     /// Creates the main view model for the flyby timeline UI.
     /// </summary>
-    /// <param name="editor">Editor instance providing level, selection, and undo services.</param>
-    /// <param name="dispatcher">UI dispatcher used to marshal editor events onto the UI thread.</param>
-    /// <param name="dialogOwner">Optional previous owner used for modal dialogs.</param>
-    /// <param name="messageService">Optional message service used for confirmations.</param>
-    /// <param name="localizationService">Optional localization service used for UI strings.</param>
+    /// <param name="level">What the timeline does with the open level.</param>
+    /// <param name="preview">Plays the sequence in the 3D view. The timeline ends it.</param>
+    /// <param name="camera">The requests to the camera of the 3D view.</param>
+    /// <param name="notifications">Shows the messages to the user.</param>
+    /// <param name="messages">The messages that the timeline follows.</param>
+    /// <param name="messageService">Asks the user.</param>
+    /// <param name="localizationService">The texts.</param>
+    /// <param name="dispatcher">Dispatcher used to delay refresh requests onto the UI thread.</param>
     public FlybyTimelineViewModel(
-        Editor editor,
-        Dispatcher dispatcher,
-        IWindowOwner? dialogOwner = null,
-        IMessageService? messageService = null,
-        ILocalizationService? localizationService = null)
+        FlybyTimelineLevel level,
+        FlybyPreviewController preview,
+        ICameraRequests camera,
+        INotificationService notifications,
+        ViewMessages messages,
+        IMessageService messageService,
+        ILocalizationService localizationService,
+        Dispatcher dispatcher)
     {
-        _editor = editor;
+        _level = level;
+        _preview = preview;
+        _camera = camera;
+        _notifications = notifications;
+        _messages = messages;
+        _messageService = messageService;
+        _localizationService = localizationService.WithKeysFor(this);
         _dispatcher = dispatcher;
-        _dialogOwner = dialogOwner;
-        _messageService = ServiceLocator.ResolveService(messageService);
-        _localizationService = ServiceLocator.ResolveService(localizationService)
-            .WithKeysFor(this);
 
-        _preview = new FlybyPreviewController(editor);
         _preview.StateChanged += OnPreviewStateChanged;
         _preview.PlayheadChanged += OnPreviewPlayheadChanged;
 
-        _editor.EditorEventRaised += OnEditorEventRaised;
+        messages.For(this)
+            .On<LevelOpenedMessage>(static (timeline, _) => timeline.HandleLevelOpened())
+            .On<GameVersionChangedMessage>(static (timeline, _) => timeline.HandleGameVersionChanged())
+            .On<RoomPositionChangedMessage>(static (timeline, message) => timeline.HandleRoomPositionChanged(message.Room))
+            .On<ObjectChangedMessage>(static (timeline, message) => timeline.HandleObjectChanged(message))
+            .On<CameraPreviewToggledMessage>(static (timeline, message) => timeline.HandlePreviewToggled(message))
+            .On<ObjectSelectionChangedMessage>(static (timeline, message) => timeline.HandleObjectSelectionChanged(message.Current));
 
         RefreshSequenceList();
     }
 
     /// <summary>
-    /// Unhooks preview and editor event subscriptions.
+    /// Stops listening to the preview and to the messages.
     /// </summary>
     public void Cleanup()
     {
@@ -242,11 +261,11 @@ public partial class FlybyTimelineViewModel : ObservableObject
         _preview.PlayheadChanged -= OnPreviewPlayheadChanged;
         _preview.Dispose();
 
-        _editor.EditorEventRaised -= OnEditorEventRaised;
+        _messages.Stop(this);
     }
 
     /// <summary>
     /// Gets the best available owner window for flyby modal dialogs.
     /// </summary>
-    public IWindowOwner? DialogOwner => _dialogOwner ?? WPFUtils.GetWindowOwner();
+    public IWindowOwner? DialogOwner => WPFUtils.GetWindowOwner();
 }

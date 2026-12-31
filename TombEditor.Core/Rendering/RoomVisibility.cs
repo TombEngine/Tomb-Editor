@@ -21,8 +21,14 @@ internal sealed class RoomVisibility
     private readonly List<Room> _visible = [];
     private float[] _distances = [];
 
+    /// <summary>The rooms that the view shows, also those that the camera does not see, valid until the next collection.</summary>
+    public IReadOnlyList<Room> ShownRooms => _candidates;
+
     /// <summary>Rooms in draw order for the displayed camera, valid until the next cull or clear.</summary>
     public ReadOnlySpan<Room> VisibleRooms => CollectionsMarshal.AsSpan(_visible);
+
+    /// <summary>The rooms of the last <see cref="Collect"/>, also those outside of the view.</summary>
+    public ReadOnlySpan<Room> CollectedRooms => CollectionsMarshal.AsSpan(_candidates);
 
     /// <summary>Returns the room label anchor using the same cached sector heights as culling.</summary>
     public Vector3 GetWorldCenter(Room room) => GetWorldCenter(GetBounds(room));
@@ -42,6 +48,15 @@ internal sealed class RoomVisibility
         }
 
         return bounds;
+    }
+
+    // The added faces can reach out of the room. They do not move its label.
+    private static BoundingBox IncludeAddedFaces(Room room, BoundingBox bounds)
+    {
+        if (room.Added?.Bounds is not { } added)
+            return bounds;
+
+        return new BoundingBox(Vector3.Min(bounds.Minimum, added.Minimum + room.WorldPos), Vector3.Max(bounds.Maximum, added.Maximum + room.WorldPos));
     }
 
     /// <summary>Returns memo references in room order so edits to text and visibility apply immediately.</summary>
@@ -77,6 +92,14 @@ internal sealed class RoomVisibility
         _visited.Clear();
         _candidates.Clear();
         _visible.Clear();
+    }
+
+    /// <summary>Takes rooms that somebody named, instead of collecting them.</summary>
+    /// <param name="rooms">The rooms.</param>
+    public void Show(IEnumerable<Room> rooms)
+    {
+        _candidates.Clear();
+        _candidates.AddRange(rooms);
     }
 
     public List<Room> Collect(Level level, Room selected, bool all, bool throughPortals, int maxDepth, Vector3 cameraDirection)
@@ -164,7 +187,7 @@ internal sealed class RoomVisibility
 
             var bounds = GetBounds(room);
 
-            if (!_frustum.Contains(bounds))
+            if (!_frustum.Contains(IncludeAddedFaces(room, bounds)))
                 continue;
 
             _distances[_visible.Count] = Vector3.DistanceSquared(cameraPosition, GetWorldCenter(bounds));

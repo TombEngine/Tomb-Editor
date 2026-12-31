@@ -27,7 +27,7 @@ public sealed class ModeService : IModeService, IDisposable
     /// <summary>
     /// Initializes a new instance of the <see cref="ModeService"/> class in the geometry mode, with the tool that the geometry mode used last, no action and no split.
     /// </summary>
-    /// <param name="messenger">The messenger of the editor, on which the changes are announced and an apply of the settings is heard.</param>
+    /// <param name="messenger">The messenger of the program, on which the changes are announced and an apply of the settings is heard.</param>
     /// <param name="settings">The settings, which keep the tool of each mode and tell whether a switch of the mode discards the selected sectors.</param>
     /// <param name="notifications">The notifications, whose message a switch between the 2D map and a 3D mode clears.</param>
     /// <param name="sessions">The level sessions, whose current selection a switch of the mode and a change of the tool change.</param>
@@ -75,7 +75,7 @@ public sealed class ModeService : IModeService, IDisposable
         RestoreTool(mode);
         EndSectorHighlight();
 
-        _messenger.Send(new ModeChangedMessage(previous.Mode, mode));
+        _messenger.SendThroughSession(new ModeChangedMessage(previous.Mode, mode), _sessions.Current);
     }
 
     /// <inheritdoc/>
@@ -83,12 +83,15 @@ public sealed class ModeService : IModeService, IDisposable
     {
         State previous = _state;
 
-        if (tool.Tool == previous.Tool.Tool && tool.GridSize == previous.Tool.GridSize && tool.TextureUVFixer == previous.Tool.TextureUVFixer)
+        if (tool == previous.Tool && tool.GridSize == previous.Tool.GridSize)
             return;
 
         Volatile.Write(ref _state, previous with { Tool = tool });
 
-        _lastTools.Remember(previous.Mode, tool);
+        // The extension may be off at the next start.
+        if (tool.ExtensionTool is null)
+            _lastTools.Remember(previous.Mode, tool);
+
         EndSectorHighlight();
 
         _messenger.Send(new ToolChangedMessage(previous.Tool, tool));
@@ -131,7 +134,11 @@ public sealed class ModeService : IModeService, IDisposable
 
     // Applied settings may keep another tool: the geometry mode takes the tool that they keep for it, and every other mode the one that they keep for the texturing modes.
     private void RestoreToolOfSettings()
-        => RestoreTool(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
+    {
+        // The settings know nothing of the tools of the extensions, so one of these stays.
+        if (Tool.ExtensionTool is null)
+            RestoreTool(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
+    }
 
     // A sector stays highlighted until the pointer moves again, so a change of the mode or the tool, which changes what the pointer would do, ends it.
     private void EndSectorHighlight()

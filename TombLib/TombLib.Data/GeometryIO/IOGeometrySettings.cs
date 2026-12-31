@@ -58,5 +58,11 @@ namespace TombLib.GeometryIO
         public bool PackTextures { get; set; } = true;
         public bool PadPackedTextures { get; set; } = true;
         public bool KeepTexturesExternal { get; set; } = false;
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the rotations of imported animations follow the axes of these settings, and their positions the scale. Without it the importer reads every
+        /// rotation as if the Y and Z axes were swapped and every position unscaled, as the older animation presets expect.
+        /// </summary>
+        public bool RotationsFollowAxes { get; set; } = false;
 	}
 }

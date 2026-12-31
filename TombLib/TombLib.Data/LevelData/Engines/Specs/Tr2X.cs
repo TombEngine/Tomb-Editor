@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Numerics;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 
@@ -19,8 +20,9 @@ internal static class Tr2X
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasReverb = true,
-            MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
-            MaxFlipGroupInRoomPanel = 14,
+            MaxFlipGroup = static _ => 9,
+            FlipsAllRooms = static settings => !settings.TrxUseAlternateGroups,
+            MaxFlipGroupInRoomPanel = 9,
             HasCold = true,
             HasDamage = true,
             HasVerticalPortalsToEveryRoom = true,
@@ -33,12 +35,29 @@ internal static class Tr2X
             HasBeetle = true,
             HasTriggerTriggerer = true,
             HasMineCart = true,
-            HasTriangles = true
+            HasTriangles = true,
+            HasSlidesInQuicksand = false
         },
 
         Lara = Tr2.Spec.Lara with
         {
             CanCrawl = true
+        },
+
+        Lights = Tr2.Spec.Lights with
+        {
+            // The default contrast; the player can choose 1.0 or 2.0.
+            MaxRoomLight = 1.5f
+        },
+
+        Fog = Tr2.Spec.Fog with
+        {
+            DistanceFormula = DistanceFogFormula.FadesByDistance,
+
+            // What the options of the player start with.
+            DefaultDistance = new(Vector3.Zero, 22.0f, 30.0f),
+            Script = FogScript.TrxGameFlow,
+            ScriptGame = 2
         },
 
         Cameras = Tr2.Spec.Cameras with
@@ -76,7 +95,6 @@ internal static class Tr2X
         {
             Types = [.. Tr2.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
             TargetTypes = [.. Tr2.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
-            MaxFlipMap = null,
             HasSignedTimer = true
         },
 

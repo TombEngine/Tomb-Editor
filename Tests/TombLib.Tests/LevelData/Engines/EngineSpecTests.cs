@@ -37,11 +37,19 @@ public class EngineSpecTests
             Assert.AreEqual(settings.GameVersion, settings.Engine.Version, "The spec keeps the number, by which the catalogs are asked.");
             Assert.AreEqual(number.ToString(CultureInfo.InvariantCulture), settings.Engine.Name);
             Assert.IsTrue(settings.Engine.Rooms.HasLightEffect);
-            Assert.IsTrue(settings.Engine.Rooms.HasSkyAndOutsideInRoomPanel);
+            Assert.IsTrue(settings.Engine.Rooms.HasSkyAndOutside);
             Assert.IsTrue(settings.Engine.Sectors.HasClimbing);
             Assert.IsTrue(settings.Engine.Lara.CanCrawl);
             Assert.IsFalse(settings.Engine.Sectors.HasTriangles);
             Assert.IsFalse(settings.Engine.Lights.HasColor);
+
+            // These are facts of the original program of TR1.
+            Assert.IsNull(settings.Engine.Objects.MaxStaticSlot);
+            Assert.IsFalse(settings.Engine.Objects.NeedsLightForSpritePickups);
+            Assert.IsNull(settings.Engine.Triggers.HarmlessFlipEffects);
+            Assert.IsFalse(settings.Engine.Triggers.NeedsFlipForEffects);
+            Assert.IsFalse(settings.Engine.Triggers.FinishesToNextLevelOnly);
+            Assert.AreEqual(DistanceFogFormula.FadesByDepth, settings.Engine.Fog.DistanceFormula);
         }
     }
 

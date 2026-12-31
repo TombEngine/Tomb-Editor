@@ -1,6 +1,5 @@
 #nullable enable
 
-using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Undo;
 using NLog;
 using System;
@@ -9,8 +8,9 @@ using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
+using TombEditor.Extensions;
+using TombEditor.Undo;
 using TombLib.Utils;
-using TombLib.Workbench.AgentBridge;
 
 namespace TombEditor;
 
@@ -21,20 +21,9 @@ namespace TombEditor;
 /// <remarks>
 /// <para>
 /// <b>What a step is.</b> Every <c>Push</c> of the legacy manager arrives here as a list of undo instances. Outside a command run it becomes an entry of its own (a gesture, a dialog, a panel
-/// push exactly as before). Inside a run (<see cref="BeginRun"/>, which the command host calls for every command) every push of the run joins one entry, so a command is one step
+/// push exactly as before). Inside a run (<see cref="BeginRun"/>, which the command host calls for every command of the editor) every push of the run joins one entry, so a command is one step
 /// whatever number of pushes it makes. The run collects the pushes of its thread between its start and its end, and does not depend on the ambient group of the Toolkit: a push from the
 /// OK handler of a modal dialog that the command opened runs in a nested dispatcher frame, whose async context is not the one of the command.
-/// </para>
-/// <para>
-/// <b>Batches.</b> A batch of command runs (<see cref="BeginBatch"/>, which the command host opens for the <c>run_batch</c> tool of the agent bridge) is one step as well: every run that
-/// begins in the flow of the batch collects its pushes into the batch, and the batch records them as one entry when it is kept. A batch that is taken back undoes them newest first and
-/// records nothing, so neither list changes. A push or a run outside the flow of the batch while it is open (the user between two of its runs) is a step of its own, and a batch whose
-/// history moved that way is not taken back, because its undo would play over that step: it stays as one step to undo. Undo and redo are refused while a batch is open.
-/// </para>
-/// <para>
-/// <b>Authors.</b> Every step records who made it (<see cref="IUndoEntry.Author"/>): a run takes the author that opens it, the user or an agent (<see cref="AgentRunOrigin"/>), and a push outside
-/// a run takes the author of the flow that pushes it. <see cref="UndoIfAuthorAsync"/> undoes a step only when one author made it, so an agent can take back its own newest steps and never a
-/// step of the user.
 /// </para>
 /// <para>
 /// <b>Never push inside an undo.</b> A push while a step plays would end the redo list that the play is building (the legacy manager corrupted its stacks this way, silently). The push is
@@ -50,12 +39,17 @@ namespace TombEditor;
 /// </para>
 /// <para>
 /// <b>UI thread only.</b> The bridge is not synchronized and does not marshal: the pushes, the runs, the undo and the redo all belong to the UI thread (as the legacy manager's did), because the
-/// undo actions change the level and raise editor events, and the history has no dispatcher. A push from another thread is not collected by a run and becomes an entry of its own, which is a defense
+/// undo actions change the level and send messages, and the history has no dispatcher. A push from another thread is not collected by a run and becomes an entry of its own, which is a defense
 /// and no supported use. A change that a background task finishes (a resource reload) posts its push to the UI thread, and it joins a run only when it began in that run (<see cref="CaptureRun"/>).
 /// </para>
 /// <para>
 /// <b>While a run is open</b> (a command is between its start and its end, a modal dialog of it included) undo and redo are refused with a reason: the run holds steps that the history does
 /// not know yet, and an undo of the older step underneath them would lose the redo entry of the one that the run records next.
+/// </para>
+/// <para>
+/// <b>A held step.</b> Work that can still be given up as a whole keeps its changes in a step that the history does not know yet (<see cref="HeldUndoStep"/>). It is recorded when the work ends, or
+/// before the step of anything else that changes the level meanwhile, so the order of the steps stays the one of the changes. It also ends before a save, whose file has its changes, and before an undo
+/// block, whose owner counts on what it changed. Undo and redo are refused while it holds something.
 /// </para>
 /// <para>
 /// <b>A failing undo.</b> An action that throws after the play changed something ends the history (the Toolkit records a barrier that empties both lists): the exception goes on and the user is told
@@ -66,30 +60,26 @@ public sealed class LegacyUndoBridge
 {
     private const int MaxDepth = 1000;
 
-    /// <summary>The command id that the step of a batch records: the tool of the agent bridge that runs batches, since the step holds the runs of several commands.</summary>
-    public const string BatchCommandId = "run_batch";
-
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     private readonly EditorUndoManager _owner;
     private readonly List<LegacyStepEntry> _undoEntries = [];
     private readonly List<LegacyStepEntry> _redoEntries = [];
 
-    // The batch of the flow that runs it, so a run that begins in that flow joins the batch and a run of the user between two runs of the batch does not.
-    private readonly AsyncLocal<LegacyBatch?> _flowBatch = new();
+    private readonly LevelHistoryLog _log;
 
     private LegacyRun? _run;
-    private LegacyBatch? _batch;
-    private int _revision;
+    private HeldUndoStep? _held;
     private int _depth;
     private int _playing;
     private int _quiet;
     private bool _endUndoListAfterPlay;
     private bool _changedWhileQuiet;
 
-    internal LegacyUndoBridge(EditorUndoManager owner, int undoDepth, LegacyUndoTexts texts)
+    internal LegacyUndoBridge(EditorUndoManager owner, int undoDepth, LegacyUndoTexts texts, LevelHistoryLog log)
     {
         _owner = owner;
+        _log = log;
         _depth = Math.Clamp(undoDepth, 1, MaxDepth);
         Texts = texts;
 
@@ -102,12 +92,6 @@ public sealed class LegacyUndoBridge
     /// Raised once after every change of the lists of steps (a push, an undo, a redo, a clear, a new depth), after the lists have their final state.
     /// </summary>
     public event EventHandler? StackChanged;
-
-    /// <summary>
-    /// Raised for each step that is recorded, undone, redone or leaves the history, at once and on the thread of the change (the UI thread), so a listener follows each step by its
-    /// <see cref="LegacyStepEventArgs.Step"/>. A step that a play drops from the history is first undone or redone and then removed. A listener must not change the history.
-    /// </summary>
-    public event EventHandler<LegacyStepEventArgs>? StepChanged;
 
     /// <summary>Gets the tracker that holds the history, and the history that has the focus.</summary>
     public UndoTracker Tracker { get; }
@@ -137,22 +121,19 @@ public sealed class LegacyUndoBridge
     /// Opens the run of a command: every push of the calling thread until the returned group is disposed joins one step with the title of the command.
     /// </summary>
     /// <param name="title">The title of the command, which names the step; a trailing ellipsis is dropped.</param>
-    /// <param name="author">Who runs the command, which the step records as its author: <see cref="AgentRunOrigin.UserAuthor"/> or <see cref="AgentRunOrigin.AgentAuthor"/>.</param>
-    /// <param name="commandId">The id of the command, which the step records, or <see langword="null"/>.</param>
     /// <returns>The group, which records the step when it is disposed; or <see langword="null"/> while a step plays or when a run is open already (the pushes then join the open run).</returns>
-    /// <exception cref="InvalidOperationException">The run begins in the flow of a batch while a run outside the batch is open, which the batch must not join.</exception>
-    public IDisposable? BeginRun(string title, string author = AgentRunOrigin.UserAuthor, string? commandId = null)
+    public IDisposable? BeginRun(string title)
+        => BeginRun(title, work: null);
+
+    /// <inheritdoc cref="BeginRun(string)"/>
+    /// <param name="work">The work of an extension that runs the command, or <see langword="null"/> for a command of the user.</param>
+    internal IDisposable? BeginRun(string title, UndoWork? work)
     {
         if (_playing > 0)
             return null;
 
-        LegacyBatch? batch = _flowBatch.Value is { } flow && ReferenceEquals(flow, _batch) ? flow : null;
-
         if (_run is not null)
         {
-            if (batch is not null && !ReferenceEquals(_run.Batch, batch))
-                throw new InvalidOperationException(Texts.Get("BatchRunOpen"));
-
             // A command that the host starts from inside another command joins the open run on the same thread. A run that another thread left open, or one that never ended (a handler that
             // awaits for ever), is a defect to find.
             if (_run.ThreadId == Environment.CurrentManagedThreadId)
@@ -163,35 +144,9 @@ public sealed class LegacyUndoBridge
             return null;
         }
 
-        _run = new LegacyRun(this, title, author, commandId, Environment.CurrentManagedThreadId, batch);
+        _run = new LegacyRun(this, title, Environment.CurrentManagedThreadId) { Work = work };
 
         return _run;
-    }
-
-    /// <summary>
-    /// Opens the step of a batch of command runs: every run that begins in the flow of the caller until the returned step is disposed collects its pushes into the batch, which records
-    /// them as one step named by <paramref name="title"/> when it is disposed, or undoes them without a trace when it is taken back (<see cref="ICommandUndoHandle.RevertAsync"/>).
-    /// </summary>
-    /// <param name="title">The title of the batch, which names the step; a trailing ellipsis is dropped.</param>
-    /// <param name="author">Who runs the batch, which the step records as its author: <see cref="AgentRunOrigin.UserAuthor"/> or <see cref="AgentRunOrigin.AgentAuthor"/>.</param>
-    /// <returns>The step; or <see langword="null"/> while a step plays, a run is open or another batch is open, because the batch could not take back its part alone.</returns>
-    /// <remarks>
-    /// The step is opened, kept and taken back on the UI thread, in the flow that runs the batch, as the command runner of the Toolkit does. Taking it back refuses
-    /// (<see cref="CommandUndoRefusedException"/>, nothing changes and the step is kept on its disposal) while the editor holds an undo block, while a run is open, when the newest step of
-    /// the batch no longer fits the level, and when the undo list changed since the batch began. A later step that no longer fits ends the revert with
-    /// <see cref="CommandUndoIncompleteException"/>: the older steps stay in the level with no step to undo. An undo action that throws ends the history, as a failing undo does.
-    /// </remarks>
-    public ICommandUndoHandle? BeginBatch(string title, string author = AgentRunOrigin.UserAuthor)
-    {
-        if (_playing > 0 || _run is not null || _batch is not null)
-            return null;
-
-        var batch = new LegacyBatch(this, title, author, _revision);
-
-        _batch = batch;
-        _flowBatch.Value = batch;
-
-        return batch;
     }
 
     /// <summary>
@@ -200,7 +155,16 @@ public sealed class LegacyUndoBridge
     /// <param name="cancellationToken">The token of the run.</param>
     /// <returns>What the history did.</returns>
     public ValueTask<UndoResult> UndoAsync(CancellationToken cancellationToken = default)
-        => ExecuteAsync(redo: false, author: null, cancellationToken);
+        => ExecuteAsync(redo: false, cancellationToken);
+
+    /// <summary>
+    /// Undoes the newest step for the extension that made it, and no other step. A refusal is only answered, because the user has not asked for the undo.
+    /// </summary>
+    /// <param name="author">The id of the extension.</param>
+    /// <param name="cancellationToken">The token of the run.</param>
+    /// <returns>What the history did.</returns>
+    internal ValueTask<UndoResult> UndoOwnAsync(string author, CancellationToken cancellationToken = default)
+        => ExecuteAsync(redo: false, cancellationToken, author);
 
     /// <summary>
     /// Does the newest undone step again, as <see cref="UndoAsync"/> undoes.
@@ -208,28 +172,7 @@ public sealed class LegacyUndoBridge
     /// <param name="cancellationToken">The token of the run.</param>
     /// <returns>What the history did.</returns>
     public ValueTask<UndoResult> RedoAsync(CancellationToken cancellationToken = default)
-        => ExecuteAsync(redo: true, author: null, cancellationToken);
-
-    /// <summary>
-    /// Undoes the newest step only when one author made it, as <see cref="UndoAsync"/> undoes; a step of another author is not touched and the result says so
-    /// (<see cref="UndoOutcome.NotByAuthor"/>, which is not shown to the user).
-    /// </summary>
-    /// <param name="author">The author that the newest step must have.</param>
-    /// <param name="cancellationToken">The token of the run.</param>
-    /// <returns>What the history did.</returns>
-    public ValueTask<UndoResult> UndoIfAuthorAsync(string author, CancellationToken cancellationToken = default)
-        => ExecuteAsync(redo: false, author, cancellationToken);
-
-    /// <summary>Gets the author of the step that an undo would revert, or <see langword="null"/> when none waits.</summary>
-    public string? NextUndoAuthor => History.NextUndoAuthor;
-
-    /// <summary>
-    /// Counts the newest steps of the undo list, in a row, that one author made.
-    /// </summary>
-    /// <param name="author">The author.</param>
-    /// <returns>The number of steps from the newest down to the first one of another author; <c>0</c> when the newest step is not by <paramref name="author"/> or there is none.</returns>
-    public int CountNewestUndoStepsBy(string author)
-        => History.CountNewestUndoStepsBy(author);
+        => ExecuteAsync(redo: true, cancellationToken);
 
     /// <summary>
     /// Gets the instances of the step that the next undo plays first, or <see langword="null"/> when there is no step to undo; for a panel that asks whether its last step is still the newest one, and for tests.
@@ -247,11 +190,114 @@ public sealed class LegacyUndoBridge
     /// </summary>
     public string? NextRedoDescription => History.NextRedoDescription;
 
+    /// <summary>Gets the title of the command whose run is open, or <see langword="null"/> when none is.</summary>
+    internal string? OpenRunTitle => _run?.Title;
+
+    /// <summary>Gets a value indicating whether a step is being undone or redone.</summary>
+    internal bool IsPlaying => _playing > 0;
+
+    /// <summary>
+    /// Runs a change as one step: all of it, or nothing when it throws.
+    /// </summary>
+    /// <param name="title">The title of the step. A step that joins an open run has the title of that run.</param>
+    /// <param name="change">The change, on the thread of the caller. No step may be playing.</param>
+    /// <param name="owner">
+    /// What the change is a part of, such as one run of a command that goes on while the user works, or <see langword="null"/>. The change joins the newest step when that has the same owner and
+    /// nothing else came after it: no other step, no undo or redo, and no save. The changes of a <see cref="HeldUndoStep"/> stay in that step, which has to be open.
+    /// </param>
+    /// <param name="author">The id of the extension that makes the change, or <see langword="null"/> for the user. Changes of two authors do not become one step, except in an open run or a held step, which then has no author.</param>
+    /// <returns><see langword="true"/> when the change pushed a step.</returns>
+    internal bool RunWhole(string title, Action change, object? owner = null, string? author = null)
+    {
+        LegacyRun? outer = _run;
+        var held = owner as HeldUndoStep;
+        var run = new LegacyRun(this, title, Environment.CurrentManagedThreadId, held) { Work = author is null ? null : new UndoWork(author) };
+
+        if (held is { IsOpen: false })
+            throw new InvalidOperationException("The step takes no more changes.");
+
+        _run = run;
+
+        try
+        {
+            change();
+        }
+        catch
+        {
+            _run = outer;
+            TakeBack(run.Steps);
+            throw;
+        }
+
+        _run = outer;
+
+        if (held is not null)
+            Hold(held, run.Steps, author);
+        else if (outer?.ThreadId == run.ThreadId)
+            outer.TakeIn(run);
+        else
+            RecordRun(run, owner);
+
+        return run.Steps.Count > 0;
+    }
+
+    /// <summary>Gets a value indicating whether a command is between its start and its end.</summary>
+    internal bool IsRunOpen => _run is not null;
+
+    /// <summary>Ends a held step: what it holds becomes the newest step of the history. A step that has ended already stays as it is.</summary>
+    /// <param name="step">The step.</param>
+    internal void Release(HeldUndoStep step)
+    {
+        if (End(step) is { Count: > 0 } steps)
+            Record(new LegacyStepEntry(this, CreateName(step.Title), steps, author: step.Author));
+    }
+
+    /// <summary>
+    /// Ends the step that is held, if there is one, because what follows depends on what it changed: a step of something else, a save, or a window that blocks undo. A change of the step itself does not
+    /// end it.
+    /// </summary>
+    internal void ReleaseHeld()
+    {
+        if (_held is { } held && _run?.Held != held)
+            Release(held);
+    }
+
+    /// <summary>Ends a held step and takes back what it holds, so the level and the history are as before it.</summary>
+    /// <param name="step">The step.</param>
+    /// <returns><see langword="false"/> when the step has ended already, so its changes stay.</returns>
+    internal bool TakeBack(HeldUndoStep step)
+    {
+        if (End(step) is not { } steps)
+            return false;
+
+        TakeBack(steps);
+
+        return true;
+    }
+
+    private List<List<UndoRedoInstance>>? End(HeldUndoStep step)
+    {
+        if (_held == step)
+            _held = null;
+
+        return step.End();
+    }
+
     internal string? GetBlockReason()
     {
         string? reason = _owner.CurrentBlockReason;
 
         return reason is null ? null : string.IsNullOrWhiteSpace(reason) ? Texts.Get("Blocked") : reason;
+    }
+
+    /// <summary>Tells why nothing can be undone while a step is made or played.</summary>
+    /// <returns>The reason for the user, or <see langword="null"/>.</returns>
+    internal string? GetOpenReason()
+    {
+        if (_run is not null || _playing > 0)
+            return Texts.Get("RunOpen");
+
+        return _held is { } held ? Texts.Format("StepHeld", CreateName(held.Title)) : null;
     }
 
     /// <summary>
@@ -273,6 +319,9 @@ public sealed class LegacyUndoBridge
             return;
         }
 
+        // The step of something else comes after what is held. The changes of the held step itself are in a run of their own.
+        ReleaseHeld();
+
         // A change that began outside the run that is open now (or in no run) is a step of its own: it is not part of that command.
         if (_run is { } run && run.ThreadId == Environment.CurrentManagedThreadId && (mark is not { } begun || ReferenceEquals(begun.Run, run)))
         {
@@ -280,7 +329,14 @@ public sealed class LegacyUndoBridge
             return;
         }
 
-        Record(new LegacyStepEntry(this, Texts.Describe(instances), [instances], AgentRunOrigin.UndoAuthor));
+        // What a command of an extension goes on with in the background is its work too.
+        if (mark?.Run is LegacyRun { Work: not null } ended)
+        {
+            RecordRun(new LegacyRun(this, ended.Title, ended.ThreadId) { Work = ended.Work, Steps = { instances } });
+            return;
+        }
+
+        Record(new LegacyStepEntry(this, Texts.Describe(instances), [instances]));
     }
 
     internal void Undo()
@@ -365,9 +421,11 @@ public sealed class LegacyUndoBridge
 
     internal void ClearAll()
     {
-        // What a run or a batch has collected so far belongs to the level that goes away.
+        // What a run or a held step has collected so far belongs to the level that goes away.
         _run?.Steps.Clear();
-        _batch?.Steps.Clear();
+
+        if (_held is { } held)
+            End(held);
 
         BeginQuiet();
 
@@ -385,7 +443,7 @@ public sealed class LegacyUndoBridge
     }
 
     // Only ExecuteAsync acts on this flag, so it is the one path that keeps the legacy rule. A play that something else starts (a direct History.RedoAsync, a palette of the Toolkit) would
-    // leave the half-redone entry on the undo list; the editor registers no such caller, and the flag is reset before every play of this bridge, so it never goes stale.
+    // leave the half-redone entry on the undo list; the program has no such caller, and the flag is reset before every play of this bridge, so it never goes stale.
     internal void EndUndoListAfterPlay()
         => _endUndoListAfterPlay = true;
 
@@ -404,16 +462,13 @@ public sealed class LegacyUndoBridge
         _undoEntries.Remove(entry);
         _redoEntries.Remove(entry);
         (toRedoList ? _redoEntries : _undoEntries).Add(entry);
-
-        RaiseStepChanged(entry, toRedoList ? LegacyStepChange.Undone : LegacyStepChange.Redone);
+        _log.Add(toRedoList ? LevelHistoryKind.Undone : LevelHistoryKind.Redone, entry.Description, entry.FindRooms());
     }
 
     internal void ForgetEntry(LegacyStepEntry entry)
     {
         _undoEntries.Remove(entry);
         _redoEntries.Remove(entry);
-
-        RaiseStepChanged(entry, LegacyStepChange.Removed);
     }
 
     private UndoHistory CreateHistory()
@@ -433,6 +488,7 @@ public sealed class LegacyUndoBridge
         {
             _undoEntries.Add(entry);
             History.Record(entry);
+            _log.Add(LevelHistoryKind.Changed, entry.Description, entry.FindRooms());
         }
         catch
         {
@@ -443,12 +499,19 @@ public sealed class LegacyUndoBridge
         {
             EndQuiet();
         }
-
-        RaiseStepChanged(entry, LegacyStepChange.Recorded);
     }
 
-    private void RaiseStepChanged(LegacyStepEntry entry, LegacyStepChange change)
-        => StepChanged?.Invoke(this, new LegacyStepEventArgs(entry, change, entry.Description, entry.Author, entry.CommandId, entry.Steps, AgentRunOrigin.UndoAuthor));
+    private void Hold(HeldUndoStep held, List<List<UndoRedoInstance>> steps, string? author)
+    {
+        if (steps.Count == 0)
+            return;
+
+        if (_held is { } other && other != held)
+            Release(other);
+
+        held.Add(steps, author);
+        _held = held;
+    }
 
     private void EndRun(LegacyRun run)
     {
@@ -457,114 +520,100 @@ public sealed class LegacyUndoBridge
             return;
 
         _run = null;
+        RecordRun(run);
+    }
 
-        if (run.Steps.Count == 0)
-            return;
+    // The history refuses when something waits to be redone. It does not know the saves of the editor: a change that joined a saved step would be missing in the notes since the save.
+    private bool TryJoinNewest(List<List<UndoRedoInstance>> steps, object owner, string? author)
+    {
+        if (steps.Count == 0 || _undoEntries is not [.., var newest] || newest.Owner != owner || newest.Author != author || _log.EndsWithSave)
+            return false;
 
-        // A run of a batch gives its pushes to the batch, which records them all as one step when it is kept.
-        if (run.Batch is { } batch && ReferenceEquals(batch, _batch))
+        BeginQuiet();
+
+        try
         {
-            batch.Steps.AddRange(run.Steps);
-            return;
+            if (!History.TryAmendNewest(newest))
+                return false;
+
+            newest.Extend(steps);
+            _log.AddRooms(LegacyStepEntry.FindRooms(steps));
+            _changedWhileQuiet = true;
+
+            return true;
         }
-
-        RecordStep(run.Title, run.Steps, run.Author, run.CommandId);
+        finally
+        {
+            EndQuiet();
+        }
     }
 
-    private void RecordStep(string title, List<List<UndoRedoInstance>> steps, string author, string? commandId)
+    private void RecordRun(LegacyRun run, object? owner = null)
     {
-        string trimmed = title.TrimEnd('.', '\u2026').Trim();
+        owner ??= run.Work?.Owner;
 
-        Record(new LegacyStepEntry(this, trimmed.Length == 0 ? Texts.Get("StepEdit") : trimmed, steps, author, commandId));
+        if (run.Steps.Count > 0 && (owner is null || !TryJoinNewest(run.Steps, owner, run.Author)))
+            Record(new LegacyStepEntry(this, CreateName(run.Work?.Title ?? run.Title), run.Steps, owner, run.Author));
     }
 
-    // Only the batch that is open ends it, and a batch that was taken back records nothing.
-    private void EndBatch(LegacyBatch batch)
+    // The dots of a title announce a window, which is nothing for a list of steps.
+    private string CreateName(string title)
     {
-        if (!ReferenceEquals(_batch, batch))
-            return;
+        string name = title.TrimEnd('.', '\u2026').Trim();
 
-        _batch = null;
-        _flowBatch.Value = null;
-
-        if (!batch.IsReverted && batch.Steps.Count > 0)
-            RecordStep(batch.Title, batch.Steps, batch.Author, BatchCommandId);
+        return name.Length == 0 ? Texts.Get("StepEdit") : name;
     }
 
-    // The steps of the batch are undone newest first, as an undo of its entry would play them, but no redo is built and no list changes. Nothing is undone over a step that
-    // reached the undo list after the batch began.
-    private void RevertBatch(LegacyBatch batch)
+    // One action that throws does not keep the others from running, but what it was to restore is lost: the older steps of the history may not fit the level any more.
+    private void TakeBack(List<List<UndoRedoInstance>> steps)
     {
-        if (!ReferenceEquals(_batch, batch) || batch.IsReverted)
-            throw new InvalidOperationException("The batch is not open, so it cannot be taken back.");
-
-        if (GetBlockReason() is { } reason)
-            throw new CommandUndoRefusedException(reason);
-
-        if (_run is not null || _playing > 0)
-            throw new CommandUndoRefusedException(Texts.Get("RunOpen"));
-
-        if (_revision != batch.StartRevision)
-            throw new CommandUndoRefusedException(Texts.Format("BatchHistoryMoved", batch.Title));
-
-        List<List<UndoRedoInstance>> steps = batch.Steps;
-
-        if (steps.Count > 0 && !LegacyStepEntry.IsStillValid(steps[^1]))
-            throw new CommandUndoRefusedException(Texts.Format("BatchObsolete", batch.Title));
+        Exception? failure = null;
 
         BeginPlayback();
 
         try
         {
-            for (int i = steps.Count - 1; i >= 0; i--)
+            foreach (UndoRedoInstance instance in steps.AsEnumerable().Reverse().SelectMany(static step => step))
             {
-                if (i < steps.Count - 1 && !LegacyStepEntry.IsStillValid(steps[i]))
+                try
                 {
-                    batch.IsReverted = true;
-
-                    throw new CommandUndoIncompleteException(Texts.Format("BatchPartlyTakenBack", batch.Title));
+                    instance.UndoAction?.Invoke();
                 }
-
-                steps[i].ForEach(static item => item.UndoAction?.Invoke());
+                catch (Exception exception)
+                {
+                    s_logger.Error(exception, "A part of a change that failed could not be taken back.");
+                    failure ??= exception;
+                }
             }
-
-            batch.IsReverted = true;
-        }
-        catch (Exception exception) when (exception is not CommandUndoIncompleteException)
-        {
-            // The level is half way between the states, so no step of the history fits it with certainty: the history ends, as it does when an undo fails.
-            batch.IsReverted = true;
-            ClearAll();
-
-            string ended = Texts.Format("HistoryEnded", exception.Message);
-
-            _owner.ShowWarning(ended);
-
-            throw new InvalidOperationException(ended, exception);
         }
         finally
         {
             EndPlayback();
         }
+
+        if (failure is null)
+            return;
+
+        ClearAll();
+        _owner.ShowWarning(Texts.Format("HistoryEnded", failure.Message));
     }
 
-    // An undo with an author checks the author of the newest step under the lock of the history, so it never plays a step of another author.
-    private async ValueTask<UndoResult> ExecuteAsync(bool redo, string? author, CancellationToken cancellationToken)
+    private async ValueTask<UndoResult> ExecuteAsync(bool redo, CancellationToken cancellationToken, string? author = null)
     {
         if (GetBlockReason() is { } reason)
         {
-            _owner.ShowWarning(reason);
+            if (author is null)
+                _owner.ShowWarning(reason);
 
             return new UndoResult(UndoOutcome.Refused, null, reason);
         }
 
         // The run holds steps that the history does not know yet; an undo now would take a step from underneath them (and the record of the run would end the redo list). A play that is
         // running must not be entered again either: an undo action that pumps messages could deliver a second undo, which would wait for the first one to finish on the thread that holds it.
-        if (_run is not null || _batch is not null || _playing > 0)
+        if (GetOpenReason() is { } openReason)
         {
-            string openReason = Texts.Get("RunOpen");
-
-            _owner.ShowWarning(openReason);
+            if (author is null)
+                _owner.ShowWarning(openReason);
 
             return new UndoResult(UndoOutcome.Refused, null, openReason);
         }
@@ -579,12 +628,9 @@ public sealed class LegacyUndoBridge
             // to be incomplete is a second undo inside a play, which is refused above.
             _endUndoListAfterPlay = false;
 
-            if (redo)
-                result = await History.RedoAsync(cancellationToken);
-            else if (author is not null)
-                result = await History.UndoIfAuthorAsync(author, cancellationToken);
-            else
-                result = await History.UndoAsync(cancellationToken);
+            result = redo ? await History.RedoAsync(cancellationToken)
+                : author is null ? await History.UndoAsync(cancellationToken)
+                : await History.UndoIfAuthorAsync(author, cancellationToken);
 
             if (_endUndoListAfterPlay)
             {
@@ -597,7 +643,7 @@ public sealed class LegacyUndoBridge
             EndQuiet();
         }
 
-        if (result.Outcome is UndoOutcome.Refused && result.Message is { Length: > 0 } message)
+        if (author is null && result.Outcome is UndoOutcome.Refused && result.Message is { Length: > 0 } message)
             Warn(message);
 
         // The Toolkit has ended the history with a barrier (both lists are empty): the user learns it from the editor, and the exception goes on to the caller.
@@ -639,62 +685,36 @@ public sealed class LegacyUndoBridge
 
     private void RaiseChanged()
     {
-        _revision++;
         _owner.RaiseStackChanged();
         StackChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private sealed class LegacyRun(LegacyUndoBridge bridge, string title, string author, string? commandId, int threadId, LegacyBatch? batch) : IDisposable
+    private sealed class LegacyRun(LegacyUndoBridge bridge, string title, int threadId, HeldUndoStep? held = null) : IDisposable
     {
+        private bool _hasOthers;
+
+        public HeldUndoStep? Held { get; } = held;
+
         public string Title { get; } = title;
-
-        public string Author { get; } = author;
-
-        public string? CommandId { get; } = commandId;
 
         public int ThreadId { get; } = threadId;
 
-        public LegacyBatch? Batch { get; } = batch;
-
         public List<List<UndoRedoInstance>> Steps { get; } = [];
 
-        public void Dispose()
-            => bridge.EndRun(this);
-    }
+        /// <summary>Gets the work of an extension that the run is a part of, or <see langword="null"/>.</summary>
+        public UndoWork? Work { get; init; }
 
-    // The runner of the Toolkit calls both members on the UI thread, in the flow of the batch.
-    private sealed class LegacyBatch(LegacyUndoBridge bridge, string title, string author, int startRevision) : ICommandUndoHandle
-    {
-        public string Title { get; } = title;
+        /// <summary>Gets the id of the extension that made all the changes, or <see langword="null"/> when there is no such one.</summary>
+        public string? Author => _hasOthers ? null : Work?.Author;
 
-        public string Author { get; } = author;
-
-        // The revision of the lists when the batch began; a change since then is a step that the revert would play under.
-        public int StartRevision { get; } = startRevision;
-
-        public List<List<UndoRedoInstance>> Steps { get; } = [];
-
-        public bool IsReverted { get; set; }
-
-        public ValueTask RevertAsync(CancellationToken cancellationToken)
+        public void TakeIn(LegacyRun inner)
         {
-            if (cancellationToken.IsCancellationRequested)
-                return ValueTask.FromCanceled(cancellationToken);
-
-            try
-            {
-                bridge.RevertBatch(this);
-            }
-            catch (Exception exception)
-            {
-                return ValueTask.FromException(exception);
-            }
-
-            return ValueTask.CompletedTask;
+            Steps.AddRange(inner.Steps);
+            _hasOthers |= inner.Steps.Count > 0 && inner.Author != Author;
         }
 
         public void Dispose()
-            => bridge.EndBatch(this);
+            => bridge.EndRun(this);
     }
 }
 

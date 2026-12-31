@@ -15,12 +15,6 @@ namespace TombLib.Wad.SkeletonEditing;
 /// </remarks>
 public static class SkeletonEdits
 {
-    /// <summary>The smallest coordinate of the offset of a bone, as the skeleton editor allows it.</summary>
-    public const int MinimumOffset = short.MinValue;
-
-    /// <summary>The largest coordinate of the offset of a bone, as the skeleton editor allows it.</summary>
-    public const int MaximumOffset = short.MaxValue;
-
     /// <summary>Adds a bone. In every key frame it has no rotation, and the bones behind it keep theirs.</summary>
     /// <typeparam name="TBone">What the caller holds for a bone.</typeparam>
     /// <param name="bones">The bones, in their order.</param>

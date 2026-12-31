@@ -293,7 +293,7 @@ public class HotkeyMigrationStartupTests
     {
         var services = new ServiceCollection();
 
-        services.AddTombEditor(static () => null, json);
+        services.AddTombEditor(keyBindingsFile: json);
 
         ServiceProvider provider = services.BuildServiceProvider();
         var host = provider.GetRequiredService<CommandHost>();

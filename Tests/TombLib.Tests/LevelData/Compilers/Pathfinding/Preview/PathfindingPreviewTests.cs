@@ -1,9 +1,10 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -11,8 +12,8 @@ using TombLib.Utils;
 namespace TombLib.Tests.LevelData.Compilers.Pathfinding.Preview;
 
 /// <summary>
-/// The pathfinding preview runs the generator of the compilers without a compile. These tests hold it to the data the compiler itself writes, and check that its
-/// cache follows the level.
+/// The pathfinding preview runs the generator of the compilers without a compile. These tests hold it to the data the compiler itself writes, and check what it
+/// keeps of the level.
 /// </summary>
 [TestClass]
 public class PathfindingPreviewTests
@@ -46,7 +47,7 @@ public class PathfindingPreviewTests
 
     [TestMethod]
     [DynamicData(nameof(Levels), DynamicDataSourceType.Property)]
-    public void ThePreviewHasTheBoxesZonesAndSectorBoxesThatTheCompilerWrites_ForEveryGameVersion(string levelName)
+    public void ThePreviewHasTheBoxesOverlapsZonesAndSectorBoxesThatTheCompilerWrites_ForEveryGameVersion(string levelName)
     {
         foreach (TRVersion.Game version in Enum.GetValues<TRVersion.Game>())
         {
@@ -56,7 +57,7 @@ public class PathfindingPreviewTests
             string where = $"{levelName}, {version}";
 
             Assert.AreEqual(compiled.Boxes.Count, preview.Data.Boxes.Count, where + ": boxes");
-            Assert.AreEqual(compiled.Overlaps, preview.Data.Overlaps.Count, where + ": overlaps");
+            CollectionAssert.AreEqual(compiled.Overlaps, preview.Data.Overlaps.Select(overlap => OverlapText(preview, overlap)).ToArray(), where + ": overlaps");
 
             for (int box = 0; box < compiled.Boxes.Count; box++)
             {
@@ -65,6 +66,7 @@ public class PathfindingPreviewTests
 
                 Assert.AreEqual((fields["Xmin"], fields["Xmax"], fields["Zmin"], fields["Zmax"]), (data.Xmin, data.Xmax, data.Zmin, data.Zmax), $"{where}: bounds of box {box}");
                 Assert.AreEqual(fields["TrueFloor"], -preview.FloorOf(data), $"{where}: floor of box {box}");
+                Assert.AreEqual(FlagsOf(fields, level.IsTombEngine), (data.Blockable, level.IsTombEngine && data.Water, level.IsTombEngine && data.Shallow), $"{where}: flags of box {box}");
 
                 for (int flip = 0; flip < 2; flip++)
                 {
@@ -102,83 +104,39 @@ public class PathfindingPreviewTests
         CollectionAssert.AreEqual(new[] { EnemyZone.Skeleton, EnemyZone.Basic, EnemyZone.Crocodile, EnemyZone.Human, EnemyZone.Flyer }, classic.Zones.ToArray());
         CollectionAssert.AreEqual(Enum.GetNames<ClassicZone>(), classic.Zones.Select(static zone => zone.ToString()).ToArray());
         CollectionAssert.AreEqual(Enum.GetNames<TombEngineZone>(), tombEngine.Zones.Select(static zone => zone.ToString()).ToArray());
-        Assert.IsFalse(classic.Supports(EnemyZone.Water));
-        Assert.IsFalse(tombEngine.Supports(EnemyZone.Crocodile));
+        Assert.IsFalse(classic.Zones.Contains(EnemyZone.Water));
+        Assert.IsFalse(tombEngine.Zones.Contains(EnemyZone.Crocodile));
         Assert.ThrowsException<ArgumentOutOfRangeException>(() => classic.ZoneOf(EnemyZone.Amphibious, false, 0));
     }
 
     [TestMethod]
-    public void TheCacheBuildsAgainOnlyWhenWhatTheGeneratorReadsChanges()
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void TheOverlapsToABoxAreAllThatNameIt(TRVersion.Game version)
     {
-        var builder = new LevelBuilder(TRVersion.Game.TR4);
-        RoomBuilder hall = builder.AddRoom("Hall", 6, 5);
-        Level level = builder.Build();
-        var cache = new PathfindingPreviewCache();
+        PathfindingPreview preview = PathfindingPreview.Build(PathfindingLevels.Build("WallPortals", version));
 
-        PathfindingPreview first = cache.Get(level, out bool built);
-        Assert.IsTrue(built, "the first call builds");
-
-        Assert.AreSame(first, cache.Get(level, out built));
-        Assert.IsFalse(built, "an unchanged level comes from the cache");
-
-        hall.Room.Name = "Renamed";
-        hall.Room.Properties.Hidden = true;
-        Assert.AreSame(first, cache.Get(level, out built));
-        Assert.IsFalse(built, "the name and the visibility of a room are not read by the generator");
-
-        hall.Floor(new RectangleInt2(2, 2, 2, 2), 256);
-        PathfindingPreview raised = cache.Get(level, out built);
-        Assert.IsTrue(built, "a raised floor is read by the generator");
-        Assert.AreNotEqual(first.Data.Boxes.Count, raised.Data.Boxes.Count, "the raised sector splits the box of the hall");
-
-        hall.Flags(new RectangleInt2(1, 1, 1, 1), TombLib.LevelData.SectorEnums.SectorFlags.Monkey);
-        Assert.AreNotSame(raised, cache.Get(level, out built));
-        Assert.IsTrue(built, "a monkey swing is read by the generator");
-
-        builder.AddRoom("Annex", 4, 4, new VectorInt3(10, 0, 0));
-        cache.Get(level, out built);
-        Assert.IsTrue(built, "a new room is read by the generator");
-
-        cache.Get(PathfindingLevels.Build("Flat", TRVersion.Game.TR4), out built);
-        Assert.IsTrue(built, "another level is built");
+        for (int box = 0; box < preview.Data.Boxes.Count; box++)
+            CollectionAssert.AreEqual(preview.Data.Overlaps.Where(overlap => overlap.Box == box).ToArray(), preview.OverlapsTo(box).ToArray());
     }
 
     [TestMethod]
-    public void TheCacheBuildsAgainWhenOnlyTheStepHalfOfADetachedCeilingChanges()
+    public void AnEnemyIsInWaterInAWaterRoom_AndInTombEngineOnlyWhereItIsNotShallow()
     {
-        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
-        RoomBuilder hall = builder.AddRoom("Hall", 6, 5);
-        hall.CeilingCorners(2, 2, 9 * 256, 9 * 256, 9 * 256, 10 * 256, DiagonalSplit.XpZp);
-        Level level = builder.Build();
-        ref SectorSurface ceiling = ref hall.Room.Sectors[2, 2].Ceiling;
-        ceiling.SetStepDiagonal(11 * 256, 11 * 256);
-        var cache = new PathfindingPreviewCache();
+        foreach (TRVersion.Game version in new[] { TRVersion.Game.TR4, TRVersion.Game.TombEngine })
+        {
+            Level level = PathfindingLevels.Build("ShallowWater", version);
+            PathfindingPreview preview = PathfindingPreview.Build(level);
+            bool IsInWater(string name, int x) => preview.IsInWater(preview.BoxAt(level.ExistingRooms.Single(room => room.Name == name), x, 1), flipped: false);
 
-        cache.Get(level, out bool built);
-        Assert.IsTrue(built, "the first call builds");
+            Assert.IsFalse(IsInWater("Bank", 1));
+            Assert.AreEqual(version == TRVersion.Game.TR4, IsInWater("Pool1", 1));
+            Assert.IsTrue(IsInWater("Pool8", 1));
 
-        // The generator takes the ceiling of a sector from its highest corner, and the step half's own diagonal heights count for it.
-        ceiling.SetStepDiagonal(12 * 256, 11 * 256);
-        Assert.AreEqual(12 * 256, ceiling.Max, "the raised step half is the highest point of the ceiling");
-        cache.Get(level, out built);
-        Assert.IsTrue(built, "a detached step half of a ceiling is read by the generator");
-
-        ceiling.JoinStepHalf();
-        cache.Get(level, out built);
-        Assert.IsTrue(built, "joining the step half to its apex lowers the ceiling the generator reads");
-    }
-
-    [TestMethod]
-    public void TheCacheDoesNotKeepAClosedLevelAlive()
-    {
-        var cache = new PathfindingPreviewCache();
-        WeakReference closed = PreviewOfAClosedLevel(cache);
-
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-
-        Assert.IsFalse(closed.IsAlive, "the cache holds its levels weakly, so a level nothing else holds is collected with its rooms");
+            // The preview does not follow the level.
+            level.ExistingRooms.Single(static room => room.Name == "Pool8").Properties.Type = RoomType.Normal;
+            Assert.IsTrue(IsInWater("Pool8", 1));
+        }
     }
 
     [TestMethod]
@@ -194,20 +152,54 @@ public class PathfindingPreviewTests
         Assert.AreNotEqual(PathfindingData.NoBox, preview.BoxAt(flat, 2, 2));
     }
 
-    // In a method of its own, so no local of the test holds the level.
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference PreviewOfAClosedLevel(PathfindingPreviewCache cache)
+    // An overlap as the dump of the compiled level prints it. The level file marks jumps and monkey swings from TR4 on, and in TombEngine the overlaps for amphibious enemies.
+    private static string OverlapText(PathfindingPreview preview, PathfindingOverlap overlap)
     {
-        Level level = PathfindingLevels.Build("Flat", TRVersion.Game.TR4);
+        bool isTombEngine = preview.GameVersion == TRVersion.Game.TombEngine;
+        bool hasMarks = isTombEngine || preview.GameVersion.Native() >= TRVersion.Game.TR4;
+        int flags = overlap.End ? 0x8000 : 0;
 
-        cache.Get(level);
-        return new WeakReference(level);
+        if (hasMarks && overlap.Jump)
+            flags |= 0x0800;
+
+        if (hasMarks && overlap.Monkey)
+            flags |= 0x2000;
+
+        if (!isTombEngine)
+            return "0x" + (flags | overlap.Box).ToString("X4", CultureInfo.InvariantCulture);
+
+        if (TombEnginePathfindingRules.IsAmphibiousTraversable(preview.Data.Boxes[overlap.From], preview.Data.Boxes[overlap.Box]))
+            flags |= 0x4000;
+
+        return $"Box={overlap.Box} Flags={flags}";
+    }
+
+    // The flags of a box in the level file: in the classic engines only the one for the Box flag, in the top bit of the index of the overlaps.
+    private static (bool Blockable, bool Water, bool Shallow) FlagsOf(IReadOnlyDictionary<string, int> compiledBox, bool isTombEngine)
+    {
+        int flags = compiledBox[isTombEngine ? "Flags" : "OverlapIndex"];
+        return ((flags & 0x8000) != 0, isTombEngine && (flags & 0x0200) != 0, isTombEngine && (flags & 0x0400) != 0);
+    }
+
+    [TestMethod]
+    public void ARoomOfAnotherSizeThanInThePreviewIsInNoBox()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 6, 5);
+        Level level = builder.Build();
+        PathfindingPreview preview = PathfindingPreview.Build(level);
+        Assert.AreNotEqual(PathfindingData.NoBox, preview.BoxAt(hall.Room, 2, 2));
+
+        RoomArea.Resize(hall.Room, level, new RectangleInt2(0, 0, 9, 7));
+
+        Assert.AreEqual(PathfindingData.NoBox, preview.BoxAt(hall.Room, 8, 2));
+        Assert.AreEqual(PathfindingData.NoBox, preview.BoxAt(hall.Room, 2, 2), "the sectors of the room can have moved");
     }
 
     // The pathfinding data of one game version as CompiledPathfinding writes it.
     private sealed record CompiledData(
         List<Dictionary<string, int>> Boxes,
-        int Overlaps,
+        List<string> Overlaps,
         List<Dictionary<string, int>> ClassicZones,
         List<int[][]> TombEngineZones,
         Dictionary<string, string[][]> SectorBoxes)
@@ -218,7 +210,7 @@ public class PathfindingPreviewTests
             int index = 0;
 
             var boxes = Section(lines, ref index, "boxes: ").Select(Fields).ToList();
-            int overlaps = Section(lines, ref index, "overlaps: ").Count;
+            List<string> overlaps = Section(lines, ref index, "overlaps: ");
             List<string> zoneLines = Section(lines, ref index, "zones: ");
             bool tombEngine = zoneLines.Count > 0 && zoneLines[0].Contains('|');
 

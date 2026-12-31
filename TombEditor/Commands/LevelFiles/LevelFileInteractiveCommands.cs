@@ -2,14 +2,15 @@
 
 using TombEditor.LevelBuild;
 using TombEditor.LevelFiles;
+using TombEditor.LevelProblems;
 
 namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
-/// The entries of the type <see cref="CommandType.File"/> in the command table. The Level files group claims them (<see cref="LevelFilesCommandContributor"/>), but for the three build commands, which the Level build
+/// The entries of the type <see cref="CommandType.File"/> in the command table. The Level files group claims them (<see cref="LevelFilesCommandContributor"/>), but for those that build or check the level, which the Level build
 /// group claims (<see cref="LevelBuild.LevelBuildCommandContributor"/>).
 /// </summary>
-/// <remarks>The commands ask the user in the middle of their work, so their bodies are in <see cref="LevelFileDialogs"/> and <see cref="LevelBuildDialogs"/>. After the dialogs they run the same steps as the cores of the groups.</remarks>
+/// <remarks>Most of the commands ask the user in the middle of their work, so their bodies are in <see cref="LevelFileDialogs"/> and <see cref="LevelBuildDialogs"/>. After the dialogs they run the same steps as the cores of the groups. The check goes on in the background (<see cref="LevelCheckCommand"/>).</remarks>
 internal static class LevelFileInteractiveCommands
 {
     /// <summary>
@@ -18,18 +19,15 @@ internal static class LevelFileInteractiveCommands
     /// <param name="table">The command table.</param>
     public static void AddTo(InteractiveCommandTable table)
     {
-        table.Add("NewLevel", "New level", CommandType.File, args => Files(args).CreateNew());
-        table.Add("OpenLevel", "Open existing level...", CommandType.File, args => Files(args).Open());
-        table.Add("SaveLevel", "Save level", CommandType.File, args => Files(args).Save(false));
-        table.Add("SaveLevelAs", "Save level as...", CommandType.File, args => Files(args).Save(true));
-        table.Add("ImportPrj", "Import TRLE level...", CommandType.File, args => Files(args).Import());
-        table.Add("ConvertLevelToTombEngine", "Convert level to TombEngine...", CommandType.File, args => Files(args).ConvertToTombEngine());
-        table.Add("BuildLevel", "Build level", CommandType.File, args => Building(args).Build(false));
-        table.Add("BuildAndPlay", "Build level and play", CommandType.File, args => Building(args).BuildAndPlay(false));
-        table.Add("BuildAndPlayPreview", "Build level and play in preview mode", CommandType.File, args => Building(args).BuildAndPlay(true));
+        table.Add("NewLevel", "New level", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.CreateNew(args.Window, args.Values.Engine));
+        table.Add("OpenLevel", "Open existing level...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Open(args.Window, args.Values.Path));
+        table.Add("SaveLevel", "Save level", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Save(args.Window, false));
+        table.Add("SaveLevelAs", "Save level as...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.SaveAs(args.Window, args.Values.Path, args.Values.Replace));
+        table.Add("ImportPrj", "Import TRLE level...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Import(args.Window, args.Values));
+        table.Add("ConvertLevelToTombEngine", "Convert level to TombEngine...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.ConvertToTombEngine(args.Window));
+        table.Add("BuildLevel", "Build level", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.Build(false, args.Window));
+        table.Add("BuildAndPlay", "Build level and play", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.BuildAndPlay(false, args.Window));
+        table.Add("BuildAndPlayPreview", "Build level and play in preview mode", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.BuildAndPlay(true, args.Window));
+        table.Add("CheckLevel", "Check level", CommandType.File, static (LevelCheckCommand checks, CommandArgs _) => checks.Run());
     }
-
-    private static LevelFileDialogs Files(CommandArgs args) => new(args.Editor, args.Window);
-
-    private static LevelBuildDialogs Building(CommandArgs args) => new(args.Editor, args.Window);
 }

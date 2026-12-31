@@ -18,8 +18,8 @@ namespace TombLib.LevelData;
 /// </para>
 /// <para>
 /// The jump gaps are the rules of thumb of the builders, counted as empty sectors between the edge Lara runs off and the edge she reaches: she lands on
-/// her feet across two empty sectors and grabs the edge across three. The exact reach comes from the animations of Lara in the wad and is slightly longer
-/// than three sectors with a grab. The rise limits of a jump are rules of thumb too.
+/// her feet across two empty sectors and grabs the edge across three, each up to a floor one click higher. For another height the flight of her jump says how much
+/// shorter or longer the gap can be (<see cref="Analysis.Spatial.JumpLimits"/>): across three sectors she does not get up two clicks, across two she gets up four.
 /// </para>
 /// <para>
 /// A level keeps its own profile in its settings (<see cref="LevelSettings.MovementProfile"/>, saved with the project), so a builder who wants shorter jumps or the
@@ -33,10 +33,12 @@ namespace TombLib.LevelData;
 /// <param name="SwimHeight">The least room in water that Lara swims through.</param>
 /// <param name="SafeDropHeight">The longest fall that does not hurt Lara.</param>
 /// <param name="WaterExitHeight">The highest floor above the water surface that Lara climbs out onto.</param>
-/// <param name="LandingGap">The longest gap, in sectors, that Lara clears with a running jump and lands on her feet.</param>
-/// <param name="GrabGap">The longest gap, in sectors, that Lara clears with a running jump when she grabs the far edge.</param>
+/// <param name="LandingGap">The longest gap, in sectors, that Lara clears with a running jump and lands on her feet, on a floor one click higher.</param>
+/// <param name="GrabGap">The longest gap, in sectors, that Lara clears with a running jump when she grabs the far edge, one click higher.</param>
 /// <param name="JumpLandingRise">How much higher than the take-off the far floor may be for Lara to land on it.</param>
 /// <param name="JumpGrabRise">How much higher than the take-off the far edge may be for Lara to grab it.</param>
+/// <param name="RopeGap">How far from the place where a rope hangs an edge may be, in sectors, for Lara to get there when she swings on the rope and jumps off.</param>
+/// <param name="PoleGap">How far from a pole an edge may be, in sectors, for Lara to get there when she jumps off the pole.</param>
 public sealed record MovementProfile(
     int StepHeight,
     int ClimbHeight,
@@ -48,7 +50,9 @@ public sealed record MovementProfile(
     float LandingGap,
     float GrabGap,
     int JumpLandingRise,
-    int JumpGrabRise)
+    int JumpGrabRise,
+    float RopeGap,
+    float PoleGap)
 {
     /// <summary>The highest value of a height of a profile, in world units: 32 clicks.</summary>
     public const int MaxHeight = 32 * Click;
@@ -70,25 +74,34 @@ public sealed record MovementProfile(
     /// <item><description>Crawl: 400, <c>LARA_HEIGHT_CROUCH</c> in TRX <c>game/lara/const.h</c>; TombEngine has <c>LARA_HEIGHT_CRAWL</c> 350. A crawlspace of two
     /// clicks fits both.</description></item>
     /// <item><description>Headroom: 762, <c>LARA_HEIGHT</c> in TRX <c>game/lara/const.h</c> (TombEngine: <c>CLICK(3) - 1</c>). Three clicks are enough.</description></item>
-    /// <item><description>Swim: 400, <c>LARA_HEIGHT_UW</c> in TRX <c>game/lara/const.h</c>.</description></item>
+    /// <item><description>Swim: one click. A Lara who swims level takes 200 units of height in TR2 to TR5 and TRX (<c>M_Swim</c> in TRX <c>game/lara/col/swim.c</c>,
+    /// <c>LaraSwimCollision</c> of TR3 to TR5) and 254 in TombEngine (<c>LARA_HEIGHT_UNDERWATER</c> in <c>Game/Lara/lara.h</c>); an opening must be higher than that.
+    /// Only the first TR1, and TRX with wading switched off, wants 400.</description></item>
     /// <item><description>Safe drop: ten clicks. Falling speed grows by <c>GRAVITY</c> (6) a frame up to <c>FAST_FALL_SPEED</c> (128) and by one after it
     /// (<c>Lara_Animate</c> in TRX <c>game/lara/common.c</c>), and a landing hurts once the speed passes <c>DAMAGE_START</c> (140, <c>game/lara/col/jump.c</c>),
     /// which is a fall of 2610 units.</description></item>
     /// <item><description>Water exit: just under two clicks, the bound of <c>M_TestWaterClimbOut</c> in TRX <c>game/lara/col/swim.c</c>.</description></item>
     /// </list>
+    /// <para>
+    /// The gaps of ropes and poles are rules of thumb, and leave out how high the edge is: Lara climbs first. A rope: TombEngine lets it swing up to 49 degrees and throws her off with 70 units a frame
+    /// (<c>UpdateRopeSwing</c> and <c>JumpOffRope</c> in <c>Objects/Generic/Object/rope.cpp</c>), which carries her about two and a half sectors from where she lets go, and the swing adds how far
+    /// the rope has swung out. A pole: the jump back of her animations in the wad of the editor (<see cref="Analysis.Spatial.LaraJump.OffPole"/>).
+    /// </para>
     /// </remarks>
     public static MovementProfile Default { get; } = new(
         StepHeight: 384,
         ClimbHeight: 7 * Click,
         CrawlHeight: 400,
         Headroom: 762,
-        SwimHeight: 400,
+        SwimHeight: Click,
         SafeDropHeight: 10 * Click,
         WaterExitHeight: 2 * Click - 1,
         LandingGap: 2.0f,
         GrabGap: 3.0f,
         JumpLandingRise: Click,
-        JumpGrabRise: 2 * Click);
+        JumpGrabRise: 4 * Click,
+        RopeGap: 4.0f,
+        PoleGap: 2.0f);
 
     /// <summary>Gets whether Lara can crawl.</summary>
     public bool CanCrawl
@@ -154,6 +167,8 @@ public sealed record MovementProfile(
         Height("jump grab rise", JumpGrabRise, 0);
         Gap("landing gap", LandingGap);
         Gap("grab gap", GrabGap);
+        Gap("rope gap", RopeGap);
+        Gap("pole gap", PoleGap);
 
         if (ClimbHeight < StepHeight)
             problems.Add($"The climb height ({ClimbHeight}) is lower than the step height ({StepHeight}): a ledge that is no step must be one Lara climbs.");

@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Linq;
-using TombEditor.Settings;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs.Static;
@@ -11,7 +10,6 @@ public partial class StaticWindow : DialogView
     public StaticWindow()
     {
         InitializeComponent();
-        Loaded += (_, _) => SettingsWindowPlacementStore.Remember(this, Editor.Instance.Settings, "Static");
     }
 
     // The OCB field accepts digits only.

@@ -57,7 +57,9 @@
                 <MenuItem Command="{Binding ListTools.PasteAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Paste}"><MenuItem.Icon><Image Source="{tomb:Icon General/paste}" /></MenuItem.Icon></MenuItem>
                 <Separator />
                 <MenuItem Command="{Binding Files.ImportAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Import}"><MenuItem.Icon><Image Source="{tomb:Icon General/Import}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding Files.ImportFramesCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ImportFrames}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ImportFramesTooltip}" />
                 <MenuItem Command="{Binding Files.ExportAnimationCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Export}"><MenuItem.Icon><Image Source="{tomb:Icon General/Export}" /></MenuItem.Icon></MenuItem>
+                <MenuItem Command="{Binding Files.ExportModelCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ExportModel}" />
                 <MenuItem Header="{tombLib:Localize ~WadTool.AnimationEditor.Batch}">
                     <MenuItem Command="{Binding Files.BatchImportCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.Import}" />
                     <MenuItem Command="{Binding Files.BatchExportSelectedCommand}" Header="{tombLib:Localize ~WadTool.AnimationEditor.ExportSelected}" />
@@ -128,6 +130,7 @@
                         <Button Style="{StaticResource TbBtn}" Command="{Binding UndoCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.UndoCtrlZ}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/undo}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding RedoCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.RedoCtrlY}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/redo}" /></Button>
                         <Button Style="{StaticResource TbBtn}" Command="{Binding ViewOptions.ResetCameraCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ResetCamera}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/target}" /></Button>
+                        <ToggleButton Style="{StaticResource TbToggle}" IsChecked="{Binding ViewOptions.ArrowsFollowObject, Mode=TwoWay}" IsEnabled="{Binding ViewOptions.ShowGizmo}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.ArrowsFollowObject}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/axis}" /></ToggleButton>
                         <Separator Style="{StaticResource TbSep}" />
                         <TextBlock Style="{StaticResource TbLbl}" Text="{tombLib:Localize ~WadTool.AnimationEditor.Anims}" />
                         <Button Style="{StaticResource TbBtn}" Command="{Binding ListTools.AddAnimationCommand}" ToolTip="{tombLib:Localize ~WadTool.AnimationEditor.AddAnimation}"><Image Style="{StaticResource TbImg}" Source="{tomb:Icon General/plus_math}" /></Button>

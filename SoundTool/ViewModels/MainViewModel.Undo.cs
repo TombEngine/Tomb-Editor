@@ -41,6 +41,12 @@ public partial class MainViewModel
 {
     private static readonly Logger s_undoLogger = LogManager.GetCurrentClassLogger();
 
+    /// <summary>Gets what stands for the open catalog, whose sounds change in place when another one is opened.</summary>
+    internal object OpenCatalog { get; private set; } = new();
+
+    /// <summary>Gets the history of the open catalog.</summary>
+    internal UndoHistory History => _history;
+
     private int _trackingSuspended;
     private int _editRun;
     private UndoCaptureHandle<CatalogState>? _propertyEdit;
@@ -114,13 +120,14 @@ public partial class MainViewModel
         }
     }
 
-    private UndoCaptureRequest<CatalogState> CreateCaptureRequest(string description, object? mergeKey)
+    private UndoCaptureRequest<CatalogState> CreateCaptureRequest(string description, object? mergeKey, string? author = null)
         => new()
         {
             Description = description,
             CaptureState = CaptureCatalog,
             ApplyState = ApplyCatalog,
-            MergeKey = mergeKey
+            MergeKey = mergeKey,
+            Author = author
         };
 
     private CatalogState CaptureCatalog()
@@ -129,6 +136,10 @@ public partial class MainViewModel
     // Puts a snapshot back into the live sounds: the sounds that the snapshot lacks go, the others take their state in place (so a view that binds to one follows), the ones that
     // are missing come back in their place, and the selection is the one of the snapshot.
     private void ApplyCatalog(CatalogState state)
+        => ApplyCatalog(state, state.SelectedId is { } id ? state.Sounds.TakeWhile(sound => sound.Id != id).Count() : null);
+
+    // A caller that knows the place of the selected sound gives it, because the sounds of an old file can share an id.
+    private void ApplyCatalog(CatalogState state, int? selectedPlace)
     {
         _trackingSuspended++;
 
@@ -150,7 +161,9 @@ public partial class MainViewModel
             for (int index = 0; index < state.Sounds.Count; index++)
             {
                 var target = state.Sounds[index];
-                var sound = Sounds.FirstOrDefault(existing => existing.Id == target.Id);
+
+                // The sounds of an old file can share an id, so the ones that have their place already are left out.
+                var sound = Sounds.Skip(index).FirstOrDefault(existing => existing.Id == target.Id);
 
                 if (sound is null)
                 {
@@ -169,7 +182,13 @@ public partial class MainViewModel
                     Sounds.Move(current, index);
             }
 
-            SelectedSound = state.SelectedId is { } id ? Sounds.FirstOrDefault(sound => sound.Id == id) : null;
+            while (Sounds.Count > state.Sounds.Count)
+            {
+                Unhook(Sounds[^1]);
+                Sounds.RemoveAt(Sounds.Count - 1);
+            }
+
+            SelectedSound = selectedPlace is { } place ? Sounds.ElementAtOrDefault(place) : null;
         }
         finally
         {
@@ -229,6 +248,7 @@ public partial class MainViewModel
     // A new, opened or imported catalog starts a history of its own, at its saved point; an imported file has no XML file yet, so it starts unsaved.
     private void ResetHistory(bool isSaved)
     {
+        OpenCatalog = new object();
         AbandonPropertyEdit();
         _history.Clear();
 

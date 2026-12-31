@@ -18,9 +18,19 @@
 
     <spaced:SpacedStackPanel Margin="{StaticResource Metric_MediumThickness}" Spacing="{StaticResource Metric_MediumThicknessWidth}">
         <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
-            <Label Content="{Binding Label}" />
+            <DockPanel>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Right"
+                    Foreground="{DynamicResource Brush_Text_Muted}"
+                    Text="{Binding LengthText}" />
+                <Label Content="{Binding Label}" />
+            </DockPanel>
 
-            <TextBox x:Name="textBox_Value" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
+            <TextBox
+                x:Name="textBox_Value"
+                MaxLength="{Binding MaxLength, Mode=OneTime}"
+                Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
                 <i:Interaction.Behaviors>
                     <behaviors:FocusOnLoadBehavior />
                 </i:Interaction.Behaviors>

@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Portal;
@@ -16,7 +15,7 @@ public sealed record PortalEffectItem(PortalEffectType Effect, string DisplayNam
 
 /// <summary>
 /// The portal window of Tomb Engine levels: the effect of a portal and what its mirror reflects. OK with a change is one undo step, the step that the Toggle opacity
-/// commands and <c>objects.edit</c> make; OK without a change and Cancel make none.
+/// commands make; OK without a change and Cancel make none.
 /// </summary>
 public partial class PortalWindowViewModel : DialogViewModel
 {
@@ -37,11 +36,11 @@ public partial class PortalWindowViewModel : DialogViewModel
 
     public bool IsClassicMirror => SelectedEffect.Effect == PortalEffectType.ClassicMirror;
 
-    public PortalWindowViewModel(PortalInstance instance, EditorUndoManager undo, ILocalizationService? localizationService = null)
+    public PortalWindowViewModel(PortalInstance instance, EditorUndoManager undo, ILocalizationService localizationService)
     {
         _instance = instance;
         _undo = undo;
-        _localizationService = ServiceLocator.ResolveService(localizationService)
+        _localizationService = localizationService
             .WithKeysFor(this);
 
         Effects = Enum.GetValues<PortalEffectType>()

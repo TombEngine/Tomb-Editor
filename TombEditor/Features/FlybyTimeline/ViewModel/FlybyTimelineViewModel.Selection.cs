@@ -2,67 +2,45 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor.Features.FlybyTimeline.ViewModel;
 
-// Editor event handling and camera selection synchronization.
-public partial class FlybyTimelineViewModel
+// The messages that the timeline follows, and camera selection synchronization.
+internal partial class FlybyTimelineViewModel
 {
-    #region Editor event handling
+    #region Messages
 
     /// <summary>
-    /// Handles editor events that affect flyby data, preview, or selection.
+    /// Shows the flyby sequences of a level that was opened. A level can be opened on another thread, and the timeline follows on its own one then.
     /// </summary>
-    private void OnEditorEventRaised(IEditorEvent @event)
+    private void HandleLevelOpened()
     {
-        if (_isDisposed || TryQueueEditorEventOnDispatcher(@event))
+        if (_isDisposed)
             return;
 
-        switch (@event)
+        if (!_dispatcher.CheckAccess())
         {
-            case Editor.LevelChangedEvent or Editor.GameVersionChangedEvent:
-                HandleLevelOrGameVersionChangedEvent(@event);
-                break;
-
-            case Editor.RoomPositionChangedEvent roomPositionChangedEvent:
-                HandleRoomPositionChangedEvent(roomPositionChangedEvent);
-                break;
-
-            case Editor.ObjectChangedEvent changeEvent when changeEvent.Object is FlybyCameraInstance flybyCamera:
-                HandleFlybyObjectChangedEvent(changeEvent, flybyCamera);
-                break;
-
-            case Editor.ToggleCameraPreviewEvent previewEvent:
-                HandlePreviewToggleEvent(previewEvent);
-                break;
-
-            case Editor.SelectedObjectChangedEvent selectedObjectChangedEvent when !_isSyncingSelection:
-                HandleSelectedObjectChangedEvent(selectedObjectChangedEvent);
-                break;
+            _dispatcher.BeginInvoke(HandleLevelOpened);
+            return;
         }
+
+        RebuildSequences(isNewLevel: true);
     }
 
     /// <summary>
-    /// Queues editor event processing back onto the UI dispatcher when required.
+    /// Shows the flyby sequences anew after the engine of the level changed.
     /// </summary>
-    private bool TryQueueEditorEventOnDispatcher(IEditorEvent @event)
-    {
-        if (_dispatcher.CheckAccess())
-            return false;
-
-        if (_isDisposed)
-            return true;
-
-        _dispatcher.BeginInvoke(() => OnEditorEventRaised(@event));
-        return true;
-    }
+    private void HandleGameVersionChanged()
+        => RebuildSequences(isNewLevel: false);
 
     /// <summary>
     /// Rebuilds the visible sequence state after level-wide flyby changes.
     /// </summary>
-    private void HandleLevelOrGameVersionChangedEvent(IEditorEvent @event)
+    private void RebuildSequences(bool isNewLevel)
     {
         // Level-wide changes can keep the same SelectedSequence value, so force a full list rebuild here.
         _preview.StopPlayback();
@@ -74,13 +52,13 @@ public partial class FlybyTimelineViewModel
         InvalidateVisibleCameraState();
         ResetPlayhead();
 
-        if (@event is Editor.LevelChangedEvent)
+        if (isNewLevel)
             _userAddedSequences.Clear();
 
         RefreshSequenceList();
 
         // A new level starts with no flyby sequence picked, and the list can keep the sequence it showed, which then raises no change.
-        _editor.SelectedFlybySequence = SelectedSequence;
+        _level.PickSequence(SelectedSequence);
 
         RefreshTimelineState(true, false);
     }
@@ -88,9 +66,9 @@ public partial class FlybyTimelineViewModel
     /// <summary>
     /// Refreshes the visible timeline state after a room move affects flyby cameras.
     /// </summary>
-    private void HandleRoomPositionChangedEvent(Editor.RoomPositionChangedEvent roomPositionChangedEvent)
+    private void HandleRoomPositionChanged(Room room)
     {
-        bool affectsVisibleSequence = CameraList.Any(item => item.Camera.Room == roomPositionChangedEvent.Room);
+        bool affectsVisibleSequence = CameraList.Any(item => item.Camera.Room == room);
 
         if (!affectsVisibleSequence)
             return;
@@ -101,10 +79,13 @@ public partial class FlybyTimelineViewModel
     }
 
     /// <summary>
-    /// Updates sequence and preview state after a flyby camera changes in the editor.
+    /// Updates sequence and preview state after a flyby camera changes.
     /// </summary>
-    private void HandleFlybyObjectChangedEvent(Editor.ObjectChangedEvent changeEvent, FlybyCameraInstance flybyCamera)
+    private void HandleObjectChanged(ObjectChangedMessage message)
     {
+        if (message.Object is not FlybyCameraInstance flybyCamera)
+            return;
+
         bool affectsVisibleSequence = SelectedSequence.HasValue &&
             (flybyCamera.Sequence == SelectedSequence.Value || CameraList.Any(item => item.Camera == flybyCamera));
 
@@ -116,7 +97,7 @@ public partial class FlybyTimelineViewModel
 
         _preview.InvalidateCache();
 
-        if (_isApplyingProperty && changeEvent.ChangeType == ObjectChangeType.Change)
+        if (_isApplyingProperty && message.ChangeType == ObjectChangeType.Change)
             InvalidateSequenceTiming();
         else
             InvalidateVisibleCameraState();
@@ -125,34 +106,37 @@ public partial class FlybyTimelineViewModel
         {
             RefreshAfterDataChange();
 
-            if (changeEvent.ChangeType == ObjectChangeType.Add && !_suppressNextAddedCameraZoomToFit)
+            if (message.ChangeType == ObjectChangeType.Add && !_suppressNextAddedCameraZoomToFit)
                 RequestZoomToFit();
         }
     }
 
     /// <summary>
-    /// Handles external camera-preview requests raised through the editor command layer.
+    /// Handles external camera-preview requests of a command.
     /// Flyby sequences are redirected into the timeline playback path so playhead updates stay in sync.
     /// </summary>
-    private void HandlePreviewToggleEvent(Editor.ToggleCameraPreviewEvent previewEvent)
+    private void HandlePreviewToggled(CameraPreviewToggledMessage message)
     {
-        if (!previewEvent.PreviewState)
+        if (!message.On)
         {
             _preview.OnExternalPreviewExit();
             return;
         }
 
-        if (previewEvent.Object is FlybyCameraInstance flyby)
+        if (message.Camera is FlybyCameraInstance flyby)
             StartSequencePreviewFromBeginning(flyby);
     }
 
     /// <summary>
     /// Mirrors editor selection changes into the timeline selection state.
     /// </summary>
-    private void HandleSelectedObjectChangedEvent(Editor.SelectedObjectChangedEvent selectedObjectChangedEvent)
-        => SyncSelectionFromEditor(selectedObjectChangedEvent.Current);
+    private void HandleObjectSelectionChanged(ObjectInstance? selected)
+    {
+        if (!_isSyncingSelection)
+            SyncSelectionFromEditor(selected);
+    }
 
-    #endregion Editor event handling
+    #endregion Messages
 
     #region Selection synchronization
 
@@ -183,7 +167,7 @@ public partial class FlybyTimelineViewModel
     }
 
     /// <summary>
-    /// Pushes current timeline selection into <see cref="Editor.SelectedObject"/>.
+    /// Pushes current timeline selection into the selection of the level.
     /// </summary>
     private void SyncEditorSelection()
     {
@@ -250,7 +234,7 @@ public partial class FlybyTimelineViewModel
     /// <returns><see langword="true"/> when at least one selected editor flyby camera was restored into the current timeline selection; otherwise <see langword="false"/>.</returns>
     private bool TryRestoreSelectionFromEditor()
     {
-        var selectedCameras = GetSelectedFlybyCameras(_editor.SelectedObject);
+        var selectedCameras = GetSelectedFlybyCameras(_level.SelectedObject);
 
         if (selectedCameras.Count == 0)
             return false;
@@ -312,7 +296,7 @@ public partial class FlybyTimelineViewModel
     /// </summary>
     private void SetEditorSelection(IReadOnlyList<PositionBasedObjectInstance> selectedObjects)
     {
-        IReadOnlyList<PositionBasedObjectInstance> currentSelection = _editor.SelectedObject switch
+        IReadOnlyList<PositionBasedObjectInstance> currentSelection = _level.SelectedObject switch
         {
             ObjectGroup group => [.. group.Cast<PositionBasedObjectInstance>()],
             PositionBasedObjectInstance positionBased => [positionBased],
@@ -322,7 +306,7 @@ public partial class FlybyTimelineViewModel
         if (currentSelection.Count == selectedObjects.Count && currentSelection.All(selectedObjects.Contains))
             return;
 
-        _editor.SelectedObject = BuildSelectionObject(selectedObjects);
+        _level.SelectObject(BuildSelectionObject(selectedObjects));
     }
 
     /// <summary>
@@ -351,7 +335,7 @@ public partial class FlybyTimelineViewModel
         return [.. cameras
             .Where(camera => camera.Room is not null)
             .Distinct()
-            .Select(camera => new ChangeObjectPropertyUndoInstance(_editor.UndoManager, camera))];
+            .Select(camera => new ChangeObjectPropertyUndoInstance(_level.History, camera))];
     }
 
     /// <summary>
@@ -359,7 +343,7 @@ public partial class FlybyTimelineViewModel
     /// </summary>
     private List<UndoRedoInstance> CreateFlybyCameraDeletionUndo(IEnumerable<FlybyCameraInstance> cameras)
     {
-        var deletion = ObjectsDeletionUndoInstance.Capture(_editor.UndoManager, cameras.Where(camera => camera.Room is not null).Distinct());
+        var deletion = ObjectsDeletionUndoInstance.Capture(_level.History, cameras.Where(camera => camera.Room is not null).Distinct());
 
         return deletion is null ? [] : [deletion];
     }
@@ -370,7 +354,7 @@ public partial class FlybyTimelineViewModel
     private void PushUndoIfAny(List<UndoRedoInstance> undoInstances)
     {
         if (undoInstances.Count > 0)
-            _editor.UndoManager.Push(undoInstances);
+            _level.History.Push(undoInstances);
     }
 
     /// <summary>

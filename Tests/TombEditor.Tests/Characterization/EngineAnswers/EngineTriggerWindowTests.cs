@@ -5,7 +5,7 @@ using Moq;
 using Nickelony.Toolkit.Dialogs;
 using TestSupport;
 using TombEditor.Features.Dialogs.Trigger;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.NG;
@@ -38,7 +38,7 @@ public class EngineTriggerWindowTests
     public void TheTriggerWindowOfTheEngines_StaysAsItIs()
         => StaUiThread.Run(() =>
         {
-            using var editor = UndoTestSupport.CreateEditor();
+            using var workspace = Workspace.Create();
             var windows = new Dictionary<TRVersion.Game, ShownTriggerWindow>();
             var table = new EngineTable();
 

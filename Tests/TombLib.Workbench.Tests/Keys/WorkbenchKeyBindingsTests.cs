@@ -44,6 +44,24 @@ public class WorkbenchKeyBindingsTests
     }
 
     [TestMethod]
+    public async Task Dispatch_LeavesACommandOutsideTextToTheTextThatHasTheFocus()
+    {
+        var kit = new KeyTestKit { CommentScope = KeyScope.OutsideText };
+        WorkbenchKeyBindings keys = await kit.CreateAsync();
+
+        kit.Focus.IsEditorFocused = false;
+        kit.Focus.IsTextFocused = true;
+
+        Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(KeyTestKit.F6));
+        Assert.AreEqual(0, kit.RunsOf("edit.comment"));
+
+        kit.Focus.IsTextFocused = false;
+
+        Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(KeyTestKit.F6));
+        Assert.AreEqual(1, kit.RunsOf("edit.comment"));
+    }
+
+    [TestMethod]
     public async Task Dispatch_LetsAnUnavailableCommandFallThroughInEveryTier()
     {
         var kit = new KeyTestKit { EditorCommandAvailable = false };
@@ -57,6 +75,29 @@ public class WorkbenchKeyBindingsTests
         kit.EditorCommandAvailable = true;
 
         Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(KeyTestKit.F7));
+    }
+
+    [TestMethod]
+    public async Task Dispatch_AsksTheRuleOfTheKeys_WhichDoesNotKeepTheCommandFromRunning()
+    {
+        var kit = new KeyTestKit();
+        bool works = false;
+        WorkbenchKeyBindings keys = await kit.CreateAsync(extra: [new("view.middle", KeyScope.Global, [new KeyStroke(KeyCode.F12, KeyModifiers.None)]) { AreKeysAvailable = () => works }]);
+        var stroke = new KeyStroke(KeyCode.F12, KeyModifiers.None);
+
+        foreach (bool isInEditor in new[] { false, true })
+        {
+            kit.Focus.IsEditorFocused = isInEditor;
+            works = false;
+            Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(stroke));
+
+            works = true;
+            Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(stroke));
+        }
+
+        works = false;
+        Assert.IsTrue(kit.Host.CanRun("view.middle"), "A menu and a button run it.");
+        Assert.AreEqual(2, kit.RunsOf("view.middle"));
     }
 
     [TestMethod]

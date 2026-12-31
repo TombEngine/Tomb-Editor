@@ -6,7 +6,7 @@ using TombLib.Wad.Catalog;
 namespace TombLib.LevelData.Engines;
 
 /// <summary>
-/// What the moveables, static meshes, room sprites and portals of an engine can have. The property windows offer it, the commands check it, and the level compilers write a property only where
+/// What the moveables, static meshes, room sprites and portals of an engine can have. The property windows offer it, and the level compilers write a property only where
 /// the engine reads it.
 /// </summary>
 public sealed record ObjectRules
@@ -26,13 +26,34 @@ public sealed record ObjectRules
     public required bool HasAiObjects { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether a tilted bridge slopes in the direction that it is turned to, whatever the angle. Otherwise it slopes along X or Z: one that is turned by exactly 0, 90 or 180
+    /// degrees is high at the greater X, the lower Z or the lower X, and by any other angle at the greater Z.
+    /// </summary>
+    public required bool HasBridgesOfAnyAngle { get; init; }
+
+    /// <summary>
+    /// Gets where a tilted bridge that is high at the greater X or Z reaches the height of its object, in units on that axis of the sector. TR4 and TR5 count from the last unit of the sector, 1023
+    /// (<c>GetOffset</c>, <c>game/objects.cpp</c>), so in the middle of the sector their bridge goes down 127 units for a tilt of one click and not 128, and what is put there at 128 falls through.
+    /// </summary>
+    public required int BridgeEdge { get; init; }
+
+    /// <summary>
     /// Gets the moveables whose joint 14 moves the holster on the back of Lara instead of her head: some of her weapon animations. The compiler leaves this joint out when it moves the joints of an
     /// animation to those of her skin. Nothing in a wad tells it, so the slots are named here.
     /// </summary>
     public required IReadOnlyList<uint> SlotsWithHolsterForHead { get; init; }
 
+    /// <summary>Gets the slot of the teeth spikes when the game places and turns them by their OCB, and <see langword="null"/> when they stand like any other moveable.</summary>
+    public required uint? TeethSpikesSlot { get; init; }
+
     /// <summary>Gets the moveables that do nothing until something sets them off, as the sources of the engine tell.</summary>
     public required SleepingMoveables SleepingMoveables { get; init; }
+
+    /// <summary>Gets the highest slot that the game has a place for a static mesh in, or <see langword="null"/> where no such limit is known (<see cref="TombLib.LevelData.Analysis.StaticSlots"/>).</summary>
+    public uint? MaxStaticSlot { get; init; }
+
+    /// <summary>Gets the moveables that send out fire or smoke, and its sprites.</summary>
+    public required EmitterRules Emitters { get; init; }
 
     /// <summary>Gets a value indicating whether a static mesh has an OCB, which holds its flags (collision, glass, shatter) and its scale.</summary>
     public required bool HasStaticOcb { get; init; }
@@ -60,6 +81,12 @@ public sealed record ObjectRules
 
     /// <summary>Gets a value indicating whether pickups are drawn as sprites, which take a tint whatever their mesh is.</summary>
     public required bool HasSpritePickups { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the game draws a pickup with the light that the level file has for it, also when that is the mark for "no light of its own", which gives it wrong colors.
+    /// A pickup without a tint then gets the light 1.0 in the level file.
+    /// </summary>
+    public bool NeedsLightForSpritePickups { get; init; }
 
     /// <summary>Gets a value indicating whether a room can have sprites.</summary>
     public required bool HasRoomSprites { get; init; }

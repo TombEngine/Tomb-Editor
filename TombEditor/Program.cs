@@ -14,22 +14,25 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
-using TombEditor.Agent;
 using TombEditor.BatchBuild;
 using TombEditor.Commands;
 using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
 using TombEditor.LevelFiles;
 using TombEditor.Settings;
+using TombLib.Extensions.Hosting;
+using TombLib.LevelData;
 using TombLib.NG;
+using TombLib.Services;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
-using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Theming;
+using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -39,7 +42,7 @@ namespace TombEditor;
 
 public static class Program
 {
-    // The name of the single-instance mutex, which every version of the editor uses. The mutex is made after the relay check, so an agent's relay never takes it.
+    // The name of the single-instance mutex, which every version of the editor uses.
     private const string InstanceMutexName = "{84867F76-232B-442B-9B10-DC72C8288839}";
 
     // A batch build writes a log of its own: TombIDE starts one for every build, and each would push the logs of the editor out of the few old ones that are kept.
@@ -63,14 +66,11 @@ public static class Program
         SuiteStartup.Configure(VelopackApp.Build(), SuiteApp.TombEditor, args).Run();
         UserSettingsMigration.CopyLatestWhenMissing();
 
-        // An agent starts TombEditor.exe --mcp-relay to reach the running editor. The relay creates no window and must come before anything that looks at the other instances.
-        if (AgentBridgeRelay.TryRun(args, AgentTools.TombEditor, SuiteUserData.AgentSettingsFile))
-            return;
-
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-        string? startFile = GetStartFile(args);
+        ExtensionArguments extensionArguments = ExtensionArguments.Parse(args);
+        string? startFile = GetStartFile(extensionArguments.Rest);
         string? batchFile = BatchBuildCommand.FindListFile(args);
         bool doBatchCompile = batchFile is not null;
 
@@ -126,7 +126,8 @@ public static class Program
 
         ServiceLocator.Configure(provider);
 
-        bool runs = doBatchCompile || ownsInstance || args.Contains(SingleInstanceManagement.NewWindowSwitch) || settings.Get(GeneralSettings.AllowMultipleInstances);
+        // The editor that runs already cannot take an extension in, so one of the command line gets a window of its own.
+        bool runs = doBatchCompile || ownsInstance || args.Contains(SingleInstanceManagement.NewWindowSwitch) || extensionArguments.Folders.Count > 0 || settings.Get(GeneralSettings.AllowMultipleInstances);
         bool answered = true;
 
         if (!runs && instanceMutex is not null)
@@ -141,30 +142,40 @@ public static class Program
                 doBatchCompile ? BatchLogFileName : null);
             var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
             var messages = ServiceLocator.ResolveService<IMessageService>();
-            ConfigureExceptionHandling(application, log, messages, batchReport);
+            ConfigureExceptionHandling(application, log, messages, batchReport, provider);
             var synchronizationContext = new DispatcherSynchronizationContext(application.Dispatcher);
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
             LoadCatalogs(log, messages, batchReport);
 
-            using (var editor = new Editor(synchronizationContext, settingsHost.Settings, EditorServices.From(provider)))
+            var start = provider.GetRequiredService<EditorStart>();
+
+            start.Start(synchronizationContext, Level.CreateSimpleLevel(settings.Get(GeneralSettings.DefaultGameVersion)));
+
+            try
             {
-                settingsWatcher.Attach(editor);
+                start.Follow(settingsWatcher);
                 provider.GetRequiredService<LevelAutoSave>().Start();
 
                 if (batchFile is not null && batchReport is not null)
                 {
+                    start.AddNodeCatalogs(extensionsRun: false);
+
                     // An update waits until the build ends.
                     _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
-                    exitCode = BatchBuildCommand.Run(batchFile, batchReport, new EditorLevelBuilder(editor), pumpDispatcher: true);
+                    exitCode = BatchBuildCommand.Run(batchFile, batchReport, ActivatorUtilities.CreateInstance<EditorLevelBuilder>(provider), pumpDispatcher: true);
                 }
                 else
                 {
-                    RunEditor(application, editor, startFile, log, messages, lostKeys);
+                    RunEditor(application, provider, start, settings, args, startFile, log, messages, lostKeys);
                     FlushSettings(settingsHost);
                 }
             }
+            finally
+            {
+                start.Stop();
+            }
 
-            // The editor has stopped its watchers; the services end, the autosave among them, before the log says that the program exited.
+            // The level files are watched no longer; the services end, the autosave among them, before the log says that the program exited.
             EndServices(provider);
         }
         else if (!answered)
@@ -201,9 +212,8 @@ public static class Program
             dispatcher.BeginInvoke(action, DispatcherPriority.Background);
     }
 
-    // The container ends before the process does: the agent bridge waits for its stop and withdraws this window from the list of the running instances, the watcher of the agent
-    // settings stops, and the level session closes. The themes are not a service of the container (WPFInitializer made them for it), so they end after it, with the watcher of the
-    // themes folder. A start that hands its file to the running instance, or brings that instance forward, resolves no service and has nothing to end.
+    // The container ends before the process does, and the level session closes with it. The themes are not a service of the container (WPFInitializer made them for it), so they
+    // end after it, with the watcher of the themes folder. A start that hands its file to the running instance, or brings that instance forward, resolves no service and has nothing to end.
     private static void EndServices(ServiceProvider provider)
     {
         var themes = provider.GetService<AppThemeService>();
@@ -264,22 +274,29 @@ public static class Program
             LogManager.GetCurrentClassLogger().Warn("The settings are not saved: " + result.Reason);
     }
 
-    private static string? GetStartFile(string[] args)
+    private static string? GetStartFile(IReadOnlyList<string> args)
     {
-        if (args.Length == 0)
+        if (args.Count == 0)
             return null;
 
         return args[0].EndsWith(".prj", StringComparison.InvariantCultureIgnoreCase)
             || args[0].EndsWith(".prj2", StringComparison.InvariantCultureIgnoreCase) ? args[0] : null;
     }
 
-    private static void ConfigureExceptionHandling(Application application, Logging log, IMessageService messages, BatchReport? batchReport)
+    private static void ConfigureExceptionHandling(Application application, Logging log, IMessageService messages, BatchReport? batchReport, IServiceProvider services)
     {
         // An exception that nothing handles (the device or the editor cannot be created) ends a batch run with the report, not with a crash window.
         if (batchReport is not null)
             AppDomain.CurrentDomain.UnhandledException += (_, e) => ExitBatch(batchReport, BatchExitCode.UnexpectedError, (e.ExceptionObject as Exception)?.Message ?? "Unhandled exception.");
 
         application.DispatcherUnhandledException += (_, e) => {
+            // No extension runs in batch mode.
+            if (batchReport is null && services.GetRequiredService<ExtensionFaults>().TryHandle(e.Exception))
+            {
+                e.Handled = true;
+                return;
+            }
+
             log.HandleException(e.Exception);
             e.Handled = true;
 
@@ -334,14 +351,17 @@ public static class Program
         }
     }
 
-    private static void RunEditor(Application application, Editor editor, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
+    private static void RunEditor(Application application, IServiceProvider services, EditorStart start, ISettings settings, string[] args, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
     {
         try
         {
-            var mainWindow = new MainWindow(editor);
-            using var openLevel = new OpenLevelMark();
+            var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(services);
+            extensions.Start(args);
+            start.AddNodeCatalogs(extensionsRun: true);
 
-            MarkOpenLevel(openLevel, editor);
+            var mainWindow = ActivatorUtilities.CreateInstance<MainWindow>(services);
+
+            start.MarkOpenFile();
 
             // An update that another tool runs asks Tomb Editor to save and close. The slot stays taken until the process ends.
             _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
@@ -349,15 +369,14 @@ public static class Program
             mainWindow.ContentRendered += (_, _) =>
             {
                 // The themes folder is watched from here on, so a theme file that the user drops in or edits shows without a restart.
-                ServiceLocator.ResolveService<AppThemeService>().StartWatching();
-
-                // The agent bridge starts when the user turned it on in Options or in the Tools menu; a failure is logged and the editor works without it.
-                if (ServiceLocator.Current is { } services)
-                    TombEditorAgentStartup.Start(services, mainWindow);
+                services.GetRequiredService<AppThemeService>().StartWatching();
 
                 HotkeyMigrationStartup.ShowLostKeys(lostKeys, messages);
-                OpenStartupLevel(mainWindow, editor, startFile);
+                extensions.ShowFailures();
+                OpenStartupLevel(services.GetRequiredService<LevelFileDialogs>(), settings, mainWindow.GetWin32Window(), startFile);
             };
+            extensions.Follow(mainWindow);
+
             application.Run(mainWindow);
         }
         catch (Exception exception)
@@ -369,42 +388,25 @@ public static class Program
         application.Shutdown();
     }
 
-    private static void OpenStartupLevel(MainWindow mainWindow, Editor editor, string? startFile)
+    private static void OpenStartupLevel(LevelFileDialogs levelFiles, ISettings settings, IWindowOwner owner, string? startFile)
     {
-        var levelFiles = new LevelFileDialogs(editor, mainWindow.GetWin32Window());
-
         if (startFile is not null)
         {
             if (startFile.EndsWith(".prj", StringComparison.InvariantCultureIgnoreCase))
-                levelFiles.Import(startFile);
+                levelFiles.Import(owner, startFile);
             else
-                levelFiles.Open(startFile);
+                levelFiles.Open(owner, startFile);
 
             return;
         }
 
-        var recentProjects = editor.Settings.Get(UiStateSettings.RecentLevelFiles);
+        var recentProjects = settings.Get(UiStateSettings.RecentLevelFiles);
 
         // A second window starts with a new level instead of asking about the level that the first one has open.
-        if (editor.Settings.Get(GeneralSettings.OpenLastProjectOnStartup) && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0])
+        if (settings.Get(GeneralSettings.OpenLastProjectOnStartup) && recentProjects is { Count: > 0 } && File.Exists(recentProjects[0])
             && !OpenLevelMark.IsOpenInAnotherWindow(recentProjects[0], ownPath: null))
         {
-            levelFiles.Open(recentProjects[0]);
+            levelFiles.Open(owner, recentProjects[0]);
         }
-    }
-
-    // The other windows see which level file this one has open.
-    private static void MarkOpenLevel(OpenLevelMark mark, Editor editor)
-    {
-        void Update()
-            => mark.Set(editor.Level?.Settings.LevelFilePath);
-
-        Update();
-
-        editor.EditorEventRaised += change =>
-        {
-            if (change is Editor.LevelChangedEvent or Editor.LevelFileNameChangedEvent)
-                Update();
-        };
     }
 }

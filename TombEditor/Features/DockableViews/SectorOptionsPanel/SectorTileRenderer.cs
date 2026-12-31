@@ -21,9 +21,9 @@ internal static class SectorTileRenderer
     private const double HatchPenThickness = 3.5;
     private const double HatchSpacing = 8.0;
 
-    internal static void PaintSectorTile(DrawingContext dc, Editor editor, ColorScheme colors, bool probeThroughPortals, Room room, Resources resources, Rect sectorArea, int x, int z)
+    internal static void PaintSectorTile(DrawingContext dc, SectorColoringInfo coloring, ColorScheme colors, bool probeThroughPortals, Room room, Resources resources, Rect sectorArea, int x, int z)
     {
-        var coloringInfos = editor.SectorColoringInfo.GetColors(colors, room, x, z, probeThroughPortals);
+        var coloringInfos = coloring.GetColors(colors, room, x, z, probeThroughPortals);
 
         if (coloringInfos is null)
             return;

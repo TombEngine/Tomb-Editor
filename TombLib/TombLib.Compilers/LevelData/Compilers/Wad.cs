@@ -320,7 +320,7 @@ namespace TombLib.LevelData.Compilers
 
             foreach (WadMoveable oldMoveable in moveables.Values)
             {
-                if (ObjectReach.ProblemOf(oldMoveable, _level.Settings.Engine) is string problem)
+                if (ObjectReach.ProblemOf(oldMoveable, _level.Settings.Engine) is { } problem)
                     _progressReporter.ReportWarn("Object '" + oldMoveable.Id.ShortName(_level.Settings.GameVersion) + "' reaches too far from its origin. " + problem);
 
                 var newMoveable = new tr_moveable();
@@ -513,7 +513,7 @@ namespace TombLib.LevelData.Compilers
                 newStaticMesh.CollisionBox = ToStoredBox(oldStaticMesh.CollisionBox);
                 newStaticMesh.VisibilityBox = ToStoredBox(oldStaticMesh.VisibilityBox);
 
-                if (ObjectReach.ProblemOf(oldStaticMesh, _level.Settings.Engine) is string problem)
+                if (ObjectReach.ProblemOf(oldStaticMesh, _level.Settings.Engine) is { } problem)
                     _progressReporter.ReportWarn("Static " + oldStaticMesh.ToString(_level.Settings.GameVersion) + " reaches too far from its origin. " + problem + " " + ObjectReach.SplitAdvice);
 
                 if (_format.CopiesStaticMeshFlags)
@@ -560,6 +560,8 @@ namespace TombLib.LevelData.Compilers
 
         private void PrepareSoundsData()
         {
+            _progressReporter.ReportInfo("Preparing sounds");
+
             SoundRules soundRules = _level.Settings.Engine.Sounds;
 
             // Step 1: create the real list of sounds and indices to compile

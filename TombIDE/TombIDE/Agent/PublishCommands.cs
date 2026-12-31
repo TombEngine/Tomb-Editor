@@ -1,6 +1,5 @@
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Localization;
-using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Publish;
+using TombIDE.Presentation.Publish;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Agent;
 using TombLib.Workbench.Commands;
@@ -26,7 +26,7 @@ internal sealed class PublishCommands(ShellViewModel shell, IPublishService publ
 {
 	private const string Category = "Publish";
 
-	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+	private readonly PublishSteps _steps = new(publisher, status, text);
 
 	/// <inheritdoc/>
 	public string Contributor => "agent.publish";
@@ -65,10 +65,13 @@ internal sealed class PublishCommands(ShellViewModel shell, IPublishService publ
 
 		string[] compiled = [.. plan.CompiledLevels(project).Select(static entry => entry.ArchivePath)];
 		int levels = project.ListLevels().Count;
-		string? problem = levels == 0 ? "The project has no level to publish."
-			: !plan.HasEngineFiles ? "The project has no file to publish."
-			: AgentProjects.IsBuilding(session) ? "The levels of the project are being built."
-			: null;
+		string? problem = PublishSteps.FindObstacle(session, plan) switch
+		{
+			PublishObstacle.NoLevel => "The project has no level to publish.",
+			PublishObstacle.NothingToPublish => "The project has no file to publish.",
+			PublishObstacle.Building => "The levels of the project are being built.",
+			_ => null
+		};
 
 		PublishEntryInfo[] entries =
 		[
@@ -118,34 +121,18 @@ internal sealed class PublishCommands(ShellViewModel shell, IPublishService publ
 		// The archive ships files that a page may have kept back for a moment, such as the settings of the splash screen.
 		await session.FlushPendingWorkAsync().ConfigureAwait(true);
 
-		status.Report(text.Format("TombIDE.Shell.Publish.Status.Writing", Path.GetFileName(archive)));
-
 		PublishResult result;
 
 		try
 		{
 			var progress = new Progress<PublishProgress>(step => context.Report(step.Fraction, step.CurrentFile));
 
-			result = await publisher.PublishAsync(() => session.Session.Project, new PublishRequest(archive, arguments.ReadmeText), progress, cancellationToken).ConfigureAwait(true);
-		}
-		catch (OperationCanceledException)
-		{
-			status.Report(text["TombIDE.Shell.Publish.Status.Canceled"]);
-
-			throw;
+			result = await _steps.PublishAsync(session, new PublishRequest(archive, arguments.ReadmeText) { Replaces = arguments.Overwrite }, progress, cancellationToken).ConfigureAwait(true);
 		}
 		catch (Exception exception) when (exception is PublishException or IOException or UnauthorizedAccessException)
 		{
-			s_logger.Warn(exception, "An agent could not publish {0}.", session.Name);
-
-			status.ReportFailure(text["TombIDE.Shell.Publish.Status.Failed"]);
-
 			throw new CommandUnavailableException($"The archive was not written: {exception.InnerException?.Message ?? exception.Message}", exception);
 		}
-
-		s_logger.Info("An agent published {0} to {1}.", session.Name, result.ArchivePath);
-
-		status.Report(text.Format("TombIDE.Shell.Publish.Status.Created", Path.GetFileName(result.ArchivePath)));
 
 		return new PublishAnswer(result.ArchivePath, result.FileCount, result.ArchiveSize, PublishRequest.ReadmeSize(arguments.ReadmeText) > 0, exists);
 	}

@@ -9,10 +9,10 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.Pickers;
 using WadTool.Notifications;
 using WadTool.Operations;
-using WadTool.Services;
 
 namespace WadTool.Features.Dialogs.AnimEditor;
 
@@ -59,7 +59,7 @@ internal static class AnimationFilePrompts
             var chosen = GeometrySettingsPrompt.Ask(
                 IOSettingsPresets.AnimationSettingsPresets,
                 new() { ProcessAnimations = true, ProcessGeometry = false },
-                configuration.GeometryIO_LastUsedAnimationPresetName,
+                WadMeshFiles.GetDefaultAnimationPreset(fileName, configuration.GeometryIO_LastUsedAnimationPresetName),
                 owner);
 
             if (chosen is null)

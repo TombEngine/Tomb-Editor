@@ -18,6 +18,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
     private static readonly IReadOnlyList<ObjectInstance> s_noObjects = Array.Empty<ObjectInstance>();
 
     private readonly IMessenger _messenger;
+    private readonly LevelSession _session;
     private readonly Level _level;
 
     private State _state;
@@ -27,11 +28,12 @@ public sealed class SelectionService : ISelectionService, IDisposable
     /// Initializes a new instance of the <see cref="SelectionService"/> class with the room that the level of the session opens with selected (<see cref="SelectStartRoom"/>) and
     /// nothing else. Creating the service records that room in the level settings (<c>LastSelectedRoom</c>).
     /// </summary>
-    /// <param name="messenger">The messenger of the editor, on which the changes are announced.</param>
+    /// <param name="messenger">The messenger of the program, on which the changes are announced.</param>
     /// <param name="session">The level session that the selection belongs to.</param>
     public SelectionService(IMessenger messenger, LevelSession session)
     {
         _messenger = messenger;
+        _session = session;
         _level = session.Level;
         _state = State.Initial with { Rooms = FindStartRoom(_level) is { } room ? Array.AsReadOnly(new[] { room }) : s_noRooms };
 
@@ -96,7 +98,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
         Volatile.Write(ref _state, current);
         KeepStartRoom(current.Rooms);
-        _messenger.Send(new RoomSelectionChangedMessage(previous.Rooms, current.Rooms));
+        _messenger.SendThroughSession(new RoomSelectionChangedMessage(previous.Rooms, current.Rooms), _session);
 
         if (previous.Sectors != SectorSelection.None)
             _messenger.Send(new SectorSelectionChangedMessage(previous.Sectors, SectorSelection.None));
@@ -114,6 +116,9 @@ public sealed class SelectionService : ISelectionService, IDisposable
     {
         if (instance is { Room: null })
             throw new ArgumentException("The object to be selected is not inside a room.", nameof(instance));
+
+        if (instance is { Room: { } room } && Array.IndexOf(_level.Rooms, room) == -1)
+            throw new ArgumentException("The object to be selected is not part of the level.", nameof(instance));
 
         PickObject(instance, s_noObjects);
     }
@@ -162,12 +167,20 @@ public sealed class SelectionService : ISelectionService, IDisposable
     }
 
     /// <inheritdoc/>
+    public void Replace(ObjectInstance old, ObjectInstance current)
+    {
+        State state = _state;
+
+        ReplaceObject(ReferenceEquals(state.Object, old) ? current : state.Object, [.. state.UngroupedObjects.Select(instance => ReferenceEquals(instance, old) ? current : instance)], state.LastKind);
+    }
+
+    /// <inheritdoc/>
     public void NoteObjectSelected()
     {
         if (_isDisposed)
             return;
 
-        Volatile.Write(ref _state, _state with { LastKind = LastSelectionType.SpatialObject });
+        ReplaceObject(_state.Object, _state.UngroupedObjects, LastSelectionType.SpatialObject);
     }
 
     /// <inheritdoc/>
@@ -186,6 +199,8 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
         if (selection != previous.Sectors)
             _messenger.Send(new SectorSelectionChangedMessage(previous.Sectors, selection));
+        else
+            _messenger.Send(new LastSelectionKindChangedMessage(lastKind));
     }
 
     /// <inheritdoc/>
@@ -220,7 +235,12 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
     // Selects objects that were picked: a spatial one becomes the target of the next raise.
     private void PickObject(ObjectInstance? instance, IReadOnlyList<ObjectInstance> ungrouped)
-        => ReplaceObject(instance, ungrouped, instance is ISpatial ? LastSelectionType.SpatialObject : _state.LastKind);
+        => ReplaceObject(instance, ungrouped, (instance, _state.LastKind) switch
+        {
+            (ISpatial, _) => LastSelectionType.SpatialObject,
+            (not null, LastSelectionType.Sector) => LastSelectionType.ObjectAfterSector,
+            (_, LastSelectionType lastKind) => lastKind
+        });
 
     private void ReplaceObject(ObjectInstance? instance, IReadOnlyList<ObjectInstance> ungrouped, LastSelectionType lastKind)
     {
@@ -236,7 +256,9 @@ public sealed class SelectionService : ISelectionService, IDisposable
         Volatile.Write(ref _state, previous with { Object = instance, UngroupedObjects = ungrouped, LastKind = lastKind });
 
         if (!isSameSelection)
-            _messenger.Send(new ObjectSelectionChangedMessage(previous.Object, instance));
+            _messenger.SendThroughSession(new ObjectSelectionChangedMessage(previous.Object, instance), _session);
+        else
+            _messenger.Send(new LastSelectionKindChangedMessage(lastKind));
     }
 
     // One object stands for itself, several are one group. A selected group of the same objects is kept with its root and its turn, so selecting the same objects again is no change.

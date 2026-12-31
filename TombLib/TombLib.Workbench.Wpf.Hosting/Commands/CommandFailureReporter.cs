@@ -21,6 +21,7 @@ public sealed class CommandFailureReporter
     private readonly CommandHost _host;
     private readonly IMessageService _messages;
     private readonly string _caption;
+    private readonly Func<string, bool>? _isReported;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CommandFailureReporter"/> class and starts listening.
@@ -28,20 +29,22 @@ public sealed class CommandFailureReporter
     /// <param name="host">The host whose runs are watched.</param>
     /// <param name="messages">Shows the error.</param>
     /// <param name="caption">The caption of the error box, usually the name of the program.</param>
-    public CommandFailureReporter(CommandHost host, IMessageService messages, string caption)
+    /// <param name="isReported">Tells whether the failure of the command with an id is shown, or <see langword="null"/> to show them all. A program whose own commands tell about their failures leaves them out.</param>
+    public CommandFailureReporter(CommandHost host, IMessageService messages, string caption, Func<string, bool>? isReported = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(caption);
 
         _host = host;
         _messages = messages;
         _caption = caption;
+        _isReported = isReported;
 
         host.CommandRunCompleted += HandleCommandRunCompleted;
     }
 
     private void HandleCommandRunCompleted(object? sender, CommandRunCompletedEventArgs e)
     {
-        if (e.Result.Outcome is not CommandRunOutcome.Failed)
+        if (e.Result.Outcome is not CommandRunOutcome.Failed || _isReported?.Invoke(e.Request.CommandId) == false)
             return;
 
         string reason = e.Result.Exception?.Message ?? e.Result.Message ?? e.Request.CommandId;

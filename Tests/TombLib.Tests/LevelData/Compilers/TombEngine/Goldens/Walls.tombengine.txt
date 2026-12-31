@@ -4,7 +4,7 @@ rooms: 1
   0 Walled:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}
     Vertices: n=126 fnv=1ff00725a5a46a39
-    Buckets: n=4 fnv=4f208172dcd75b6f
+    Buckets: n=4 fnv=9ec6ae46a721b37e
     Portals: n=0 fnv=cbf29ce484222325
     NumZSectors: 8
     NumXSectors: 10

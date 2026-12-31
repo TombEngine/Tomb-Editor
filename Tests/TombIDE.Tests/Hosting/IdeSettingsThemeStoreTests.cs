@@ -17,7 +17,7 @@ public class IdeSettingsThemeStoreTests
 		using var folder = new TempFolder();
 		var settings = new IdeSettingsStore(folder.Path);
 
-		Assert.IsNull(IdeSettingsThemeStore.ReadStoredId(settings));
+		Assert.IsNull(settings.Read().ColorTheme);
 		Assert.IsNull(new IdeSettingsThemeStore(settings, initialId: null).Load());
 	}
 
@@ -38,7 +38,7 @@ public class IdeSettingsThemeStoreTests
 		// A second reader of the file, as the next start is, sees the id and the setting that was already there.
 		var next = new IdeSettingsStore(folder.Path);
 
-		Assert.AreEqual("user.midnight", IdeSettingsThemeStore.ReadStoredId(next));
+		Assert.AreEqual("user.midnight", next.Read().ColorTheme);
 		Assert.AreEqual("code", next.LoadAsync().GetAwaiter().GetResult().VsCodePath);
 		StringAssert.Contains(File.ReadAllText(Path.Combine(folder.Path, IdeSettingsStore.FileName)), "\"colorTheme\": \"user.midnight\"");
 	}
@@ -51,7 +51,7 @@ public class IdeSettingsThemeStoreTests
 
 		_ = settings.UpdateAsync(static current => current with { ColorTheme = "darkui.light" }).GetAwaiter().GetResult();
 
-		Assert.AreEqual("darkui.light", new IdeSettingsThemeStore(settings, IdeSettingsThemeStore.ReadStoredId(settings)).Load());
+		Assert.AreEqual("darkui.light", new IdeSettingsThemeStore(settings, settings.Read().ColorTheme).Load());
 	}
 
 	[TestMethod]
@@ -73,7 +73,7 @@ public class IdeSettingsThemeStoreTests
 		var next = new IdeSettingsStore(folder.Path);
 
 		Assert.AreEqual(TextRenderingChoice.SmoothInScriptEditor, new IdeSettingsTextRenderingStore(ReadSetting(next)).Load());
-		Assert.AreEqual("darkui.classic", IdeSettingsThemeStore.ReadStored(next).ColorTheme, "The theme is kept.");
+		Assert.AreEqual("darkui.classic", next.Read().ColorTheme, "The theme is kept.");
 		StringAssert.Contains(File.ReadAllText(Path.Combine(folder.Path, IdeSettingsStore.FileName)), "\"textRendering\": \"SmoothInScriptEditor\"");
 	}
 
@@ -83,7 +83,7 @@ public class IdeSettingsThemeStoreTests
 
 	// The choice as the shell reads it at startup: with the other settings, before the theme is applied.
 	private static TextRenderingSetting ReadSetting(IdeSettingsStore settings)
-		=> new(settings, IdeSettingsThemeStore.ReadStored(settings).TextRendering);
+		=> new(settings, settings.Read().TextRendering);
 
 	private sealed class TempFolder : IDisposable
 	{

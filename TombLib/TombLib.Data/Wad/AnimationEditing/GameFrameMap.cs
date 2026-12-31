@@ -51,10 +51,10 @@ public sealed class GameFrameMap
 
     /// <summary>Gets a value indicating whether the edit deleted every frame of a range.</summary>
     /// <param name="first">The first game frame of the range before the edit.</param>
-    /// <param name="last">The last game frame of the range before the edit, not below <paramref name="first"/>.</param>
+    /// <param name="last">The last game frame of the range before the edit, not below <paramref name="first"/>. Many ranges end after the last frame of their animation.</param>
     /// <returns><see langword="true"/> when no frame of the range is left.</returns>
     public bool IsDeleted(int first, int last)
-        => !IsReversed && Apply(_move, first) > Apply(_moveLast, last);
+        => !IsReversed && first <= OldLast && Apply(_move, first) > Apply(_moveLast, Math.Min(last, OldLast));
 
     /// <summary>Gets the end frame of the animation after the edit: an animation that played to its end still does (<see cref="PlaysToEnd"/>), and one that ended earlier ends at the same pose.</summary>
     /// <param name="endFrame">The end frame before the edit.</param>
@@ -87,7 +87,7 @@ public sealed class GameFrameMap
     /// <param name="frameRate">The game frames per key frame before the edit.</param>
     /// <param name="newFrameRate">The game frames per key frame after the edit.</param>
     /// <param name="newKeyFrameCount">The number of key frames after the edit.</param>
-    /// <param name="lastPlaces">The places for the frames that end something, or <see langword="null"/> when they are the same.</param>
+    /// <param name="lastPlaces">The places for the frames that end something, or <see langword="null"/> when they are the same. A place of -1 means that no key frame is left there or before.</param>
     /// <returns>The map.</returns>
     internal static GameFrameMap FromPlaces(double[] places, int frameRate, int newFrameRate, int newKeyFrameCount, double[]? lastPlaces = null)
     {
@@ -135,6 +135,15 @@ public sealed class GameFrameMap
         return new GameFrameMap(lastFrame, lastFrame, frameRate, frame => frame < start || frame > end ? frame : start + end - frame, isReversed: true);
     }
 
+    /// <summary>Makes the map of an edit that keeps the numbers of the game frames in an animation of another length. A frame past the new last one goes to the last one.</summary>
+    /// <param name="keyFrameCount">The number of key frames before the edit.</param>
+    /// <param name="frameRate">The game frames per key frame before the edit.</param>
+    /// <param name="newKeyFrameCount">The number of key frames after the edit.</param>
+    /// <param name="newFrameRate">The game frames per key frame after the edit.</param>
+    /// <returns>The map.</returns>
+    internal static GameFrameMap FromLengths(int keyFrameCount, int frameRate, int newKeyFrameCount, int newFrameRate)
+        => new(LastFrame(keyFrameCount, frameRate), LastFrame(newKeyFrameCount, newFrameRate), Math.Max(frameRate, 1), static frame => frame);
+
     /// <summary>Gets the last game frame of an animation.</summary>
     /// <param name="keyFrameCount">The number of key frames.</param>
     /// <param name="frameRate">The game frames per key frame.</param>
@@ -142,9 +151,9 @@ public sealed class GameFrameMap
     internal static int LastFrame(int keyFrameCount, int frameRate)
         => Math.Max(keyFrameCount - 1, 0) * Math.Max(frameRate, 1);
 
-    // A frame of the animation stays one: rounding must not take it past the last one.
+    // A frame of the animation stays one: rounding must not take it past the last one, and an end before the start goes to the start.
     private int Limit(Func<int, int> move, int frame)
-        => frame > OldLast ? Apply(move, frame) : Math.Min(Apply(move, frame), NewLast);
+        => frame > OldLast ? Apply(move, frame) : Math.Clamp(Apply(move, frame), 0, NewLast);
 
     private int Apply(Func<int, int> move, int frame)
         => frame > OldLast ? NewLast + frame - OldLast : move(Math.Max(frame, 0));

@@ -1,9 +1,14 @@
 #nullable enable
 
 using System;
+using System.Linq;
 using System.Numerics;
+using TombEditor.Documents;
 using TombEditor.Lighting;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
 
 namespace TombEditor.Objects;
@@ -11,8 +16,19 @@ namespace TombEditor.Objects;
 /// <summary>
 /// Turns, scales and moves objects of the level. What a drag calls while the mouse moves makes no undo step, because the drag is one; everything else is a step of its own.
 /// </summary>
-/// <param name="editor">The editor.</param>
-public sealed class ObjectTransforms(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="lighting">Lights the rooms of changed lights again.</param>
+/// <param name="placing">Puts an object into another room.</param>
+public sealed class ObjectTransforms(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selection,
+    ILevelLighting lighting,
+    ObjectPlacing placing)
 {
     /// <summary>Sets the angles of an object to zero. An object that does not turn is left alone.</summary>
     /// <param name="instance">The object.</param>
@@ -22,7 +38,7 @@ public sealed class ObjectTransforms(Editor editor)
         if (instance is not (IRotateableY or IRotateableYX or IRotateableYXRoll))
             return;
 
-        editor.UndoManager.PushObjectTransformed(instance);
+        history.PushObjectTransformed(instance);
 
         foreach (RotationAxis each in axis == RotationAxis.None ? [RotationAxis.X, RotationAxis.Y, RotationAxis.Roll] : new[] { axis })
             ObjectAngles.Set(instance, each, 0.0f);
@@ -37,14 +53,14 @@ public sealed class ObjectTransforms(Editor editor)
         if (instance is not (IScaleable or ISizeable))
             return;
 
-        editor.UndoManager.PushObjectTransformed(instance);
+        history.PushObjectTransformed(instance);
 
         if (instance is IScaleable scaleable)
             scaleable.Scale = scaleable.DefaultScale;
         else if (instance is ISizeable sizeable)
             sizeable.Size = sizeable.DefaultSize;
 
-        editor.ObjectChange(instance, ObjectChangeType.Change);
+        document.AnnounceObjectChange(instance, ObjectChangeType.Change);
     }
 
     /// <summary>Turns an object by an angle, as an undo step.</summary>
@@ -55,7 +71,7 @@ public sealed class ObjectTransforms(Editor editor)
     public void TurnBy(ObjectInstance instance, RotationAxis axis, float degrees, bool aroundGroup)
     {
         if (instance is PositionBasedObjectInstance positioned)
-            editor.UndoManager.PushObjectTransformed(positioned);
+            history.PushObjectTransformed(positioned);
 
         TurnTo(instance, axis, degrees + (ObjectAngles.Get(instance, axis) ?? 0.0f), 0.0f, aroundGroup);
     }
@@ -85,29 +101,42 @@ public sealed class ObjectTransforms(Editor editor)
     public void ScaleTo(IScaleable instance, float scale, double powersOf)
     {
         instance.Scale = ObjectSizes.LimitScale(scale, powersOf);
-        editor.ObjectChange(editor.SelectedObject, ObjectChangeType.Change);
+        TellSelectedChanged();
     }
 
-    /// <summary>Gives an object a size while the user drags it, and tells that the selected object changed.</summary>
-    /// <param name="instance">The object, which is the selected one.</param>
-    /// <param name="size">The size.</param>
-    /// <param name="step">The step that the edges are rounded to.</param>
-    public void ResizeTo(ISizeable instance, Vector3 size, double step)
+    /// <summary>
+    /// Resizes a box volume while the user drags a side of it. The opposite side stays where it is, so the middle of the box moves, also out of the room; or it goes as far the other way and the middle stays.
+    /// </summary>
+    /// <param name="box">The box volume.</param>
+    /// <param name="start">The size and the position at the start of the drag.</param>
+    /// <param name="side">The dragged side, as <see cref="GizmoBox"/> counts them.</param>
+    /// <param name="distance">How far the dragged side went outward.</param>
+    /// <param name="step">The step that the changed length is rounded to.</param>
+    /// <param name="bothSides">Whether the opposite side goes as far the other way.</param>
+    public void Resize(BoxVolumeInstance box, (Vector3 Size, Vector3 Position) start, int side, float distance, float step, bool bothSides)
     {
-        instance.Size = ObjectSizes.LimitSize(size, step);
-        editor.ObjectChange(editor.SelectedObject, ObjectChangeType.Change);
+        Vector3 size = start.Size;
+        int axis = side / 2;
+
+        size[axis] = ObjectSizes.ChangeEdge(size[axis], bothSides ? distance * 2.0f : distance, step);
+        box.Size = size;
+
+        // The box has limits of its own, so the way of its middle comes from the size that it took.
+        Vector3 shift = bothSides ? Vector3.Zero : (box.Size - start.Size) * GizmoBox.GetOutward(side) * 0.5f;
+        box.Position = start.Position + Vector3.TransformNormal(shift, box.RotationMatrix);
+        TellTransformed(box);
     }
 
     /// <summary>Gives an object a position in its room while the user drags it.</summary>
     /// <param name="instance">The object.</param>
     /// <param name="position">The position in the room.</param>
     /// <param name="precision">The distance of the grid that the object keeps to along each axis, or 0 for none.</param>
-    /// <param name="canLeaveRoom">Whether the object can go into a wall and out of the room; otherwise such a position leaves it where it is.</param>
+    /// <param name="canLeaveRoom">Whether the object can go into a wall and out of the room; otherwise such a position leaves it where it is, unless it is outside already.</param>
     public void MoveTo(PositionBasedObjectInstance instance, Vector3 position, Vector3 precision, bool canLeaveRoom)
     {
         position = ObjectMovement.Snap(position, instance.Position, precision);
 
-        if (!canLeaveRoom && !ObjectMovement.IsInside(instance.Room, position))
+        if (!canLeaveRoom && ObjectMovement.IsInside(instance.Room, instance.Position) && !ObjectMovement.IsInside(instance.Room, position))
             return;
 
         instance.Position = position;
@@ -119,7 +148,7 @@ public sealed class ObjectTransforms(Editor editor)
     /// <param name="distance">The distance.</param>
     public void MoveBy(PositionBasedObjectInstance instance, Vector3 distance)
     {
-        editor.UndoManager.PushObjectTransformed(instance);
+        history.PushObjectTransformed(instance);
         MoveTo(instance, instance.Position + distance, Vector3.Zero, true);
     }
 
@@ -131,18 +160,24 @@ public sealed class ObjectTransforms(Editor editor)
     {
         Room sourceRoom = instance.Room;
 
-        editor.UndoManager.PushObjectTransformed(instance);
-        sourceRoom.RemoveObject(editor.Level, instance);
-        editor.ObjectChange(instance, ObjectChangeType.Remove, sourceRoom);
-        new ObjectPlacing(editor).Place(room, sector, instance, relight: false);
+        history.PushObjectTransformed(instance);
+        sourceRoom.RemoveObject(session.Level, instance);
+        document.AnnounceObjectChange(instance, ObjectChangeType.Remove, sourceRoom);
+        placing.Place(room, sector, instance, relight: false);
 
         if (instance is LightInstance)
-            editor.UpdateRoomsLighting([sourceRoom, room]);
+            lighting.UpdateRooms([sourceRoom, room]);
+    }
+
+    private void TellSelectedChanged()
+    {
+        if (selection.Object is { } selected)
+            document.AnnounceObjectChange(selected, ObjectChangeType.Change);
     }
 
     private void TellTransformed(ObjectInstance instance)
     {
-        editor.UpdateRoomsLighting(LitRooms.Of(instance));
-        editor.ObjectChange(instance, ObjectChangeType.Change);
+        lighting.UpdateRooms(LitRooms.Of(instance).OfType<Room>());
+        document.AnnounceObjectChange(instance, ObjectChangeType.Change);
     }
 }

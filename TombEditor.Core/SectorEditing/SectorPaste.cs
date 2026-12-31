@@ -40,6 +40,15 @@ public static class SectorPaste
         return [.. room.Portals.Where(portal => portal.Area.Intersects(areaAndRing)).Select(static portal => portal.AdjoiningRoom).Where(neighbor => neighbor != room).Distinct()];
     }
 
+    /// <summary>Tells whether a paste reaches a sector at all: a piece of outer walls does nothing inside of a room.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="area">The area, from <see cref="GetArea"/>.</param>
+    /// <param name="within">The sectors that the paste may change, or <see langword="null"/> for every sector of the area.</param>
+    /// <param name="copied">The copied sectors, the first one for the first corner of the area.</param>
+    /// <returns><see langword="false"/> when <see cref="Apply"/> would leave out every sector.</returns>
+    public static bool TakesAny(Room room, RectangleInt2 area, SectorRegion? within, Sector[,] copied)
+        => FindTaken(room, area, within, copied).Any();
+
     /// <summary>Replaces the geometry and the textures of the sectors of an area with the copied ones. A copied border wall replaces only a border wall.</summary>
     /// <param name="level">The level, which has the textures that the pasted faces may use.</param>
     /// <param name="room">The room.</param>
@@ -47,6 +56,12 @@ public static class SectorPaste
     /// <param name="within">The sectors that the paste may change, or <see langword="null"/> for every sector of the area.</param>
     /// <param name="copied">The copied sectors, the first one for the first corner of the area.</param>
     public static void Apply(Level level, Room room, RectangleInt2 area, SectorRegion? within, Sector[,] copied)
+    {
+        foreach ((Sector target, Sector source) in FindTaken(room, area, within, copied))
+            target.ReplaceGeometry(level, source);
+    }
+
+    private static IEnumerable<(Sector Target, Sector Source)> FindTaken(Room room, RectangleInt2 area, SectorRegion? within, Sector[,] copied)
     {
         for (int x = area.X0; x <= area.X1; x++)
         {
@@ -59,7 +74,7 @@ public static class SectorPaste
                     continue;
 
                 if (within is not { } region || region.Contains(x, z))
-                    target.ReplaceGeometry(level, source);
+                    yield return (target, source);
             }
         }
     }

@@ -2,26 +2,39 @@
 
 using System;
 using System.IO;
-using TombEditor.Commands.Objects;
+using TombEditor.Documents;
 using TombEditor.Objects;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
-using TombLib.WPF.ViewModels;
 
 namespace TombEditor.LevelResources;
 
 /// <summary>The models that a level takes in from their files, alone or with their first instance; each is one undo step.</summary>
-/// <param name="editor">The editor whose level holds the models.</param>
-public sealed class ImportedGeometryFiles(Editor editor)
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="selection">The selection of the user, in whose room a model is placed.</param>
+/// <param name="programSettings">The settings of the program, which keep the import preset that was used last.</param>
+/// <param name="placing">Puts an instance of a model into a room.</param>
+public sealed class ImportedGeometryFiles(
+    LevelSession session,
+    ILevelDocument document,
+    EditorUndoManager history,
+    ISelectionService selection,
+    ISettings programSettings,
+    ObjectPlacing placing)
 {
     private LevelSettings Settings
-        => editor.Level.Settings;
+        => session.Level.Settings;
 
     /// <summary>Loads a model with the import settings that the user gives and adds it to the level. A model that cannot be read is added too, with its load error.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
@@ -29,7 +42,7 @@ public sealed class ImportedGeometryFiles(Editor editor)
     /// <returns>The model, or <see langword="null"/> when the user canceled.</returns>
     public ImportedGeometry? Add(IWindowOwner owner, string? chosenPath = null)
     {
-        if (!editor.EnsureNoResourceChangePending() || Load(owner, chosenPath) is not { } geometry)
+        if (!history.EnsureNoResourceChangePending() || Load(owner, chosenPath) is not { } geometry)
             return null;
 
         AddLoaded(geometry).Dispose();
@@ -43,12 +56,12 @@ public sealed class ImportedGeometryFiles(Editor editor)
     /// <returns>The scope of the undo step.</returns>
     public ResourceChangeScope AddLoaded(ImportedGeometry geometry)
     {
-        ResourceChangeScope undo = editor.BeginResourceChange(settings => settings.ImportedGeometries.Add(geometry));
+        ResourceChangeScope undo = history.BeginResourceChange(settings => settings.ImportedGeometries.Add(geometry));
 
         try
         {
             Settings.ImportedGeometries.Add(geometry);
-            editor.LoadedImportedGeometriesChange();
+            document.AnnounceLoadedImportedGeometriesChange();
         }
         catch
         {
@@ -66,7 +79,7 @@ public sealed class ImportedGeometryFiles(Editor editor)
     /// <returns><see langword="false"/> when the file does not exist or the user canceled.</returns>
     public bool Place(IWindowOwner owner, VectorInt2 position, string file)
     {
-        if (!File.Exists(file) || !editor.EnsureNoResourceChangePending())
+        if (!File.Exists(file) || selection.Room is not { } room || !history.EnsureNoResourceChangePending())
             return false;
 
         string path = Settings.MakeRelative(file, VariableType.LevelDirectory);
@@ -75,11 +88,20 @@ public sealed class ImportedGeometryFiles(Editor editor)
             item => Settings.MakeRelative(item.Info.Path, VariableType.LevelDirectory).Equals(path, StringComparison.InvariantCultureIgnoreCase));
 
         if (loaded is not null)
-            ObjectPlacement.Place(editor, new ImportedGeometryInstance { Model = loaded }, editor.SelectedRoom, position);
+        {
+            var instance = new ImportedGeometryInstance { Model = loaded };
+
+            placing.Place(room, position, instance);
+            history.PushObjectCreated(instance);
+        }
         else if (Load(owner, path) is { } geometry)
+        {
             PlaceLoaded(geometry, position);
+        }
         else
+        {
             return false;
+        }
 
         return true;
     }
@@ -89,11 +111,14 @@ public sealed class ImportedGeometryFiles(Editor editor)
     /// <param name="position">The sector.</param>
     public void PlaceLoaded(ImportedGeometry geometry, VectorInt2 position)
     {
+        if (selection.Room is not { } room)
+            return;
+
         using ResourceChangeScope undo = AddLoaded(geometry);
         var instance = new ImportedGeometryInstance { Model = geometry };
 
-        new ObjectPlacing(editor).Place(editor.SelectedRoom, position, instance);
-        undo.AddCompanion(new AddRemoveObjectUndoInstance(editor.UndoManager, instance, true));
+        placing.Place(room, position, instance);
+        undo.AddCompanion(new AddRemoveObjectUndoInstance(history, instance, true));
     }
 
     // The level does not change.
@@ -105,19 +130,14 @@ public sealed class ImportedGeometryFiles(Editor editor)
         if (string.IsNullOrEmpty(path))
             return null;
 
-        var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-
-        viewModel.SelectPreset(editor.Settings.Get(UiStateSettings.GeometryImportPreset));
-        DialogHost.Show(viewModel, owner);
-
-        if (viewModel.DialogResult != true)
+        if (GeometrySettingsPrompt.Ask(IOSettingsPresets.GeometryImportSettingsPresets, new(), programSettings.Get(UiStateSettings.GeometryImportPreset), owner) is not { } chosen)
             return null;
 
-        _ = editor.Settings.SetAsync(UiStateSettings.GeometryImportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
+        _ = programSettings.SetAsync(UiStateSettings.GeometryImportPreset, chosen.Preset ?? string.Empty);
 
         var geometry = new ImportedGeometry();
 
-        Settings.ImportedGeometryUpdate(geometry, new ImportedGeometryInfo(path, viewModel.GetCurrentSettings()));
+        Settings.ImportedGeometryUpdate(geometry, new ImportedGeometryInfo(path, chosen.Settings));
         return geometry;
     }
 }

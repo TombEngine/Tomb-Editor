@@ -8,8 +8,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.Theming.Wpf;
-using TombLib.Workbench.AgentBridge;
-using TombLib.Workbench.Wpf.AgentBridge;
+using TombLib.Updates;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
@@ -24,9 +24,7 @@ public sealed class SoundToolDialogs(
     AppThemeService themes,
     ILocalizationService localization,
     ISoundToolSettingsStore settings,
-    Func<AgentToolController> agents,
-    AgentBridgeUserRequest agentRequest,
-    IMessageService messages) : ISoundToolDialogs
+    Func<ExtensionsViewModel> createExtensionsPage) : ISoundToolDialogs
 {
     private Window Owner => Application.Current.MainWindow;
 
@@ -64,34 +62,22 @@ public sealed class SoundToolDialogs(
     public string? Prompt(string title, string label, string value = "")
         => InputBox.Show(Owner, title, label, value);
 
-    public void ShowOptions()
+    public bool ShowOptions()
     {
-        // WithKeysFor scopes the service it is called on, so the agents get a service of their own.
-        // The bridge is read here, not in the constructor: it needs the command host, whose contributors need these dialogs.
-        AgentToolController controller = agents();
-        var agentOptions = new AgentToolOptionsViewModel(controller.Settings, controller.Tool, controller.Permissions, new LocalizationService(), agentRequest);
-        var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization), agents: agentOptions);
-        viewModel.Applied += (_, _) => ApplyOptions(viewModel);
-        DialogHost.Show(viewModel, Owner);
-    }
+        var viewModel = new OptionsViewModel(settings.Current, new ThemePickerViewModel(themes, localization), extensions: createExtensionsPage());
+        viewModel.Applied += (_, _) => settings.Update(viewModel.WriteTo);
+        bool isAccepted = DialogHost.Show(viewModel, Owner);
 
-    // The agents live in the agent settings of the suite, which the page writes as the user's request: a write that failed leaves the agents as the file says, and the user
-    // is told why.
-    private void ApplyOptions(OptionsViewModel viewModel)
-    {
-        settings.Update(current => current with { AllowMultipleInstances = viewModel.AllowMultipleInstances });
-
-        if (viewModel.Agents?.Apply() is { } failure)
-            messages.ShowError(failure, localization["~TombLib.AgentSwitch.Caption"]);
+        return isAccepted;
     }
 
     public void ShowAbout()
     {
         var artwork = new BitmapImage(new Uri("pack://application:,,,/SoundTool;component/Resources/misc/misc_AboutScreen_800.png"));
-        new AboutWindow(artwork) { Owner = Owner }.ShowDialog();
+        new AboutWindow(artwork, SuiteApp.SoundTool) { Owner = Owner }.ShowDialog();
     }
 
-    public void Close() => Owner.Close();
+    public bool Close() => Owner.TryClose();
 
     private static void SetPath(FileDialog dialog, string? path)
     {

@@ -247,24 +247,23 @@ public abstract class LevelFormViewModelBase : OperationPageViewModelBase
 		=> _ = Session.GoBack();
 
 	/// <summary>
-	/// Asks the Scripting Studio of the project to register the new level in the scripts. A studio that cannot do it does not undo the level: the user is told, and adds it by hand.
+	/// Asks the Scripting Studio of the project to register the new level in the scripts. A studio that cannot do it, or only a part of it, does not undo the level: the user is told, and adds the rest by hand.
 	/// </summary>
 	/// <param name="registration">What Core made of the choice of the user, or <see langword="null"/> when the level is not added to the scripts.</param>
 	/// <param name="levelName">The name of the level.</param>
 	/// <returns>A task that ends when the studio answered.</returns>
 	protected async Task RegisterInScriptsAsync(ScriptRegistration? registration, string levelName)
 	{
-		if (registration is null)
-			return;
+		string? problem = await LevelScriptSteps.RegisterAsync(Session, registration) switch
+		{
+			{ Failure: { } failure } => Text.Format("TombIDE.Shell.LevelManager.Script.RegisterFailed", levelName, failure.Message),
+			{ ChangedNothing: true } => Text.Format("TombIDE.Shell.Extensions.Levels.ScriptNoPlace", levelName),
+			{ IsIncomplete: true } => Text.Format("TombIDE.Shell.Extensions.Levels.ScriptIncomplete", levelName),
+			_ => null
+		};
 
-		try
-		{
-			await Session.ScriptRequests.RegisterLevelAsync(registration);
-		}
-		catch (Exception exception) when (exception is not OperationCanceledException)
-		{
-			await Services.Prompts.ShowErrorAsync(Text["TombIDE.Shell.Title"], Text.Format("TombIDE.Shell.LevelManager.Script.RegisterFailed", levelName, exception.Message));
-		}
+		if (problem is not null)
+			await Services.Prompts.ShowErrorAsync(Text["TombIDE.Shell.Title"], problem);
 	}
 
 	/// <summary>
@@ -275,7 +274,7 @@ public abstract class LevelFormViewModelBase : OperationPageViewModelBase
 	protected async Task ShowInListAsync(ProjectLevel level)
 	{
 		if (Session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
-			await page.List.ReloadAsync(select: level.Directory);
+			await page.List.ReloadAsync(select: level);
 
 		// The level is made: the operation is over, and a page whose operation runs cannot be left.
 		EndOperation();

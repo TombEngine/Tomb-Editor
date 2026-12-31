@@ -5,7 +5,7 @@ using TombLib.Utils;
 namespace TombLib.Tests.LevelData.Texturing;
 
 /// <summary>
-/// A texture stretched over an area (the Group tool and <c>textures.apply</c> with stretch).
+/// A texture stretched over an area (the Group tool).
 /// </summary>
 [TestClass]
 public class TextureSpanTests

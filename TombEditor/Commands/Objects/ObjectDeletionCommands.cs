@@ -3,115 +3,151 @@
 using Nickelony.Toolkit.MessageBox;
 using System.Collections.Generic;
 using System.Linq;
+using TombEditor.Modes;
 using TombEditor.Objects;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Services;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 
 namespace TombEditor.Commands.Objects;
 
 /// <summary>The bodies of the interactive commands that delete objects, with the questions that they ask first.</summary>
-internal static class ObjectDeletionCommands
+/// <param name="session">The session of the level.</param>
+/// <param name="selection">The selection of the user.</param>
+/// <param name="modes">The mode, the tool and the action of the editor.</param>
+/// <param name="settings">The settings of the editor.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="deletion">Deletes objects.</param>
+/// <param name="rooms">Deletes the selected rooms after a question.</param>
+internal sealed class ObjectDeletionCommands(
+    LevelSession session,
+    ISelectionService selection,
+    IModeService modes,
+    ISettings settings,
+    EditorUndoManager history,
+    ObjectDeletion deletion,
+    RoomStructureCommands rooms)
 {
     /// <summary>Deletes every selected object in one undo step, or, in the 2D map with no object selected, the selected rooms, each after its confirmation.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void Delete(CommandArgs args)
+    /// <param name="owner">The window that asks.</param>
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Delete(IWindowOwner? owner)
     {
-        if (DeleteCommandTarget.IsSelectedObject(args.Editor.Mode, args.Editor.SelectedObject, args.Editor.SelectedRoom))
-        {
-            Delete(args.Editor, args.Editor.UndoManager.Selection.Objects, args.Window);
-            return;
-        }
+        if (DeleteCommandTarget.IsSelectedObject(modes.Mode, selection.Object, selection.Room))
+            return Delete(selection.Objects, owner);
 
-        if (args.Editor.Mode == EditorMode.Map2D)
-            RoomInteractiveCommands.Delete(args.Editor, args.Editor.SelectedRooms, args.Window);
+        return modes.Mode == EditorMode.Map2D && rooms.Delete(selection.Rooms, owner);
     }
 
     /// <summary>
     /// Deletes objects with the triggers that point at them. The user is asked first when the settings say so and always about a trigger or a portal; without a question the number of the triggers
     /// that went is told afterwards.
     /// </summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="objects">The objects. A group stands for its members.</param>
     /// <param name="owner">The window that owns the question; without one nothing is asked.</param>
     /// <param name="recordUndo">Whether the deletion is an undo step; a caller that records it itself passes <see langword="false"/>.</param>
-    public static void Delete(Editor editor, IReadOnlyCollection<ObjectInstance> objects, IWindowOwner? owner, bool recordUndo = true)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Delete(IReadOnlyCollection<ObjectInstance> objects, IWindowOwner? owner, bool recordUndo = true)
     {
         if (objects.Count == 0)
-            return;
+            return false;
 
         bool asks = owner is not null
-            && (editor.Settings.Get(InterfaceSettings.WarnBeforeDeletingObjects) || objects.Any(static instance => instance is TriggerInstance or PortalInstance));
+            && (settings.Get(InterfaceSettings.WarnBeforeDeletingObjects) || objects.Any(static instance => instance is TriggerInstance or PortalInstance));
 
         if (asks)
         {
             string target = objects.Count > 1 || objects.First() is ObjectGroup ? "specified objects" : objects.First().ToString() ?? string.Empty;
-            string question = DeletionNotice.WithNotice($"Do you really want to delete {target}?", DeletionNotice.CountForObjects(editor.Level, objects), inOtherRooms: false, DeletionNotice.CountPointable(objects));
+            string question = DeletionNotice.WithNotice($"Do you really want to delete {target}?", DeletionNotice.CountForObjects(session.Level, objects), inOtherRooms: false, DeletionNotice.CountPointable(objects));
 
             if (UserDialogs.Show(owner, question, "Confirm delete", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
-                return;
+                return false;
         }
 
-        new ObjectDeletion(editor).Delete(objects, recordUndo, announceTriggers: !asks);
+        deletion.Delete(objects, recordUndo, announceTriggers: !asks);
+
+        return true;
     }
 
     /// <summary>Deletes, after a question, the objects of the level whose wad object or model is missing.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void DeleteMissing(CommandArgs args)
+    /// <param name="owner">The window that asks.</param>
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool DeleteMissing(IWindowOwner? owner)
     {
-        var missing = args.Editor.Level.ExistingRooms.SelectMany(room => MissingObjects.Of(args.Editor.Level, room)).ToList();
+        var missing = session.Level.ExistingRooms.SelectMany(room => MissingObjects.Of(session.Level, room)).ToList();
 
-        if (UserDialogs.Show(args.Window, DeletionNotice.DeleteMissingObjectsQuestion(args.Editor.Level, missing),
-                               "Delete all missing objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
+        if (UserDialogs.Show(owner, DeletionNotice.DeleteMissingObjectsQuestion(session.Level, missing),
+                               "Delete all missing objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
         {
-            DeleteInOneStep(args.Editor, missing);
+            return false;
         }
+
+        DeleteInOneStep(missing);
+
+        return true;
     }
 
     /// <summary>Deletes, after a question, the positioned objects but the lights of the selected rooms.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void DeleteAllObjects(CommandArgs args)
+    /// <param name="owner">The window that asks.</param>
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool DeleteAllObjects(IWindowOwner? owner)
     {
         // The command deletes no room, so the triggers of the selected rooms that point at a deleted object go too, and the question says so.
-        if (UserDialogs.Show(args.Window, DeletionNotice.DeleteAllObjectsQuestion(args.Editor.Level, args.Editor.SelectedRooms),
-                               "Delete all objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
+        if (UserDialogs.Show(owner, DeletionNotice.DeleteAllObjectsQuestion(session.Level, selection.Rooms),
+                               "Delete all objects", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
         {
-            DeleteInOneStep(args.Editor, args.Editor.SelectedRooms.SelectMany(room => room.Objects).Where(instance => instance is not LightInstance));
+            return false;
         }
+
+        DeleteInOneStep(selection.Rooms.SelectMany(room => room.Objects).Where(instance => instance is not LightInstance));
+
+        return true;
     }
 
     /// <summary>Deletes, after a question, the triggers of the selected rooms.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void DeleteAllTriggers(CommandArgs args)
+    /// <param name="owner">The window that asks.</param>
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool DeleteAllTriggers(IWindowOwner? owner)
     {
-        if (UserDialogs.Show(args.Window, "Do you want to delete all triggers in selected rooms?",
-                               "Delete all triggers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
+        if (UserDialogs.Show(owner, "Do you want to delete all triggers in selected rooms?",
+                               "Delete all triggers", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
         {
-            DeleteInOneStep(args.Editor, args.Editor.SelectedRooms.SelectMany(room => room.Triggers));
+            return false;
         }
+
+        DeleteInOneStep(selection.Rooms.SelectMany(room => room.Triggers));
+
+        return true;
     }
 
     /// <summary>Deletes, after a question, the lights of the selected rooms.</summary>
-    /// <param name="args">The arguments of the command.</param>
-    public static void DeleteAllLights(CommandArgs args)
+    /// <param name="owner">The window that asks.</param>
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool DeleteAllLights(IWindowOwner? owner)
     {
-        if (UserDialogs.Show(args.Window, "Do you want to delete all lights in selected rooms?",
-                               "Delete all lights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
+        if (UserDialogs.Show(owner, "Do you want to delete all lights in selected rooms?",
+                               "Delete all lights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
         {
-            DeleteInOneStep(args.Editor, args.Editor.SelectedRooms.SelectMany(room => room.Objects).Where(instance => instance is LightInstance));
+            return false;
         }
+
+        DeleteInOneStep(selection.Rooms.SelectMany(room => room.Objects).Where(instance => instance is LightInstance));
+
+        return true;
     }
 
     /// <summary>Deletes objects and triggers, with the triggers that point at them, as one undo step; without an object nothing happens. It asks nothing.</summary>
-    /// <param name="editor">The editor.</param>
     /// <param name="objects">The objects and triggers.</param>
-    public static void DeleteInOneStep(Editor editor, IEnumerable<ObjectInstance> objects)
+    public void DeleteInOneStep(IEnumerable<ObjectInstance> objects)
     {
-        if (ObjectsDeletionUndoInstance.Capture(editor.UndoManager, objects) is not { } deletion)
+        if (ObjectsDeletionUndoInstance.Capture(history, objects) is not { } step)
             return;
 
-        editor.UndoManager.Push(deletion);
-        deletion.Delete();
+        history.Push(step);
+        step.Delete();
     }
 }

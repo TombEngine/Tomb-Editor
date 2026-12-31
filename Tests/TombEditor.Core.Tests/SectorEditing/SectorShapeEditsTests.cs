@@ -204,6 +204,28 @@ public sealed class SectorShapeEditsTests
         Assert.AreEqual(DiagonalSplit.None, sector.Ceiling.DiagonalSplit);
     }
 
+    [TestMethod]
+    [DataRow(SectorType.Wall, false, false, false)]
+    [DataRow(SectorType.Wall, true, false, false)]
+    [DataRow(SectorType.Floor, false, false, true)]
+    [DataRow(SectorType.Floor, true, true, false)]
+    public void AWholeDiagonalWallGoesFromBothSurfaces_AndADiagonalStepOnlyFromOne(SectorType type, bool ceiling, bool floorStays, bool ceilingStays)
+    {
+        Room room = CreateRoom();
+        Sector sector = room.Sectors[X, Z];
+
+        sector.Type = type;
+        sector.Floor.DiagonalSplit = DiagonalSplit.XnZp;
+        sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+        sector.Ceiling.SetHeight(SectorEdge.XnZp, sector.Ceiling.XpZn - 256);
+
+        SectorShapeEdits.SetSurface(room, Single, ceiling, wholeWalls: true);
+
+        Assert.AreEqual(SectorType.Floor, sector.Type);
+        Assert.AreEqual(floorStays, sector.Floor.DiagonalSplit != DiagonalSplit.None);
+        Assert.AreEqual(ceilingStays, sector.Ceiling.DiagonalSplit != DiagonalSplit.None);
+    }
+
     private static SectorRegion Single
         => new RectangleInt2(X, Z, X, Z);
 

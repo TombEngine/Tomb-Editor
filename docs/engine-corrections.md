@@ -40,7 +40,6 @@ The owner of the suite decided these. They are not open any more:
 | | Engine | What happens | Correction | How sure |
 | --- | --- | --- | --- | --- |
 | 3 | TR5 | A room with more than 1024 vertices overruns a buffer | Warn above 1024, later split the room | read, doubt about the size |
-| 5 | TRX | A flip map trigger above 9 is outside a table | Offer 0 to 9 | read |
 
 ## 2. The level does something else than the editor shows
 
@@ -60,16 +59,13 @@ The owner of the suite decided these. They are not open any more:
 
 ## 4. Only a name or a hint
 
-- TR5: flyby flag 8 shakes the camera, flag 1 is slow motion unless the timer is negative; "no lens flare" makes a gas room; light effects of
-  rooms do nothing; nothing reads beetle sectors.
-- TR3, TR4 and TR5 play no reverb.
+- TR5: flyby flag 8 shakes the camera, flag 1 is slow motion unless the timer is negative; nothing reads beetle sectors.
 - TR3, TR4, TR5 and TRNG: the move timer of a camera only knows 0 and not 0. The camera is at its new place at once. With 0 the view jumps to the new
   target too, with any other number it slides there. Seen in the original TR4, with 0 and 10; read for the others.
   The camera window does not say so.
 - TR2: the timer of a sound track trigger delays the track. TR3 to TR5: one shot on such a trigger does not mean once.
 - TR4: extra blend modes need FLEP, else the faces are invisible. All fog bulbs after the 20th are dropped.
-- TRNG: cold hurts only in water.
-- TRNG: reverb, extra blend modes, 32-bit room light, glide out of a camera and the footstep sounds Custom 1 and 2 need FLEP.
+- TRNG: extra blend modes, 32-bit room light, glide out of a camera and the footstep sounds Custom 1 and 2 need FLEP.
   Script export of condition 23 and 24 is wrong. Values above 255 are cut in flip effects 175, 176, 178, 179, 204, 360, 361 and 391.
 
 ## 5. Not known
@@ -77,4 +73,4 @@ The owner of the suite decided these. They are not open any more:
 - TR1 has no source here, so about half of its rules rest on TRX.
 - TRNG: what NGLE writes for a negative timer, and how most of the overruns look in the game.
 - TR1 and TR2: whether the timer of a sector has a sign, as in all others.
-- TR2: trigger types, slopes and enemy zones.
+- TR2: trigger types, enemy zones, and the slides of Lara, which the editor shows by the rule of TRX and TR3.

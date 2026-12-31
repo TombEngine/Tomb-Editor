@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.Triggers;
 using TombLib.Utils;
 
 namespace TombLib.NG
@@ -323,19 +323,47 @@ namespace TombLib.NG
         public static NgParameterRange GetPluginRange(LevelSettings levelSettings)
             => new(levelSettings.GetPluginRange(), NgParameterKind.PluginEnumeration);
 
+        /// <summary>Gets whether the engine of a level has a trigger with these values. The compiler leaves out one that it does not have.</summary>
+        /// <param name="levelSettings">The settings of the level.</param>
+        /// <param name="trigger">The trigger.</param>
+        /// <returns><see langword="true"/> if the trigger is written.</returns>
         public static bool TriggerIsValid(LevelSettings levelSettings, TriggerInstance trigger)
+            => FindInvalidPart(levelSettings, trigger) is null;
+
+        /// <summary>Finds the part of a trigger that the engine of a level does not take: the first one, or the number of the action, the condition or the flip effect when the engine does not have it, since that one
+        /// decides what the other values can be.</summary>
+        /// <param name="levelSettings">The settings of the level.</param>
+        /// <param name="trigger">The trigger.</param>
+        /// <returns>The part, or <see langword="null"/> for a trigger that the engine has.</returns>
+        public static TriggerPart? FindInvalidPart(LevelSettings levelSettings, TriggerInstance trigger)
         {
             if (!GetTriggerTypeRange(levelSettings, trigger).Contains(trigger.TriggerType))
-                return false;
+                return TriggerPart.TriggerType;
             if (!GetTargetTypeRange(levelSettings, trigger.TriggerType, trigger).Contains(trigger.TargetType))
-                return false;
+                return TriggerPart.TargetType;
             if (!GetTargetRange(levelSettings, trigger.TriggerType, trigger.TargetType, trigger.Timer, trigger.Plugin).ParameterMatches(trigger.Target, false))
-                return false;
+                return FindUnknownNumber(levelSettings, trigger) ?? TriggerPart.Target;
             if (!GetTimerRange(levelSettings, trigger.TriggerType, trigger.TargetType, trigger.Target, trigger.Plugin).ParameterMatches(trigger.Timer, false))
-                return false;
+                return FindUnknownNumber(levelSettings, trigger) ?? TriggerPart.Timer;
             if (!GetExtraRange(levelSettings, trigger.TriggerType, trigger.TargetType, trigger.Target, trigger.Timer, trigger.Plugin, out _).ParameterMatches(trigger.Extra, false))
-                return false;
-            return true;
+                return FindUnknownNumber(levelSettings, trigger) ?? TriggerPart.Extra;
+
+            return null;
+        }
+
+        // The timer holds the number of an action or a condition of TRNG, and the target that of a flip effect. The ranges take any number there, also one that is not in their list.
+        private static TriggerPart? FindUnknownNumber(LevelSettings levelSettings, TriggerInstance trigger)
+        {
+            if (trigger.TriggerType is TriggerType.ConditionNg || trigger.TargetType is TriggerTargetType.ActionNg)
+                return IsUnknown(GetTimerRange(levelSettings, trigger.TriggerType, trigger.TargetType, trigger.Target, trigger.Plugin), trigger.Timer) ? TriggerPart.Timer : null;
+
+            if (trigger.TargetType is TriggerTargetType.FlipEffect)
+                return IsUnknown(GetTargetRange(levelSettings, trigger.TriggerType, trigger.TargetType, trigger.Timer, trigger.Plugin), trigger.Target) ? TriggerPart.Target : null;
+
+            return null;
+
+            static bool IsUnknown(NgParameterRange range, ITriggerParameter parameter)
+                => parameter is TriggerParameterUshort number && (range.IsEmpty || range.FixedEnumeration?.ContainsKey(number.Key) == false);
         }
 
         public delegate ushort BoundedValueCallback(ushort upperBound);
@@ -528,38 +556,17 @@ namespace TombLib.NG
             // Make dummy trigger
             var result = new TriggerInstance(RectangleInt2.Zero) { TriggerType = TriggerType.Trigger };
 
-            // Split script string into tokens and clear spaces
-            var tokens = script.Split(',').Select(s => s.Trim(' ')).ToList();
+            if (!ScriptTriggerLine.TryParse(script, out ScriptTriggerLine line))
+                return null;
 
-            if (tokens.Count != 3)
-                return null; // Incorrect amount of operands!
-
-            // Check if plugin is specified
-            if (tokens[0].TrimStart('$').Length == 6)
-            {
-                if (!ushort.TryParse(tokens[0].TrimStart('$')[..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ushort pluginId))
-                    return null; // Incorrect plugin ID!
-
-                tokens[0] = "$" + tokens[0].TrimStart('$')[2..];
+            if (line.Plugin is { } pluginId)
                 result.Plugin = new TriggerParameterUshort(pluginId);
-            }
 
             string trgFilePath = TryGetTRGFilePath(level.Settings, result.Plugin);
             TRGFile trgFile = trgFilePath is not null ? new TRGFile(trgFilePath) : null;
             bool isTombNextGeneration = trgFile is null;
 
-            ushort[] operands = new ushort[tokens.Count];
-
-            // Parse tokens
-            for (int i = 0; i < tokens.Count; i++)
-            {
-                var token = tokens[i];
-                if (token.StartsWith("$") && ushort.TryParse(token.Trim('$'), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out operands[i]))
-                    continue;
-                if (ushort.TryParse(token, out operands[i]))
-                    continue;
-                return null;  // Incorrect operand!
-            }
+            ushort[] operands = [line.Type, line.Target, line.Timer];
 
             // Should we splice timer into extra?
             bool decode = false;

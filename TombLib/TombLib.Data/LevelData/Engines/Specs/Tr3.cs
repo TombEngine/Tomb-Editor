@@ -1,7 +1,9 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Numerics;
 using TombLib.LevelData.LevelOptions;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -24,15 +26,18 @@ internal static class Tr3
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasLightEffect = true,
+            IgnoresLightEffect = false,
             HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = true,
             HasReverb = true,
+            Reverb = ReverbSupport.NotInOriginal,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 0,
+            FlipsAllRooms = static _ => true,
             MaxFlipGroupInRoomPanel = 0,
-            HasSkyAndOutsideInRoomPanel = true,
+            HasSkyAndOutside = true,
             HasLensFlareSwitch = false,
             HasCold = false,
             HasDamage = false,
@@ -53,24 +58,43 @@ internal static class Tr3
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
+            HasDiagonalXEqualsZAtHighX = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
+            HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
         },
 
         Lara = new()
         {
             CanCrawl = true,
-            StartsWithCrawling = true
+            StartsWithCrawling = true,
+            HasRopesAndPoles = false
         },
 
         Lights = new()
         {
             MoveableLights = [LightType.Point, LightType.Sun],
+            ObjectLighting = new Tr3ObjectLighting(shareOfRoomLight: 1.0f),
+            MaxFileIntensity = ushort.MaxValue,
             DynamicShadowCasters = [],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Bits15,
+            BrightRoomLight = BrightLight.BrightensTexture,
+            // As TRX draws it. The old game shows all light at about half of that.
+            MaxRoomLight = 2.0f,
             ObjectColorDepth = LightColorDepth.Bits15,
             HasFogBulbColor = false
+        },
+
+        Fog = new()
+        {
+            BulbFormula = FogBulbFormula.None,
+            MaxVisibleBulbs = 0,
+            BulbReach = null,
+            DistanceFormula = DistanceFogFormula.FadesByDepth,
+            DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),
+            HasBulbsOrDistanceColor = false,
+            Script = FogScript.None
         },
 
         Cameras = new()
@@ -140,8 +164,12 @@ internal static class Tr3
         {
             HasMoveableOcb = false,
             HasAiObjects = false,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1024,
             SlotsWithHolsterForHead = [3, 6, 7, 8, 9],
+            TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr3,
+            Emitters = EmitterSlots.OfTr3,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
@@ -169,6 +197,8 @@ internal static class Tr3
             HorizonSlot = 355,
             WaterfallSlots = [],
             OpticsSlots = [],
+            SlotsWithoutCollision = [],
+            SlotsWithFixedWidth = [],
             HasSkinnedMeshes = false,
             HasMeshLightingTypes = true,
             HasVertexColors = false,
@@ -191,7 +221,13 @@ internal static class Tr3
             Types = TriggerRules.ClassicTypes,
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
+            FlippingEffects = [13],
+            // Tony Firehands turns one while he explodes.
+            FlippingSlots = [73],
+            // The springboard, which the catalog does not list.
+            CarryingSlots = [115],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,
@@ -232,7 +268,11 @@ internal static class Tr3
             HasWaterZones = false,
             PicksZoneByKind = false,
             ReadsHumanZone = true,
-            FlyersSearchEveryBox = true
+            FlyersSearchEveryBox = true,
+            BoxFlagBlocksFromStart = true,
+            RoomLookupHeight = 512,
+            RoomLookupHeightOfSwimmers = 0,
+            Movements = EnemyMovementTables.OfTr3
         }
     };
 }

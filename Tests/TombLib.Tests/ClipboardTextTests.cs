@@ -49,4 +49,11 @@ public class ClipboardTextTests
 
         Assert.AreEqual(1, calls);
     }
+
+    [TestMethod]
+    public void ACopyThatTheUserCanAskForAgain_AnswersWhetherItWorked()
+    {
+        Assert.IsTrue(ClipboardText.TryCopy(static () => { }, waitMilliseconds: 0));
+        Assert.IsFalse(ClipboardText.TryCopy(static () => throw new COMException("The clipboard is held by another program."), waitMilliseconds: 0));
+    }
 }

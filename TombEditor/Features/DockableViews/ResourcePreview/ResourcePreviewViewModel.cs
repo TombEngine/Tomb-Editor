@@ -4,42 +4,68 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Events;
 using TombEditor.LevelResources;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.WPF;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.DockableViews.ResourcePreview;
 
 /// <summary>Shows load failures and resource replacement actions beside native previews.</summary>
-public partial class ResourcePreviewViewModel : ObservableObject, IDisposable
+internal partial class ResourcePreviewViewModel : ObservableObject, IDisposable
 {
-    private readonly Editor _editor;
+    private readonly ViewMessages _messages;
+    private readonly ILevelSessionHost _sessions;
+    private readonly ICurrent<ResourceReplacement> _replacement;
+    private readonly ICurrent<LevelWadFiles> _wads;
+    private readonly ICurrent<ImportedGeometryFiles> _models;
     private readonly bool _importedGeometry;
     private readonly ILocalizationService _localizationService;
 
     [ObservableProperty] private bool _isAvailable;
     [ObservableProperty] private string _message = string.Empty;
 
-    public ResourcePreviewViewModel(Editor editor, bool importedGeometry, ILocalizationService? localizationService = null)
-    {
-        _editor = editor;
-        _importedGeometry = importedGeometry;
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
-        _editor.EditorEventRaised += OnEditorEvent;
-        Refresh();
-    }
+    private LevelSettings Settings => (_sessions.Current ?? throw new InvalidOperationException("The preview needs an open level.")).Level.Settings;
 
-    private void OnEditorEvent(IEditorEvent editorEvent)
+    /// <summary>Initializes a new instance of the <see cref="ResourcePreviewViewModel"/> class, which follows the resources of the open level until it is disposed.</summary>
+    /// <param name="importedGeometry">Whether the preview shows models and not the objects of the wads.</param>
+    /// <param name="messages">The messages of the services.</param>
+    /// <param name="sessions">Holds the open level.</param>
+    /// <param name="replacement">Gives a resource that could not be loaded another file.</param>
+    /// <param name="wads">Loads wads.</param>
+    /// <param name="models">Loads models.</param>
+    /// <param name="localizationService">Gives the texts.</param>
+    public ResourcePreviewViewModel(
+        bool importedGeometry,
+        ViewMessages messages,
+        ILevelSessionHost sessions,
+        ICurrent<ResourceReplacement> replacement,
+        ICurrent<LevelWadFiles> wads,
+        ICurrent<ImportedGeometryFiles> models,
+        ILocalizationService localizationService)
     {
-        if (editorEvent is Editor.LoadedWadsChangedEvent or Editor.LoadedImportedGeometriesChangedEvent or Editor.LevelChangedEvent or Editor.InitEvent)
-            Refresh();
+        _importedGeometry = importedGeometry;
+        _messages = messages;
+        _sessions = sessions;
+        _replacement = replacement;
+        _wads = wads;
+        _models = models;
+        _localizationService = localizationService.WithKeysFor(this);
+
+        messages.For(this)
+            .On<LoadedWadsChangedMessage>(static (preview, _) => preview.Refresh())
+            .On<LoadedImportedGeometriesChangedMessage>(static (preview, _) => preview.Refresh())
+            .On<LevelOpenedMessage>(static (preview, _) => preview.Refresh());
+
+        Refresh();
     }
 
     private void Refresh()
     {
-        var settings = _editor.Level.Settings;
+        var settings = Settings;
         IReloadableResource? failed;
 
         if (_importedGeometry)
@@ -62,28 +88,28 @@ public partial class ResourcePreviewViewModel : ObservableObject, IDisposable
     private void Reload()
     {
         var owner = WPFUtils.GetWindowOwner();
-        var settings = _editor.Level.Settings;
+        var settings = Settings;
 
         if (_importedGeometry)
         {
             var geometry = settings.ImportedGeometries.FirstOrDefault(resource => resource.LoadException is not null);
 
             if (geometry is not null)
-                new ResourceReplacement(_editor).Ask(owner, settings, geometry);
+                _replacement.Value.Ask(owner, settings, geometry);
             else
-                new ImportedGeometryFiles(_editor).Add(owner);
+                _models.Value.Add(owner);
         }
         else
         {
             var wad = settings.Wads.FirstOrDefault(resource => resource.LoadException is not null);
 
             if (wad is not null)
-                new ResourceReplacement(_editor).Ask(owner, settings, wad);
+                _replacement.Value.Ask(owner, settings, wad);
             else
-                new LevelWadFiles(_editor).Add(owner);
+                _wads.Value.Add(owner);
         }
     }
 
-    /// <summary>Releases the editor subscription.</summary>
-    public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
+    /// <summary>Stops following the resources of the level.</summary>
+    public void Dispose() => _messages.Stop(this);
 }

@@ -89,7 +89,7 @@ public sealed class SelectionRepairTests
         Assert.IsNull(rig.Picks.Bookmark);
     }
 
-    // A level of three rooms, opened through the host, whose repair is started as the editor starts it, with a 3D view attached to the camera requests.
+    // A level of three rooms, opened through the host, whose repair starts with the session, with a 3D view attached to the camera requests.
     private sealed class Rig : IDisposable
     {
         private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
@@ -102,7 +102,7 @@ public sealed class SelectionRepairTests
 
             services.AddSingleton(_settingsHost.Settings);
             _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
-                .AddTombEditorDocuments().AddTombEditorSelectionRepair()
+                .AddTombEditorLighting().AddTombEditorDocuments().AddTombEditorSelectionRepair()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
             _attachment = _services.GetRequiredService<CameraRequests>().Attach(View);
 
@@ -112,7 +112,6 @@ public sealed class SelectionRepairTests
                 Level.Rooms[i] = new Room(Level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.One, $"Room {i}");
 
             Session = _services.GetRequiredService<ILevelSessionHost>().Open(Level);
-            _ = Session.Services.GetRequiredService<SelectionRepair>();
         }
 
         public Level Level { get; }

@@ -112,7 +112,7 @@ public class LegacyConfigurationShape : ConfigurationBase
     public bool Rendering3D_SelectSplitSectorHalves { get; set; } = true;
     public bool Rendering3D_AutoBookmarkSelectedObject { get; set; } = false;
     public bool Rendering3D_CursorWarping { get; set; } = true;
-    public int Rendering3D_FlyModeMoveSpeed { get; set; } = 5;
+    public int Rendering3D_FlyModeMoveSpeed { get; set; } = 15;
     public bool Rendering3D_ShowLightRadius { get; set; } = true;
     public bool Rendering3D_HighQualityLightPreview { get; set; } = false;
     public bool Rendering3D_ShowRealTintForObjects { get; set; } = true;
@@ -223,11 +223,11 @@ public class LegacyConfigurationShape : ConfigurationBase
     {
         "2D", "3D", "FaceEdit", "ObjectPlacement", "LightingMode", "DrawWhiteLighting", "|",
         "Undo", "Redo", "|",
-        "CenterCamera", "ToggleFlyMode", "|",
+        "CenterCamera", "ToggleFlyMode", "GizmoFollowsObject", "|",
         "DrawPortals", "DrawAllRooms", "DrawHorizon",
         "DrawRoomNames", "DrawCardinalDirections",
         "DrawExtraBlendingModes", "HideTransparentFaces", "BilinearFilter", "DrawStaticTint",
-        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|",
+        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "DrawEnemyReach", "AnimateTexturesAndEffects", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|",
         "FlipMap", "|",
         "Copy", "Paste", "Stamp", "|",
         "OpacityNone", "OpacitySolidFaces", "OpacityTraversableFaces", "Mirror","|",

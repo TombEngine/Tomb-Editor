@@ -1,6 +1,8 @@
 #nullable enable
 
+using System.Numerics;
 using TombLib.LevelData.LevelOptions;
+using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.Lighting;
 
@@ -11,6 +13,9 @@ namespace TombLib.LevelData.Compilers.Lighting;
 /// </summary>
 internal sealed class ClassicShadeColorRules : ShadeColorRules<uint>
 {
+    // A grayscale counts down: zero is the brightest, twice the normal brightness.
+    private const int Darkest = 255 << 5;
+
     private readonly VertexColorFormat _format;
     private readonly bool _grayscale;
 
@@ -73,12 +78,38 @@ internal sealed class ClassicShadeColorRules : ShadeColorRules<uint>
         return vertex;
     }
 
+    public override Vector3 ToLight(uint color)
+    {
+        if (_grayscale)
+            return new Vector3((Darkest - color) / (Darkest / 2.0f));
+
+        if (_format == VertexColorFormat.LightWord)
+            return new Vector3((color >> 10) & 0x1f, (color >> 5) & 0x1f, color & 0x1f) / 16.0f;
+
+        return new Vector3((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff) / 128.0f;
+    }
+
+    public override uint FromLight(Vector3 light)
+    {
+        // The colors that were blended are finer than the 8 bits of a grayscale, and so are those between them.
+        if (_grayscale)
+            return Darkest - ToWhole(light.GetLuma() * (Darkest / 2.0f), Darkest);
+
+        if (_format == VertexColorFormat.LightWord)
+            return (ToWhole(light.X * 16.0f, 0x1f) << 10) | (ToWhole(light.Y * 16.0f, 0x1f) << 5) | ToWhole(light.Z * 16.0f, 0x1f);
+
+        return 0xff000000 | (ToWhole(light.X * 128.0f, 0xff) << 16) | (ToWhole(light.Y * 128.0f, 0xff) << 8) | ToWhole(light.Z * 128.0f, 0xff);
+
+        static uint ToWhole(float value, int highest)
+            => (uint)float.Clamp(value + 0.5f, 0.0f, highest);
+    }
+
     public override uint Blend(uint otherColor, uint reference)
     {
         if (_grayscale)
         {
             ushort lighting = (ushort)otherColor;
-            return (ushort)(8160 - (((8160 - lighting) / 2) + ((8160 - reference) / 2)));
+            return (ushort)(Darkest - (((Darkest - lighting) / 2) + ((Darkest - reference) / 2)));
         }
 
         if (_format == VertexColorFormat.LightWord)

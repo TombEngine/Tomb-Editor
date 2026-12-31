@@ -1,10 +1,13 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.Commands;
 using System;
 using System.IO;
 using System.Threading.Tasks;
 using TestSupport;
 using TombLib.GeometryIO;
+using TombLib.Workbench.Commands;
 using WadTool.Operations;
+using WadTool.Services;
 using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
@@ -28,19 +31,38 @@ public class WadActionsMeshExportTests
     {
         string folder = CreateFolder();
         string blocked = Path.Combine(folder, name);
+        var context = new QueuedSynchronizationContext();
 
         try
         {
             Directory.CreateDirectory(blocked);
 
-            Exception error = Assert.ThrowsException<InvalidOperationException>(() => WadMeshFiles.Export(WadPlaceholderMesh.Create("Cube"), blocked, ExportSettings()));
+            using var scope = new ToolScope(context);
+            Task export = WadMeshFiles.ExportInBackground(WadPlaceholderMesh.Create("Cube"), scope.Notifications, blocked, ExportSettings());
 
-            StringAssert.StartsWith(error.Message, "The mesh could not be exported: ");
+            Assert.IsTrue(export.Wait(s_timeout), "The export ends.");
+            Assert.IsTrue(context.RunPending(s_timeout), "The report was posted to the context of the caller.");
+            StringAssert.StartsWith(scope.Messages.Single(), "Error: There was an error exporting 3D model.\nException: ");
         }
         finally
         {
             Directory.Delete(folder, true);
         }
+    }
+
+    [TestMethod]
+    public void TheExportOfAModel_EndsAsItsFileDoes()
+    {
+        var context = new QueuedSynchronizationContext();
+
+        using var scope = new ToolScope(context);
+
+        Assert.IsTrue(ModelFilePrompts.ExportInBackground(static () => new ModelExportOutcome("a.gltf", 0, null), scope.Notifications).Result.IsDone);
+
+        CommandEnd failed = ModelFilePrompts.ExportInBackground(static () => throw new IOException("The disk is full."), scope.Notifications).Result;
+
+        Assert.IsInstanceOfType(Assert.ThrowsException<CommandUnavailableException>(failed.EndRun).InnerException, typeof(ReportedFailureException));
+        Assert.AreEqual("The disk is full.", failed.Reason);
     }
 
     [TestMethod]
@@ -96,7 +118,7 @@ public class WadActionsMeshExportTests
     }
 
     private static IOGeometrySettings ExportSettings()
-        => WadMeshFiles.GetExportSettings(null, null);
+        => IOSettingsPresets.GeometryExportSettingsPresets[0].Settings with { Export = true };
 
     private static string CreateFolder()
         => Directory.CreateTempSubdirectory("WadToolMeshExport").FullName;

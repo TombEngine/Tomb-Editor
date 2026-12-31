@@ -80,6 +80,30 @@ internal sealed class AnimationListEdits
         _ = change.Push();
     }
 
+    /// <summary>Puts the key frames of a file in place of those of an animation, which keeps everything else. The links to its frames follow.</summary>
+    /// <param name="animation">The animation.</param>
+    /// <param name="source">The animation of the file.</param>
+    /// <param name="hasTiming">Whether the file has a frame rate, an end frame and collision boxes.</param>
+    /// <returns>What else changed, in words for the user.</returns>
+    public IReadOnlyList<string> ImportFrames(AnimationNode animation, WadAnimation source, bool hasTiming)
+    {
+        var change = new AnimationListChange(_editor, _selection);
+
+        change.Keep(animation.Index);
+
+        KeyFrameImportReport? report = null;
+        bool linksMoved = false;
+
+        animation.EditKeyFrames(edited => report = KeyFrameImport.Import(edited, source, hasTiming));
+
+        foreach (AnimationNode node in _editor.Animations)
+            linksMoved |= AnimationFrameLinks.MoveLinks(node.WadAnimation, animation.Index, report!.Map);
+
+        _ = change.Push();
+
+        return WadAnimationImport.Describe(report!, linksMoved);
+    }
+
     /// <summary>Imports the numbered animation files of a folder in place of the animations with these numbers.</summary>
     /// <param name="folder">The folder.</param>
     /// <param name="notifications">Gets what the reader of the files finds.</param>

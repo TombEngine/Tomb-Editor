@@ -2,14 +2,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Dialogs;
 using System.Numerics;
+using TombEditor.Features.Dialogs;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests;
 
 /// <summary>
-/// Gives the view models of the editor dialogs the services they resolve through the service locator, without any window,
+/// Gives the view models of the editor dialogs the services they resolve through the service locator, without any window unless a test asks for them,
 /// and puts the previous provider back afterwards, also when there was none.
 /// </summary>
 /// <remarks>
@@ -22,7 +24,10 @@ internal sealed class DialogServiceScope : IDisposable
     private readonly Mock<IDialogService> _dialogs;
     private readonly Mock<IColorPickerService> _pickers;
 
-    public DialogServiceScope(bool strict = false)
+    /// <summary>Starts the scope.</summary>
+    /// <param name="strict">Whether each call of a fake throws.</param>
+    /// <param name="withWindows">Whether the dialogs of the editor open as windows, for a test on the UI thread that answers them.</param>
+    public DialogServiceScope(bool strict = false, bool withWindows = false)
     {
         // The titles and labels of the view models come from the language files, whichever test runs first.
         if (AppLocalization.Instance.LanguageTag is null)
@@ -45,12 +50,16 @@ internal sealed class DialogServiceScope : IDisposable
             });
         }
 
-        ServiceLocator.Configure(new ServiceCollection()
+        IServiceCollection services = new ServiceCollection()
             .AddSingleton<ILocalizationService>(_ => new LocalizationService())
             .AddSingleton(_messages.Object)
             .AddSingleton(_dialogs.Object)
-            .AddSingleton(_pickers.Object)
-            .BuildServiceProvider());
+            .AddSingleton(_pickers.Object);
+
+        if (withWindows)
+            services.AddDialogHost(EditorDialogCatalog.Register);
+
+        ServiceLocator.Configure(services.BuildServiceProvider());
     }
 
     /// <summary>Gets the message service of the scope, which a container can register too.</summary>

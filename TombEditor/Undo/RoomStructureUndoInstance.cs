@@ -5,8 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using TombEditor.Documents;
 using TombEditor.Selection;
-using TombEditor.Services;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -33,6 +33,8 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
     private readonly IReadOnlyList<Room> _selectedRooms;
     private readonly SectorSelection _selectedSectors;
     private readonly ObjectInstance? _selectedObject;
+    private readonly IReadOnlyList<ObjectInstance> _selectedSingleObjects;
+    private readonly LastSelectionType _lastKind;
     private RoomStructureUndoInstance? _redo;
     private bool _finished;
 
@@ -55,6 +57,8 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         _selectedRooms = parent.Selection.Rooms;
         _selectedSectors = parent.Selection.Sectors;
         _selectedObject = parent.Selection.Object;
+        _selectedSingleObjects = [.. parent.Selection.GetSingleObjects()];
+        _lastKind = parent.Selection.LastKind;
 
         Valid = () => ReferenceEquals(Parent.Level, _snapshot.Level) && _snapshot.CanRestore();
         UndoAction = () =>
@@ -86,6 +90,10 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
     /// </summary>
     internal RoomStructureSnapshot Snapshot => _snapshot;
 
+    // The other rooms that the snapshot has are recorded because of their portals and triggers.
+    internal override IEnumerable<Room> FindRooms()
+        => _snapshot.PrimaryRooms.Concat(_snapshot.CreatedRooms);
+
     /// <summary>
     /// Ends the operation: records the rooms it created and pushes the instance onto the undo stack.
     /// </summary>
@@ -94,11 +102,6 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         Commit();
         Parent.Push(this);
     }
-
-    /// <summary>
-    /// Gets the rooms that the operation changed: the rooms it was given with their flip rooms, and the rooms it created (known once it pushed).
-    /// </summary>
-    internal IEnumerable<Room> ChangedRooms => _snapshot.PrimaryRooms.Concat(_snapshot.CreatedRooms);
 
     /// <summary>
     /// Ends the operation without an undo entry, because it did not change the level.
@@ -140,7 +143,7 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
 
     private void Restore()
     {
-        var changes = Parent.Changes;
+        var document = Parent.Document;
         var level = Parent.Level;
 
         Parent.SuspendRendering();
@@ -156,14 +159,14 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
 
             Parallel.ForEach(rooms, room => room.Rebuild(relight: false));
 
-            RaiseObjectEvents(changes, objectsBefore, objectsAfter);
-            changes.RoomListChange();
+            RaiseObjectEvents(document, objectsBefore, objectsAfter);
+            document.AnnounceRoomListChange();
 
             foreach (var room in rooms)
             {
-                changes.RoomGeometryChange(room);
-                changes.RoomPropertiesChange(room);
-                changes.RoomSectorPropertiesChange(room);
+                document.AnnounceRoomGeometryChange(room);
+                document.AnnounceRoomPropertiesChange(room);
+                document.AnnounceRoomSectorPropertiesChange(room);
             }
 
             RestoreSelection(level, Parent.Selection);
@@ -194,20 +197,20 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
 
     // Lets the object list and other views see what disappeared, appeared or moved to another room.
     private static void RaiseObjectEvents(
-        IEditorChanges changes,
+        ILevelDocument document,
         Dictionary<ObjectInstance, Room> before,
         Dictionary<ObjectInstance, Room> after)
     {
         foreach (var (instance, room) in before)
         {
             if (!after.TryGetValue(instance, out var restoredRoom) || restoredRoom != room)
-                changes.ObjectChange(instance, ObjectChangeType.Remove, room);
+                document.AnnounceObjectChange(instance, ObjectChangeType.Remove, room);
         }
 
         foreach (var (instance, room) in after)
         {
             if (!before.TryGetValue(instance, out var previousRoom) || previousRoom != room)
-                changes.ObjectChange(instance, ObjectChangeType.Add, room);
+                document.AnnounceObjectChange(instance, ObjectChangeType.Add, room);
         }
     }
 
@@ -228,12 +231,35 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         if (selection.Count > 0)
             selectionService.SelectRooms(selection);
 
-        if (_selectedObject is not null and not ObjectGroup && _selectedObject.Room is { } objectRoom && existing.Contains(objectRoom))
-            selectionService.SelectObject(_selectedObject);
-        else if (selectionService.Object is { } current && (current.Room is null || !existing.Contains(current.Room)))
-            selectionService.SelectObject(null);
+        // What was selected last is restored last, because the raise keys and the lines of the triggers follow it.
+        if (_lastKind == LastSelectionType.Sector)
+        {
+            RestoreObject();
+            RestoreSectors();
+        }
+        else
+        {
+            RestoreSectors();
+            RestoreObject();
+        }
 
-        if (_selectedSectors.Valid && selection.Count > 0 && _selectedRooms.Count > 0 && selection[0] == _selectedRooms[0])
-            selectionService.SelectSectors(_selectedSectors);
+        // A trigger or a portal can be selected while the last kind is still that of the spatial object before it. An object that was picked after the step does not count alone,
+        // but what is left of a group does: a group loses the members that the undo moves back to another room.
+        if (_lastKind == LastSelectionType.SpatialObject && selectionService.GetSingleObjects().Any(_selectedSingleObjects.Contains))
+            selectionService.NoteObjectSelected();
+
+        void RestoreObject()
+        {
+            if (_selectedObject is not null and not ObjectGroup && _selectedObject.Room is { } objectRoom && existing.Contains(objectRoom))
+                selectionService.SelectObject(_selectedObject);
+            else if (selectionService.Object is { } current && (current.Room is null || !existing.Contains(current.Room)))
+                selectionService.SelectObject(null);
+        }
+
+        void RestoreSectors()
+        {
+            if (_selectedSectors.Valid && selection.Count > 0 && _selectedRooms.Count > 0 && selection[0] == _selectedRooms[0])
+                selectionService.SelectSectors(_selectedSectors);
+        }
     }
 }

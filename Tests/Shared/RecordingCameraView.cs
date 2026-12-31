@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using TombEditor.FlybyCameras;
 using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
@@ -22,8 +22,8 @@ internal sealed class RecordingCameraView : ICameraRequests
         => Requests.Add($"reset {newCamera}");
 
     /// <inheritdoc/>
-    public void MoveCameraToSector(VectorInt2 sector)
-        => Requests.Add($"sector {sector.X} {sector.Y}");
+    public void MoveCameraToSector(VectorInt2 sector, float? height = null)
+        => Requests.Add($"sector {sector.X} {sector.Y}" + (height is null ? string.Empty : $" at {height}"));
 
     /// <inheritdoc/>
     public void ToggleFlyMode(bool flying)
@@ -32,4 +32,12 @@ internal sealed class RecordingCameraView : ICameraRequests
     /// <inheritdoc/>
     public void ToggleCameraPreview(bool on, PositionBasedObjectInstance? camera = null)
         => Requests.Add($"preview {on}");
+
+    /// <inheritdoc/>
+    public void ShowPreviewFrame(FlybyCameraInstance camera)
+        => Requests.Add("preview of a flyby camera");
+
+    /// <inheritdoc/>
+    public void ShowPreviewFrame(FlybyFrameState frame)
+        => Requests.Add($"preview frame {frame.Fov}");
 }

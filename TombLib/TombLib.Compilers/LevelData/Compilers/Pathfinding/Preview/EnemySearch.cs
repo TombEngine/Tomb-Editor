@@ -11,8 +11,8 @@ public enum EnemySearch
     Zone,
 
     /// <summary>
-    /// The engine does not read the zone: the enemies search every box of the level over the overlaps that are not jumps, at any height (TR3 and later,
-    /// and TombEngine, for flyers and in the classic engines the enemies that swim).
+    /// The engine does not read the zone: the enemies search every box of the level, at any height but not over jumps (TR3 and later, and TombEngine, for flyers and in the classic engines the
+    /// enemies that swim).
     /// </summary>
     EveryBox,
 
@@ -24,12 +24,10 @@ public enum EnemySearch
 public static class EnemySearches
 {
     /// <summary>
-    /// The highest step up or down that a search over every box takes, in world units: the engines give the enemies that search every box a step and a
-    /// drop of 20 sectors (TRX <c>LOT_SETUP_FLYER</c>, TombEngine <c>InitializeSlot</c>).
+    /// Gets how the engine of a game version searches the zone of a kind of enemy. The search of the crocodile of TR4 looks at every box while it is in water, but the
+    /// engine stops it at the border of its zone.
+    /// <see cref="EnemyLimits"/> says it for each enemy.
     /// </summary>
-    public const int EveryBoxStep = 20 * (int)Level.SectorSizeUnit;
-
-    /// <summary>Gets how the engine of a game version searches the zone of a kind of enemy.</summary>
     /// <param name="version">The game version of the level.</param>
     /// <param name="zone">The kind of enemy.</param>
     /// <returns>The search; <see cref="EnemySearch.NoEnemy"/> for a kind the engine has no zone for.</returns>

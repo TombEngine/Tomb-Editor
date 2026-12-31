@@ -105,6 +105,11 @@ namespace TombLib.Wad
                     return true;
                 else if (LoadAnimatedTextures(chunkIO, id, wad, textures))
                     return true;
+                else if (id == Wad2Chunks.ExtensionData)
+                {
+                    wad.ExtensionParts = ExtensionParts.Read(chunkIO, chunkSize);
+                    return true;
+                }
                 return false;
             });
 
@@ -278,7 +283,14 @@ namespace TombLib.Wad
                     else
                     {
                         absolutePath = ExternalTextureFile.GetLinkedPath(name, relativePath, wad.FileName);
-                        s_logger.Warn("External texture file '" + absolutePath + "' of wad '" + wad.FileName + "' was not found or could not be loaded. The copy stored in the wad is used, and the wad keeps the link to the file.");
+
+                        string message = "External texture file '" + absolutePath + "' of wad '" + wad.FileName + "' was not found or could not be loaded. The copy stored in the wad is used, and the wad keeps the link to the file.";
+
+                        s_logger.Warn(message);
+
+                        // The pages of a converted wad have only a name there, which was never a file.
+                        if (ImageC.FileExtensions.Matches(absolutePath))
+                            wad.LoadNotes.Add(new WadLoadNote(WadLoadNoteKind.MissingPicture, message) { File = absolutePath });
                     }
                 }
 
@@ -954,6 +966,10 @@ namespace TombLib.Wad
 
                         mov.Animations.Add(animation);
                     }
+                    else if (id2 == Wad2Chunks.Scale)
+                    {
+                        mov.ScaleNote = Wad2ScaleNotes.Read(chunkIO);
+                    }
                     else if (id2 == Wad2Chunks.LuaProperties)
                     {
                         chunkIO.ReadChunks((id3, chunkSize3) =>
@@ -1078,6 +1094,10 @@ namespace TombLib.Wad
                             return true;
                         });
                         s.Lights.Add(light);
+                    }
+                    else if (id2 == Wad2Chunks.Scale)
+                    {
+                        s.ScaleNote = Wad2ScaleNotes.Read(chunkIO);
                     }
                     else if (id2 == Wad2Chunks.LuaProperties)
                     {

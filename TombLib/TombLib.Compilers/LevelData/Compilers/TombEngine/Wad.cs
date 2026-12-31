@@ -374,7 +374,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                             case WadAnimCommandType.FlipEffect:
                                 newAnimation.CommandData.Add(6);
 
-                                newAnimation.CommandData.Add((int)command.Parameter2);
+                                newAnimation.CommandData.Add((int)FootstepCommands.GetTombEngineNumber(command));
                                 newAnimation.CommandData.Add((int)command.Parameter1);
                                 break;
 
@@ -462,7 +462,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 // A box that does not fit would end up as a plate beside the mesh and hide it.
                 newStaticMesh.VisibilityBox = ObjectReach.Fits(oldStaticMesh.VisibilityBox) ? ToStoredBox(oldStaticMesh.VisibilityBox) : s_largestBox;
 
-                if (ObjectReach.ProblemOf(oldStaticMesh, _level.Settings.Engine) is string problem)
+                if (ObjectReach.ProblemOf(oldStaticMesh, _level.Settings.Engine) is { } problem)
                     _progressReporter.ReportWarn("Static " + oldStaticMesh.ToString(_level.Settings.GameVersion) + " reaches too far from its origin. " + problem + " " + ObjectReach.SplitAdvice);
 
                 newStaticMesh.Flags = (ushort)oldStaticMesh.Flags;
@@ -562,6 +562,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private void PrepareSoundsData()
         {
+            ReportProgress(95, "Preparing sounds");
+
             // Step 1: create the real list of sounds and indices to compile
 
             _finalSoundInfosList = SoundSelection.Of(_level.Settings, _progressReporter).SoundInfos;

@@ -6,7 +6,7 @@ namespace TombEditor.Modes;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A change is committed first and then announced on the messenger of the editor (<see cref="ModeChangedMessage"/>, <see cref="ToolChangedMessage"/>,
+/// A change is committed first and then announced on the messenger of the program (<see cref="ModeChangedMessage"/>, <see cref="ToolChangedMessage"/>,
 /// <see cref="ActionChangedMessage"/>, <see cref="HighlightedSplitChangedMessage"/>), once per change and never for a value equal to the one before.
 /// </para>
 /// <para>
@@ -15,6 +15,9 @@ namespace TombEditor.Modes;
 /// <see cref="Settings.InterfaceSettings.DiscardSelectionOnModeSwitch"/> is on, and selects the tool that the new mode used last; a change of the tool is remembered for the mode;
 /// and both end the highlight of the sectors of the current level. When settings are applied (<see cref="Settings.SettingsAppliedMessage"/>), the tool that they keep is
 /// selected again: the one of the geometry mode in the geometry mode, the one of the texturing modes in every other mode.
+/// </para>
+/// <para>
+/// A tool of an extension (<see cref="EditorTool.ExtensionTool"/>) is not remembered: another mode leaves it, and applied settings let it be.
 /// </para>
 /// <para>
 /// The values can be read on any thread; the changes are made on the UI thread, and the recipients run on it.

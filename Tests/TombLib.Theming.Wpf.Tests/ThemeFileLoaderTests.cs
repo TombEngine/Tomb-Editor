@@ -88,13 +88,8 @@ public class ThemeFileLoaderTests
     }
 
     [TestMethod]
-    public void Bundled_FolderShipsTheLicenseOfEveryUpstreamTheme_AndNoReadme()
-    {
-        foreach (string folder in new[] { "VSCode", "OneDarkPro", "TokyoNight", "Ayu" })
-            Assert.IsTrue(File.Exists(Path.Combine(BundledFolder, folder, "LICENSE.txt")), $"The licence of {folder} ships with its themes.");
-
-        Assert.IsFalse(File.Exists(Path.Combine(BundledFolder, "README.md")), "the README stays in the repository");
-    }
+    public void Bundled_FolderShipsNoReadme()
+        => Assert.IsFalse(File.Exists(Path.Combine(BundledFolder, "README.md")), "the README stays in the repository");
 
     [TestMethod]
     public void Kinds_FollowTheUiThemeOfTheManifest_NotTheTypeOfTheFile()

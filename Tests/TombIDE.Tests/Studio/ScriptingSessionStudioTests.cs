@@ -528,6 +528,39 @@ public class ScriptingSessionStudioTests
 
 		public IScriptingStudioRequests Requests => this;
 
+		public event EventHandler? Started
+		{
+			add { }
+			remove { }
+		}
+
+		public event EventHandler<StudioEditorMenuEventArgs>? EditorMenuOpening
+		{
+			add { }
+			remove { }
+		}
+
+		public event EventHandler<StudioScriptBuiltEventArgs>? ScriptBuilt
+		{
+			add { }
+			remove { }
+		}
+
+		public bool HasStarted => StartCalls > 0;
+
+		public IStudioProblems Problems => throw new NotSupportedException("The recording host has no problems.");
+
+		public IStudioPanes Panes => throw new NotSupportedException("The recording host has no panes.");
+
+		public IStudioScripts Scripts => throw new NotSupportedException("The recording host has no scripts.");
+
+		public Task<bool> StartAndWaitAsync(CancellationToken cancellationToken = default)
+		{
+			Start();
+
+			return Task.FromResult(true);
+		}
+
 		public IScriptingStudioShellLink? ShellLink { get; private set; }
 
 		public IReadOnlyList<QuickPickMode> QuickPickModes { get; set; } = [];
@@ -608,14 +641,17 @@ public class ScriptingSessionStudioTests
 		Task<TombLib.Scripting.Integration.LevelScriptStatus> IScriptingStudioRequests.GetLevelStatusAsync(string levelName, CancellationToken cancellationToken)
 			=> Task.FromResult(new TombLib.Scripting.Integration.LevelScriptStatus(false, false));
 
-		Task IScriptingStudioRequests.RegisterLevelAsync(TombLib.Scripting.Integration.LevelRegistration level, CancellationToken cancellationToken)
-			=> Task.CompletedTask;
+		Task<bool> IScriptingStudioRequests.RegisterLevelAsync(TombLib.Scripting.Integration.LevelRegistration level, CancellationToken cancellationToken)
+			=> Task.FromResult(true);
 
-		Task IScriptingStudioRequests.RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken)
+		Task<(bool CanRename, bool CanRemove)> IScriptingStudioRequests.CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken)
+			=> Task.FromResult((true, true));
+
+		Task<bool> IScriptingStudioRequests.RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken)
 		{
 			RequestCalls.Add($"rename {oldName} {newName}");
 
-			return Task.CompletedTask;
+			return Task.FromResult(true);
 		}
 
 		Task<bool> IScriptingStudioRequests.RemoveLevelAsync(string levelName, CancellationToken cancellationToken)

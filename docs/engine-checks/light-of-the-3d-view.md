@@ -6,7 +6,7 @@ The numbers come from the formulas of the code, worked out beside it. What is pl
 
 **Short answer**
 - For room faces with light up to 1.0 the preview is right to within one screen step for TRX, TR4, TRNG, TR5 and TombEngine.
-- It is wrong above 1.0, in the cut of quads (new find), at portals (known), in water rooms (TR1-3), and for objects, which show no room lights at all.
+- It is wrong above 1.0 (repaired for rooms since), in the cut of quads (new find), at portals (repaired since), in water rooms (TR1-3), and for objects, which show no room lights at all.
 - The engines really differ, mostly above 1.0. One rule per engine covers that.
 - The compilers have two small faults of their own: the portal blend and the order of TR4 fog bulbs.
 
@@ -43,13 +43,13 @@ TR3 in TRX expands 5 bits as `(c<<3)|(c>>2)`, so it is up to about 3% brighter t
 
 ## (b) Differences, most noticeable first
 
-**1. Objects show no lights of the room. Proven. Size L (M for a first step), risk medium.**
+**1. Objects show no lights of the room. Proven. Repaired after this check, with "Show room lights on objects" on (`LightRules.ObjectLighting`; [feature-proposals.md](../feature-proposals.md), 11).**
 - Preview: `TombEditor.Core/Rendering/ObjectRenderer.cs:219-284`. Moveables get the room ambient only; statics and imported geometry get a tint. A static that the compiler merges into the room is drawn as an ordinary static.
 - Engines: TR4 `tomb4-legacy/TOMB4/specific/lighting.cpp:432` (all lights of the room); TombEngine `RendererFrame.cpp:668` (best 8 lights, neighbor rooms too); TRX TR1/2 brightest light only (`lights/tr12.c`); TR3 sun plus brightest bulb.
 - Tried to refute: ordinary statics in TR4 really get no room lights (`output.cpp:388-420`), so the preview is right for them.
 - First step (M): draw merged statics and lit imported geometry with the colors the compiler calculates (`Lighting/MergedGeometryLight.cs`). Moveables after that; they need a rule for how each engine picks and sums its lights.
 
-**2. Light above 1.0. Proven. Size S, risk low. Needs a new engine rule.**
+**2. Light above 1.0. Proven. Repaired for the rooms after this check (`LightRules.BrightRoomLight`, `MaxRoomLight`), not for objects.**
 - Preview: hlsl:314 and `Object.hlsl:134` add `0.37 * (light - 1)` as gray for every engine.
 - Engines: TR4/TR5 add `(c-128)>>1` (`tomb4 polyinsert.cpp:1904-1962`; TRNG-CE `polyinsert.cpp:62-114` is the same), which is a factor of about 0.25; TombEngine multiplies (`Rooms.hlsl:119`, capped at 2.0 by `Math/Utils.cpp:198`); TRX TR3/4 multiply by default (`meshes.glsl:452-470`, `map_tr3.def:30`, `map_tr4.def:31`); TRX TR1/2 cap at 1.5 (`uniforms.c:111`).
 - Repair: a `LightRules` answer such as `BrightLight` = add gray 0.25 / multiply, with a maximum (1.5 for TR1/2, 2.0 otherwise). Both shaders read it. No comparison of game versions elsewhere.
@@ -58,21 +58,21 @@ TR3 in TRX expands 5 bits as `(c<<3)|(c>>2)`, so it is up to about 3% brighter t
 
 **3. Quads are cut along the other diagonal. Proven by reading, NOT seen in a game. Size S for unturned faces, risk low to medium. Needs a new engine rule.**
 - Preview: RG:850-886 cuts floors, ceilings and walls along p0-p2.
-- Compiler corner order (`Geometry/RoomGeometryFace.cs`): floors and walls p3,p0,p1,p2; ceilings p2,p1,p0,p3.
+- Compiler corner order (`RoomFaces.Corner`): floors and walls p3,p0,p1,p2; ceilings p2,p1,p0,p3.
 - TR4/TR5 (`polyinsert.cpp:1454-1523`), TR3 PC (`hwinsert.cpp:958`) and TRX (`mesh_builder.c`, `pc_fan`) cut 0-2. For **floors and walls that is the opposite diagonal of the preview**; ceilings match.
 - TombEngine cuts 1-3 (`RendererCompatibility.cpp:500-505`): floors and walls match, **ceilings are opposite**.
 - Size: the middle of a face differs by 0.15 to 0.2 light in my examples (light 0.5 sector above the floor, range 1-3 or 0.5-1.5), so 19 to 26 of 255 on a mid texture. Soft wide lights: 6. It shows as a pool of light that leans the other way.
 - Repair: choose the cut when the vertices for the view are filled (`LevelRenderer.cs:853-990`), not in RG, whose vertex order the compiler reads.
 - Tried to refute: a texture packed turned by 1 or 3 corners swaps the cut again (`FaceCorners.Turn`), so no preview without packing is right for every face. The back of a double-sided face and TRX's affine option also use the other cut. **Check one lit floor in a game before changing anything.**
 
-**4. Portals: the averaging is not shown (known). Size M, risk medium.** The view keeps a hard seam that the compiled level does not have. The 3D view could run the matcher, but settle (c)1 first.
+**4. Portals: repaired after this check.** The view kept a hard seam that the compiled level does not have. It now shows the colors of the compiler's matcher (`Lighting/PortalLight.cs`).
 
 **5. Water rooms are not tinted (TR1-3). Proven. Size S to M, risk low. Needs a new engine rule.**
 - TR3: red x0.5, green x0.875 (`hwinsert.cpp:407-447`, `output.cpp:104-112`). TR2 has the same factors. TRX: TR1 `72FFFF`, TR2/3 `80E0FF` (`map_tr*.def:41`).
 - TR4 does **not** tint its water rooms; it tints dry rooms while the camera is under water (`drawroom.cpp:495`). I found no tint in TR5.
 - Offer it as a switch: a tint also hides the colors a builder is choosing.
 
-**6. Fog and movement are not shown. Proven. Size M, low value.** Distance fog: TR4 12 to 20 sectors, TR3 from 12, TR5 from 12 (default), TRX 22 to 30. Also shimmer, caustics, and TombEngine's ambient occlusion and shadows. Fine to leave out; a fog switch would help most.
+**6. Movement is not shown. Proven. Size M, low value.** Shimmer, caustics, and TombEngine's ambient occlusion and shadows. Fine to leave out. Fog has switches of its own since ([feature-proposals.md](../feature-proposals.md), 6).
 
 **7. Shadow quality after an edit. Proven. Size S, risk low (cost: slower relighting).** Edits relight with 1 ray (`LevelLightingService.cs:99-121`, setting off by default); loading and compiling use the quality of the light. Tried to refute, and it mostly fell: the default quality is Low = 1 ray (`LevelSettings.cs:248`), so it only shows on lights or levels set to Medium or High. Then a shadow edge can jump after an edit and come back on reload.
 

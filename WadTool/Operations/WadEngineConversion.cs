@@ -28,13 +28,27 @@ internal static class WadEngineConversion
     public static IEnumerable<IWadObjectId> FindOverwritten(IReadOnlyList<(IWadObjectId From, IWadObjectId? To)> plan)
         => plan.Where(static item => item.To is not null).GroupBy(static item => item.To).SelectMany(static same => same.SkipLast(1)).Select(static item => item.From);
 
+    /// <summary>Finds what a wad of the newer engine does not hold of the older one.</summary>
+    /// <param name="src">The wad to convert.</param>
+    /// <returns>What it would lose.</returns>
+    public static WadConversionLosses FindLosses(Wad2 src)
+    {
+        var plan = Plan(src);
+
+        return new WadConversionLosses(
+            [.. plan.Where(static item => item.To is null).Select(static item => item.From)],
+            [.. FindOverwritten(plan)],
+            src.AnimatedTextureSets.Count,
+            !string.IsNullOrEmpty(src.UserNotes));
+    }
+
     /// <summary>Makes a wad of the newer engine from a wad of an older game; the wad that is converted does not change.</summary>
     /// <param name="src">The wad to convert.</param>
     /// <param name="referenceWadPath">The reference wad of the newer engine, whose character object replaces the one of the older game.</param>
     /// <returns>The new wad, which has no file.</returns>
     public static Wad2 ToTombEngine(Wad2 src, string referenceWadPath)
     {
-        Wad2 dest = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        Wad2 dest = new Wad2 { GameVersion = TRVersion.Game.TombEngine, ExtensionParts = src.ExtensionParts };
         Wad2 referenceWad = Wad2Loader.LoadFromFile(referenceWadPath, true);
 
         foreach (var (from, to) in Plan(src))

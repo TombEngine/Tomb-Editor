@@ -7,6 +7,8 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using TombLib.IO;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Engines;
 using TombLib.LuaProperties;
@@ -304,30 +306,16 @@ namespace TombLib.LevelData.Compilers.TombEngine
             _moveablesTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
             _aiObjectsTable = new Dictionary<MoveableInstance, int>(ReferenceEqualityComparer.Instance);
 
-            bool laraPlaced = false;
+            var placedMoveables = new PlacedMoveables(_level.Settings, _progressReporter);
 
             MissingStatics.Report(_level.Settings, _level.ExistingRooms, _progressReporter);
 
             foreach (Room room in _level.ExistingRooms)
                 foreach (var instance in room.Objects.OfType<MoveableInstance>())
                 {
-                    WadMoveable wadMoveable = _level.Settings.WadTryGetMoveable(instance.WadObjectId);
+                    WadMoveable wadMoveable = placedMoveables.Take(instance);
                     if (wadMoveable == null)
-                    {
-                        _progressReporter.ReportWarn("Moveable '" + instance + "' was not included in the level because it is missing the *.wad file.");
                         continue;
-                    }
-
-                    if (wadMoveable.Id.TypeId == 0)
-                    {
-                        if (laraPlaced)
-                        {
-                            _progressReporter.ReportWarn("Extra Lara was found and removed from room " + instance.Room + " to prevent crashes. Please use only one Lara in level.");
-                            continue;
-                        }
-                        else
-                            laraPlaced = true;
-                    }
 
                     Vector3 position = instance.Room.WorldPos + instance.Position;
 
@@ -389,6 +377,11 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private void CopyNodeScripts()
         {
+            var missingFunctions = MissingNodeFunctions.Find(_level.Settings.AllEventSets);
+
+            if (missingFunctions.Count > 0)
+                _progressReporter.ReportWarn("No node catalog has these functions, which nodes of the level use: " + string.Join(", ", missingFunctions) + ". They will fail in the game. An extension that is not installed or not turned on may have them.");
+
             var scriptDirectory = Path.Combine(_level.Settings.MakeAbsolute(_level.Settings.GameDirectory), 
                                                ScriptingUtils.GameNodeScriptPath);
 
@@ -413,15 +406,22 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             ReportProgress(99, "\nCopying node catalogs to level script folder...");
 
-            Directory.GetFiles(ScriptingUtils.NodeScriptPath).Where(p => p.EndsWith(".lua")).ToList().ForEach(src =>
+            foreach (var (src, name) in ScriptingUtils.GetNodeScripts())
             {
-                var dest = Path.Combine(scriptDirectory, Path.GetFileName(src));
+                // The catalogs were read when the editor started.
+                if (!File.Exists(src))
+                {
+                    _progressReporter.ReportWarn("The node catalog " + src + " is not there any more. Its functions will fail in the game. Restart the editor after the files of an extension have changed.");
+                    continue;
+                }
+
+                var dest = Path.Combine(scriptDirectory, name);
 
                 if (File.Exists(dest))
                     File.SetAttributes(dest, FileAttributes.Normal);
 
                 File.Copy(src, dest, true);
-            });
+            }
         }
 
         private void BuildLuaPropertyScript()

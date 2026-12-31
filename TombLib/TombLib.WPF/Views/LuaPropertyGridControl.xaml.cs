@@ -1,12 +1,11 @@
 #nullable enable
 
+using DarkUI.WPF.Converters;
 using DarkUI.WPF.CustomControls;
 using System;
-using System.Globalization;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Input;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -26,8 +25,8 @@ public partial class LuaPropertyGridControl : UserControl
     {
         _colorPicker = colorPicker;
         Resources.Add("BoolToVisConverter", new BooleanToVisibilityConverter());
-        Resources.Add("StringEmptyToVisConverter", new StringEmptyToCollapsedConverter());
-        Resources.Add("BoolToOpacityConverter", new BoolToOpacityConverter());
+        Resources.Add("StringEmptyToVisConverter", new TextToVisibilityConverter());
+        Resources.Add("BoolToOpacityConverter", new BoolToDoubleConverter { FalseValue = 0.4 });
         InitializeComponent();
     }
 
@@ -70,19 +69,4 @@ public partial class LuaPropertyGridControl : UserControl
             e.Handled = true;
         }
     }
-}
-
-internal sealed class StringEmptyToCollapsedConverter : IValueConverter
-{
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        string.IsNullOrEmpty(value as string) ? Visibility.Collapsed : Visibility.Visible;
-
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
-}
-
-internal sealed class BoolToOpacityConverter : IValueConverter
-{
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is true ? 1.0 : 0.4;
-
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

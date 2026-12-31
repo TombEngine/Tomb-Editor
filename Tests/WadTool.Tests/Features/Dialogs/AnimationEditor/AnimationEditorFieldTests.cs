@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Input;
+using TestSupport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.WPF.CustomControls;
@@ -83,6 +84,7 @@ public sealed class AnimationEditorFieldTests
                 editor.ViewOptions.RestoreGridHeight = !value;
                 editor.ViewOptions.SmoothAnimation = value;
                 editor.ViewOptions.ShowGizmo = !value;
+                editor.ViewOptions.ArrowsFollowObject = value;
                 editor.ViewOptions.ShowGrid = value;
                 editor.ViewOptions.ShowCollisionBox = !value;
                 editor.ViewOptions.ShowSkin = value;
@@ -90,6 +92,7 @@ public sealed class AnimationEditorFieldTests
 
                 Assert.AreEqual((value, !value, value, !value), (configuration.AnimationEditor_ScrollGrid, configuration.AnimationEditor_RecoverGridAfterPositionChange,
                     configuration.AnimationEditor_SmoothAnimation, configuration.AnimationEditor_ShowGizmo));
+                Assert.AreEqual(value, configuration.Gizmo_ArrowsFollowObject);
                 Assert.AreEqual((value, !value, value, !value), (configuration.AnimationEditor_ShowGrid, configuration.AnimationEditor_ShowCollisionBox,
                     configuration.AnimationEditor_ShowSkin, configuration.AnimationEditor_ChainPlayback));
             }

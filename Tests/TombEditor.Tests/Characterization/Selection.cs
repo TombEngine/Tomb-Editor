@@ -1,4 +1,5 @@
 using TestSupport;
+using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Rendering;
@@ -69,31 +70,31 @@ public sealed record Selection(string Key, EditorMode Mode, int[] Rooms, Rectang
     public Selection WithBlendMode(BlendMode blend)
         => this with { Key = Key + "+" + blend + "-texture", SelectedBlendMode = blend };
 
-    /// <summary>Applies the selection to an editor over the fixture.</summary>
-    public void Apply(Editor editor, FixtureHandles handles)
+    /// <summary>Applies the selection to a workspace over the fixture.</summary>
+    public void Apply(Workspace workspace, FixtureHandles handles)
     {
-        editor.Mode = Mode;
+        workspace.Modes.SwitchMode(Mode);
 
         ObjectInstance? selected = ObjectName is null ? null : handles.Get(ObjectName);
         Room[] rooms = Rooms.Length > 0
-            ? Rooms.Select(slot => editor.Level.Rooms[slot]).OfType<Room>().ToArray()
+            ? Rooms.Select(slot => workspace.Level.Rooms[slot]).OfType<Room>().ToArray()
             : [selected?.Room ?? throw new InvalidOperationException($"The selection {Key} names no room and its object has none.")];
 
-        if (VisitedRoom is { } visited && editor.Level.Rooms[visited] is { } visitedRoom)
-            editor.SelectedRooms = [visitedRoom];
+        if (VisitedRoom is { } visited && workspace.Level.Rooms[visited] is { } visitedRoom)
+            workspace.Selection.SelectRooms([visitedRoom]);
 
-        editor.SelectedRooms = rooms;
+        workspace.Selection.SelectRooms(rooms);
 
         if (Sectors is { } area)
-            editor.SelectedSectors = new SectorSelection { Region = area, Arrow = ArrowType.EntireFace };
+            workspace.Selection.SelectSectors(new SectorSelection { Region = area, Arrow = ArrowType.EntireFace });
 
         if (selected is not null)
-            editor.SelectedObject = selected;
+            workspace.Selection.SelectObject(selected);
 
         if (ChosenItem)
-            editor.ChosenItems = [new WadMoveable(new WadMoveableId(10))];
+            workspace.Picks.ChooseItems([new WadMoveable(new WadMoveableId(10))]);
 
-        editor.SelectedTexture = FixtureLevel.CreateTextureArea(handles.Texture, SelectedBlendMode, doubleSided: SelectedBlendMode != BlendMode.Normal);
+        workspace.Picks.SelectTexture(FixtureLevel.CreateTextureArea(handles.Texture, SelectedBlendMode, doubleSided: SelectedBlendMode != BlendMode.Normal));
     }
 
     /// <summary>Describes the selection for a golden.</summary>

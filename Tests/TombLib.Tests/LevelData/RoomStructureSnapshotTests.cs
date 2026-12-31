@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
@@ -15,16 +16,20 @@ public class RoomStructureSnapshotTests
     {
         AssertFields(typeof(Room),
         [
+            "Room.Added: Skipped",
             "Room.AlternateBaseRoom: Reference",
             "Room.AlternateGroup: Value",
             "Room.AlternateRoom: Reference",
             "Room.DeletedEvent: Delegate",
+            "Room.IgnoredFindings: Reference",
             "Room.Level: Reference",
             "Room.Name: Value",
             "Room.PendingRelight: Skipped",
+            "Room.Plain: Skipped",
             "Room.Position: Value",
             "Room.Properties: Reference",
-            "Room.RoomGeometry: Skipped",
+            "Room.RoomLight: Skipped",
+            "Room.RoomPicker: Skipped",
             "Room.Sectors: Array",
             "Room._objects: List",
             "Room._portalsCache: Skipped"
@@ -70,10 +75,16 @@ public class RoomStructureSnapshotTests
             "Sector.FloorPortal: Reference",
             "Sector.ForceFloorSolid: Value",
             "Sector.GhostBlock: Reference",
+            "Sector.Looks: Reference",
             "Sector.Triggers: List",
             "Sector.Type: Value",
-            "Sector.WallPortal: Reference",
-            "Sector._faceTextures: Dictionary"
+            "Sector.WallPortal: Reference"
+        ]);
+
+        AssertFields(typeof(SectorLooks),
+        [
+            "SectorLooks._addedFaces: Value",
+            "SectorLooks._faceTextures: Dictionary"
         ]);
 
         AssertFields(typeof(SectorSplit),
@@ -185,7 +196,7 @@ public class RoomStructureSnapshotTests
         var level = Level.CreateSimpleLevel();
         var (room0, room1, _, _) = BuildTwoRoomLevel(level);
 
-        var flip = room1.Clone(level, instance => instance.CopyToAlternateRooms);
+        var flip = RoomCopy.Create(room1, level, instance => instance.CopyToAlternateRooms);
         var snapshot = RoomStructureSnapshot.Capture(level, [room1]);
 
         level.AssignRoomToFree(flip);

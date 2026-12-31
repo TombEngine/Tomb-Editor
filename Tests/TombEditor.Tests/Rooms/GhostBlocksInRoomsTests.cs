@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Commands.CopyPaste;
 using TombEditor.Rooms;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
@@ -29,20 +30,20 @@ public class GhostBlocksInRoomsTests
     public void ATurnAndAMirrorTurnThem_AndUndoAndRedoAreExact(bool mirror, int quarters)
     {
         using RoomStructureScenario scenario = CreateScenario();
-        new FlipRooms(scenario.Editor).Make(scenario.Room3, 2);
-        scenario.Editor.UndoManager.ClearAll();
+        scenario.Workspace.Get<FlipRooms>().Make(scenario.Room3, 2);
+        scenario.Workspace.Undo.ClearAll();
         var transformation = new RectTransformation { MirrorX = mirror, QuadrantRotation = quarters };
         IReadOnlyList<Room> turned = [];
 
         scenario.AssertRoundTrip(() =>
         {
-            turned = new RoomTransforms(scenario.Editor).Transform([scenario.Room3], transformation, static _ => true) ?? [];
+            turned = scenario.Workspace.Get<RoomTransforms>().Transform([scenario.Room3], transformation, static _ => true) ?? [];
             AssertTurned(turned);
         });
 
         AssertTurned(turned);
 
-        scenario.Editor.UndoManager.Undo();
+        scenario.Workspace.Undo.Undo();
         AssertShapes(scenario.Room3, s_step, s_wall);
         AssertShapes(scenario.Room3.AlternateRoom, s_step, s_wall);
 
@@ -83,7 +84,7 @@ public class GhostBlocksInRoomsTests
     {
         using RoomStructureScenario scenario = CreateScenario();
 
-        scenario.AssertRoundTrip(() => new RoomSplitting(scenario.Editor).Split(scenario.Room3, new RectangleInt2(1, 1, 5, 18)));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<RoomSplitting>().Split(scenario.Room3, new RectangleInt2(1, 1, 5, 18)));
 
         Room[] rooms = [.. scenario.Level.ExistingRooms.Where(static room => room.GhostBlocks.Any())];
 
@@ -98,7 +99,7 @@ public class GhostBlocksInRoomsTests
         using RoomStructureScenario scenario = CreateScenario();
         Room split = scenario.Room3;
 
-        scenario.AssertRoundTrip(() => split = new RoomSplitting(scenario.Editor).Split(scenario.Room3, new RectangleInt2(3, 4, 8, 8)));
+        scenario.AssertRoundTrip(() => split = scenario.Workspace.Get<RoomSplitting>().Split(scenario.Room3, new RectangleInt2(3, 4, 8, 8)));
 
         AssertShapes(split, new VectorInt2(1, 1), new VectorInt2(5, 2));
     }
@@ -113,12 +114,12 @@ public class GhostBlocksInRoomsTests
 
         // The merged room has a flip room when one of the two has one, which gets the ghost blocks of the other room too.
         if (flipped)
-            new FlipRooms(scenario.Editor).Make(scenario.Room0, 1);
+            scenario.Workspace.Get<FlipRooms>().Make(scenario.Room0, 1);
 
-        scenario.Editor.UndoManager.ClearAll();
+        scenario.Workspace.Undo.ClearAll();
         Room? merged = null;
 
-        scenario.AssertRoundTrip(() => merged = new RoomMerging(scenario.Editor).Merge([scenario.Room0, scenario.Room1], static _ => true, static (_, _) => true));
+        scenario.AssertRoundTrip(() => merged = scenario.Workspace.Get<RoomMerging>().Merge([scenario.Room0, scenario.Room1], static _ => true, static (_, _) => true));
 
         Assert.IsNotNull(merged);
         Assert.AreEqual(flipped, merged.AlternateRoom is not null);
@@ -132,7 +133,7 @@ public class GhostBlocksInRoomsTests
     {
         using RoomStructureScenario scenario = CreateScenario();
 
-        scenario.AssertRoundTrip(() => new RoomCropping(scenario.Editor).Crop(scenario.Room3, new RectangleInt2(1, 2, 12, 12), useFloor: false));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<RoomCropping>().Crop(scenario.Room3, new RectangleInt2(1, 2, 12, 12), useFloor: false));
 
         AssertShapes(scenario.Room3, s_step - new VectorInt2(1, 2), s_wall - new VectorInt2(1, 2));
     }
@@ -142,16 +143,16 @@ public class GhostBlocksInRoomsTests
     {
         using RoomStructureScenario scenario = CreateScenario();
 
-        AssertShapes(new NewRooms(scenario.Editor).Copy(scenario.Room3), s_step, s_wall);
+        AssertShapes(scenario.Workspace.Get<NewRooms>().Copy(scenario.Room3), s_step, s_wall);
 
-        new FlipRooms(scenario.Editor).Make(scenario.Room3, 1);
+        scenario.Workspace.Get<FlipRooms>().Make(scenario.Room3, 1);
         AssertShapes(scenario.Room3.AlternateRoom, s_step, s_wall);
 
-        scenario.Editor.SelectedRooms = [scenario.Room3];
-        byte[] copied = ClipboardHelper.ToBytes(new RoomClipboardData(scenario.Editor, Vector2.Zero));
+        scenario.Workspace.Selection.SelectRooms([scenario.Room3]);
+        byte[] copied = ClipboardHelper.ToBytes(scenario.Workspace.Get<LevelClipboard>().CopyRooms(Vector2.Zero));
         HashSet<Room> before = [.. scenario.Level.ExistingRooms];
 
-        (ClipboardHelper.FromBytes<RoomClipboardData>(copied) ?? throw new InvalidOperationException()).MergeInto(scenario.Editor, new VectorInt2(60, 0));
+        scenario.Workspace.Get<LevelClipboard>().AddRooms(ClipboardHelper.FromBytes<RoomClipboardData>(copied) ?? throw new InvalidOperationException(), new VectorInt2(60, 0));
 
         foreach (Room room in scenario.Level.ExistingRooms.Where(room => !before.Contains(room)))
             AssertShapes(room, s_step, s_wall);

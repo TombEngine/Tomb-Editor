@@ -1,3 +1,4 @@
+using TombEditor.FlybyCameras;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -21,9 +22,10 @@ public interface ICameraRequests
     /// <param name="room">The room, or <see langword="null"/> for the selected room.</param>
     void ResetCamera(bool newCamera = false, Room? room = null);
 
-    /// <summary>Points the camera at the middle of a sector of the selected room, at the height of the middle of the room.</summary>
+    /// <summary>Points the camera at the middle of a sector of the selected room.</summary>
     /// <param name="sector">The sector, in the coordinates of the selected room.</param>
-    void MoveCameraToSector(VectorInt2 sector);
+    /// <param name="height">The height to look at, in world units relative to the room, or <see langword="null"/> for the middle of the room.</param>
+    void MoveCameraToSector(VectorInt2 sector, float? height = null);
 
     /// <summary>Lets the camera fly, steered by the keys and the mouse, or ends the flight. The view does not fly during a camera preview.</summary>
     /// <param name="flying"><see langword="true"/> to fly.</param>
@@ -36,4 +38,12 @@ public interface ICameraRequests
     /// its sequence.
     /// </param>
     void ToggleCameraPreview(bool on, PositionBasedObjectInstance? camera = null);
+
+    /// <summary>Shows what a flyby camera sees in the preview that its caller feeds; without such a preview nothing happens.</summary>
+    /// <param name="camera">The flyby camera.</param>
+    void ShowPreviewFrame(FlybyCameraInstance camera);
+
+    /// <summary>Shows one frame of a flyby in the preview that its caller feeds; without such a preview nothing happens.</summary>
+    /// <param name="frame">The frame.</param>
+    void ShowPreviewFrame(FlybyFrameState frame);
 }

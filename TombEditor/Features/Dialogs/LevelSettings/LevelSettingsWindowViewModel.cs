@@ -14,7 +14,14 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.Events;
+using TombEditor.Features.Dialogs.TexturePreview;
+using TombEditor.Features.Dialogs.WadPreview;
 using TombEditor.LevelResources;
+using TombEditor.Lighting;
+using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
 using TombLib.LevelData.Analysis.Sounds;
@@ -22,7 +29,7 @@ using TombLib.LevelData.LevelOptions;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Wad.Catalog;
+using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
@@ -33,12 +40,16 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 {
     /// <summary>
     /// Edits a clone of the level's <see cref="LevelSettingsData"/> and applies it via
-    /// <c>Editor.UpdateLevelSettings</c> on Apply or OK.
+    /// <see cref="EditorUndoManager.UpdateLevelSettingsWithUndo"/> on Apply or OK.
     /// </summary>
-    public partial class LevelSettingsWindowViewModel : DialogViewModel, IDisposable
+    internal partial class LevelSettingsWindowViewModel : DialogViewModel, IDisposable
     {
-        private readonly Editor _editor;
+        private readonly LevelSession _session;
+        private readonly EditorUndoManager _history;
         private readonly ResourceReplacement _replacement;
+        private readonly LevelWadFiles _wads;
+        private readonly LevelWindows _windows;
+        private readonly ViewMessages _messages;
         private readonly ImportedGeometryListEditor _importedGeometryEditor;
         private readonly LevelSettingsData _settings;
         private readonly IDialogService _dialogService;
@@ -52,19 +63,28 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         public IReadOnlyList<PathVariableRow> PathVariables { get; }
 
         public LevelSettingsWindowViewModel(
-            Editor editor,
-            IDialogService? dialogService = null,
-            IColorPickerService? colorPickerService = null,
-            ILocalizationService? localizationService = null)
+            LevelSession session,
+            EditorUndoManager history,
+            ResourceReplacement replacement,
+            LevelWadFiles wads,
+            LevelWindows windows,
+            ViewMessages messages,
+            ISettings appSettings,
+            IDialogService dialogService,
+            IMessageService messageService,
+            IColorPickerService colorPickerService,
+            ILocalizationService localizationService)
         {
-            _editor = editor;
-            _replacement = new ResourceReplacement(editor);
-            _dialogService = ServiceLocator.ResolveService(dialogService);
-            _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
-            _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
-            _settings = editor.Level.Settings.Clone();
-
-            IMessageService messages = ServiceLocator.ResolveService<IMessageService>();
+            _session = session;
+            _history = history;
+            _replacement = replacement;
+            _wads = wads;
+            _windows = windows;
+            _messages = messages;
+            _dialogService = dialogService;
+            _colorPickerService = colorPickerService;
+            _localizationService = localizationService.WithKeysFor(this);
+            _settings = session.Level.Settings.Clone();
 
             TrxTextureDepths = new[]
             {
@@ -88,7 +108,6 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             Sky = CreateCustomResource("pcsky.raw", "BrowseSkyTitle", () => _settings.SkyTextureFilePath, path => _settings.SkyTextureFilePath = path, _settings.LoadSkyTexture);
             Tr5Sprites = CreateCustomResource("Extra.Tr5.pc", "BrowseTr5SpritesTitle", () => _settings.Tr5ExtraSpritesFilePath, path => _settings.Tr5ExtraSpritesFilePath = path, _settings.LoadTr5ExtraSprites);
             PlayerMovement = new PlayerMovementViewModel(_settings, _localizationService);
-            Notes = new LevelNotesViewModel(editor.Level.Settings.LevelFilePath, messages, _localizationService);
 
             BuildStaticMeshMerges();
 
@@ -103,7 +122,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             foreach (var geometry in _settings.ImportedGeometries)
                 ImportedGeometries.Add(new ImportedGeometryRow(_settings, geometry, _replacement));
 
-            _importedGeometryEditor = new ImportedGeometryListEditor(_settings, ImportedGeometries, _editor, _dialogService, messages);
+            _importedGeometryEditor = new ImportedGeometryListEditor(_settings, ImportedGeometries, appSettings, replacement, _dialogService, messageService);
 
             Textures.CollectionChanged += (_, _) => SyncResources();
             WadRows.CollectionChanged += (_, _) =>
@@ -116,31 +135,34 @@ namespace TombEditor.Features.Dialogs.LevelSettings
 
             ShownSoundInfos = new FilteredSelection<SoundInfoRow>(SoundInfos, row => LevelSounds.HasName(row.Name, SoundFilter), () => _markedSoundInfo, row => _markedSoundInfo = row);
             PopulateSoundInfoList();
-            _editor.EditorEventRaised += OnEditorEvent;
+
+            // Reloading a resource from a row sends these messages; the matching rows are refreshed.
+            messages.For(this)
+                .On<LoadedSoundCatalogsChangedMessage>(static (window, _) => window.RefreshSoundCatalogs())
+                .On<LoadedTexturesChangedMessage>(static (window, _) => RefreshRows(window.Textures))
+                .On<LoadedWadsChangedMessage>(static (window, _) => RefreshRows(window.WadRows))
+                .On<LoadedImportedGeometriesChangedMessage>(static (window, _) => RefreshRows(window.ImportedGeometries));
         }
 
-        /// <summary>Stops listening to editor events once the dialog is closed.</summary>
-        public void Dispose() => _editor.EditorEventRaised -= OnEditorEvent;
+        /// <summary>Stops listening once the dialog is closed.</summary>
+        public void Dispose() => _messages.Stop(this);
 
-        // Reloading a resource from a row raises these events; the matching rows are refreshed.
-        private void OnEditorEvent(IEditorEvent editorEvent)
+        /// <summary>Makes the preview of a texture of the level.</summary>
+        /// <param name="texture">The texture.</param>
+        /// <returns>The view model of the preview.</returns>
+        internal TexturePreviewWindowViewModel MakePreview(LevelTexture texture)
+            => _windows.Create<TexturePreviewWindowViewModel>(texture);
+
+        /// <summary>Makes the preview of a wad.</summary>
+        /// <param name="wad">The wad.</param>
+        /// <returns>The view model of the preview.</returns>
+        internal WadPreviewWindowViewModel MakePreview(Wad2 wad)
+            => _windows.Create<WadPreviewWindowViewModel>(wad);
+
+        private void RefreshSoundCatalogs()
         {
-            switch (editorEvent)
-            {
-                case Editor.LoadedSoundsCatalogsChangedEvent:
-                    RefreshRows(SoundCatalogs);
-                    PopulateSoundInfoList();
-                    break;
-                case Editor.LoadedTexturesChangedEvent:
-                    RefreshRows(Textures);
-                    break;
-                case Editor.LoadedWadsChangedEvent:
-                    RefreshRows(WadRows);
-                    break;
-                case Editor.LoadedImportedGeometriesChangedEvent:
-                    RefreshRows(ImportedGeometries);
-                    break;
-            }
+            RefreshRows(SoundCatalogs);
+            PopulateSoundInfoList();
         }
 
         private static void RefreshRows<T>(IEnumerable<T> rows) where T : ReloadableRow
@@ -299,7 +321,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
                 SelectedWad = WadRows[^1];
 
             // Autoswitch game version if necessary.
-            if (new LevelWadFiles(_editor).MatchGameVersion(_settings, loaded.Wads.Select(wad => wad.Wad)))
+            if (_wads.MatchGameVersion(_settings, loaded.Wads.Select(wad => wad.Wad)))
                 NotifyGameVersionChanged();
         }
 
@@ -422,8 +444,6 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             OnPropertyChanged(nameof(SupportsSamplePaths));
             OnPropertyChanged(nameof(CatalogsPrompt));
             OnPropertyChanged(nameof(SamplesPrompt));
-            OnPropertyChanged(nameof(HasTriangles));
-            OnPropertyChanged(nameof(OnlySquareSurfaces));
             PlayerMovement.NotifyGameVersionChanged();
             RaiseAllValidity();
             PopulateSoundInfoList();
@@ -548,17 +568,9 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         public CustomResourceViewModel Sky { get; }
         public CustomResourceViewModel Tr5Sprites { get; }
 
-        // Gameplay tab.
+        // Reachability limits tab.
 
         public PlayerMovementViewModel PlayerMovement { get; }
-
-        /// <summary>Gets the notes of the level for agents.</summary>
-        public LevelNotesViewModel Notes { get; }
-
-        /// <summary>Gets whether the engine has triangles, so that the builder can decide whether agents may make them. Without them agents never do unless they are told to.</summary>
-        public bool HasTriangles => _settings.Engine.Sectors.HasTriangles;
-
-        public bool OnlySquareSurfaces { get => _settings.OnlySquareSurfaces || !HasTriangles; set => SetSetting(_settings.OnlySquareSurfaces, value, v => _settings.OnlySquareSurfaces = v); }
 
         // Misc tab.
 
@@ -595,16 +607,16 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             set { if (int.TryParse(value, out int rate)) { _settings.CustomSampleRate = rate; OnPropertyChanged(); } }
         }
 
-        public WpfColor AmbientLightColor => (_settings.DefaultAmbientLight * 0.5f).ToWPFColor();
+        public WpfColor AmbientLightColor => _settings.DefaultAmbientLight.ToShownColor().ToWPFColor();
 
         [RelayCommand]
         private void PickAmbientLight()
         {
-            Vector3? pickedColor = _colorPickerService.PickColor(_settings.DefaultAmbientLight * 0.5f);
+            Vector3? pickedColor = _colorPickerService.PickColor(_settings.DefaultAmbientLight.ToShownColor());
             if (pickedColor == null)
                 return;
 
-            _settings.DefaultAmbientLight = pickedColor.Value * 2.0f;
+            _settings.DefaultAmbientLight = pickedColor.Value.ToStoredColor();
             OnPropertyChanged(nameof(AmbientLightColor));
         }
 
@@ -742,7 +754,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         public bool HasMissingSounds => _settings.SelectedAndMissingSounds.Count > 0;
 
         [RelayCommand] private void AssignFromWads() { UsedSounds.AddOfWads(_settings); PopulateSoundInfoList(); }
-        [RelayCommand] private void AssignFromSoundSources() { UsedSounds.AddOfSoundSources(_settings, _editor.Level); PopulateSoundInfoList(); }
+        [RelayCommand] private void AssignFromSoundSources() { UsedSounds.AddOfSoundSources(_settings, _session.Level); PopulateSoundInfoList(); }
         [RelayCommand] private void AssignHardcodedSounds() { UsedSounds.AddNeededByEngine(_settings); PopulateSoundInfoList(); }
 
         [RelayCommand]
@@ -754,7 +766,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
                 _settings.SelectedSounds.Clear();
             }
 
-            UsedSounds.AddDetected(_settings, _editor.Level);
+            UsedSounds.AddDetected(_settings, _session.Level);
             PopulateSoundInfoList();
         }
 
@@ -855,11 +867,11 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         private bool TryApply()
         {
             // A command that is run in code does not ask whether it can run.
-            if (!IsNothingLoading || !_editor.EnsureNoResourceChangePending() || !Notes.TrySave())
+            if (!IsNothingLoading || !_history.EnsureNoResourceChangePending())
                 return false;
 
             CommitCollections();
-            _editor.UpdateLevelSettingsWithUndo(_settings.Clone());
+            _history.UpdateLevelSettingsWithUndo(_settings.Clone());
 
             return true;
         }

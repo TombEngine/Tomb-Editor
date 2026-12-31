@@ -102,7 +102,7 @@ public class LevelListTests
 	public async Task ALevelThatTheProjectDoesNotListCannotBeMovedOrRemoved()
 	{
 		(FixtureProject fixture, Project project) = CreateProject();
-		var unlisted = new ProjectLevel("Ghost", fixture.Absolute("Levels/Ghost"), null, IsListed: false, IsExternal: false);
+		var unlisted = new ProjectLevel("Ghost", fixture.Absolute("Levels/Ghost"), null, IsExternal: false);
 
 		LevelOperationException move = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.MoveAsync(project, unlisted, 0));
 		LevelOperationException remove = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.RemoveAsync(project, unlisted, deleteFiles: false));
@@ -216,18 +216,18 @@ public class LevelListTests
 
 		_ = Prj2Fixtures.Write(fixture.Absolute("Levels/Salt Cellar/Second.prj2"));
 
+		string levelFile = File.ReadAllText(fixture.Absolute("Levels/Salt Cellar/project.trlvl"));
 		LevelFileChange chosen = await _list.SetMainFileAsync(project, level, "Second.prj2");
 
 		Assert.AreEqual("Second.prj2", chosen.Level.StartupFile);
 		Assert.AreEqual("Second.prj2", chosen.Project.Document.Levels[1].StartupFile);
 		Assert.AreEqual("Second.prj2", new ProjectFileReader(EngineCatalog.BuiltIn).Read(project.FilePath).Document.Levels[1].StartupFile);
-		StringAssert.Contains(File.ReadAllText(fixture.Absolute("Levels/Salt Cellar/project.trlvl")), "<StartupFile>Second.prj2</StartupFile>");
 
 		LevelFileChange latest = await _list.SetMainFileAsync(chosen.Project, chosen.Level, null);
 
 		Assert.IsNull(latest.Level.StartupFile);
 		Assert.IsNull(latest.Project.Document.Levels[1].StartupFile);
-		Assert.IsFalse(File.ReadAllText(fixture.Absolute("Levels/Salt Cellar/project.trlvl")).Contains("StartupFile", StringComparison.Ordinal));
+		Assert.AreEqual(levelFile, File.ReadAllText(fixture.Absolute("Levels/Salt Cellar/project.trlvl")), "The level file of an older release is left alone");
 	}
 
 	[TestMethod]
@@ -253,6 +253,68 @@ public class LevelListTests
 		LevelOperationException exception = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.SetMainFileAsync(project, Find(project, "Salt Cellar"), fileName));
 
 		Assert.AreEqual(LevelProblem.FileNotInLevel, exception.Problem);
+	}
+
+	[TestMethod]
+	[DataRow("Levels/Moss Garden", "The same folder")]
+	[DataRow("Levels/Moss Garden/Inside", "A folder in it")]
+	public async Task AFolderThatAnotherLevelIsInToo_IsNotDeleted(string folderOfTheOther, string message)
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+
+		_ = Prj2Fixtures.Write(fixture.Absolute(folderOfTheOther + "/Pepper.prj2"));
+		project = await AddAsync(project, new LevelEntry("Pepper", folderOfTheOther, "Pepper.prj2"));
+
+		string[] before = Scenarios.Snapshot(fixture.Absolute("Levels"));
+
+		Assert.AreEqual(new LevelRemovalPlan(LevelFolderFate.Shared, "Pepper") { ComesBack = folderOfTheOther != "Levels/Moss Garden" }, LevelRemovalPlan.For(project, Find(project, "Moss Garden")), message);
+
+		LevelOperationException refused = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.RemoveAsync(project, Find(project, "Moss Garden"), deleteFiles: true));
+
+		Assert.AreEqual((LevelProblem.FolderShared, "Pepper"), (refused.Problem, refused.Detail));
+
+		// Of two levels in one folder the one that was meant leaves the list.
+		LevelRemovalResult result = await _list.RemoveAsync(project, Find(project, "Pepper"), deleteFiles: false);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, Names(result.Project));
+		Assert.AreEqual(0, _recycler.Recycled.Count);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(fixture.Absolute("Levels")));
+		Assert.AreEqual(LevelFolderFate.Recycled, LevelRemovalPlan.For(result.Project, Find(result.Project, "Moss Garden")).Folder);
+		Assert.AreEqual(LevelFolderFate.External, LevelRemovalPlan.For(project, Find(project, "Harbor Vault")).Folder);
+	}
+
+	[TestMethod]
+	public async Task ALevelThatLeftTheListIsNotTakenForTheOtherOneOfItsFolder()
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+
+		project = await AddAsync(project, new LevelEntry("Pepper", "Levels/Moss Garden", null));
+
+		ProjectLevel pepper = Find(project, "Pepper");
+		LevelRemovalResult first = await _list.RemoveAsync(project, pepper, deleteFiles: false);
+
+		Assert.AreEqual((LevelFolderFate.Shared, "Moss Garden"), (LevelRemovalPlan.For(first.Project, pepper).Folder, LevelRemovalPlan.For(first.Project, pepper).OtherLevel));
+
+		foreach (bool deleteFiles in new[] { true, false })
+		{
+			LevelOperationException refused = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.RemoveAsync(first.Project, pepper, deleteFiles));
+
+			Assert.AreEqual(LevelProblem.NotListed, refused.Problem);
+		}
+
+		Assert.AreEqual(LevelProblem.NotListed, (await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.MoveAsync(first.Project, pepper, 2))).Problem);
+		Assert.AreEqual(0, _recycler.Recycled.Count);
+		Assert.IsTrue(Directory.Exists(fixture.Absolute("Levels/Moss Garden")));
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, Names(first.Project));
+	}
+
+	private static async Task<Project> AddAsync(Project project, LevelEntry entry)
+	{
+		ProjectDocument document = project.Document with { Levels = [.. project.Document.Levels, entry] };
+
+		await new ProjectFileWriter().WriteAsync(project.FilePath, document);
+
+		return project.WithDocument(document);
 	}
 
 	[TestMethod]
@@ -286,7 +348,7 @@ public class LevelListTests
 			File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes");
 			File.WriteAllText(Path.Combine(other, "Moss Garden.prj2"), string.Empty);
 
-			var level = new ProjectLevel("Salt Cellar", folder, null, IsListed: true, IsExternal: false);
+			var level = new ProjectLevel("Salt Cellar", folder, null, IsExternal: false);
 
 			Assert.AreEqual("Salt Cellar.prj2", LevelFiles.Find(level, " salt cellar.PRJ2 "));
 			Assert.AreEqual("Salt Cellar.prj2", LevelFiles.Find(level, Path.Combine(folder, "Salt Cellar.prj2")));

@@ -80,8 +80,8 @@ public sealed class WadToolSettingsSession
     }
 
     /// <summary>
-    /// Writes what the configuration changed and takes back everything that the store holds now, so the configuration shows the values that another instance wrote (for one, whether
-    /// the agent bridge is on). It is <see cref="Save"/> under the name that says what the caller wants.
+    /// Writes what the configuration changed and takes back everything that the store holds now, so the configuration shows the values that another instance wrote.
+    /// It is <see cref="Save"/> under the name that says what the caller wants.
     /// </summary>
     public void Sync()
         => Save();

@@ -1,5 +1,7 @@
 using System.Numerics;
 using TombEditor.Commands;
+using TombEditor.Sessions;
+using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Undo;
@@ -11,26 +13,26 @@ public class GenerateObjectNamesUndoTests
     [TestMethod]
     public void GeneratedNamesUndoAndRedoInOneStep()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var (room, unnamed, named) = AddObjects(editor);
+        using var workspace = Workspace.Create();
+        var (room, unnamed, named) = AddObjects(workspace);
 
-        Execute(editor);
+        Execute(workspace);
 
         var generated = unnamed.Select(instance => instance.LuaName).ToList();
 
         Assert.IsTrue(generated.All(name => !string.IsNullOrEmpty(name)), "The command did not name the objects.");
         Assert.AreEqual("keep_me", named.LuaName);
-        Assert.IsTrue(editor.UndoManager.UndoPossible);
+        Assert.IsTrue(workspace.Undo.UndoPossible);
 
         for (int round = 0; round < 2; round++)
         {
-            editor.UndoManager.Undo();
+            workspace.Undo.Undo();
 
             Assert.IsTrue(unnamed.All(instance => string.IsNullOrEmpty(instance.LuaName)), $"Undo (round {round + 1}) left names.");
             Assert.AreEqual("keep_me", named.LuaName);
-            Assert.IsFalse(editor.UndoManager.UndoPossible, "The command pushed more than one step.");
+            Assert.IsFalse(workspace.Undo.UndoPossible, "The command pushed more than one step.");
 
-            editor.UndoManager.Redo();
+            workspace.Undo.Redo();
 
             CollectionAssert.AreEqual(generated, unnamed.Select(instance => instance.LuaName).ToList(), $"Redo (round {round + 1}) named the objects differently.");
         }
@@ -41,31 +43,31 @@ public class GenerateObjectNamesUndoTests
     [TestMethod]
     public void CommandThatNamesNothingPushesNothing()
     {
-        using var editor = UndoTestSupport.CreateEditor();
+        using var workspace = Workspace.Create();
 
-        AddObjects(editor);
-        Execute(editor);
-        editor.UndoManager.ClearAll();
+        AddObjects(workspace);
+        Execute(workspace);
+        workspace.Undo.ClearAll();
 
-        Execute(editor);
+        Execute(workspace);
 
-        Assert.IsFalse(editor.UndoManager.UndoPossible);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
     public void UndoIsRefusedWhenAGeneratedNameWasChangedSince()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var (_, unnamed, _) = AddObjects(editor);
+        using var workspace = Workspace.Create();
+        var (_, unnamed, _) = AddObjects(workspace);
         var messages = new List<string>();
 
-        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
-        Execute(editor);
+        Execute(workspace);
 
         unnamed[0].LuaName = "renamed_by_the_user";
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         Assert.AreEqual("renamed_by_the_user", unnamed[0].LuaName);
         Assert.IsFalse(string.IsNullOrEmpty(unnamed[1].LuaName));
@@ -76,33 +78,33 @@ public class GenerateObjectNamesUndoTests
     [TestMethod]
     public void RedoIsRefusedWhenAnotherObjectTookTheGeneratedName()
     {
-        using var editor = UndoTestSupport.CreateEditor();
-        var (room, unnamed, _) = AddObjects(editor);
+        using var workspace = Workspace.Create();
+        var (room, unnamed, _) = AddObjects(workspace);
         var messages = new List<string>();
 
-        editor.UndoManager.MessageSent += (_, e) => messages.Add(e.Message);
+        workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
 
-        Execute(editor);
+        Execute(workspace);
 
         var generated = unnamed[0].LuaName;
 
-        editor.UndoManager.Undo();
+        workspace.Undo.Undo();
 
         var thief = new CameraInstance { Position = new Vector3(5120.0f, 0.0f, 5120.0f), LuaName = generated };
 
-        room.AddObject(editor.Level, thief);
-        editor.UndoManager.Redo();
+        room.AddObject(workspace.Level, thief);
+        workspace.Undo.Redo();
 
         Assert.IsTrue(unnamed.All(instance => string.IsNullOrEmpty(instance.LuaName)));
         Assert.AreEqual(1, messages.Count);
     }
 
-    private static void Execute(Editor editor)
-        => CommandHandler.GetCommand("GenerateObjectNames").Execute(new CommandArgs { Editor = editor });
+    private static void Execute(Workspace workspace)
+        => CommandHandler.GetCommand("GenerateObjectNames").Execute(new CommandArgs(null, workspace.Get<LevelSession>()));
 
-    private static (Room Room, List<PositionAndScriptBasedObjectInstance> Unnamed, CameraInstance Named) AddObjects(Editor editor)
+    private static (Room Room, List<PositionAndScriptBasedObjectInstance> Unnamed, CameraInstance Named) AddObjects(Workspace workspace)
     {
-        var room = editor.Level.Rooms[0];
+        var room = workspace.Level.Rooms[0];
         var unnamed = new List<PositionAndScriptBasedObjectInstance>
         {
             new SinkInstance { Position = new Vector3(1536.0f, 0.0f, 1536.0f) },
@@ -111,9 +113,9 @@ public class GenerateObjectNamesUndoTests
         var named = new CameraInstance { Position = new Vector3(3584.0f, 0.0f, 3584.0f), LuaName = "keep_me" };
 
         foreach (var instance in unnamed)
-            room.AddObject(editor.Level, instance);
+            room.AddObject(workspace.Level, instance);
 
-        room.AddObject(editor.Level, named);
+        room.AddObject(workspace.Level, named);
         return (room, unnamed, named);
     }
 }

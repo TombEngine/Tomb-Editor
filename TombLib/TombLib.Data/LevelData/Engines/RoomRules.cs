@@ -26,6 +26,11 @@ public sealed record RoomRules
     /// </summary>
     public required bool HasFlickerAndSunset { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the original game shows nothing of the light effect that a room can have, as TR5.
+    /// </summary>
+    public required bool IgnoresLightEffect { get; init; }
+
     /// <summary>Gets a value indicating whether the engine makes the vertices of a water room glow by itself. A level then holds no glow for a water room that has the default light effect.</summary>
     public required bool GlowsWaterItself { get; init; }
 
@@ -34,8 +39,13 @@ public sealed record RoomRules
     /// </summary>
     public required bool HasVertexEffects { get; init; }
 
-    /// <summary>Gets a value indicating whether a room has a reverb.</summary>
+    /// <summary>
+    /// Gets a value indicating whether a room of a level file has a reverb. Not every game with such a file plays it: see <see cref="Reverb"/>.
+    /// </summary>
     public required bool HasReverb { get; init; }
+
+    /// <summary>Gets which games play the reverb of a room. It means nothing where <see cref="HasReverb"/> is <see langword="false"/>.</summary>
+    public required ReverbSupport Reverb { get; init; }
 
     /// <summary>
     /// Gets the number of reverbs that a room of a level can be given; a reverb is a number from 0 to one less. An engine without reverb still has a number here, so ask <see cref="HasReverb"/> first.
@@ -47,20 +57,23 @@ public sealed record RoomRules
 
     /// <summary>
     /// Gets the highest flip group that a command takes and lists for a level. The groups are numbered from 0. It is 0 where a trigger flips all rooms with a flip room together, whatever its number
-    /// (<see cref="TriggerRules.MaxFlipMap"/>).
+    /// (<see cref="TriggerRules.MaxFlipMap"/>). TRX does so too, but only as long as <see cref="LevelSettings.TrxUseAlternateGroups"/> is off, so its rooms can always be given groups.
     /// </summary>
     public required Func<LevelSettings, int> MaxFlipGroup { get; init; }
 
     /// <summary>
-    /// Gets the highest flip group that the room options panel offers. The panel does not look at <see cref="LevelSettings.TrxUseAlternateGroups"/>, so for a level with that option on it offers
-    /// more groups than <see cref="MaxFlipGroup"/>.
+    /// Tells whether a flip map of a level turns every room with a flip room, whatever its group. So do the first three games, and TRX without <see cref="LevelSettings.TrxUseAlternateGroups"/>
+    /// (<c>Room_GetFlipGroup</c>).
     /// </summary>
+    public required Func<LevelSettings, bool> FlipsAllRooms { get; init; }
+
+    /// <summary>Gets the highest flip group that the room options panel offers. A room that has a higher one keeps it.</summary>
     public required int MaxFlipGroupInRoomPanel { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the room options panel offers the flags for the sky and for a room that is outside. Only the panel asks: the commands set both flags in every engine.
+    /// Gets a value indicating whether a room can show the sky and be outside. TR1 knows neither; its level file holds them all the same.
     /// </summary>
-    public required bool HasSkyAndOutsideInRoomPanel { get; init; }
+    public required bool HasSkyAndOutside { get; init; }
 
     /// <summary>Gets a value indicating whether a room can turn the lens flare off.</summary>
     public required bool HasLensFlareSwitch { get; init; }

@@ -22,7 +22,7 @@ namespace TombIDE.Studio;
 /// The studio stays alive while its view comes and goes. <see cref="Mount"/> puts it into the newest container (it moves from an older one), and <see cref="Unmount"/> takes it out of a container
 /// that went away, whichever of the two the view layer calls first.
 /// </remarks>
-public sealed class ScriptingSessionStudio : ISessionStudio
+public sealed class ScriptingSessionStudio : ISessionStudio, IStudioAccess
 {
 	private readonly ProjectSession _session;
 	private readonly IAsyncDisposable _services;
@@ -127,6 +127,35 @@ public sealed class ScriptingSessionStudio : ISessionStudio
 
 	/// <summary>Gets a value indicating whether the studio is mounted into a container now.</summary>
 	public bool IsMounted => _host.IsMounted;
+
+	event EventHandler? IStudioAccess.Started
+	{
+		add => _host.Started += value;
+		remove => _host.Started -= value;
+	}
+
+	event EventHandler<StudioEditorMenuEventArgs>? IStudioAccess.EditorMenuOpening
+	{
+		add => _host.EditorMenuOpening += value;
+		remove => _host.EditorMenuOpening -= value;
+	}
+
+	event EventHandler<StudioScriptBuiltEventArgs>? IStudioAccess.ScriptBuilt
+	{
+		add => _host.ScriptBuilt += value;
+		remove => _host.ScriptBuilt -= value;
+	}
+
+	bool IStudioAccess.HasStarted => !_isStopped && _host.HasStarted;
+
+	IStudioScripts IStudioAccess.Scripts => _host.Scripts;
+
+	IStudioProblems IStudioAccess.Problems => _host.Problems;
+
+	IStudioPanes IStudioAccess.Panes => _host.Panes;
+
+	Task<bool> IStudioAccess.StartAndWaitAsync(CancellationToken cancellationToken)
+		=> _isStopped ? Task.FromResult(false) : _host.StartAndWaitAsync(cancellationToken);
 
 	/// <inheritdoc/>
 	public void Start()

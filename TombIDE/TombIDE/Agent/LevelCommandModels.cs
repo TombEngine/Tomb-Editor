@@ -71,7 +71,6 @@ internal sealed record AddLevelScriptArguments(
 /// <param name="StartupFile">The chosen <c>.prj2</c> file.</param>
 /// <param name="Files">The <c>.prj2</c> files of the folder.</param>
 /// <param name="Health">Whether the level can be used.</param>
-/// <param name="IsListed">Whether the project file lists it.</param>
 /// <param name="IsExternal">Whether its folder is outside of the levels folder.</param>
 /// <param name="LastWriteUtc">When its main file was written last.</param>
 internal sealed record LevelInfo(
@@ -82,7 +81,6 @@ internal sealed record LevelInfo(
 	[property: Description("The name of the .prj2 file that the user chose for the level, or nothing when the level opens the one written last.")] string? StartupFile,
 	[property: Description("The names of the .prj2 files of the folder, without the backups of the level editor.")] IReadOnlyList<string> Files,
 	[property: Description("Whether the level can be used: Ok, FolderMissing, NoLevelFile or StartupFileMissing.")] string Health,
-	[property: Description("Whether the project file lists the level; a level that is not listed was found in the levels folder.")] bool IsListed,
 	[property: Description("Whether the folder of the level is outside of the levels folder of the project.")] bool IsExternal,
 	[property: Description("When the main .prj2 file was written last, in UTC, or nothing.")] DateTime? LastWriteUtc);
 
@@ -192,7 +190,7 @@ internal sealed record LevelRenameAnswer(
 internal sealed record LevelDeleteResult(
 	[property: Description("The name of the level that left the list.")] string Level,
 	[property: Description("The full path of the folder of the level.")] string Folder,
-	[property: Description("Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level or a missing folder, whose files are never touched.")] bool FolderRecycled,
+	[property: Description("Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level, for a missing folder, and for a folder that is a link, is in one, or has another level of the list in it: the files stay then, and the level only left the list.")] bool FolderRecycled,
 	[property: Description("The fingerprint of the project file after the change.")] string Fingerprint);
 
 /// <summary>The arguments of <c>levels.removeScript</c>.</summary>

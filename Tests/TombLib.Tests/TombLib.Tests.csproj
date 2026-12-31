@@ -48,6 +48,7 @@
   <!-- The characterization kit shared with the TombEditor, WadTool and TombLib.Data tests: the fixture level and its builder, the fixture wad, the text dumps, the image corpus
        and the golden files. -->
   <ItemGroup>
+    <Compile Include="..\Shared\Characterization\AddedFaceCopies.cs" Link="Shared\Characterization\AddedFaceCopies.cs" />
     <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
     <Compile Include="..\Shared\Characterization\ChunkTreeDump.cs" Link="Shared\Characterization\ChunkTreeDump.cs" />
     <Compile Include="..\Shared\Characterization\CollectingProgressReporter.cs" Link="Shared\Characterization\CollectingProgressReporter.cs" />
@@ -67,8 +68,12 @@
     <Compile Include="..\Shared\Characterization\LevelTextDump.cs" Link="Shared\Characterization\LevelTextDump.cs" />
     <Compile Include="..\Shared\Characterization\LineDiff.cs" Link="Shared\Characterization\LineDiff.cs" />
     <Compile Include="..\Shared\Characterization\PathfindingLevels.cs" Link="Shared\Characterization\PathfindingLevels.cs" />
+    <Compile Include="..\Shared\Characterization\RandomAddedFaces.cs" Link="Shared\Characterization\RandomAddedFaces.cs" />
+    <Compile Include="..\Shared\Characterization\RandomRooms.cs" Link="Shared\Characterization\RandomRooms.cs" />
     <Compile Include="..\Shared\Characterization\RoomBuilder.cs" Link="Shared\Characterization\RoomBuilder.cs" />
     <Compile Include="..\Shared\Characterization\RoomLevels.cs" Link="Shared\Characterization\RoomLevels.cs" />
+    <Compile Include="..\Shared\Characterization\SectorText.cs" Link="Shared\Characterization\SectorText.cs" />
+    <Compile Include="..\Shared\Characterization\SectorFields.cs" Link="Shared\Characterization\SectorFields.cs" />
     <Compile Include="..\Shared\Characterization\TextChecksum.cs" Link="Shared\Characterization\TextChecksum.cs" />
     <Compile Include="..\Shared\Characterization\TriggerLevel.cs" Link="Shared\Characterization\TriggerLevel.cs" />
     <Compile Include="..\Shared\Characterization\WadFixture.cs" Link="Shared\Characterization\WadFixture.cs" />
@@ -81,6 +86,7 @@
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
     <Compile Include="..\Shared\FaceTextureCorners.cs" Link="Shared\FaceTextureCorners.cs" />
     <Compile Include="..\Shared\FaceTextures.cs" Link="Shared\FaceTextures.cs" />
+    <Compile Include="..\Shared\RoomFaceReading.cs" Link="Shared\RoomFaceReading.cs" />
     <Compile Include="..\Shared\TexturePictures.cs" Link="Shared\TexturePictures.cs" />
     <Compile Include="..\Shared\ClassicFloorData.cs" Link="Shared\ClassicFloorData.cs" />
     <Compile Include="..\Shared\NgCatalogLoader.cs" Link="Shared\NgCatalogLoader.cs" />

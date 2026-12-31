@@ -8,6 +8,7 @@ using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -63,7 +64,7 @@ public class MainWindowStyleTests
             var sound = host.ViewModel.CreateSound(1, "ONE");
 
             sound.Samples.Add(new SampleViewModel("one.wav"));
-            host.ViewModel.SetReferenceLevel(new Level());
+            host.ViewModel.SetReferenceLevel(new Level { Settings = { LevelFilePath = "Reference.prj2" } });
             Flush();
 
             DoubleClick(list, list);
@@ -94,7 +95,7 @@ public class MainWindowStyleTests
             Flush();
 
             host.ViewModel.SelectedSound = sounds[2];
-            host.ViewModel.RemoveSounds([sounds[2].Id]);
+            host.ViewModel.DeleteSounds();
 
             Assert.AreSame(sounds[0], host.ViewModel.SelectedSound);
         });
@@ -172,26 +173,9 @@ public class MainWindowStyleTests
             var menuCommands = FindDescendants<MenuItem>(window).Where(item => item.Command is not null).Select(item => item.Command).ToArray();
             var buttonCommands = FindDescendants<Button>(window).Where(button => button.Command is not null).Select(button => button.Command).ToArray();
 
-            // The agent items belong to the models that every tool of the suite shares: Copy agent setup of the switch and Stop of the status indicator.
-            ICommand[] sharedAgentCommands = [window.AgentSwitch.CopySetupCommand, window.AgentStatus.StopCommand];
-
             Assert.IsTrue(menuCommands.Length >= 17, "The menus have their commands.");
             Assert.IsTrue(buttonCommands.Length >= 8, "The buttons have their commands.");
-            CollectionAssert.Contains(menuCommands, window.AgentSwitch.CopySetupCommand, "The Tools menu copies the agent setup.");
-            Assert.IsTrue(menuCommands.Concat(buttonCommands).Except(sharedAgentCommands).All(command => command is HostCommand), "No menu item or button has a command of its own.");
-        });
-    }
-
-    [TestMethod]
-    public void TheStatusOfAnAgentFitsTheStatusBar()
-    {
-        StaUiThread.Run(() =>
-        {
-            using var host = new SoundToolTestHost();
-            var window = host.Provider.GetRequiredService<MainWindow>();
-            var content = (FrameworkElement)window.Content;
-
-            AgentStatusChecks.FitTheBar(content, LogicalTreeHelper.GetChildren(content).OfType<StatusBar>().Single(), 800.0, window.AgentStatus);
+            Assert.IsTrue(menuCommands.Concat(buttonCommands).All(command => command is HostCommand), "No menu item or button has a command of its own.");
         });
     }
 
@@ -272,6 +256,42 @@ public class MainWindowStyleTests
 
             Assert.AreEqual(new SoundToolWindowPlacement(60, 30, 880, 650), settings.Current.Window);
         });
+    }
+
+    [TestMethod]
+    [DataRow(WindowState.Minimized)]
+    [DataRow(WindowState.Normal)]
+    public void AChangeWhoseWriteFailedIsWrittenWhenTheWindowCloses(WindowState state)
+    {
+        string folder = Directory.CreateTempSubdirectory("soundtool-close-").FullName;
+        string file = Path.Combine(folder, "SoundToolSettings.json");
+
+        try
+        {
+            StaUiThread.Run(() =>
+            {
+                var store = SoundToolSettingsStore.Open(file, static () => new SoundToolSettings());
+
+                using var host = new SoundToolTestHost(store: store);
+                var window = host.Provider.GetRequiredService<MainWindow>();
+
+                window.Show();
+
+                using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                    store.Update(static settings => settings with { LastCatalogPath = "locked out" });
+
+                Assert.IsTrue(store.HasUnwrittenChanges, "The file was locked.");
+
+                window.WindowState = state;
+                window.Close();
+            });
+
+            Assert.AreEqual("locked out", SoundToolSettingsStore.Open(file, static () => new SoundToolSettings()).Current.LastCatalogPath);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     [TestMethod]

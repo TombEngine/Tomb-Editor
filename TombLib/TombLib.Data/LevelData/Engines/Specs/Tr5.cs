@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.LevelOptions;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -25,15 +26,18 @@ internal static class Tr5
         {
             Types = [RoomType.Normal, RoomType.Water],
             HasLightEffect = true,
+            IgnoresLightEffect = true,
             HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = true,
             HasReverb = true,
+            Reverb = ReverbSupport.NotInOriginal,
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 14,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 14,
-            HasSkyAndOutsideInRoomPanel = true,
+            HasSkyAndOutside = true,
             HasLensFlareSwitch = true,
             HasCold = false,
             HasDamage = false,
@@ -54,24 +58,46 @@ internal static class Tr5
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
+            HasDiagonalXEqualsZAtHighX = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
+            HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
         },
 
         Lara = new()
         {
             CanCrawl = true,
-            StartsWithCrawling = true
+            StartsWithCrawling = true,
+            HasRopesAndPoles = true
         },
 
         Lights = new()
         {
             MoveableLights = [LightType.Point, LightType.Shadow, LightType.Spot, LightType.Sun, LightType.FogBulb],
+            ObjectLighting = new Tr5ObjectLighting(),
+            MaxFileIntensity = ushort.MaxValue,
             DynamicShadowCasters = [],
             HasColor = true,
             RoomLightDepth = static _ => LightColorDepth.Full,
+            BrightRoomLight = BrightLight.AddsQuarter,
+            MaxRoomLight = 2.0f,
             ObjectColorDepth = LightColorDepth.Bits15,
             HasFogBulbColor = true
+        },
+
+        Fog = new()
+        {
+            BulbFormula = FogBulbFormula.AddsAlongLineOfSight,
+
+            // The game counts them for each room and each object.
+            MaxVisibleBulbs = 16,
+            BulbReach = 20.0f,
+
+            // The source that is known has added a distance fog, and what the old game did is not known.
+            DistanceFormula = DistanceFogFormula.None,
+            DefaultDistance = null,
+            HasBulbsOrDistanceColor = false,
+            Script = FogScript.None
         },
 
         Cameras = new()
@@ -137,8 +163,12 @@ internal static class Tr5
         {
             HasMoveableOcb = true,
             HasAiObjects = true,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1023,
             SlotsWithHolsterForHead = [3, 4, 5],
+            TeethSpikesSlot = 117,
             SleepingMoveables = SleepingSlots.OfTr5,
+            Emitters = EmitterSlots.OfTr5,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
@@ -166,6 +196,8 @@ internal static class Tr5
             HorizonSlot = 454,
             WaterfallSlots = [410, 411, 412, 413, 414, 415],
             OpticsSlots = [456, 457],
+            SlotsWithoutCollision = [],
+            SlotsWithFixedWidth = [],
             HasSkinnedMeshes = false,
             HasMeshLightingTypes = true,
             HasVertexColors = false,
@@ -189,7 +221,10 @@ internal static class Tr5
             TargetTypes = [.. TriggerRules.ClassicTargetTypes.Where(static type => type != TriggerTargetType.Secret), TriggerTargetType.FlyByCamera],
             IgnoredTargetTypes = [TriggerTargetType.Secret],
             MaxFlipMap = null,
+            FlipOnNeedsCodeBits = false,
             FlipEffects = FlipEffectSet.AnyNumber,
+            // The airlock switch turns one with a puzzle hole that has the OCB 998 at the same place (PuzzleDone).
+            FlippingSlots = [274],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,
@@ -230,7 +265,11 @@ internal static class Tr5
             HasWaterZones = false,
             PicksZoneByKind = true,
             ReadsHumanZone = true,
-            FlyersSearchEveryBox = true
+            FlyersSearchEveryBox = true,
+            BoxFlagBlocksFromStart = true,
+            RoomLookupHeight = 32,
+            RoomLookupHeightOfSwimmers = 32,
+            Movements = EnemyMovementTables.OfTr5
         }
     };
 }

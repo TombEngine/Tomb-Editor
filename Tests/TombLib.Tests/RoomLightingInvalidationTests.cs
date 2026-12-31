@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.Test;
@@ -132,16 +133,40 @@ public class RoomLightingInvalidationTests
                 var position = new Vector3(x, 0.0f, z);
 
                 level.Settings.OverrideIndividualLightQualitySettings = false;
-                var individualQuality = RoomGeometry.GetRaytraceResult(room, light, position, highQuality: true);
-                var singleSample = RoomGeometry.GetRaytraceResult(room, light, position, highQuality: false);
+                var individualQuality = LightObstruction.GetRaytraceResult(room, light, position, highQuality: true);
+                var singleSample = LightObstruction.GetRaytraceResult(room, light, position, highQuality: false);
 
                 level.Settings.OverrideIndividualLightQualitySettings = true;
-                var overriddenQuality = RoomGeometry.GetRaytraceResult(room, light, position, highQuality: true);
+                var overriddenQuality = LightObstruction.GetRaytraceResult(room, light, position, highQuality: true);
 
                 Assert.AreEqual(individualQuality, overriddenQuality, $"Override changed the result at {position}.");
                 isSceneSensitiveToQuality |= individualQuality != singleSample;
             }
 
         Assert.IsTrue(isSceneSensitiveToQuality, "The test scene must produce different results for different sample counts.");
+    }
+
+    [TestMethod]
+    public void ALightInTheOpenHalfOfADiagonalWallIsBlockedByTheSector_UnlessTheGeometryDoesNotObstructIt()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        Sector sector = room.Sectors[3, 3];
+
+        sector.Type = SectorType.Wall;
+        sector.Floor.DiagonalSplit = sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZp;
+        room.Rebuild(false);
+
+        // A third of the sector away from the corner xpZn, which is the open half; the bake takes the sector as a full wall.
+        var light = new LightInstance(LightType.Point) { Position = new Vector3(4096.0f - 341.0f, 512.0f, 3072.0f + 341.0f) };
+        var far = new Vector3(6144.0f, 0.0f, 6144.0f);
+
+        room.AddObject(level, light);
+
+        Assert.AreEqual(0.0f, LightObstruction.GetRaytraceResult(room, light, far, false));
+
+        light.IsObstructedByRoomGeometry = false;
+
+        Assert.AreEqual(1.0f, LightObstruction.GetRaytraceResult(room, light, far, false));
     }
 }

@@ -28,7 +28,7 @@ public readonly struct GizmoArrow
         ShaftEnd = origin + axis * length;
         Apex = origin + axis * (length * 1.1f);
         BaseCenter = Apex - axis * MathF.CopySign(1.3f * diameter, length);
-        Right = Vector3.Cross(Math.Abs(axis.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY, axis);
+        Right = Vector3.Normalize(Vector3.Cross(Math.Abs(axis.Y) > 0.9f ? Vector3.UnitX : Vector3.UnitY, axis));
         Up = Vector3.Cross(axis, Right);
     }
 
@@ -54,9 +54,13 @@ public readonly struct GizmoArrow
     internal bool TryPick(Ray ray, out Vector3 position)
     {
         // Preserve the grab tolerance even when the pointer lies just outside the cone.
-        if (Collision.RayIntersectsSphere(ray, new BoundingSphere(ShaftEnd, _diameter / 1.5f), out position))
-            return true;
+        return Collision.RayIntersectsSphere(ray, new BoundingSphere(ShaftEnd, _diameter / 1.5f), out position) || TryPickTip(ray, out position);
+    }
 
+    // The tip as it is drawn, without a tolerance.
+    internal bool TryPickTip(Ray ray, out Vector3 position)
+    {
+        position = default;
         var center = (BaseCenter + Apex) * 0.5f;
 
         if (!Collision.RayIntersectsSphere(ray, new BoundingSphere(center, _diameter), out float _))

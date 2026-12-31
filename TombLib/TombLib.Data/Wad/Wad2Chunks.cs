@@ -157,6 +157,16 @@ namespace TombLib.Wad
         /**/public static readonly ChunkId LuaProperty = ChunkId.FromString("W2LuaProp");
         /****/public static readonly ChunkId LuaPropertyName = ChunkId.FromString("W2LuaPrN");
         /****/public static readonly ChunkId LuaPropertyValue = ChunkId.FromString("W2LuaPrV");
+        // What a moveable or a static remembers of its resizes
+        public static readonly ChunkId Scale = ChunkId.FromString("W2Scale");
+        /**/public static readonly ChunkId ScaleFactors = ChunkId.FromString("W2ScaleFactors");
+        /**/public static readonly ChunkId ScaleMovementFactors = ChunkId.FromString("W2ScaleMovement");
+        /**/public static readonly ChunkId ScaleResizedMovement = ChunkId.FromString("W2ScaleWithMovement");
+        /**/public static readonly ChunkId ScaleHasChangedParts = ChunkId.FromString("W2ScaleChanged");
+        /**/public static readonly ChunkId ScaleShape = ChunkId.FromString("W2ScaleShape");
+        /**/public static readonly ChunkId ScaleMeshNumbers = ChunkId.FromString("W2ScaleMesh");
+        /**/public static readonly ChunkId ScaleMovementNumbers = ChunkId.FromString("W2ScaleAnim");
+        /**/public static readonly ChunkId ScaleBoxNumbers = ChunkId.FromString("W2ScaleBox");
         /**/public static readonly ChunkId AnimatedTextureSets = ChunkId.FromString("W2AnimatedTextureSets");
         /******/public static readonly ChunkId AnimatedTextureSet = ChunkId.FromString("W2AnimatedTextureSet");
         /**********/public static readonly ChunkId AnimatedTextureSetName = ChunkId.FromString("W2AnimatedTextureSetName");
@@ -168,5 +178,6 @@ namespace TombLib.Wad
         /**********/public static readonly ChunkId AnimatedTextureSetExtraInfo = ChunkId.FromString("W2AnimatedTextureSetExtra");
         /**************/public static readonly ChunkId AnimatedTextureFrames = ChunkId.FromString("W2Frames");
         /******************/public static readonly ChunkId AnimatedTextureFrame = ChunkId.FromString("W2Frame");
+        public static readonly ChunkId ExtensionData = ChunkId.FromString("W2ExtensionData"); // Only when an extension keeps something in the wad, see ExtensionParts
     }
 }

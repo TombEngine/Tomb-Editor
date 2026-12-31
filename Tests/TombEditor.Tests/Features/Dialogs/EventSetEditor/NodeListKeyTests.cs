@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using DarkUI.WPF.CustomControls;
 using TestSupport;
 using TombEditor.Features.Dialogs.EventSetEditor;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
@@ -65,6 +66,29 @@ public class NodeListKeyTests
             Assert.IsTrue(view.Focus());
             Assert.IsTrue(Press(Key.N), "On the canvas the letters add nodes.");
             Assert.AreEqual(3, nodes.Nodes.Count);
+        });
+
+    [TestMethod]
+    public void EscapeEndsTheTypingInANode_ThenClearsTheSelection_ThenCancelsTheWindow()
+        => WithNodes((nodes, view) =>
+        {
+            Panel panel = ParentPanelOf(ListOf(view, true));
+            var text = new TextBox { Width = 40.0 };
+
+            panel.Children.Add(text);
+            Settle();
+
+            Assert.IsTrue(text.Focus());
+            Assert.IsTrue(Press(Key.Escape));
+            Assert.IsFalse(text.IsKeyboardFocused);
+            Assert.IsTrue(view.IsKeyboardFocused);
+            Assert.AreEqual(1, nodes.Nodes.Count(static node => node.IsSelected), "The key only ended the typing.");
+
+            Assert.IsTrue(Press(Key.Escape));
+            Assert.AreEqual(0, nodes.Nodes.Count(static node => node.IsSelected));
+
+            Assert.IsFalse(Press(Key.Escape), "Nothing in the window needs the key any more, so it goes to the Cancel button.");
+            Assert.IsTrue(Descendants<Button>(Window.GetWindow(view)).Single(static button => button.IsCancel).IsVisible);
         });
 
     [TestMethod]
@@ -158,11 +182,11 @@ public class NodeListKeyTests
             foreach (Event setEvent in set.Events.Values)
                 setEvent.Mode = EventSetMode.NodeEditor;
 
-            rig.Editor.Level.Settings.VolumeEventSets.Clear();
-            rig.Editor.Level.Settings.VolumeEventSets.Add(set);
-            rig.Editor.SelectedObject = null;
+            rig.Workspace.Level.Settings.VolumeEventSets.Clear();
+            rig.Workspace.Level.Settings.VolumeEventSets.Add(set);
+            rig.Workspace.Selection.SelectObject(null);
 
-            var model = new EventSetEditorWindowViewModel(rig.Editor, false);
+            var model = rig.Workspace.MakeTool<EventSetEditorWindowViewModel>(false);
             var content = new EventSetEditorWindow { DataContext = model };
             var window = new Window { Content = content, Width = 1100, Height = 700, Left = 20, Top = 20, WindowStartupLocation = WindowStartupLocation.Manual };
 

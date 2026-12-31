@@ -818,7 +818,7 @@ public class ReloadTests
 		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
 		File.Delete(path);
 
-		Assert.AreEqual(DocumentSessionSaveOutcome.Conflict, (await documents.SaveAsync(tab.DocumentUri, DocumentSaveOrigin.Automation)).Outcome);
+		Assert.AreEqual(DocumentSessionSaveOutcome.Conflict, (await documents.SaveAsync(tab.DocumentUri, DocumentSaveOrigin.Program)).Outcome);
 		Assert.IsFalse(File.Exists(path), "The deleted file stays deleted.");
 
 		Assert.AreEqual(DocumentSessionSaveOutcome.Saved, (await documents.SaveAsync(tab.DocumentUri)).Outcome);
@@ -1104,6 +1104,60 @@ public class ReloadTests
 		Assert.IsNotNull(documents.Layout.FindTab(tab.DocumentUri), "Two events that are no rename move nothing.");
 		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(created)));
 	});
+
+	[TestMethod]
+	public void ManyOpenFilesThatChangeAtOnce_WaitOnceForAPass_AndNotOnceForEachFile() => WpfTestHost.RunAsync(async () =>
+	{
+		const int Count = 20;
+		var passes = new PassCounter();
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(
+			seed: static studio =>
+			{
+				File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Language]\r\n");
+
+				for (int i = 0; i < Count; i++)
+					File.WriteAllText(PathOf(studio, i), "before\r\n");
+			},
+			configure: services => services.AddSingleton<IProjectFilesListener>(passes));
+
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		var reloads = studio.Services.GetRequiredService<DocumentReloadService>();
+
+		// Documents without a tab are enough here, and open much faster than twenty editors.
+		for (int i = 0; i < Count; i++)
+			Assert.IsNotNull((await documents.Coordinator.OpenAsync(PathOf(studio, i), documents.OpenOptionsFor(PathOf(studio, i)))).Snapshot);
+
+		int waits = 0;
+
+		reloads.Wait = (_, _) =>
+		{
+			_ = Interlocked.Increment(ref waits);
+
+			return Task.CompletedTask;
+		};
+
+		for (int i = 0; i < Count; i++)
+			File.WriteAllText(PathOf(studio, i), "after\r\n");
+
+		await WpfTestHost.WaitUntilAsync(() => documents.Store.GetSnapshots().Count(static document => document.Content == "after\r\n") == Count, "every document has the text of its file", 30000);
+		await reloads.LastPass;
+
+		// A slow machine can tell of the files in a few parts, each with a pass of its own.
+		await WpfTestHost.WaitUntilAsync(() => passes.Count > 0 && waits <= passes.Count, "no pass waits twice");
+		Assert.IsTrue(waits is > 0 and < Count / 2, $"{waits} waits in {passes.Count} passes");
+
+		static string PathOf(StudioHarness studio, int index)
+			=> Path.Combine(studio.ScriptFolder, $"Text{index:00}.txt");
+	});
+
+	private sealed class PassCounter : IProjectFilesListener
+	{
+		public int Count { get; private set; }
+
+		public void OnFilesChanged(IReadOnlyList<string> paths)
+			=> Count++;
+	}
 
 	[TestMethod]
 	public void ACleanDocument_ReloadsWhenItsFileChangesOnDisk() => WpfTestHost.RunAsync(async () =>
