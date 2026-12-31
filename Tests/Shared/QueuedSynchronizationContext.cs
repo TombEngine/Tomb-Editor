@@ -33,4 +33,17 @@ internal sealed class QueuedSynchronizationContext : SynchronizationContext
 
         return ran;
     }
+
+    /// <summary>
+    /// Runs the next posted callback only, waiting up to the timeout for it. Returns whether there was one.
+    /// </summary>
+    public bool RunNext(TimeSpan timeout)
+    {
+        if (!_posted.TryTake(out var item, timeout))
+            return false;
+
+        item.Callback(item.State);
+
+        return true;
+    }
 }

@@ -77,7 +77,18 @@ public sealed class LevelCheckAccessTests
     {
         using var rig = new LevelChecksRig();
         var heard = new List<LevelCheckNotice>();
-        rig.First.Add(CreateCheck("a"));
+        Task goesOn = Task.CompletedTask;
+        LevelCheck check = CreateCheck("a");
+        rig.First.Add(check with
+        {
+            FindAsync = async run =>
+            {
+                await goesOn;
+
+                return await check.FindAsync(run);
+            }
+        });
+
         rig.Second.Checked += notice =>
         {
             heard.Add(notice);
@@ -101,9 +112,13 @@ public sealed class LevelCheckAccessTests
         LevelCheckResult old = rig.WaitFor(rig.Second.ReadResultAsync())!;
         Assert.AreEqual((revision, true), (old.Revision, old.IsOutdated));
 
+        // The check waits, or it could be done before the stop.
+        var end = new TaskCompletionSource();
+        goesOn = end.Task;
         Task<LevelCheckEnd> stopped = rig.Problems.CheckAsync();
         rig.Problems.Stop();
-        rig.WaitFor(stopped);
+        Assert.AreEqual(LevelCheckEnd.Stopped, rig.WaitFor(stopped));
+        end.SetResult();
         rig.Pump();
         Assert.AreEqual(1, heard.Count);
     }
