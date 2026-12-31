@@ -4,7 +4,7 @@ using TombLib.LevelData.Engines;
 
 namespace TombEditor.Pathfinding;
 
-/// <summary>What the 3D view shows of where the last selected enemy of a level can get to. A picture never changes; the service puts a new one in its place.</summary>
+/// <summary>What the 3D view shows of where the selected enemy of a level can get to. A picture never changes; the service puts a new one in its place.</summary>
 public sealed record EnemyReachPicture
 {
     /// <summary>Gets the picture while the switch is off.</summary>

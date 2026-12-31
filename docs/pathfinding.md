@@ -20,8 +20,8 @@ compares it with a plain copy of the engine search on every golden level, for ev
 engines block such sectors (item 8 of the classic engines, item 8 of TombEngine).
 
 "Draw enemy reach" in Tomb Editor shows the answer of `FindAll` in the 3D view. `EnemyReachService`
-(`TombEditor.Core/Pathfinding/`, one for each open level) remembers the last selected enemy and makes an
-`EnemyReachPicture`: after a change of the level it waits until nothing is dragged and nothing has changed for 0.3 s, takes
+(`TombEditor.Core/Pathfinding/`, one for each open level) follows the selected enemy and makes an
+`EnemyReachPicture`, which goes away with the selection: after a change of the level it waits until nothing is dragged and nothing has changed for 0.3 s, takes
 the snapshot and builds in the background; another change ends that build. The floor turns gray at once when the
 geometry, the enemy or a bridge changes. After a change of a property, which is mostly a trigger or the name of a room,
 it only does when the stamp differs. The search and the shapes are made on the UI thread, in 20 to 35 ms for the 35
