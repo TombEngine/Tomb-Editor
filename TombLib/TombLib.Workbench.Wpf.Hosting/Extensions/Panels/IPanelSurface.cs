@@ -5,6 +5,9 @@ namespace TombLib.Workbench.Wpf.Extensions.Panels;
 /// </summary>
 public interface IPanelSurface
 {
+    /// <summary>Gets why no panel can be shown or hidden now, as a text for the user, or <see langword="null"/>.</summary>
+    string? Unavailable => null;
+
     /// <summary>
     /// Shows a panel, or brings it to the front.
     /// </summary>

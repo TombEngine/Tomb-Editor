@@ -102,7 +102,7 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
         if (IsTextRelevant(keyData) && !_focus.IsEditorFocused && !isChordInList)
             return KeyGateDecision.Ignore;
 
-        if (IsContentKey(keyData) && ExtensionContent.Find(focused as DependencyObject) is not null)
+        if (ExtensionContent.TakesKey(e, focused as DependencyObject))
             return KeyGateDecision.Ignore;
 
         if (focused is FlybyTimelineControl && IsTimelineKey(keyData))
@@ -127,11 +127,6 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
             || keyData.HasFlag(Keys.Control | Keys.C)
             || keyData.HasFlag(Keys.Control | Keys.V)
             || (!keyData.HasFlag(Keys.Control) && !keyData.HasFlag(Keys.Alt));
-
-    // The keys that lists, tables and texts use, whatever the extension has in its panel.
-    private static bool IsContentKey(Keys keyData)
-        => (!keyData.HasFlag(Keys.Control) && !keyData.HasFlag(Keys.Alt))
-            || keyData is (Keys.Control | Keys.A) or (Keys.Control | Keys.C) or (Keys.Control | Keys.X) or (Keys.Control | Keys.V) or (Keys.Control | Keys.Insert) or (Keys.Control | Keys.Delete) or (Keys.Control | Keys.Back);
 
     // The flyby timeline has its own Delete, Space and Select all shortcuts (renumbering, single undo, playback).
     private static bool IsTimelineKey(Keys keyData)

@@ -16,6 +16,7 @@ using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 
 namespace TombIDE.Hosting;
 
@@ -83,6 +84,8 @@ public static class StudioServiceCollectionExtensions
 			studio.AddSingleton(_ => provider.GetService<HostAgentTools>() ?? HostAgentTools.None);
 			// The status bar of the window shows the agents of every studio.
 			studio.AddSingleton(_ => provider.GetRequiredService<AgentStatusList>());
+			// The dock of each studio shows the panels of the extensions, which are asked for when the studio starts.
+			studio.AddSingleton(_ => provider.GetRequiredService<ExtensionPanels>());
 			_ = studio.AddStudioLogging();
 		}));
 

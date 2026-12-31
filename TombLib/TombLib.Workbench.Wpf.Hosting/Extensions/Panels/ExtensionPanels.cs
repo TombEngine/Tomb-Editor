@@ -84,8 +84,11 @@ public sealed class ExtensionPanels(
             Description = text.Format("~TombLib.Extensions.PanelDescription", entry.Panel.Title, entry.Extension.Name),
             Icon = entry.Panel.Icon,
             IsChecked = () => entry.IsShown,
-            Unavailable = () => _surface is null ? text["~TombLib.Extensions.NoPanels"] : null
+            Unavailable = GetUnavailable
         };
+
+    private string? GetUnavailable()
+        => _surface is null ? text["~TombLib.Extensions.NoPanels"] : _surface.Unavailable;
 
     private void Add(ExtensionManifest extension, ExtensionPanel panel)
     {
@@ -104,7 +107,7 @@ public sealed class ExtensionPanels(
         if (panels.Any(other => string.Equals(other.Panel.Name, panel.Name, StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException($"The extension has two panels with the name \"{panel.Name}\".");
 
-        var entry = new ExtensionPanelEntry(extension, panel, contents.Add(extension, token => panel.Create(new PanelPlace { CancellationToken = token })));
+        var entry = new ExtensionPanelEntry(extension, panel, folder => contents.Add(extension, token => panel.Create(new PanelPlace { CancellationToken = token, ProjectFolder = folder })));
 
         entry.IsShownChanged += states.Refresh;
         panels.Add(entry);
@@ -153,13 +156,13 @@ public sealed class ExtensionPanels(
         if (windows.GetBusyReason(null) is { } reason)
             return new ShowOutcome(OutcomeKind.Refused) { Reason = reason, Refusal = RefusalKind.Busy };
 
-        if (_surface is null)
-            return new ShowOutcome(OutcomeKind.Refused) { Reason = text["~TombLib.Extensions.NoPanels"], Refusal = RefusalKind.NotPossible };
+        if (GetUnavailable() is { } unavailable)
+            return new ShowOutcome(OutcomeKind.Refused) { Reason = unavailable, Refusal = RefusalKind.NotPossible };
 
         if (isShown)
-            _surface.Show(entry);
+            _surface?.Show(entry);
         else if (entry.IsShown)
-            _surface.Hide(entry);
+            _surface?.Hide(entry);
         else
             return new ShowOutcome(OutcomeKind.Unchanged);
 

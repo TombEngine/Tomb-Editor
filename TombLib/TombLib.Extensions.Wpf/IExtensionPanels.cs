@@ -6,8 +6,8 @@ using System.Threading.Tasks;
 namespace TombLib.Extensions.Wpf;
 
 /// <summary>
-/// The panels of the extension, for something that the user keeps open while the work goes on, such as notes, a list or a preview. In Tomb Editor the user docks them like those of the program; in WadTool and SoundTool
-/// each is a window beside the main window. TombIDE has no panels, only windows (<see cref="IExtensionWindows"/>).
+/// The panels of the extension, for something that the user keeps open while the work goes on, such as notes, a list or a preview. In Tomb Editor the user docks them like those of the program, and in
+/// TombIDE like the panes of the script editor; in WadTool and SoundTool each is a window beside the main window.
 /// Only the program implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
@@ -15,8 +15,8 @@ namespace TombLib.Extensions.Wpf;
 /// This library is experimental: it names types of WPF, and it changes or goes when the programs get another user interface.
 /// </para>
 /// <para>
-/// In TombIDE the service is not there. So an extension that also runs in TombIDE names it as <c>IExtensionPanels? panels = null</c> in its constructor, gets <see langword="null"/> there and adds no panels, as
-/// with every other service that a program does not have (<see cref="IExtension"/>).
+/// In TombIDE each open project has a script editor of its own, and so a panel and a content of its own. <see cref="PanelPlace.ProjectFolder"/> says which project a content is for. The members with the name of a panel mean the
+/// project in front. The start page and the other pages of a project have no panels. The layouts of the program do not show the panels, and those of the user keep them.
 /// </para>
 /// <para>
 /// The usual controls of WPF, such as <c>Button</c>, <c>TextBox</c>, <c>ListBox</c> or <c>DataGrid</c>, look like those of the program when they have no style of their own, and follow a change of the theme. For what the
@@ -29,7 +29,8 @@ namespace TombLib.Extensions.Wpf;
 /// </para>
 /// <para>
 /// While the keyboard focus is in a panel of Tomb Editor, the keys without Ctrl and Alt go to the panel, and so do those that select, copy, paste and delete, so the Delete key deletes nothing in the level. The other
-/// keys of the editor with Ctrl or Alt work there too, except in a text box: it keeps many keys with Ctrl, among them Ctrl+S, Ctrl+O, Ctrl+Z and Ctrl+Y. In WadTool and SoundTool no key of the program works in a panel.
+/// keys of the editor with Ctrl or Alt work there too, except in a text box: it keeps many keys with Ctrl, among them Ctrl+S, Ctrl+O, Ctrl+Z and Ctrl+Y. In TombIDE the same keys go to the panel, and the keys that change
+/// the open script do not work there, such as Ctrl+Z; those of the whole program do, such as Ctrl+S, also in a text box. In WadTool and SoundTool no key of the program works in a panel.
 /// </para>
 /// </remarks>
 /// <example>
@@ -108,13 +109,14 @@ public interface IExtensionPanels
     void Add(ExtensionPanel panel);
 
     /// <summary>
-    /// Shows a panel and brings it to the front. In Tomb Editor the user keeps the keyboard focus where it is. It can be called on any thread. The panel is shown
-    /// in a turn of its own, also when the extension calls this on the UI thread: use <c>await</c>, because a wait that holds the UI thread never ends.
+    /// Shows a panel and brings it to the front. In TombIDE it is the panel of the project in front, and the page of its script editor opens too. In Tomb Editor and in the script editor the user keeps the keyboard focus where it is. It can be
+    /// called on any thread. The panel is shown in a turn of its own, also when the extension calls this on the UI thread: use <c>await</c>, because a wait that holds the UI thread never ends.
     /// </summary>
     /// <param name="name">The name of the panel.</param>
     /// <param name="cancellationToken">Gives up as long as the panel is not shown.</param>
     /// <returns>
-    /// <see cref="OutcomeKind.Done"/>, also when it was shown before, or <see cref="OutcomeKind.Refused"/> with <see cref="RefusalKind.Busy"/> before <see cref="IProgram.Ready"/> and while the program waits with a window.
+    /// <see cref="OutcomeKind.Done"/>, also when it was shown before, or <see cref="OutcomeKind.Refused"/> with <see cref="RefusalKind.Busy"/> before <see cref="IProgram.Ready"/> and while the program waits with a window. In
+    /// TombIDE it is refused with <see cref="RefusalKind.NotPossible"/> while no project is open or the script editor of the project has not started yet.
     /// </returns>
     /// <exception cref="ArgumentException">The extension has no panel of that name.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled, or the program ends.</exception>
@@ -131,7 +133,7 @@ public interface IExtensionPanels
     Task<ShowOutcome> HideAsync(string name, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Tells whether a panel is shown now, also as a tab behind another one. It can be called on any thread.
+    /// Tells whether a panel is shown now, also as a tab behind another one, in TombIDE in the project in front. It can be called on any thread.
     /// </summary>
     /// <param name="name">The name of the panel.</param>
     /// <returns><see langword="true"/> when it is shown.</returns>
