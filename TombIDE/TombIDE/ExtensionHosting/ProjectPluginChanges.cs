@@ -113,7 +113,7 @@ internal sealed class ProjectPluginChanges(
 		Candidate candidate = await FindCandidateAsync(session, source, cancellationToken).ConfigureAwait(true);
 		PluginInfo? before = candidate.Installed;
 
-		if ((await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) ?? FindRefusal(session)) is { } refusal)
+		if (await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) is { } refusal)
 			return Refuse(refusal, candidate.ScriptName, before);
 
 		string question = text.Format(Texts + "Install", extension.Name, candidate.ScriptName, session.Name)
@@ -121,13 +121,21 @@ internal sealed class ProjectPluginChanges(
 			+ (candidate.ReplacesFolder ? "\n\n" + (before is null ? text.Format(Texts + "ReplacesFolder", candidate.Folder) : text.Format(Texts + "Replaces", before.Name)) : string.Empty)
 			+ "\n\n" + text[Texts + "Trust"];
 
-		if (!await prompts.ConfirmAsync(text[Texts + "InstallTitle"], question, text[Texts + "InstallButton"], text[PageTexts + "Remove.Cancel"]).ConfigureAwait(true))
-			return Refuse(new ProjectRefusal(RefusalKind.Declined, text.Format(Texts + "NotInstalled", candidate.ScriptName)), candidate.ScriptName, before);
+		(IDisposable? begun, ProjectRefusal? unasked) = await opening.AskAsync(
+			session,
+			text["TombIDE.Shell.Modes.Plugins.Title"],
+			() => prompts.ConfirmAsync(text[Texts + "InstallTitle"], question, text[Texts + "InstallButton"], text[PageTexts + "Remove.Cancel"]),
+			text.Format(Texts + "NotInstalled", candidate.ScriptName)).ConfigureAwait(true);
 
-		if ((await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) ?? FindRefusal(session)) is { } later)
+		if (begun is null)
+			return Refuse(unasked!, candidate.ScriptName, before);
+
+		using IDisposable operation = begun;
+
+		// The user can have started the game while the question was there.
+		if (await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) is { } later)
 			return Refuse(later, candidate.ScriptName, before);
 
-		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Modes.Plugins.Title"]);
 		PluginInstallResult result;
 
 		try
@@ -189,22 +197,29 @@ internal sealed class ProjectPluginChanges(
 		if (await FindInstalledAsync(session, folder, cancellationToken).ConfigureAwait(true) is not { } plugin)
 			return Refuse(new ProjectRefusal(RefusalKind.NotPossible, text.Format(Texts + "NoSuchPlugin", folder)));
 
-		if ((await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) ?? FindRefusal(session)) is { } refusal)
+		if (await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) is { } refusal)
 			return Refuse(refusal, plugin.ScriptName, plugin);
 
 		string question = text.Format(Texts + "Remove", extension.Name, session.Name) + "\n\n" + text.Format(PageTexts + "Remove.Message", plugin.Name) + "\n\n" + plugin.FolderPath;
 
-		if (!await prompts.ConfirmAsync(text[PageTexts + "Remove.Title"], question, text[PageTexts + "Remove.ConfirmButton"], text[PageTexts + "Remove.Cancel"]).ConfigureAwait(true))
-			return Refuse(new ProjectRefusal(RefusalKind.Declined, text.Format(Texts + "NotRemoved", plugin.Name)), plugin.ScriptName, plugin);
+		(IDisposable? begun, ProjectRefusal? unasked) = await opening.AskAsync(
+			session,
+			text["TombIDE.Shell.Modes.Plugins.Title"],
+			() => prompts.ConfirmAsync(text[PageTexts + "Remove.Title"], question, text[PageTexts + "Remove.ConfirmButton"], text[PageTexts + "Remove.Cancel"]),
+			text.Format(Texts + "NotRemoved", plugin.Name)).ConfigureAwait(true);
+
+		if (begun is null)
+			return Refuse(unasked!, plugin.ScriptName, plugin);
+
+		using IDisposable operation = begun;
 
 		// The user agreed to the plugin that the question named, and the folder can have another one by now.
 		if (await FindInstalledAsync(session, folder, cancellationToken).ConfigureAwait(true) is not { } current || current.ScriptName != plugin.ScriptName)
 			return Refuse(new ProjectRefusal(RefusalKind.NotPossible, text.Format(Texts + "NoSuchPlugin", folder)));
 
-		if ((await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) ?? FindRefusal(session)) is { } later)
+		if (await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) is { } later)
 			return Refuse(later, plugin.ScriptName, plugin);
 
-		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Modes.Plugins.Title"]);
 		string library = Path.Combine(session.Session.Project.EngineRoot, plugin.DllFileName);
 		bool wasInEngine = File.Exists(library);
 		PluginRemoveResult result;
@@ -286,11 +301,6 @@ internal sealed class ProjectPluginChanges(
 			? new ProjectRefusal(RefusalKind.Busy, text.Format("TombIDE.Shell.Extensions.GameRuns", session.Name))
 			: null;
 	}
-
-	// The user sees the project that a question is about. This is the last look before the question and before the change: nothing may be awaited after it, also no method that ends with it,
-	// because another extension can ask or begin meanwhile.
-	private ProjectRefusal? FindRefusal(ProjectSessionViewModel session)
-		=> opening.FindChangeRefusal(session) ?? opening.BringToFront(session);
 
 	private async Task<PluginOutcome> TryAsync(Func<Task<PluginOutcome>> work)
 	{

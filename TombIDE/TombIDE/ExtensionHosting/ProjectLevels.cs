@@ -32,6 +32,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 {
 	private const string Texts = "TombIDE.Shell.Extensions.Levels.";
 	private const string ListTitle = "TombIDE.Shell.Modes.Levels.Title";
+	private const string DeleteTitle = "TombIDE.Shell.LevelManager.Delete.Title";
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -74,12 +75,14 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 		return ChangeAsync(
 			project,
-			"TombIDE.Shell.LevelManager.Delete.Title",
+			DeleteTitle,
 			session => named is { } level && session.Session.Project.IndexOf(level) >= 0
 				? DeleteAsync(session, level, asked is { RecyclesFolder: true }, cancellationToken)
 				: Task.FromResult(Refuse(RefusalKind.NotPossible, text[LevelErrorText.Key(LevelProblem.NotListed)])),
 			cancellationToken,
-			session => WithLevelAsync(session, folder, level => AskToDeleteAsync(session, named = level, asked = LevelRemovalPlan.For(session.Session.Project, level), cancellationToken)));
+			session => FindLevel(session, folder) is { } level
+				? AskToDeleteAsync(session, named = level, asked = LevelRemovalPlan.For(session.Session.Project, level), cancellationToken)
+				: Task.FromResult<(IDisposable?, LevelOutcome?)>((null, RefuseUnknown(folder))));
 	}
 
 	/// <inheritdoc/>
@@ -118,7 +121,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		string title,
 		Func<ProjectSessionViewModel, Task<LevelOutcome>> change,
 		CancellationToken cancellationToken,
-		Func<ProjectSessionViewModel, Task<LevelOutcome>>? ask = null)
+		Func<ProjectSessionViewModel, Task<(IDisposable? Operation, LevelOutcome? Refused)>>? ask = null)
 	{
 		return dispatcher.RunAsync(RunAsync, cancellationToken);
 
@@ -129,17 +132,12 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 			if (found is not { } session || (refusal ??= opening.FindWriteRefusal(session)) is not null)
 				return Refuse(refusal!);
 
-			if (ask is not null)
-			{
-				if (await ask(session).ConfigureAwait(true) is { Kind: OutcomeKind.Refused } declined)
-					return declined;
+			(IDisposable? begun, LevelOutcome? refused) = ask is null ? (session.BeginOperation(text[title]), null) : await ask(session).ConfigureAwait(true);
 
-				// The user can have done something else before the answer.
-				if (opening.FindChangeRefusal(session) is { } later)
-					return Refuse(later);
-			}
+			if (begun is null)
+				return refused!;
 
-			using IDisposable operation = session.BeginOperation(text[title]);
+			using IDisposable operation = begun;
 
 			return await change(session).ConfigureAwait(true);
 		}
@@ -176,12 +174,16 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 	private async Task<LevelOutcome> WithLevelAsync(ProjectSessionViewModel session, string folder, Func<ProjectLevel, Task<LevelOutcome>> work)
 	{
-		ProjectLevel? level = session.Session.Project.ListLevels().FirstOrDefault(level => FolderPaths.IsSame(level.Directory, folder));
-
-		return level is null
-			? Refuse(RefusalKind.NotPossible, text.Format("TombIDE.Shell.Extensions.NoSuchLevel", folder))
-			: await work(level).ConfigureAwait(true);
+		return FindLevel(session, folder) is { } level
+			? await work(level).ConfigureAwait(true)
+			: RefuseUnknown(folder);
 	}
+
+	private static ProjectLevel? FindLevel(ProjectSessionViewModel session, string folder)
+		=> session.Session.Project.ListLevels().FirstOrDefault(level => FolderPaths.IsSame(level.Directory, folder));
+
+	private LevelOutcome RefuseUnknown(string folder)
+		=> Refuse(RefusalKind.NotPossible, text.Format("TombIDE.Shell.Extensions.NoSuchLevel", folder));
 
 	private async Task<LevelOutcome> CreateAsync(ProjectSessionViewModel session, NewLevel level, CancellationToken cancellationToken)
 	{
@@ -309,17 +311,15 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		}, level).ConfigureAwait(true);
 	}
 
-	private async Task<LevelOutcome> AskToDeleteAsync(ProjectSessionViewModel session, ProjectLevel level, LevelRemovalPlan plan, CancellationToken cancellationToken)
+	private async Task<(IDisposable? Operation, LevelOutcome? Refused)> AskToDeleteAsync(ProjectSessionViewModel session, ProjectLevel level, LevelRemovalPlan plan, CancellationToken cancellationToken)
 	{
 		if (plan.RecyclesFolder && await opening.FindEditorRefusalAsync([], level.Directory, cancellationToken).ConfigureAwait(true) is { } open)
-			return Refuse(open, level);
+			return (null, Refuse(open, level));
 
-		if ((opening.FindChangeRefusal(session) ?? opening.BringToFront(session)) is { } refusal)
-			return Refuse(refusal, level);
+		(IDisposable? operation, ProjectRefusal? refusal) = await opening.AskAsync(
+			session, text[DeleteTitle], () => LevelQuestions.ConfirmDeleteAsync(prompts, text, level.Name, plan), text.Format(Texts + "Kept", level.Name)).ConfigureAwait(true);
 
-		return await LevelQuestions.ConfirmDeleteAsync(prompts, text, level.Name, plan).ConfigureAwait(true)
-			? new LevelOutcome(OutcomeKind.Done)
-			: Refuse(new ProjectRefusal(RefusalKind.Declined, text.Format(Texts + "Kept", level.Name)), level);
+		return (operation, refusal is null ? null : Refuse(refusal, level));
 	}
 
 	private async Task<LevelOutcome> DeleteAsync(ProjectSessionViewModel session, ProjectLevel level, bool mayRecycle, CancellationToken cancellationToken)

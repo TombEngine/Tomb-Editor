@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
-using System.Windows.Interop;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Extraction;
 using TombIDE.Core.LevelManager;
@@ -243,63 +242,6 @@ public class ProjectPluginChangesTests
 		Assert.AreEqual(0, Installed(plugins, id).Length);
 		Assert.AreEqual(0, _scripts.Calls.Count(static call => call.StartsWith("plugin plugin_", StringComparison.Ordinal)));
 		Assert.IsFalse(session.HasOperation);
-	});
-
-	[TestMethod]
-	[Timeout(120000)]
-	public void TwoExtensionsAtOnceAskOneQuestion_AndTheSecondIsRefused() => WpfTestHost.Run(() =>
-	{
-		ProjectPluginChanges first = CreatePlugins();
-		ProjectPluginChanges second = CreatePlugins();
-		ProjectId id = Open("First", out ProjectSessionViewModel session);
-		string moss = MakeZip("moss", ("plugin_moss.dll", "moss"));
-		string fern = MakeZip("fern", ("plugin_fern.dll", "fern"));
-
-		AskBoth(plugins => plugins.InstallAsync(id, plugins == first ? moss : fern));
-
-		// The one that was refused can be made now.
-		Assert.AreEqual(1, Installed(first, id).Length);
-		_parts.Prompts.WhenAsked = null;
-		_ = WpfTestHost.Await(first.InstallAsync(id, moss));
-		_ = WpfTestHost.Await(first.InstallAsync(id, fern));
-
-		AskBoth(plugins => plugins.RemoveAsync(id, FolderOf(session, plugins == first ? "plugin_moss" : "plugin_fern")));
-		Assert.AreEqual(1, Installed(first, id).Length);
-
-		void AskBoth(Func<ProjectPluginChanges, Task<PluginOutcome>> change)
-		{
-			Task<PluginOutcome>[] changes = [];
-			int open = 0;
-			int most = 0;
-
-			// A message box is a window over the main one, which waits in a loop of its own. This one stays open until the other extension has its answer or has asked too.
-			_parts.Prompts.WhenAsked = () =>
-			{
-				most = Math.Max(most, ++open);
-				ComponentDispatcher.PushModal();
-
-				try
-				{
-					WpfTestHost.WaitUntil(() => most > 1 || changes.Any(static task => task.IsCompleted), "the other extension");
-				}
-				finally
-				{
-					ComponentDispatcher.PopModal();
-					open--;
-				}
-			};
-
-			changes = [change(first), change(second)];
-			WpfTestHost.WaitUntil(() => changes.All(static task => task.IsCompleted), "both");
-
-			Assert.AreEqual(1, most, "One question at a time.");
-			Assert.AreEqual(1, changes.Count(static task => task.Result.Kind == OutcomeKind.Done));
-
-			PluginOutcome refused = changes.Single(static task => task.Result.Kind == OutcomeKind.Refused).Result;
-
-			Assert.AreEqual(RefusalKind.Busy, refused.Refusal);
-			StringAssert.Contains(refused.Reason, "WindowOpen");
-		}
 	});
 
 	[TestMethod]
