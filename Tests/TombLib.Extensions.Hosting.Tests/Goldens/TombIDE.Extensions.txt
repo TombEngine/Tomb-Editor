@@ -148,6 +148,7 @@ public sealed record TombIDE.Extensions.LevelOutcome : Outcome
     public LevelOutcome(OutcomeKind Kind)
     public bool IsRecycled { get; init; }
     public ProjectLevel? Level { get; init; }
+    public LevelScriptOutcome? Scripts { get; init; }
     public IReadOnlyList<string> Warnings { get; init; }
 
 public sealed record TombIDE.Extensions.LevelRename
@@ -162,10 +163,24 @@ public sealed record TombIDE.Extensions.LevelScriptEntry
     public string? DataFileName { get; init; }
     public bool HasHorizon { get; init; }
 
+public enum TombIDE.Extensions.LevelScriptKind : int
+    Classic = 0
+    Lua = 1
+    GameFlow = 2
+
+public sealed record TombIDE.Extensions.LevelScriptOutcome
+    public LevelScriptOutcome(bool IsChanged)
+    public bool IsChanged { get; init; }
+    public LevelScriptKind Kind { get; init; }
+    public string? Reason { get; init; }
+
 public sealed record TombIDE.Extensions.LevelScriptState
     public LevelScriptState(bool HasEntry, bool HasName)
     public bool HasEntry { get; init; }
     public bool HasName { get; init; }
+    public LevelScriptKind Kind { get; init; }
+    public string? RemovalObstacle { get; init; }
+    public string? RenameObstacle { get; init; }
 
 [Experimental] public readonly struct TombIDE.Extensions.LineRange : IEquatable<LineRange>
     public LineRange()

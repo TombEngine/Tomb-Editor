@@ -13,18 +13,21 @@ public sealed record ScriptStepResult(ScriptStepKind Kind, Exception? Failure = 
 	/// <summary>Gets the result of a change that the scripts have nothing to follow.</summary>
 	public static ScriptStepResult NotNeeded { get; } = new(ScriptStepKind.NotNeeded);
 
+	/// <summary>Gets a value indicating whether the studio took the request and found nothing in the scripts that it could change.</summary>
+	public bool ChangedNothing { get; init; }
+
 	/// <summary>
 	/// Runs a request to the scripts and gives a failure back instead of throwing it.
 	/// </summary>
-	/// <param name="request">The request.</param>
-	/// <returns>Whether the scripts were changed.</returns>
-	public static async Task<ScriptStepResult> OfAsync(Func<Task> request)
+	/// <param name="request">The request, which tells whether the scripts were changed.</param>
+	/// <returns>What became of the request.</returns>
+	public static async Task<ScriptStepResult> OfAsync(Func<Task<bool>> request)
 	{
 		try
 		{
-			await request().ConfigureAwait(true);
+			bool isChanged = await request().ConfigureAwait(true);
 
-			return new ScriptStepResult(ScriptStepKind.Done);
+			return new ScriptStepResult(ScriptStepKind.Done) { ChangedNothing = !isChanged };
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{

@@ -190,6 +190,7 @@ public class ProjectLevelsTests
 		Assert.AreEqual(Path.Combine(Path.GetDirectoryName(folder)!, "01 Moss Garden"), renamed.Level!.Folder);
 		Assert.IsTrue(Directory.Exists(renamed.Level.Folder) && !Directory.Exists(folder));
 		CollectionAssert.Contains(_scripts.Calls, "rename Moss Garden 01 Moss Garden");
+		Assert.AreEqual(new LevelScriptOutcome(true) { Kind = LevelScriptKind.Lua }, renamed.Scripts);
 
 		_scripts.Calls.Clear();
 
@@ -197,10 +198,25 @@ public class ProjectLevelsTests
 
 		Assert.AreEqual((OutcomeKind.Done, "Fern", renamed.Level.Folder), (kept.Kind, kept.Level!.Name, kept.Level.Folder));
 		Assert.IsFalse(_scripts.Calls.Any(static call => call.StartsWith("rename", StringComparison.Ordinal)));
+		Assert.IsNull(kept.Scripts);
 		Assert.AreEqual(OutcomeKind.Unchanged, WpfTestHost.Await(levels.RenameAsync(id, kept.Level.Folder, new LevelRename("Fern") { KeepsFolder = true })).Kind);
 
 		_scripts.Status = new LevelScriptStatus(false, false);
-		StringAssert.Contains(WpfTestHost.Await(levels.RenameAsync(id, kept.Level.Folder, new LevelRename("Reed"))).Warnings.Single(), "ScriptsNotRenamed");
+
+		LevelOutcome lacking = WpfTestHost.Await(levels.RenameAsync(id, kept.Level.Folder, new LevelRename("Reed") { KeepsFolder = true }));
+
+		StringAssert.Contains(lacking.Warnings.Single(), "ScriptsNotRenamed");
+		Assert.AreEqual((false, lacking.Warnings[0]), (lacking.Scripts!.IsChanged, lacking.Scripts.Reason));
+
+		// The scripts have the level, but nowhere that can be changed.
+		_scripts.Status = new LevelScriptStatus(true, true);
+		_scripts.CanRename = false;
+
+		LevelOutcome noPlace = WpfTestHost.Await(levels.RenameAsync(id, lacking.Level!.Folder, new LevelRename("Moss") { KeepsFolder = true }));
+
+		Assert.AreEqual((OutcomeKind.Done, "Moss", false), (noPlace.Kind, noPlace.Level!.Name, noPlace.Scripts!.IsChanged));
+		StringAssert.Contains(noPlace.Scripts.Reason, "ScriptNoPlace(Reed");
+		Assert.AreEqual(noPlace.Scripts.Reason, noPlace.Warnings.Single());
 	});
 
 	[TestMethod]
@@ -519,9 +535,18 @@ public class ProjectLevelsTests
 		ProjectId id = Open("First", out ProjectSessionViewModel session);
 		string folder = FolderOf(session, "Salt Cellar");
 
-		Assert.AreEqual(new LevelScriptState(false, false), WpfTestHost.Await(levels.ReadScriptEntryAsync(id, "Salt Cellar")));
-		Assert.AreEqual(OutcomeKind.Unchanged, WpfTestHost.Await(levels.RemoveScriptEntryAsync(id, "Salt Cellar")).Kind);
-		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(levels.AddScriptEntryAsync(id, folder, new LevelScriptEntry())).Kind);
+		LevelScriptState none = WpfTestHost.Await(levels.ReadScriptEntryAsync(id, "Salt Cellar"))!;
+
+		Assert.AreEqual((false, false, LevelScriptKind.Lua), (none.HasEntry, none.HasName, none.Kind));
+		Assert.AreEqual(new LevelScriptOutcome(false) { Kind = LevelScriptKind.Lua }, WpfTestHost.Await(levels.RemoveScriptEntryAsync(id, "Salt Cellar")).Scripts);
+
+		LevelOutcome added = WpfTestHost.Await(levels.AddScriptEntryAsync(id, folder, new LevelScriptEntry()));
+
+		Assert.AreEqual((OutcomeKind.Done, new LevelScriptOutcome(true) { Kind = LevelScriptKind.Lua }), (added.Kind, added.Scripts));
+
+		_scripts.CanRegister = false;
+		Check("ScriptNoPlace", RefusalKind.NotPossible, levels.AddScriptEntryAsync(id, folder, new LevelScriptEntry()));
+		_scripts.CanRegister = true;
 
 		_scripts.Status = new LevelScriptStatus(true, true);
 		Assert.AreEqual(OutcomeKind.Unchanged, WpfTestHost.Await(levels.AddScriptEntryAsync(id, folder, new LevelScriptEntry())).Kind);
@@ -536,6 +561,56 @@ public class ProjectLevelsTests
 		_scripts.Status = new LevelScriptStatus(false, false);
 		_scripts.RegisterFailure = new IOException("No luck.");
 		Check("ScriptsFailed", RefusalKind.Failed, levels.AddScriptEntryAsync(id, folder, new LevelScriptEntry()));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void WhatTombIdeCannotChangeAboutAScriptEntryIsTold() => WpfTestHost.Run(() =>
+	{
+		ProjectLevels levels = CreateLevels();
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+
+		void Expect(bool hasEntry, bool hasName, string? rename, string? removal)
+		{
+			_scripts.Status = new LevelScriptStatus(hasEntry, hasName);
+
+			LevelScriptState state = WpfTestHost.Await(Task.Run(() => levels.ReadScriptEntryAsync(id, "Salt Cellar")))!;
+
+			Assert.AreEqual((hasEntry, hasName, rename, removal), (state.HasEntry, state.HasName, NameOf(state.RenameObstacle), NameOf(state.RemovalObstacle)));
+		}
+
+		static string? NameOf(string? reason)
+			=> reason?.Split('(')[0].Split('.')[^1];
+
+		Expect(false, false, "ScriptNothing", "ScriptNothing");
+		Expect(true, true, null, "ScriptNotRemovable");
+
+		_scripts.RemovalStatus = new LevelScriptStatus(false, false);
+		Expect(true, true, null, null);
+
+		// The engine keeps the name of a level in its texts, and without it nothing is renamed.
+		Expect(true, false, "ScriptIncomplete", null);
+
+		_scripts.CanRename = false;
+		Expect(true, true, "ScriptNoPlace", null);
+
+		// What the scripts have is told although the changes cannot be worked out.
+		_scripts.CheckFailure = new InvalidOperationException("No luck.");
+		Expect(true, true, "ScriptNoPlace", "ScriptNotRemovable");
+		Assert.IsFalse(_scripts.Calls.Any(static call => call.StartsWith("re", StringComparison.Ordinal)), "Nothing was changed.");
+
+		using var cancellation = new CancellationTokenSource();
+
+		_scripts.ReadGate = new TaskCompletionSource().Task.WaitAsync(cancellation.Token);
+
+		Task<LevelScriptState?> canceled = levels.ReadScriptEntryAsync(id, "Salt Cellar", cancellation.Token);
+
+		cancellation.Cancel();
+		_ = Assert.ThrowsException<TaskCanceledException>(() => WpfTestHost.Await(canceled));
+
+		_scripts.ReadGate = null;
+		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseSessionAsync(session)));
+		Assert.IsNull(WpfTestHost.Await(levels.ReadScriptEntryAsync(id, "Salt Cellar")));
 	});
 
 	[TestMethod]

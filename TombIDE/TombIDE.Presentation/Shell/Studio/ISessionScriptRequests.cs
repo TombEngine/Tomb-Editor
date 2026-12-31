@@ -39,8 +39,8 @@ public interface ISessionScriptRequests : IScriptReferenceChanger
 	/// </summary>
 	/// <param name="registration">What the level creation or import produced.</param>
 	/// <param name="cancellationToken">A token that cancels the request.</param>
-	/// <returns>A task that is complete when the scripts are changed.</returns>
-	Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default);
+	/// <returns><see langword="true"/> when the scripts were changed; <see langword="false"/> when they have no place for the level, or the session has no studio.</returns>
+	Task<bool> RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Renames a level in the scripts, in its entry and its string.
@@ -48,8 +48,16 @@ public interface ISessionScriptRequests : IScriptReferenceChanger
 	/// <param name="oldName">The current name of the level.</param>
 	/// <param name="newName">The new name of the level.</param>
 	/// <param name="cancellationToken">A token that cancels the request.</param>
-	/// <returns>A task that is complete when the scripts are changed.</returns>
-	Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default);
+	/// <returns><see langword="true"/> when the scripts were changed; <see langword="false"/> when the name was found in no place that can be changed, or the session has no studio.</returns>
+	Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Works out whether a level could be renamed in the scripts and removed from them, without changing anything.
+	/// </summary>
+	/// <param name="levelName">The name of the level.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>Whether <see cref="RenameLevelAsync"/> and <see cref="RemoveLevelAsync"/> would change the scripts.</returns>
+	Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Removes a level from the scripts, its entry and its string. What cannot be told apart from other code stays, so ask <see cref="GetLevelStatusAsync"/> afterwards.
@@ -103,12 +111,16 @@ public sealed class NoScriptRequests : ISessionScriptRequests
 		=> Task.FromResult(new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: false));
 
 	/// <inheritdoc/>
-	public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
-		=> Task.CompletedTask;
+	public Task<bool> RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
+		=> Task.FromResult(false);
 
 	/// <inheritdoc/>
-	public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
-		=> Task.CompletedTask;
+	public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+		=> Task.FromResult(false);
+
+	/// <inheritdoc/>
+	public Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
+		=> Task.FromResult((false, false));
 
 	/// <inheritdoc/>
 	public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)

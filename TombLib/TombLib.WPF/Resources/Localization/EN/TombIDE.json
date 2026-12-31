@@ -2005,6 +2005,8 @@
 				"FileNotUpdated": "{0} did not get the game settings of the project: {1}",
 				"FileRepaired": "{0} was repaired: {1}",
 				"ScriptEntry": "Script Entry of a Level",
+				"ScriptNothing": "The scripts have nothing about {0}.",
+				"ScriptNoPlace": "The scripts have no place about {0} that TombIDE can change. Change them in the script editor.",
 				"ScriptIncomplete": "The scripts have only a part of what the engine needs about {0}. Complete it in the script editor.",
 				"ScriptNotRemovable": "What the scripts have about {0} cannot be told apart from the rest. Remove it in the script editor.",
 				"ScriptLeft": "Something about {0} is left in the scripts."

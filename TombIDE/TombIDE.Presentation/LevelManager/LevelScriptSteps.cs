@@ -29,6 +29,16 @@ public static class LevelScriptSteps
 			: await session.ScriptRequests.GetLevelStatusAsync(levelName, cancellationToken).ConfigureAwait(true);
 
 	/// <summary>
+	/// Works out whether TombIDE could rename a level in the scripts and remove it from them, without changing anything.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <param name="levelName">The name of the level.</param>
+	/// <param name="cancellationToken">A token that cancels the reading.</param>
+	/// <returns>Whether each change is possible; both are <see langword="false"/> for a project without a studio.</returns>
+	public static async Task<(bool CanRename, bool CanRemove)> CheckChangesAsync(ProjectSessionViewModel session, string levelName, CancellationToken cancellationToken = default)
+		=> session.Studio is null ? (false, false) : await session.ScriptRequests.CheckLevelChangesAsync(levelName, cancellationToken).ConfigureAwait(true);
+
+	/// <summary>
 	/// Adds the entry and the string of a level that has neither. A second entry would be a duplicate, which the engine reads twice.
 	/// </summary>
 	/// <param name="session">The project.</param>
@@ -45,7 +55,8 @@ public static class LevelScriptSteps
 		if (before.ScriptEntryDefined || before.StringDefined)
 			return new LevelScriptChange(LevelScriptChangeKind.AlreadyThere) { Before = before };
 
-		await session.ScriptRequests.RegisterLevelAsync(registration, cancellationToken).ConfigureAwait(true);
+		if (!await session.ScriptRequests.RegisterLevelAsync(registration, cancellationToken).ConfigureAwait(true))
+			return new LevelScriptChange(LevelScriptChangeKind.NoPlace) { Before = before };
 
 		s_logger.Info("Added the script entry of the level {0} of {1}.", registration.LevelName, session.Name);
 
@@ -99,6 +110,9 @@ public enum LevelScriptChangeKind
 
 	/// <summary>The project has no Scripting Studio, which writes the scripts.</summary>
 	NoStudio,
+
+	/// <summary>The scripts have no place where an entry can be added, because a file is missing or is not as the studio expects it.</summary>
+	NoPlace,
 
 	/// <summary>The scripts have the entry or the string of the level already.</summary>
 	AlreadyThere,

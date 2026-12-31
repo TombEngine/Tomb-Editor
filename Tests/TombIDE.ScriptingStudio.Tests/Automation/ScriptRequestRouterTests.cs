@@ -54,7 +54,7 @@ public class ScriptRequestRouterTests
 		var integration = new FakeIntegration();
 		Router router = Router.Create(integration);
 
-		await router.Requests.RegisterLevelAsync(s_level);
+		Assert.IsTrue(await router.Requests.RegisterLevelAsync(s_level));
 
 		CollectionAssert.AreEqual(new[] { "register:Temple/temple/123/True" }, integration.Calls);
 		CollectionAssert.AreEqual(new[] { "Register level Temple" }, router.Sink.Applied);
@@ -67,7 +67,7 @@ public class ScriptRequestRouterTests
 		var integration = new FakeIntegration();
 		Router router = Router.Create(integration);
 
-		await router.Requests.RenameLevelAsync("Temple", "Palace");
+		Assert.IsTrue(await router.Requests.RenameLevelAsync("Temple", "Palace"));
 
 		CollectionAssert.AreEqual(new[] { "rename:Temple>Palace" }, integration.Calls);
 		CollectionAssert.AreEqual(new[] { "Rename level Temple to Palace" }, router.Sink.Applied);
@@ -99,11 +99,15 @@ public class ScriptRequestRouterTests
 
 		snapshots.Files[script] = Block + "\r\n" + Block;
 
+		Assert.IsFalse((await router.Requests.CheckLevelChangesAsync("Temple")).CanRemove);
 		Assert.IsFalse(await router.Requests.RemoveLevelAsync("Temple"));
 		Assert.AreEqual(0, router.Sink.Applied.Count);
 
 		snapshots.Files[script] = Block;
 
+		Assert.AreEqual((true, true), await router.Requests.CheckLevelChangesAsync("Temple"));
+		Assert.AreEqual((false, false), await router.Requests.CheckLevelChangesAsync("Palace"));
+		Assert.AreEqual(0, router.Sink.Applied.Count, "The changes are only worked out.");
 		Assert.IsTrue(await router.Requests.RemoveLevelAsync("Temple"));
 		Assert.AreEqual(1, router.Sink.Applied.Count);
 	}
@@ -139,8 +143,9 @@ public class ScriptRequestRouterTests
 	{
 		Router router = Router.Create(integration: null);
 
-		await router.Requests.RegisterLevelAsync(s_level);
-		await router.Requests.RenameLevelAsync("a", "b");
+		Assert.IsFalse(await router.Requests.RegisterLevelAsync(s_level));
+		Assert.IsFalse(await router.Requests.RenameLevelAsync("a", "b"));
+		Assert.AreEqual((false, false), await router.Requests.CheckLevelChangesAsync("a"));
 		await router.Requests.AddPluginEntryAsync("p");
 		await router.Requests.AddNgStringAsync("s");
 
@@ -153,7 +158,8 @@ public class ScriptRequestRouterTests
 		var integration = new FakeIntegration { EditIsEmpty = true };
 		Router router = Router.Create(integration);
 
-		await router.Requests.RegisterLevelAsync(s_level);
+		Assert.IsFalse(await router.Requests.RegisterLevelAsync(s_level));
+		Assert.IsFalse(await router.Requests.RenameLevelAsync("Temple", "Palace"));
 
 		Assert.AreEqual(0, router.Sink.Applied.Count);
 		Assert.AreEqual(0, router.ExternalChanges);
@@ -349,11 +355,14 @@ public class ScriptRequestRouterTests
 		public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 			=> Task.FromResult(new LevelScriptStatus(true, true));
 
-		public Task RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default)
-			=> Task.CompletedTask;
+		public Task<bool> RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default)
+			=> Task.FromResult(true);
 
-		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
-			=> Task.CompletedTask;
+		public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+			=> Task.FromResult(true);
+
+		public Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
+			=> Task.FromResult((true, true));
 
 		public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
 			=> Task.FromResult(true);

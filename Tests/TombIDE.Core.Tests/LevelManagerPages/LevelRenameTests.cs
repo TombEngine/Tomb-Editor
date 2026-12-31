@@ -387,11 +387,14 @@ public class LevelRenameTests
 		public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 			=> Task.FromResult(new LevelScriptStatus(true, true));
 
-		public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
-			=> Task.CompletedTask;
+		public Task<bool> RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
+			=> Task.FromResult(true);
 
-		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+		public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("The studio is busy.");
+
+		public Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
+			=> Task.FromResult((true, false));
 
 		public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
 			=> Task.FromResult(false);

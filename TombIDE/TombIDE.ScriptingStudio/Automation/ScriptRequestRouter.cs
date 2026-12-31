@@ -94,33 +94,52 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 	}
 
 	/// <inheritdoc/>
-	public async Task RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default)
+	public async Task<bool> RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default)
 	{
 		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
 
 		IEngineScriptIntegration? integration = GetIntegrationOrWarn("register the level '" + level.LevelName + "'");
 
 		if (integration is null)
-			return;
+			return false;
 
 		WorkspaceEdit edit = await integration.RegisterLevelAsync(level, cancellationToken).ConfigureAwait(true);
 
 		await ApplyAsync(edit, "Register level " + level.LevelName, cancellationToken).ConfigureAwait(true);
+
+		return edit.HasChanges;
 	}
 
 	/// <inheritdoc/>
-	public async Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+	public async Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 	{
 		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
 
 		IEngineScriptIntegration? integration = GetIntegrationOrWarn($"rename the level '{oldName}'");
 
 		if (integration is null)
-			return;
+			return false;
 
 		WorkspaceEdit edit = await integration.RenameLevelAsync(oldName, newName, cancellationToken).ConfigureAwait(true);
 
 		await ApplyAsync(edit, $"Rename level {oldName} to {newName}", cancellationToken).ConfigureAwait(true);
+
+		return edit.HasChanges;
+	}
+
+	/// <inheritdoc/>
+	public async Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
+	{
+		await WaitForStartupAsync(cancellationToken).ConfigureAwait(true);
+
+		if (GetIntegration() is not { } integration)
+			return (false, false);
+
+		// The edits are worked out and dropped. Any other name does for the rename.
+		WorkspaceEdit rename = await integration.RenameLevelAsync(levelName, levelName + " 2", cancellationToken).ConfigureAwait(true);
+		WorkspaceEdit removal = await integration.RemoveLevelAsync(levelName, cancellationToken).ConfigureAwait(true);
+
+		return (rename.HasChanges, removal.HasChanges);
 	}
 
 	/// <inheritdoc/>

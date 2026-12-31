@@ -568,10 +568,13 @@ public class LevelFormPagesTests
 		public Task<TombIDE.Core.LevelManager.LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("no studio");
 
-		public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
+		public Task<bool> RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("The studio is not ready.");
 
-		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+		public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+			=> throw new InvalidOperationException("no studio");
+
+		public Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
 			=> throw new InvalidOperationException("no studio");
 
 		public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)

@@ -77,6 +77,15 @@ public static class LevelRenamePlanner
 	}
 
 	/// <summary>
+	/// Tells whether the scripts have all that the engine keeps for a level, without which they are not renamed.
+	/// </summary>
+	/// <param name="engine">The engine.</param>
+	/// <param name="status">What the scripts say about the level.</param>
+	/// <returns><see langword="true"/> when nothing is missing.</returns>
+	public static bool HasAllEntries(EngineDefinition engine, LevelScriptStatus status)
+		=> Errors(engine.Levels.RenameEntries, status) is (false, false);
+
+	/// <summary>
 	/// Tells whether the typed name can be applied: something is left of it after the characters that cannot be used are removed.
 	/// </summary>
 	/// <param name="text">What the user typed.</param>
