@@ -11,7 +11,7 @@ using TombLib.Wad.Catalog;
 namespace TombEditor.Tests.Pathfinding;
 
 /// <summary>
-/// When the picture of where the last selected enemy can get to is made, and when not: which objects it follows, what an edit does to it, how it waits for a pause and the end of a gesture, and that
+/// When the picture of where the selected enemy can get to is made, and when not: which objects it follows, what an edit does to it, how it waits for a pause and the end of a gesture, and that
 /// nothing runs while it is off or after its session ended.
 /// </summary>
 [TestClass]
@@ -43,7 +43,7 @@ public sealed class EnemyReachServiceTests
         Assert.IsFalse(rig.Pauses.IsWaiting);
         Assert.AreEqual(0, rig.Announced.Count);
 
-        // It remembers the enemy that was selected meanwhile, and the level is read as it is now.
+        // It takes the enemy that was selected meanwhile, and the level is read as it is now.
         rig.Switch(true);
         Assert.AreEqual(EnemyReachState.Building, rig.Announced[0]);
         Assert.AreEqual(16, rig.WaitForPicture().Floor.SectorCount);
@@ -53,7 +53,7 @@ public sealed class EnemyReachServiceTests
     }
 
     [TestMethod]
-    public void ThePictureBelongsToTheLastEnemyThatWasSelected()
+    public void ThePictureBelongsToTheSelectedEnemy()
     {
         using var rig = new EnemyReachRig();
         (Level level, RoomBuilder hall, MoveableInstance enemy) = CreateHall();
@@ -70,11 +70,20 @@ public sealed class EnemyReachServiceTests
         Assert.AreEqual((EnemyReachState.Shown, 64), (picture.State, picture.Floor.SectorCount));
         Assert.AreSame(enemy, picture.Enemy);
 
-        rig.Selection.SelectObject(lara);
+        // Selected sectors leave the object selected.
         rig.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(2, 2), End = new VectorInt2(2, 2) });
-        rig.Selection.SelectObjects([enemy, other]);
-        rig.Selection.SelectObject(null);
         Assert.AreSame(picture, rig.Picture);
+
+        foreach (ObjectInstance[] objects in new ObjectInstance[][] { [], [lara], [enemy, other] })
+        {
+            rig.Selection.SelectObject(enemy);
+            Assert.AreEqual(64, rig.Picture.Floor.SectorCount);
+
+            rig.Selection.SelectObjects(objects);
+            Assert.AreEqual((EnemyReachState.NoEnemy, 0), (rig.Picture.State, rig.Picture.Floor.SectorCount), objects.Length.ToString());
+            Assert.IsNull(rig.Picture.Enemy);
+            Assert.IsFalse(rig.Pauses.IsWaiting);
+        }
 
         // Another enemy is found over the same boxes at once.
         rig.Selection.SelectObject(other);
@@ -289,7 +298,7 @@ public sealed class EnemyReachServiceTests
     }
 
     [TestMethod]
-    public void ADeletedEnemyEndsThePictureAndComesBackWithItsUndo()
+    public void ADeletedEnemyEndsThePictureUntilItIsBackAndSelected()
     {
         using var rig = new EnemyReachRig();
         (Level level, RoomBuilder hall, MoveableInstance enemy) = CreateHall();
@@ -298,12 +307,16 @@ public sealed class EnemyReachServiceTests
         rig.Show(enemy);
         hall.Room.RemoveObject(level, enemy);
         rig.Document.AnnounceObjectChange(enemy, ObjectChangeType.Remove, hall.Room);
-        rig.Pauses.End();
+        Assert.IsFalse(rig.Pauses.IsWaiting);
         Assert.AreEqual(EnemyReachState.NoEnemy, rig.Picture.State);
 
         hall.Room.AddObject(level, enemy);
         rig.Document.AnnounceObjectChange(enemy, ObjectChangeType.Add);
-        Assert.AreEqual(64, rig.EndPause().Floor.SectorCount);
+        Assert.IsFalse(rig.Pauses.IsWaiting);
+        Assert.AreEqual(EnemyReachState.NoEnemy, rig.Picture.State);
+
+        rig.Selection.SelectObject(enemy);
+        Assert.AreEqual(64, rig.Picture.Floor.SectorCount);
 
         // Its room is gone, though the enemy still names it.
         level.Rooms[Array.IndexOf(level.Rooms, hall.Room)] = null;
@@ -490,12 +503,9 @@ public sealed class EnemyReachServiceTests
         Assert.AreEqual(sectors == 48 ? 1 : 0, picture.Count(hall.Room, [new(1, 1)]).Reached);
     }
 
-    // The messages come as the editor sends them: a new object is announced before it is selected, the selection lets go of a deleted one before the picture hears of it, a group names its members,
-    // and undo and redo ask for no selection.
+    // Undo, redo and extensions change a bridge while the enemy stays selected.
     [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public void ABridgeIsFollowedWhetherItIsSelectedOrNot(bool selectsIt)
+    public void ABridgeIsFollowedWhileTheEnemyIsSelected()
     {
         using var rig = new EnemyReachRig();
         (Level level, RoomBuilder hall, MoveableInstance enemy) = CreateHallOverPool();
@@ -507,22 +517,24 @@ public sealed class EnemyReachServiceTests
         hall.Room.AddObject(level, bridge);
         Change(bridge, ObjectChangeType.Add, "Hall 48");
 
-        if (selectsIt)
-            rig.Selection.SelectObject(bridge);
-
         hall.Room.RemoveObject(level, bridge);
         Change(bridge, ObjectChangeType.Remove, "Pool 16");
 
         hall.Room.AddObject(level, bridge);
         Change(bridge, ObjectChangeType.Add, "Hall 48");
 
-        MoveableInstance other = hall.Add(EnemyReachRig.Moveable(BridgeOfTr4, 5, 4));
-
-        if (selectsIt)
-            rig.Selection.SelectObjects([bridge, other]);
-
         bridge.Position += new Vector3(0.0f, 0.0f, 3 * Level.SectorSizeUnit);
-        Change(selectsIt ? rig.Selection.Object! : bridge, ObjectChangeType.Change, "Pool 16");
+        Change(bridge, ObjectChangeType.Change, "Pool 16");
+
+        // A bridge that is put back while it is selected itself counts for the enemy that is selected after it.
+        rig.Selection.SelectObject(bridge);
+        bridge.Position -= new Vector3(0.0f, 0.0f, 3 * Level.SectorSizeUnit);
+        rig.Document.AnnounceObjectChange(bridge, ObjectChangeType.Change, hall.Room);
+        rig.Pauses.End();
+        Assert.AreEqual(EnemyReachState.NoEnemy, rig.Picture.State);
+
+        rig.Selection.SelectObject(enemy);
+        Assert.AreEqual("Hall 48", Marked(rig.Picture));
 
         void Change(ObjectInstance instance, ObjectChangeType change, string expected)
         {

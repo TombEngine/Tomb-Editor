@@ -182,7 +182,7 @@ public sealed record SetStatic(WadSlot Slot) : WadChange
     /// <example>
     /// The ambient light of a static whose shades were painted by hand:
     /// <code>
-    /// await edits.ApplyAsync("Set the ambient light", [new SetStatic(slot) { AmbientLight = 80, KeepColors = true }]);
+    /// await edits.ApplyAsync(new WadEdit("Set the ambient light", [new SetStatic(slot) { AmbientLight = 80, KeepColors = true }]));
     /// </code>
     /// </example>
     public bool KeepColors { get; init; }
