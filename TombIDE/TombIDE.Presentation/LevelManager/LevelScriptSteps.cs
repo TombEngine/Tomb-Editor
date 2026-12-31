@@ -1,8 +1,10 @@
 using NLog;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.LevelManager;
 using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Studio;
 
 namespace TombIDE.Presentation.LevelManager;
 
@@ -10,7 +12,7 @@ namespace TombIDE.Presentation.LevelManager;
 /// Reads, adds and removes what the scripts of an open project hold about a level: its script entry and its string.
 /// </summary>
 /// <remarks>
-/// The Scripting Studio of the project writes the scripts. A studio that fails throws, and the caller tells of it.
+/// The Scripting Studio of the project writes the scripts. A studio that fails throws, and the caller tells of it; only <see cref="RegisterAsync"/>, which follows a new level, gives the failure back.
 /// </remarks>
 public static class LevelScriptSteps
 {
@@ -39,6 +41,30 @@ public static class LevelScriptSteps
 		=> session.Studio is null ? (false, false) : await session.ScriptRequests.CheckLevelChangesAsync(levelName, cancellationToken).ConfigureAwait(true);
 
 	/// <summary>
+	/// Adds a new level of the project to the scripts. The level stays whatever becomes of it, so a failure is given back.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <param name="registration">What the scripts get, or <see langword="null"/> when they are left alone.</param>
+	/// <returns>What became of the scripts.</returns>
+	public static async Task<ScriptStepResult> RegisterAsync(ProjectSessionViewModel session, ScriptRegistration? registration)
+	{
+		if (registration is null)
+			return ScriptStepResult.NotNeeded;
+
+		if (session.Studio is null)
+			return new ScriptStepResult(ScriptStepKind.NoStudio);
+
+		ScriptStepResult scripts = await ScriptStepResult.OfAsync(() => session.ScriptRequests.RegisterLevelAsync(registration, CancellationToken.None)).ConfigureAwait(true);
+
+		if (scripts.Failure is { } failure)
+			s_logger.Warn(failure, "The scripts of {0} did not take the level {1}.", session.Name, registration.LevelName);
+
+		return scripts is { Kind: ScriptStepKind.Done, ChangedNothing: false }
+			? scripts with { IsIncomplete = await IsIncompleteAsync(session, registration.LevelName).ConfigureAwait(true) }
+			: scripts;
+	}
+
+	/// <summary>
 	/// Adds the entry and the string of a level that has neither. A second entry would be a duplicate, which the engine reads twice.
 	/// </summary>
 	/// <param name="session">The project.</param>
@@ -60,7 +86,7 @@ public static class LevelScriptSteps
 
 		s_logger.Info("Added the script entry of the level {0} of {1}.", registration.LevelName, session.Name);
 
-		return new LevelScriptChange(LevelScriptChangeKind.Done) { Before = before };
+		return new LevelScriptChange(LevelScriptChangeKind.Done) { Before = before, IsIncomplete = await IsIncompleteAsync(session, registration.LevelName).ConfigureAwait(true) };
 	}
 
 	/// <summary>
@@ -88,6 +114,28 @@ public static class LevelScriptSteps
 
 		return new LevelScriptChange(LevelScriptChangeKind.Done) { Before = before };
 	}
+
+	// A studio adds what it finds a place for: a strings file without a free place, for one, gets no name. The scripts are changed already, so a studio that cannot say it only leaves a line in the log.
+	private static async Task<bool> IsIncompleteAsync(ProjectSessionViewModel session, string levelName)
+	{
+		try
+		{
+			LevelScriptStatus after = await ReadAsync(session, levelName).ConfigureAwait(true);
+
+			if (after.IsComplete)
+				return false;
+
+			s_logger.Warn("The scripts of {0} have only a part of the level {1}: entry {2}, name {3}.", session.Name, levelName, after.ScriptEntryDefined, after.StringDefined);
+
+			return true;
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			s_logger.Warn(exception, "The scripts of {0} could not be read after the level {1} was added.", session.Name, levelName);
+
+			return false;
+		}
+	}
 }
 
 /// <summary>
@@ -98,6 +146,9 @@ public sealed record LevelScriptChange(LevelScriptChangeKind Kind)
 {
 	/// <summary>Gets what the scripts held about the level before.</summary>
 	public LevelScriptStatus Before { get; init; } = new(ScriptEntryDefined: false, StringDefined: false);
+
+	/// <summary>Gets a value indicating whether the entry or the name of a level that was added is not in the scripts.</summary>
+	public bool IsIncomplete { get; init; }
 }
 
 /// <summary>

@@ -789,6 +789,9 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>Whether the scripts have a place for a new level.</summary>
 	public bool CanRegister { get; set; } = true;
 
+	/// <summary>What they say after a level was added to them.</summary>
+	public LevelScriptStatus RegisteredStatus { get; set; } = new(true, true);
+
 	/// <summary>Whether the scripts have the name of a level where it can be changed.</summary>
 	public bool CanRename { get; set; } = true;
 
@@ -820,7 +823,13 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	{
 		Calls.Add("register " + registration.LevelName);
 
-		return RegisterFailure is { } failure ? Task.FromException<bool>(failure) : Task.FromResult(CanRegister);
+		if (RegisterFailure is { } failure)
+			return Task.FromException<bool>(failure);
+
+		if (CanRegister)
+			Status = RegisteredStatus;
+
+		return Task.FromResult(CanRegister);
 	}
 
 	public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)

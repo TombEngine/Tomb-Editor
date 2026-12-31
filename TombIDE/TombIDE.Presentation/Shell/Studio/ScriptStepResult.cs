@@ -16,6 +16,9 @@ public sealed record ScriptStepResult(ScriptStepKind Kind, Exception? Failure = 
 	/// <summary>Gets a value indicating whether the studio took the request and found nothing in the scripts that it could change.</summary>
 	public bool ChangedNothing { get; init; }
 
+	/// <summary>Gets a value indicating whether the scripts took a new level only in part: its entry or its name is not there.</summary>
+	public bool IsIncomplete { get; init; }
+
 	/// <summary>
 	/// Runs a request to the scripts and gives a failure back instead of throwing it.
 	/// </summary>

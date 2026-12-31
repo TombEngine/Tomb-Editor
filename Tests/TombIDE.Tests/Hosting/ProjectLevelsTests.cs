@@ -544,6 +544,15 @@ public class ProjectLevelsTests
 
 		Assert.AreEqual((OutcomeKind.Done, new LevelScriptOutcome(true) { Kind = LevelScriptKind.Lua }), (added.Kind, added.Scripts));
 
+		_scripts.Status = new LevelScriptStatus(false, false);
+		_scripts.RegisteredStatus = new LevelScriptStatus(false, false);
+
+		LevelOutcome half = WpfTestHost.Await(levels.AddScriptEntryAsync(id, folder, new LevelScriptEntry()));
+
+		Assert.AreEqual((OutcomeKind.Done, true), (half.Kind, half.Scripts!.IsChanged));
+		StringAssert.Contains(half.Warnings.Single(), "ScriptIncomplete");
+		Assert.AreEqual(half.Warnings[0], half.Scripts.Reason);
+
 		_scripts.CanRegister = false;
 		Check("ScriptNoPlace", RefusalKind.NotPossible, levels.AddScriptEntryAsync(id, folder, new LevelScriptEntry()));
 		_scripts.CanRegister = true;
@@ -553,7 +562,11 @@ public class ProjectLevelsTests
 		Check("ScriptNotRemovable", RefusalKind.NotPossible, levels.RemoveScriptEntryAsync(id, "Salt Cellar"));
 
 		_scripts.RemovalStatus = new LevelScriptStatus(false, true);
-		StringAssert.Contains(WpfTestHost.Await(levels.RemoveScriptEntryAsync(id, "Salt Cellar")).Warnings.Single(), "ScriptLeft");
+
+		LevelOutcome left = WpfTestHost.Await(levels.RemoveScriptEntryAsync(id, "Salt Cellar"));
+
+		StringAssert.Contains(left.Warnings.Single(), "ScriptLeft");
+		Assert.AreEqual((true, left.Warnings[0]), (left.Scripts!.IsChanged, left.Scripts.Reason));
 
 		_scripts.Status = new LevelScriptStatus(true, false);
 		Check("ScriptIncomplete", RefusalKind.NotPossible, levels.AddScriptEntryAsync(id, folder, new LevelScriptEntry()));

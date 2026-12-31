@@ -221,7 +221,7 @@ public class LevelFormPagesTests
 
 		await page.CreateCommand.ExecuteAsync(null);
 
-		CollectionAssert.AreEqual(new[] { "register Root Cellars" }, _scripts.Calls);
+		CollectionAssert.AreEqual(new[] { "register Root Cellars", "status Root Cellars" }, _scripts.Calls);
 	}
 
 	[TestMethod]
@@ -254,6 +254,22 @@ public class LevelFormPagesTests
 		Assert.AreEqual("Root Cellars", session.Session.Project.Document.Levels[^1].Name);
 		Assert.AreEqual(1, _parts.Prompts.Errors.Count);
 		StringAssert.StartsWith(_parts.Prompts.Errors[0], "TombIDE.Shell.LevelManager.Script.RegisterFailed(Root Cellars");
+	}
+
+	[TestMethod]
+	[DataRow(true, "ScriptIncomplete(Root Cellars")]
+	[DataRow(false, "ScriptNoPlace(Root Cellars")]
+	public async Task ALevelThatTheScriptsTakeOnlyInPart_OrNotAtAll_IsThereAndTheUserIsTold(bool canRegister, string message)
+	{
+		(ProjectSessionViewModel session, _, NewLevelPageViewModel page) = await OpenNewLevelAsync();
+
+		_scripts.CanRegister = canRegister;
+		_scripts.RegisteredStatus = new LevelScriptStatus(true, false);
+		page.LevelName = "Root Cellars";
+		await page.CreateCommand.ExecuteAsync(null);
+
+		Assert.AreEqual("Root Cellars", session.Session.Project.Document.Levels[^1].Name);
+		StringAssert.Contains(_parts.Prompts.Errors.Single(), message);
 	}
 
 	[TestMethod]

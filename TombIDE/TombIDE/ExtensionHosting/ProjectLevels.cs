@@ -175,7 +175,8 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 				outcome = Refuse(RefusalKind.Failed, text.Format(Texts + "ScriptsFailed", exception.Message));
 			}
 
-			return outcome with { Scripts = DescribeOutcome(session, outcome.Reason, outcome.Kind == OutcomeKind.Done) };
+			// The scripts are all that was changed, so a warning is about them.
+			return outcome with { Scripts = DescribeOutcome(session, outcome.Reason ?? outcome.Warnings.FirstOrDefault(), outcome.Kind == OutcomeKind.Done) };
 		}
 	}
 
@@ -379,10 +380,10 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 		return change.Kind switch
 		{
-			LevelScriptChangeKind.Done => await AnswerAsync(level).ConfigureAwait(true),
+			LevelScriptChangeKind.Done => await AnswerAsync(level, change.IsIncomplete ? [text.Format(Texts + "ScriptIncomplete", level.Name)] : []).ConfigureAwait(true),
 			LevelScriptChangeKind.NoStudio => Refuse(FindNoStudio(session), level),
 			LevelScriptChangeKind.NoPlace => Refuse(new ProjectRefusal(RefusalKind.NotPossible, text.Format(Texts + "ScriptNoPlace", level.Name)), level),
-			_ => LevelRenamePlanner.HasAllEntries(session.Session.Project.Engine, change.Before)
+			_ => change.Before.IsComplete
 				? new LevelOutcome(OutcomeKind.Unchanged) { Level = ProjectCopies.Copy(level) }
 				: Refuse(new ProjectRefusal(RefusalKind.NotPossible, text.Format(Texts + "ScriptIncomplete", level.Name)), level)
 		};
@@ -521,7 +522,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		ScriptStepKind.Failed => DescribeOutcome(session, text.Format(Texts + "ScriptsFailed", scripts.Failure?.Message ?? string.Empty)),
 		_ => scripts.ChangedNothing
 			? DescribeOutcome(session, text.Format(Texts + "ScriptNoPlace", levelName))
-			: DescribeOutcome(session, reason: null, isChanged: true)
+			: DescribeOutcome(session, scripts.IsIncomplete ? text.Format(Texts + "ScriptIncomplete", levelName) : null, isChanged: true)
 	};
 
 	private static LevelScriptOutcome DescribeOutcome(ProjectSessionViewModel session, string? reason, bool isChanged = false)

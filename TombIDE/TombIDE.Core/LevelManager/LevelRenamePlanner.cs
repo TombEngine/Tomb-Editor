@@ -11,7 +11,11 @@ namespace TombIDE.Core.LevelManager;
 /// </summary>
 /// <param name="ScriptEntryDefined">Whether the main script has an entry for the level.</param>
 /// <param name="StringDefined">Whether the language file has the name of the level.</param>
-public sealed record LevelScriptStatus(bool ScriptEntryDefined, bool StringDefined);
+public sealed record LevelScriptStatus(bool ScriptEntryDefined, bool StringDefined)
+{
+	/// <summary>Gets a value indicating whether the level has both, as the engine needs them. An engine that keeps no names apart from the entries has them together.</summary>
+	public bool IsComplete => ScriptEntryDefined && StringDefined;
+}
 
 /// <summary>
 /// What the Rename Level page offers and has switched on, for the name that is typed.
