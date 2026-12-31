@@ -45,7 +45,10 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 		if (refusal is not null)
 			return Refuse(refusal, session);
 
-		if (rename.RenamesFolder && session.HasUnsavedWork)
+		// Nobody is asked when the folder has the name already.
+		bool movesFolder = rename.RenamesFolder && session.WouldMoveFolder(rename.Name);
+
+		if (movesFolder && session.HasUnsavedWork)
 		{
 			if (opening.BringToFront(session) is { } hidden)
 				return Refuse(hidden, session);
@@ -67,7 +70,7 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Rename.Project.Title"]);
 
 		// The rename asks about the unsaved text before it moves the folder.
-		using IDisposable? question = rename.RenamesFolder && session.HasUnsavedWork ? opening.BeginQuestion() : null;
+		using IDisposable? question = movesFolder && session.HasUnsavedWork ? opening.BeginQuestion() : null;
 
 		try
 		{

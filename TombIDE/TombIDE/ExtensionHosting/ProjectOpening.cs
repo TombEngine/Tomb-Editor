@@ -95,7 +95,8 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 		{
 			using IDisposable? question = session.HasUnsavedWork || session.HasUnsavedPageWork ? BeginQuestion() : null;
 
-			return await shell.CloseSessionAsync(session).ConfigureAwait(true)
+			// The question ends with the answer, and not when the script editor has stopped.
+			return await shell.CloseSessionAsync(session, () => question?.Dispose()).ConfigureAwait(true)
 				? new ProjectOutcome(OutcomeKind.Done)
 				: Refuse(RefusalKind.Declined, text.Format("TombIDE.Shell.Extensions.KeptOpen", session.Name), session);
 		}
