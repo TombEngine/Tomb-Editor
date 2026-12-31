@@ -234,6 +234,27 @@ public class LevelRenameTests
 	}
 
 	[TestMethod]
+	public async Task ALevelThatTheScriptsCannotRename_HasTheNewName_AndTheUserIsTold()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_scripts.Status = new LevelScriptStatus(true, true);
+		_scripts.CanRename = false;
+		page.List.SelectedRow = Row(page, "Moss Garden");
+		_parts.Dialogs.LevelRenameAnswer = dialog =>
+		{
+			dialog.Name = "Moss Terrace";
+
+			return true;
+		};
+
+		await page.List.RenameCommand.ExecuteAsync(null);
+
+		Assert.AreEqual("Moss Terrace", page.List.SelectedRow?.Name);
+		StringAssert.Contains(_parts.Prompts.Errors.Single(), "ScriptNoPlace(Moss Garden");
+	}
+
+	[TestMethod]
 	public async Task RenamingRenamesTheFolderAndTheProjectEntryAndSelectsTheLevel()
 	{
 		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();

@@ -83,6 +83,40 @@ public class LevelScriptEntryTests
 		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(levels.RemoveScriptEntryAsync(id, "New Mill")).Kind);
 	});
 
+	// The strings table of the preset has the name too, for no level.
+	[TestMethod]
+	[Timeout(180000)]
+	public void ANameThatTheStringsHaveAlreadyIsNoReasonForAWarning() => WpfTestHost.Run(() =>
+	{
+		IProjectLevels levels = Open(EngineIds.Ten, folder => Extract("TEN.zip", "Engine/Scripts/", (Find(folder, "Gameflow.lua"), "Gameflow.lua"), (Find(folder, "Strings.lua"), "Strings.lua")), out ProjectId id);
+		LevelOutcome made = WpfTestHost.Await(levels.CreateAsync(id, new NewLevel("Test Level") { ScriptEntry = new LevelScriptEntry() }));
+
+		Assert.AreEqual((OutcomeKind.Done, true, null, 0), (made.Kind, made.Scripts!.IsChanged, made.Scripts.Reason, made.Warnings.Count), made.Scripts.Reason ?? made.Reason);
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void RemovingTheOldNameOfARenamedLevelLeavesIt() => WpfTestHost.Run(() =>
+	{
+		IProjectLevels levels = Open(EngineIds.Tr1x, folder => Fill(EngineIds.Tr1x, folder), out ProjectId id);
+		LevelOutcome caves = WpfTestHost.Await(levels.CreateAsync(id, new NewLevel("Caves") { ScriptEntry = new LevelScriptEntry() }));
+
+		_ = WpfTestHost.Await(levels.RenameAsync(id, caves.Level!.Folder, new LevelRename("Dungeon")));
+		_ = WpfTestHost.Await(levels.CreateAsync(id, new NewLevel("Caves")));
+
+		Assert.IsFalse(WpfTestHost.Await(levels.ReadScriptEntryAsync(id, "Caves"))!.HasEntry);
+		Assert.AreEqual(OutcomeKind.Unchanged, WpfTestHost.Await(levels.RemoveScriptEntryAsync(id, "Caves")).Kind);
+		Assert.IsTrue(WpfTestHost.Await(levels.ReadScriptEntryAsync(id, "Dungeon"))!.HasEntry);
+	});
+
+	private static void Extract(string preset, string folder, params (string Target, string Name)[] files)
+	{
+		using ZipArchive archive = ZipFile.OpenRead(Path.Combine(RepositoryLocator.FindRoot(), "TombIDE", "TombIDE", "TIDE", "Templates", "Presets", preset));
+
+		foreach ((string target, string name) in files)
+			archive.GetEntry(folder + name)!.ExtractToFile(target, overwrite: true);
+	}
+
 	private static void Fill(string engine, string folder)
 	{
 		switch (engine)
@@ -97,12 +131,7 @@ public class LevelScriptEntryTests
 
 			case EngineIds.Tr1x:
 				string flow = Find(folder, "*gameflow.json5");
-				using (ZipArchive preset = ZipFile.OpenRead(Path.Combine(RepositoryLocator.FindRoot(), "TombIDE", "TombIDE", "TIDE", "Templates", "Presets", "TR1.zip")))
-				{
-					preset.GetEntry("Engine/cfg/tr1/gameflow.json5")!.ExtractToFile(flow, overwrite: true);
-					preset.GetEntry("Engine/cfg/tr1/strings.json5")!.ExtractToFile(Path.Combine(Path.GetDirectoryName(flow)!, "strings.json5"), overwrite: true);
-				}
-
+				Extract("TR1.zip", "Engine/cfg/tr1/", (flow, "gameflow.json5"), (Path.Combine(Path.GetDirectoryName(flow)!, "strings.json5"), "strings.json5"));
 				break;
 		}
 	}

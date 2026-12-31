@@ -25,7 +25,7 @@ namespace TombLib.Scripting.Engines.Integration;
 /// <c>Gameflow.lua</c>, the language entry inserted into the strings table of <c>Strings.lua</c> (the table that <c>TEN.Flow.SetStrings</c> names),
 /// and <c>Levels\&lt;name&gt;.lua</c> with the level function stubs, created in the same edit when it does not exist and its name is a file name
 /// below the script folder (a data file name with a path in it creates no file: generated files stay inside the script root). The three changes are
-/// one <see cref="WorkspaceEdit"/>, so they are one undo step. Rename changes the quoted old name in <c>Strings.lua</c> only. Removal takes the
+/// one <see cref="WorkspaceEdit"/>, so they are one undo step. Rename changes the name of the level in <c>Strings.lua</c> only. Removal takes the
 /// statements of the level and its language entry out; the Lua file of the level stays, because the user has written it by then. The status asks the Lua
 /// library whether the level has its language entry and its <c>TEN.Flow.AddLevel</c> registration, and whether the name is a string of the strings
 /// file.
@@ -99,14 +99,8 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 		if (await _snapshots.GetSnapshotAsync(LanguageFile, cancellationToken).ConfigureAwait(false) is not { } language)
 			return new WorkspaceEdit([]);
 
-		string oldQuoted = Quote(oldName);
-
-		TextEdit? edit = SnapshotEdits.ReplaceFirstMatchingLine(language, lineText =>
-		{
-			int index = lineText.IndexOf(oldQuoted, StringComparison.Ordinal);
-
-			return index < 0 ? null : lineText[..index] + Quote(newName) + lineText[(index + oldQuoted.Length)..];
-		});
+		ITextSnapshot? script = await _snapshots.GetSnapshotAsync(ScriptFile, cancellationToken).ConfigureAwait(false);
+		TextEdit? edit = _levelService.RenameLevel(script, language, oldName, newName);
 
 		return SnapshotEdits.ToWorkspaceEdit(DocumentUri.FromLocalPath(LanguageFile), edit) ?? new WorkspaceEdit([]);
 	}
