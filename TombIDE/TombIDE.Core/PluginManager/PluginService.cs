@@ -98,6 +98,9 @@ public sealed class PluginService : IPluginService
 			var copying = progress is null ? null : new ImmediateProgress<double>(fraction => progress.Report(new PluginProgress(PluginStep.Copying, ProgressMath.Scale(0.1, 0.8, fraction))));
 			string dllFileName = await _installer.StageAsync(source, layout, staging, copying, cancellationToken).ConfigureAwait(false);
 
+			if (source.ExpectedLibrary is { } expected && !string.Equals(dllFileName, expected, StringComparison.OrdinalIgnoreCase))
+				throw new PluginException(PluginProblem.SourceChanged, source.Path, "The source " + source.Path + " has the library " + dllFileName + " and not " + expected + ".");
+
 			// The staging is the long part: the project is asked for again, so that a rename that ran meanwhile (the folder of the plugins moved with it) is followed.
 			Project project = currentProject();
 			(string pluginsFolder, _) = Require(project);
@@ -236,6 +239,14 @@ public sealed class PluginService : IPluginService
 		}
 		catch (PluginException exception) when (exception.Problem == PluginProblem.DeployFailed)
 		{
+			result = null;
+
+			return exception.Message;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The plugins are changed already, so a folder that cannot be read again is a warning too.
+			s_logger.Error(exception, "The plugins in \"" + pluginsFolder + "\" could not be deployed.");
 			result = null;
 
 			return exception.Message;

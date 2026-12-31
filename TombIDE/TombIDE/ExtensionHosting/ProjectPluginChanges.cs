@@ -61,7 +61,7 @@ internal sealed class ProjectPluginChanges(
 	/// <inheritdoc/>
 	public Task<PluginOutcome> CheckInstallAsync(ProjectId project, string source, CancellationToken cancellationToken = default)
 	{
-		RequireFullPath(source, nameof(source));
+		string path = GetFullPath(source, nameof(source));
 
 		return dispatcher.RunAsync(CheckAsync, cancellationToken);
 
@@ -72,7 +72,7 @@ internal sealed class ProjectPluginChanges(
 
 			return await TryAsync(async () =>
 			{
-				Candidate found = await FindCandidateAsync(session, source, cancellationToken).ConfigureAwait(true);
+				Candidate found = await FindCandidateAsync(session, path, cancellationToken).ConfigureAwait(true);
 
 				return Answer(OutcomeKind.Done, found.ScriptName, found.Installed);
 			}).ConfigureAwait(true);
@@ -82,24 +82,22 @@ internal sealed class ProjectPluginChanges(
 	/// <inheritdoc/>
 	public Task<PluginOutcome> InstallAsync(ProjectId project, string source, CancellationToken cancellationToken = default)
 	{
-		RequireFullPath(source, nameof(source));
+		string path = GetFullPath(source, nameof(source));
 
-		return dispatcher.RunAsync(() => ChangeAsync(project, session => InstallAsync(session, source, cancellationToken), cancellationToken), cancellationToken);
+		return dispatcher.RunAsync(() => ChangeAsync(project, session => InstallAsync(session, path, cancellationToken), cancellationToken), cancellationToken);
 	}
 
 	/// <inheritdoc/>
 	public Task<PluginOutcome> RemoveAsync(ProjectId project, string folder, CancellationToken cancellationToken = default)
 	{
-		RequireFullPath(folder, nameof(folder));
+		string path = GetFullPath(folder, nameof(folder));
 
-		return dispatcher.RunAsync(() => ChangeAsync(project, session => RemoveAsync(session, folder, cancellationToken), cancellationToken), cancellationToken);
+		return dispatcher.RunAsync(() => ChangeAsync(project, session => RemoveAsync(session, path, cancellationToken), cancellationToken), cancellationToken);
 	}
 
-	private static void RequireFullPath(string path, string argument)
-	{
-		if (!Path.IsPathFullyQualified(path))
-			throw new ArgumentException("The path " + path + " is not a full path.", argument);
-	}
+	// The user reads the path in the question, so it is the real one, without "..".
+	private static string GetFullPath(string path, string argument)
+		=> Path.IsPathFullyQualified(path) ? Path.GetFullPath(path) : throw new ArgumentException("The path " + path + " is not a full path.", argument);
 
 	private async Task<PluginOutcome> ChangeAsync(ProjectId project, Func<ProjectSessionViewModel, Task<PluginOutcome>> change, CancellationToken cancellationToken)
 	{
@@ -115,22 +113,18 @@ internal sealed class ProjectPluginChanges(
 		Candidate candidate = await FindCandidateAsync(session, source, cancellationToken).ConfigureAwait(true);
 		PluginInfo? before = candidate.Installed;
 
-		if (await FindRefusalAsync(session, cancellationToken).ConfigureAwait(true) is { } refusal)
+		if ((await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) ?? FindRefusal(session)) is { } refusal)
 			return Refuse(refusal, candidate.ScriptName, before);
 
 		string question = text.Format(Texts + "Install", extension.Name, candidate.ScriptName, session.Name)
 			+ "\n\n" + source
-			+ (before is null ? string.Empty : "\n\n" + text.Format(Texts + "Replaces", before.Name))
+			+ (candidate.ReplacesFolder ? "\n\n" + (before is null ? text.Format(Texts + "ReplacesFolder", candidate.Folder) : text.Format(Texts + "Replaces", before.Name)) : string.Empty)
 			+ "\n\n" + text[Texts + "Trust"];
 
 		if (!await prompts.ConfirmAsync(text[Texts + "InstallTitle"], question, text[Texts + "InstallButton"], text[PageTexts + "Remove.Cancel"]).ConfigureAwait(true))
 			return Refuse(new ProjectRefusal(RefusalKind.Declined, text.Format(Texts + "NotInstalled", candidate.ScriptName)), candidate.ScriptName, before);
 
-		// The user agreed to the plugin that the question named.
-		if ((await FindCandidateAsync(session, source, cancellationToken).ConfigureAwait(true)).ScriptName != candidate.ScriptName)
-			return Refuse(new ProjectRefusal(RefusalKind.Changed, text.Format(Texts + "SourceChanged", source)), candidate.ScriptName, before);
-
-		if (await FindRefusalAsync(session, cancellationToken).ConfigureAwait(true) is { } later)
+		if ((await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) ?? FindRefusal(session)) is { } later)
 			return Refuse(later, candidate.ScriptName, before);
 
 		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Modes.Plugins.Title"]);
@@ -144,12 +138,12 @@ internal sealed class ProjectPluginChanges(
 		{
 			ProjectRefusal failure = Describe(exception);
 
-			// The files of an older version are replaced one by one, and another try finishes the update.
-			if (before is not null && exception is PluginException { Problem: PluginProblem.InstallFailed or PluginProblem.FileBlocked, Detail: { } place } && FolderPaths.IsSame(place, before.FolderPath))
+			// The files of a folder that was there are replaced one by one, and another try finishes the work. A new folder is taken away again.
+			if (candidate.ReplacesFolder && exception is PluginException { Problem: PluginProblem.InstallFailed or PluginProblem.FileBlocked, Detail: { } place } && FolderPaths.IsSame(place, candidate.Folder))
 			{
-				failure = failure with { Reason = failure.Reason + " " + text.Format(Texts + "LeftPartly", before.Name) };
+				failure = failure with { Reason = failure.Reason + " " + text.Format(Texts + "LeftPartly", before?.Name ?? candidate.ScriptName) };
 
-				await PluginSteps.FollowAsync(session, before.FolderPath, CancellationToken.None).ConfigureAwait(true);
+				await PluginSteps.FollowAsync(session, candidate.Folder, CancellationToken.None).ConfigureAwait(true);
 			}
 
 			return Refuse(failure, candidate.ScriptName, before);
@@ -195,10 +189,10 @@ internal sealed class ProjectPluginChanges(
 		if (await FindInstalledAsync(session, folder, cancellationToken).ConfigureAwait(true) is not { } plugin)
 			return Refuse(new ProjectRefusal(RefusalKind.NotPossible, text.Format(Texts + "NoSuchPlugin", folder)));
 
-		if (await FindRefusalAsync(session, cancellationToken).ConfigureAwait(true) is { } refusal)
+		if ((await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) ?? FindRefusal(session)) is { } refusal)
 			return Refuse(refusal, plugin.ScriptName, plugin);
 
-		string question = text.Format(Texts + "Remove", extension.Name, session.Name) + "\n\n" + text.Format(PageTexts + "Remove.Message", plugin.Name);
+		string question = text.Format(Texts + "Remove", extension.Name, session.Name) + "\n\n" + text.Format(PageTexts + "Remove.Message", plugin.Name) + "\n\n" + plugin.FolderPath;
 
 		if (!await prompts.ConfirmAsync(text[PageTexts + "Remove.Title"], question, text[PageTexts + "Remove.ConfirmButton"], text[PageTexts + "Remove.Cancel"]).ConfigureAwait(true))
 			return Refuse(new ProjectRefusal(RefusalKind.Declined, text.Format(Texts + "NotRemoved", plugin.Name)), plugin.ScriptName, plugin);
@@ -207,7 +201,7 @@ internal sealed class ProjectPluginChanges(
 		if (await FindInstalledAsync(session, folder, cancellationToken).ConfigureAwait(true) is not { } current || current.ScriptName != plugin.ScriptName)
 			return Refuse(new ProjectRefusal(RefusalKind.NotPossible, text.Format(Texts + "NoSuchPlugin", folder)));
 
-		if (await FindRefusalAsync(session, cancellationToken).ConfigureAwait(true) is { } later)
+		if ((await FindGameRefusalAsync(session, cancellationToken).ConfigureAwait(true) ?? FindRefusal(session)) is { } later)
 			return Refuse(later, plugin.ScriptName, plugin);
 
 		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Modes.Plugins.Title"]);
@@ -224,7 +218,7 @@ internal sealed class ProjectPluginChanges(
 			ProjectRefusal failure = Describe(exception);
 
 			// The library leaves the engine folder first, and the game needs it as long as the plugin stays.
-			if (wasInEngine && !File.Exists(library) && await PutBackAsync(session).ConfigureAwait(true) is { } left)
+			if (wasInEngine && !File.Exists(library) && await PutBackAsync(session, library).ConfigureAwait(true) is { } left)
 				failure = failure with { Reason = failure.Reason + " " + left };
 
 			await PluginSteps.FollowAsync(session, plugin.FolderPath, CancellationToken.None).ConfigureAwait(true);
@@ -242,7 +236,8 @@ internal sealed class ProjectPluginChanges(
 		};
 	}
 
-	private async Task<string?> PutBackAsync(ProjectSessionViewModel session)
+	// Tells what is missing afterwards. All plugins are deployed again, and what fails can be another part of that.
+	private async Task<string?> PutBackAsync(ProjectSessionViewModel session, string library)
 	{
 		try
 		{
@@ -252,13 +247,13 @@ internal sealed class ProjectPluginChanges(
 		}
 		catch (Exception exception) when (IsFailure(exception))
 		{
-			s_logger.Warn(exception, "The library of a plugin of {0} could not go back to the engine folder.", session.Name);
+			s_logger.Warn(exception, "The plugins of {0} could not be deployed again after a plugin was not removed.", session.Name);
 
-			return text.Format(Texts + "LeftUndeployed", _errors.Describe(exception));
+			return File.Exists(library) ? null : text.Format(Texts + "LeftUndeployed", _errors.Describe(exception));
 		}
 	}
 
-	// What the source has, and the plugin of the project that an install would replace: an install goes into the folder that has the name of the library.
+	// What the source has, and what an install would replace: it goes into the folder that has the name of the library, over what is there, also when that is no plugin.
 	private async Task<Candidate> FindCandidateAsync(ProjectSessionViewModel session, string path, CancellationToken cancellationToken)
 	{
 		Project project = session.Session.Project;
@@ -266,9 +261,13 @@ internal sealed class ProjectPluginChanges(
 		// The source can be on a slow drive.
 		bool isFolder = await Task.Run(() => Directory.Exists(path), cancellationToken).ConfigureAwait(true);
 		var source = new PluginSource(path, isFolder ? PluginSourceKind.Folder : PluginSourceKind.Archive);
-		string scriptName = Path.GetFileNameWithoutExtension(await plugins.FindLibraryAsync(project, source, cancellationToken).ConfigureAwait(true));
+		string library = await plugins.FindLibraryAsync(project, source, cancellationToken).ConfigureAwait(true);
+		string scriptName = Path.GetFileNameWithoutExtension(library);
+		string folder = Path.Combine(project.PluginsDirectory ?? string.Empty, scriptName);
+		PluginInfo? installed = await FindInstalledAsync(session, folder, cancellationToken).ConfigureAwait(true);
+		bool replacesFolder = installed is not null || await Task.Run(() => Directory.Exists(folder), cancellationToken).ConfigureAwait(true);
 
-		return new Candidate(source, scriptName, await FindInstalledAsync(session, Path.Combine(project.PluginsDirectory ?? string.Empty, scriptName), cancellationToken).ConfigureAwait(true));
+		return new Candidate(source with { ExpectedLibrary = library }, scriptName, folder, replacesFolder, installed);
 	}
 
 	private async Task<PluginInfo?> FindInstalledAsync(ProjectSessionViewModel session, string folder, CancellationToken cancellationToken)
@@ -278,16 +277,20 @@ internal sealed class ProjectPluginChanges(
 		return installed.FirstOrDefault(plugin => FolderPaths.IsSame(plugin.FolderPath, folder));
 	}
 
-	// The game holds the libraries, and the user sees the project that a question is about. It is asked again after the question; nothing may be awaited between it and the change.
-	private async Task<ProjectRefusal?> FindRefusalAsync(ProjectSessionViewModel session, CancellationToken cancellationToken)
+	// The game holds the libraries.
+	private async Task<ProjectRefusal?> FindGameRefusalAsync(ProjectSessionViewModel session, CancellationToken cancellationToken)
 	{
 		string root = session.Session.Project.Root;
 
-		if (await Task.Run(() => probe.FindRunning(root).Count > 0, cancellationToken).ConfigureAwait(true))
-			return new ProjectRefusal(RefusalKind.Busy, text.Format("TombIDE.Shell.Extensions.GameRuns", session.Name));
-
-		return opening.FindChangeRefusal(session) ?? opening.BringToFront(session);
+		return await Task.Run(() => probe.FindRunning(root).Count > 0, cancellationToken).ConfigureAwait(true)
+			? new ProjectRefusal(RefusalKind.Busy, text.Format("TombIDE.Shell.Extensions.GameRuns", session.Name))
+			: null;
 	}
+
+	// The user sees the project that a question is about. This is the last look before the question and before the change: nothing may be awaited after it, also no method that ends with it,
+	// because another extension can ask or begin meanwhile.
+	private ProjectRefusal? FindRefusal(ProjectSessionViewModel session)
+		=> opening.FindChangeRefusal(session) ?? opening.BringToFront(session);
 
 	private async Task<PluginOutcome> TryAsync(Func<Task<PluginOutcome>> work)
 	{
@@ -308,9 +311,12 @@ internal sealed class ProjectPluginChanges(
 	{
 		s_logger.Warn(exception, "The plugins of a project could not be changed for the extension {0}.", extension.Id);
 
-		RefusalKind kind = exception is PluginException { Problem: PluginProblem.NotSupported or PluginProblem.NoLibrary or PluginProblem.SeveralLibraries or PluginProblem.UnsafeArchive }
-			? RefusalKind.NotPossible
-			: RefusalKind.Failed;
+		RefusalKind kind = (exception as PluginException)?.Problem switch
+		{
+			PluginProblem.NotSupported or PluginProblem.NoLibrary or PluginProblem.SeveralLibraries or PluginProblem.UnsafeArchive => RefusalKind.NotPossible,
+			PluginProblem.SourceChanged => RefusalKind.Changed,
+			_ => RefusalKind.Failed
+		};
 
 		return new ProjectRefusal(kind, _errors.Describe(exception));
 	}
@@ -321,5 +327,5 @@ internal sealed class ProjectPluginChanges(
 	private static PluginOutcome Answer(OutcomeKind kind, string? scriptName, PluginInfo? plugin)
 		=> new(kind) { ScriptName = scriptName, Plugin = plugin is null ? null : ProjectPluginLists.Copy(plugin) };
 
-	private sealed record Candidate(PluginSource Source, string ScriptName, PluginInfo? Installed);
+	private sealed record Candidate(PluginSource Source, string ScriptName, string Folder, bool ReplacesFolder, PluginInfo? Installed);
 }

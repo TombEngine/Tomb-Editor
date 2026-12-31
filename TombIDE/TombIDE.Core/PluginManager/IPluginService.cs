@@ -62,7 +62,7 @@ public interface IPluginService
 	/// <param name="progress">Receives the progress.</param>
 	/// <param name="cancellationToken">A token that cancels the install before the files are copied into the project; nothing is changed then.</param>
 	/// <returns>The plugin, the request to add it to the scripts, and a warning when it could not be deployed.</returns>
-	/// <exception cref="PluginException">The source is not a plugin, or its files cannot be written.</exception>
+	/// <exception cref="PluginException">The source is not a plugin or not the expected one (<see cref="PluginSource.ExpectedLibrary"/>), or its files cannot be written.</exception>
 	/// <exception cref="OperationCanceledException">The token was canceled before the files were copied into the project.</exception>
 	Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default);
 

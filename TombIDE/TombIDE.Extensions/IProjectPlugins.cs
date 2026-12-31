@@ -48,7 +48,8 @@ public interface IProjectPlugins
 	/// <param name="source">The full path of the zip file or the folder.</param>
 	/// <param name="cancellationToken">Cancels the work until the files go into the project.</param>
 	/// <returns>
-	/// The outcome, with the plugin as it is now. It is refused when the engine takes no plugins, when there is not one plugin in the source, while the game of the project runs, and when the user did not want it.
+	/// The outcome, with the plugin as it is now. It is refused when the engine takes no plugins, when there is not one plugin in the source, while the game of the project runs,
+	/// when the user did not want it, and when the source has another plugin by then than the question named.
 	/// </returns>
 	[Experimental(ExperimentalTypes.Projects)]
 	Task<PluginOutcome> InstallAsync(ProjectId project, string source, CancellationToken cancellationToken = default);

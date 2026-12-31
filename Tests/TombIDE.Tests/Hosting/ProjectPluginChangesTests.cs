@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
+using System.Windows.Interop;
+using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Extraction;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.PluginManager;
@@ -39,7 +41,7 @@ public class ProjectPluginChangesTests
 	public void Delete()
 		=> _parts.Dispose();
 
-	private ProjectPluginChanges CreatePlugins()
+	private ProjectPluginChanges CreatePlugins(IGameProcessProbe? probe = null)
 	{
 		var dispatcher = UiDispatcher.FromCurrent();
 		var opening = new ProjectOpening(_parts.Shell, _parts.Text);
@@ -47,13 +49,17 @@ public class ProjectPluginChangesTests
 		_lists = new ProjectPluginLists(_parts.Shell, opening, _parts.Plugins, new ExtensionNotices(new OpenProjectsTests.RecordedMessages(), dispatcher), _parts.Messenger, dispatcher);
 
 		return new ProjectPluginChanges(
-			new ExtensionManifest("P.Updates", "Plugin Updates", "1.0", "P", string.Empty, "P.dll"), _lists, opening, _parts.Plugins, _parts.Probe, _parts.Prompts, _parts.Text, dispatcher);
+			new ExtensionManifest("P.Updates", "Plugin Updates", "1.0", "P", string.Empty, "P.dll"), _lists, opening, _parts.Plugins, probe ?? _parts.Probe, _parts.Prompts, _parts.Text, dispatcher);
 	}
 
 	private ProjectId Open(string name, out ProjectSessionViewModel session, string engine = EngineIds.Trng)
 	{
 		session = WpfTestHost.Await(_parts.OpenAsync(name, engine));
 		WpfTestHost.Await(session.WhenStartedAsync());
+
+		// The page deploys the plugins and reads its list when it is made, which would come between the changes of a test.
+		if (session.GetPage(ShellPageIds.Plugins) is PluginManagerPageViewModel page)
+			WpfTestHost.Await(page.Loaded);
 
 		return new ProjectId(session.Session.Id);
 	}
@@ -66,6 +72,9 @@ public class ProjectPluginChangesTests
 
 	private PluginService CreateService(IFolderRecycler recycler)
 		=> new(new ToolkitArchiveExtractor(), recycler, new PluginServiceOptions(Path.Combine(_parts.Workspace.Root, "ide", "NGC"), Path.Combine(_parts.Workspace.Root, "ide", "TRNG Plugins")));
+
+	private static string FolderOf(ProjectSessionViewModel session, string plugin)
+		=> Path.Combine(session.Session.Project.PluginsDirectory!, plugin);
 
 	private static string InEngine(ProjectSessionViewModel session, string file)
 		=> Path.Combine(session.Session.Project.EngineRoot, file);
@@ -111,13 +120,13 @@ public class ProjectPluginChangesTests
 
 		_parts.Prompts.ConfirmAnswer = true;
 
-		PluginOutcome installed = WpfTestHost.Await(plugins.InstallAsync(id, source));
+		// The question has the path as it is, however the extension wrote it.
+		PluginOutcome installed = WpfTestHost.Await(plugins.InstallAsync(id, Path.Combine(Path.GetDirectoryName(source)!, "Moss", "..", Path.GetFileName(source))));
 
+		StringAssert.Contains(_parts.Prompts.Confirmations[^1], source);
 		Assert.AreEqual((OutcomeKind.Done, null, 0), (installed.Kind, installed.Reason, installed.Warnings.Count));
 		Assert.AreEqual(("plugin_lanterns", "Lantern Light Effects", folder, true), (installed.ScriptName, installed.Plugin!.Name, installed.Plugin.Folder, installed.Plugin.IsInEngineFolder));
 		Assert.AreEqual("one", File.ReadAllText(InEngine(session, "plugin_lanterns.dll")));
-
-		// The page can tell of its own first read at any time.
 		Assert.AreEqual(1, _scripts.Calls.Count(static call => call == "plugin plugin_lanterns"));
 		Assert.IsTrue(_scripts.Calls.LastIndexOf("plugins changed") > _scripts.Calls.IndexOf("plugin plugin_lanterns"), string.Join(", ", _scripts.Calls));
 		CollectionAssert.Contains(((PluginManagerPageViewModel)session.GetPage(ShellPageIds.Plugins)!).List.AllRows.Select(static row => row.Plugin?.ScriptName).ToArray(), "plugin_lanterns");
@@ -238,6 +247,137 @@ public class ProjectPluginChangesTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void TwoExtensionsAtOnceAskOneQuestion_AndTheSecondIsRefused() => WpfTestHost.Run(() =>
+	{
+		ProjectPluginChanges first = CreatePlugins();
+		ProjectPluginChanges second = CreatePlugins();
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+		string moss = MakeZip("moss", ("plugin_moss.dll", "moss"));
+		string fern = MakeZip("fern", ("plugin_fern.dll", "fern"));
+
+		AskBoth(plugins => plugins.InstallAsync(id, plugins == first ? moss : fern));
+
+		// The one that was refused can be made now.
+		Assert.AreEqual(1, Installed(first, id).Length);
+		_parts.Prompts.WhenAsked = null;
+		_ = WpfTestHost.Await(first.InstallAsync(id, moss));
+		_ = WpfTestHost.Await(first.InstallAsync(id, fern));
+
+		AskBoth(plugins => plugins.RemoveAsync(id, FolderOf(session, plugins == first ? "plugin_moss" : "plugin_fern")));
+		Assert.AreEqual(1, Installed(first, id).Length);
+
+		void AskBoth(Func<ProjectPluginChanges, Task<PluginOutcome>> change)
+		{
+			Task<PluginOutcome>[] changes = [];
+			int open = 0;
+			int most = 0;
+
+			// A message box is a window over the main one, which waits in a loop of its own. This one stays open until the other extension has its answer or has asked too.
+			_parts.Prompts.WhenAsked = () =>
+			{
+				most = Math.Max(most, ++open);
+				ComponentDispatcher.PushModal();
+
+				try
+				{
+					WpfTestHost.WaitUntil(() => most > 1 || changes.Any(static task => task.IsCompleted), "the other extension");
+				}
+				finally
+				{
+					ComponentDispatcher.PopModal();
+					open--;
+				}
+			};
+
+			changes = [change(first), change(second)];
+			WpfTestHost.WaitUntil(() => changes.All(static task => task.IsCompleted), "both");
+
+			Assert.AreEqual(1, most, "One question at a time.");
+			Assert.AreEqual(1, changes.Count(static task => task.Result.Kind == OutcomeKind.Done));
+
+			PluginOutcome refused = changes.Single(static task => task.Result.Kind == OutcomeKind.Refused).Result;
+
+			Assert.AreEqual(RefusalKind.Busy, refused.Refusal);
+			StringAssert.Contains(refused.Reason, "WindowOpen");
+		}
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void ASourceThatChangesAfterTheQuestionIsNotInstalled() => WpfTestHost.Run(() =>
+	{
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+		string source = MakeLanterns();
+
+		_ = WpfTestHost.Await(CreatePlugins().InstallAsync(id, MakeZip("other", ("plugin_other.dll", "mine"))));
+
+		// The games are looked for a second time directly before the install.
+		var probe = new HookedProbe(2, () => Zips.Write(source, [("plugin_other.dll", "swapped")]));
+
+		Check("SourceChanged", RefusalKind.Changed, CreatePlugins(probe).InstallAsync(id, source));
+		Assert.AreEqual("mine", File.ReadAllText(Path.Combine(FolderOf(session, "plugin_other"), "plugin_other.dll")));
+		CollectionAssert.AreEqual(new[] { "plugin_other" }, Installed(CreatePlugins(), id));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void AFolderWithoutItsLibraryIsNamedInTheQuestion_AndWhenItIsLeftHalfWay() => WpfTestHost.Run(() =>
+	{
+		ProjectPluginChanges plugins = CreatePlugins();
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+		string settings = Path.Combine(FolderOf(session, "plugin_lanterns"), "settings.txt");
+		string source = MakeZip("settings", ("plugin_lanterns.dll", "one"), ("settings.txt", "default"));
+
+		_ = Directory.CreateDirectory(FolderOf(session, "plugin_lanterns"));
+		File.WriteAllText(settings, "of the user");
+
+		_parts.Prompts.ConfirmAnswer = false;
+		Check("NotInstalled", RefusalKind.Declined, plugins.InstallAsync(id, source));
+		StringAssert.Contains(_parts.Prompts.Confirmations.Single(), "Plugins.ReplacesFolder(" + FolderOf(session, "plugin_lanterns") + ")");
+		Assert.AreEqual("of the user", File.ReadAllText(settings));
+
+		_parts.Prompts.ConfirmAnswer = true;
+		_scripts.Calls.Clear();
+
+		using (new FileStream(settings, FileMode.Open, FileAccess.Read, FileShare.None))
+			StringAssert.Contains(Check(string.Empty, RefusalKind.Failed, plugins.InstallAsync(id, source)).Reason, "LeftPartly(plugin_lanterns)");
+
+		CollectionAssert.Contains(_scripts.Calls, "plugins changed");
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void AChangeThatWasMadeIsDone_AlsoWhenTheListCannotBeReadAgain() => WpfTestHost.Run(() =>
+	{
+		ProjectPluginChanges plugins = CreatePlugins();
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+		string library = InEngine(session, "plugin_lanterns.dll");
+		bool isInstalled = true;
+		var recipient = new object();
+
+		// The message comes after the change and before the page reads its list again.
+		_parts.Messenger.Register<PluginsChangedMessage>(recipient, (_, _) =>
+		{
+			if (File.Exists(library) == isInstalled)
+				_parts.Plugins.ListFailure = new IOException("The network name is no longer available.");
+		});
+
+		PluginOutcome installed = WpfTestHost.Await(plugins.InstallAsync(id, MakeLanterns()));
+
+		Assert.IsNotNull(_parts.Plugins.ListFailure);
+		Assert.AreEqual((OutcomeKind.Done, "plugin_lanterns"), (installed.Kind, installed.Plugin?.ScriptName), installed.Reason);
+
+		isInstalled = false;
+		_parts.Plugins.ListFailure = null;
+
+		PluginOutcome removed = WpfTestHost.Await(plugins.RemoveAsync(id, installed.Plugin!.Folder));
+
+		Assert.IsNotNull(_parts.Plugins.ListFailure);
+		Assert.AreEqual(OutcomeKind.Done, removed.Kind, removed.Reason);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void WhatDidNotWorkAfterTheInstallIsAWarning_AndAFailureSaysWhatIsLeft() => WpfTestHost.Run(() =>
 	{
 		ProjectPluginChanges plugins = CreatePlugins();
@@ -278,6 +418,7 @@ public class ProjectPluginChangesTests
 		Assert.AreEqual(plugin, kept.Plugin);
 		StringAssert.Contains(_parts.Prompts.Confirmations[^1], "Plugins.Remove(Plugin Updates|" + session.Name + ")");
 		StringAssert.Contains(_parts.Prompts.Confirmations[^1], "PluginManager.Remove.Message(Lantern Light Effects)");
+		StringAssert.Contains(_parts.Prompts.Confirmations[^1], plugin.Folder, "Two plugins can have one name.");
 		Assert.IsTrue(File.Exists(library));
 
 		_parts.Prompts.ConfirmAnswer = true;
@@ -321,6 +462,40 @@ public class ProjectPluginChangesTests
 		StringAssert.Contains(Check("RemoveFailed", RefusalKind.Failed, plugins.RemoveAsync(id, folder)).Reason, "LeftUndeployed");
 		CollectionAssert.AreEqual(new[] { "plugin_lanterns" }, Installed(plugins, id));
 	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void ALibraryThatIsBackIsNotToldAsMissing_WhenTheRestOfTheDeployFails() => WpfTestHost.Run(() =>
+	{
+		ProjectPluginChanges plugins = CreatePlugins();
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+		string mnemonics = Path.Combine(_parts.Workspace.Root, "ide", "NGC");
+
+		_ = Directory.CreateDirectory(mnemonics);
+
+		string folder = WpfTestHost.Await(plugins.InstallAsync(id, MakeZip("script", ("plugin_lanterns.dll", "one"), ("plugin_lanterns.script", "script")))).Plugin!.Folder;
+
+		_parts.Plugins.Inner = CreateService(new FileOnlyRecycler());
+
+		using (new FileStream(Path.Combine(mnemonics, "plugin_lanterns.script"), FileMode.Open, FileAccess.Read, FileShare.None))
+			Assert.IsFalse(Check("RemoveFailed", RefusalKind.Failed, plugins.RemoveAsync(id, folder)).Reason!.Contains("LeftUndeployed", StringComparison.Ordinal));
+
+		Assert.AreEqual("one", File.ReadAllText(InEngine(session, "plugin_lanterns.dll")));
+	});
+
+	// Finds no game, and does something when it is asked for the given time.
+	private sealed class HookedProbe(int call, Action action) : IGameProcessProbe
+	{
+		private int _calls;
+
+		public IReadOnlyList<string> FindRunning(string folder)
+		{
+			if (++_calls == call)
+				action();
+
+			return [];
+		}
+	}
 
 	// A file in the folder of the plugin is in use.
 	private sealed class FileOnlyRecycler : IFolderRecycler

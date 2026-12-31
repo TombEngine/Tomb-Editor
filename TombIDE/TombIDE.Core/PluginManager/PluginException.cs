@@ -49,6 +49,9 @@ public enum PluginProblem
 	/// <summary>The zip file has an entry that would be written outside of the plugin folder, or a library whose name cannot be the name of that folder.</summary>
 	UnsafeArchive,
 
+	/// <summary>The source has another library than the one that was expected (<see cref="PluginSource.ExpectedLibrary"/>).</summary>
+	SourceChanged,
+
 	/// <summary>The files of the plugin cannot be written into the plugins folder.</summary>
 	InstallFailed,
 
