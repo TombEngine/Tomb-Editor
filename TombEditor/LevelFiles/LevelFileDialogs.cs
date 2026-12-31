@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
@@ -35,12 +36,14 @@ namespace TombEditor.LevelFiles;
 /// <param name="settings">Gives the options of the user.</param>
 /// <param name="recent">The recent files of the user, which a file that is gone leaves.</param>
 /// <param name="notifications">Shows messages to the user.</param>
+/// <param name="messenger">Tells the program that a level which was saved is about to be left.</param>
 internal sealed class LevelFileDialogs(
     LevelFileServices files,
     ICurrent<ILevelDocument> document,
     ISettings settings,
     IRecentLevelFiles recent,
-    INotificationService notifications)
+    INotificationService notifications,
+    IMessenger messenger)
 {
     private const string OpenCaption = "Open level";
 
@@ -61,7 +64,7 @@ internal sealed class LevelFileDialogs(
         return UserDialogs.Show(owner, "Your unsaved changes will be lost. Do you want to save?", caption, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) switch
         {
             MessageBoxOutcome.No => true,
-            MessageBoxOutcome.Yes => Save(owner, false).IsDone,
+            MessageBoxOutcome.Yes => SaveAndTell(owner),
             _ => false
         };
     }
@@ -273,6 +276,17 @@ internal sealed class LevelFileDialogs(
         CommandEnd end = Run(owner, "TombEngine level converter", false, true, (progress, cancellation) => converted = TombEngineConverter.Start(path, progress, cancellation));
 
         return end.IsDone && !string.IsNullOrEmpty(converted) ? Open(owner, converted) : end;
+    }
+
+    // The extensions hear of a save in a turn of its own, when another level would be open already.
+    private bool SaveAndTell(IWindowOwner? owner)
+    {
+        if (!Save(owner, false).IsDone)
+            return false;
+
+        messenger.Send<LevelLeavingMessage>();
+
+        return true;
     }
 
     // Tells the user what went wrong.

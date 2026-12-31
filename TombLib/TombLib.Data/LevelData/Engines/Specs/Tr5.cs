@@ -35,6 +35,7 @@ internal static class Tr5
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 14,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutside = true,
             HasLensFlareSwitch = true,
@@ -66,7 +67,8 @@ internal static class Tr5
         Lara = new()
         {
             CanCrawl = true,
-            StartsWithCrawling = true
+            StartsWithCrawling = true,
+            HasRopesAndPoles = true
         },
 
         Lights = new()
@@ -220,7 +222,10 @@ internal static class Tr5
             TargetTypes = [.. TriggerRules.ClassicTargetTypes.Where(static type => type != TriggerTargetType.Secret), TriggerTargetType.FlyByCamera],
             IgnoredTargetTypes = [TriggerTargetType.Secret],
             MaxFlipMap = null,
+            FlipOnNeedsCodeBits = false,
             FlipEffects = FlipEffectSet.AnyNumber,
+            // The airlock switch turns one with a puzzle hole that has the OCB 998 at the same place (PuzzleDone).
+            FlippingSlots = [274],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,

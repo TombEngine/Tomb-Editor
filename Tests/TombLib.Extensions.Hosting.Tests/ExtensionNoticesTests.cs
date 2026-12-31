@@ -148,6 +148,33 @@ public sealed class ExtensionNoticesTests
     }
 
     [TestMethod]
+    public void WhatIsToldBeforeItsTurn_IsNotToldAgain_AndWhatComesThenIs()
+    {
+        var dispatcher = new QueueingDispatcher();
+        var told = new List<string>();
+        NoticeQueue<string>? queue = null;
+
+        queue = new NoticeQueue<string>(dispatcher, (thing, _) =>
+        {
+            told.Add(thing);
+
+            if (thing == "b")
+                queue!.Add("after b");
+        });
+
+        queue.Add("b");
+        queue.Add("a");
+        queue.TellNow();
+        CollectionAssert.AreEqual(new[] { "a", "b" }, told);
+
+        queue.Add("c");
+        dispatcher.RunPosted();
+        dispatcher.RunPosted();
+        queue.TellNow();
+        CollectionAssert.AreEqual(new[] { "a", "b", "after b", "c" }, told);
+    }
+
+    [TestMethod]
     public void ANoticeIsToldApartFromTheWorkThatItComesFrom()
     {
         var step = new AsyncLocal<string?>();

@@ -35,6 +35,7 @@ internal static class Tr2
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 0,
+            FlipsAllRooms = static _ => true,
             MaxFlipGroupInRoomPanel = 0,
             HasSkyAndOutside = true,
             HasLensFlareSwitch = false,
@@ -66,7 +67,8 @@ internal static class Tr2
         Lara = new()
         {
             CanCrawl = false,
-            StartsWithCrawling = false
+            StartsWithCrawling = false,
+            HasRopesAndPoles = false
         },
 
         Lights = new()
@@ -213,7 +215,11 @@ internal static class Tr2
             Types = TriggerRules.ClassicTypes,
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
+            FlippingEffects = [13],
+            // The big bowl of the Ice Palace.
+            FlippingSlots = [71],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,

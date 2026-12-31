@@ -13,6 +13,7 @@ using TombEditor.Settings;
 using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.Texturing;
@@ -221,6 +222,20 @@ public sealed class OpenLevelTests
         Assert.AreEqual("Changed, Changed, Saved, Opened, Selected", rig.Heard);
         Assert.AreEqual(revision + 3, rig.Extension.Revision);
         Assert.AreEqual("TombEngine", rig.Extension.Read()!.Engine);
+    }
+
+    [TestMethod]
+    public void ALevelHasAFileName_WhenItWasReadFromThatFileOrSavedToIt()
+    {
+        using var rig = new Rig();
+        string file = typeof(OpenLevelTests).Assembly.Location;
+
+        // An import names the file beside the old one, which can hold another level.
+        rig.Level.Settings.LevelFilePath = file;
+        Assert.AreEqual((null, null), (rig.Extension.FileName, rig.Extension.Read()!.FileName));
+
+        rig.Level.KnownFile = DiskFileStamp.Read(file);
+        Assert.AreEqual((file, file), (rig.Extension.FileName, rig.Extension.Read()!.FileName));
     }
 
     [TestMethod]

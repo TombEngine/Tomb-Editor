@@ -40,7 +40,7 @@ public class DiagonalStepsCheckTests
         StringAssert.Contains(findings[0].Message.ToString(), expected);
         Assert.AreEqual(new VectorInt2(2, 2), findings[0].Sector);
         CollectionAssert.AreEqual(expected.Contains("(4, 4)") ? new[] { "2,2 floor", "3,3 ceiling", "4,4 floor" } : ["2,2 floor", "3,3 ceiling"],
-            findings[0].Places.Select(static place => $"{place.Sector.X},{place.Sector.Y} {place.Text}").ToArray());
+            findings[0].Places.Select(static place => $"{place.Sector?.X},{place.Sector?.Y} {place.Text}").ToArray());
     }
 
     [TestMethod]

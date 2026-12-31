@@ -4,9 +4,9 @@ using System.Windows.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
-using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Features.FindInFiles;
 using TombIDE.ScriptingStudio.Features.References;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
@@ -26,7 +26,7 @@ namespace ViewRender.StudioViews;
 /// <summary>
 /// The Scripting Studio composed the way the studio tests compose it (a real root, a project scope over a project on a scratch folder, the startup steps run), and the views of its panes
 /// and dialogs made from it. The views that the tool draws without these (the Find in Files pane, the Output, Problems and References panes, the Script Catalog, the string table
-/// editor, the Theme page of the options, the review of a change of an agent) need the view models and the services of a running studio. Nothing is shown: no window, no focus.
+/// editor, the Theme page of the options, the review of a proposed change) need the view models and the services of a running studio. Nothing is shown: no window, no focus.
 /// </summary>
 public sealed class StudioScenes : IDisposable
 {
@@ -36,8 +36,9 @@ public sealed class StudioScenes : IDisposable
 
     private static readonly string[] s_sceneNames =
     [
-        ViewsNamespace + "Agent.AgentChangeReviewWindow",
-        ViewsNamespace + "Agent.AgentChangeReviewWindow@no-description",
+        ViewsNamespace + "Features.ChangeReview.ChangeReviewWindow",
+        ViewsNamespace + "Features.ChangeReview.ChangeReviewWindow@no-description",
+        ViewsNamespace + "Features.ChangeReview.ChangeReviewWindow@save",
         ViewsNamespace + "Features.FindInFiles.FindInFilesView",
         ViewsNamespace + "Features.FindInFiles.FindInFilesView@open",
         ViewsNamespace + "Features.Output.OutputView",
@@ -138,8 +139,9 @@ public sealed class StudioScenes : IDisposable
     {
         FrameworkElement view = scene[(scene.StartsWith(ViewsNamespace, StringComparison.Ordinal) ? ViewsNamespace.Length : 0)..] switch
         {
-            "Agent.AgentChangeReviewWindow" => CreateReview(describe: true),
-            "Agent.AgentChangeReviewWindow@no-description" => CreateReview(describe: false),
+            "Features.ChangeReview.ChangeReviewWindow" => CreateReview(describe: true),
+            "Features.ChangeReview.ChangeReviewWindow@no-description" => CreateReview(describe: false),
+            "Features.ChangeReview.ChangeReviewWindow@save" => CreateReview(describe: true, offerToSave: true),
             "Features.FindInFiles.FindInFilesView" => CreateFind(open: false),
             "Features.FindInFiles.FindInFilesView@open" => CreateFind(open: true),
             "Features.Output.OutputView" => CreatePane(StudioPaneIds.Output),
@@ -261,20 +263,26 @@ public sealed class StudioScenes : IDisposable
         return view;
     }
 
-    // The change of an agent that two far apart edits make into two hunks of one document, with its description or without one.
-    private static DockPanel CreateReview(bool describe)
+    // A proposed change that two far apart edits make into two hunks of one document, with its description or without one.
+    private static DockPanel CreateReview(bool describe, bool offerToSave = false)
     {
         const string before = "line 1\r\nline 2\r\nline 3\r\nline 4\r\nline 5\r\nline 6\r\nline 7\r\nline 8\r\nline 9\r\nline 10\r\n";
         string after = before.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal).Replace("line 9\r\n", "NINE\r\nNINE AND A HALF\r\n", StringComparison.Ordinal);
-        var change = AgentDocumentChange.Create(
+        var change = DocumentChange.Create(
             DocumentUri.FromLocalPath(@"C:\ViewRender\Script\Notes.txt"),
             "Notes.txt",
             before,
             after,
             static (first, removed, added) => $"Line {first}: {removed} removed, {added} added");
-        var model = new AgentChangeModel(describe ? "Rename two lines and add one" : string.Empty, [change]);
+        var model = new ChangeReviewModel(
+            new ChangeReviewTexts("Review the change of a formatter", "This change was proposed by a formatter. Every changed line is listed below; choose the changes to apply.", "Described by a formatter as:"),
+            describe ? "Rename two lines and add one" : string.Empty,
+            [change])
+        {
+            OffersToSave = offerToSave
+        };
 
-        return HostOf(new AgentChangeReviewWindow(model, "Review"));
+        return HostOf(new ChangeReviewWindow(model));
     }
 
     // A window that is not shown has no visual tree, so what is drawn is its content in a panel of its size, with its background, its data and its resources (the templates of the rows).

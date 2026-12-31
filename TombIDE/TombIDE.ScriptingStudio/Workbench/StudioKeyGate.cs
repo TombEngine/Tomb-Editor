@@ -1,11 +1,13 @@
 using System.Windows;
 using System.Windows.Input;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.Workbench.Wpf.Input;
 
 namespace TombIDE.ScriptingStudio.Workbench;
 
 /// <summary>
-/// The rule of the studio that runs before its key bindings see a key: a control that uses Ctrl+PageUp and Ctrl+PageDown itself keeps them, and everywhere else they switch the tab.
+/// The rules of the studio that run before its key bindings see a key: the content of an extension keeps the keys that it types and edits with (<see cref="ExtensionContent.TakesKey"/>), and a control that uses Ctrl+PageUp and
+/// Ctrl+PageDown itself keeps them, while everywhere else they switch the tab.
 /// </summary>
 /// <remarks>
 /// A control claims the two keys with <see cref="SetKeepsPageKeys"/> on itself or on a parent, which its children inherit; the Script Catalog does, because the category box cycles
@@ -42,6 +44,9 @@ internal sealed class StudioKeyGate : IWorkbenchKeyGate
 	/// <inheritdoc/>
 	public KeyGateDecision Check(KeyEventArgs e)
 	{
+		if (ExtensionContent.TakesKey(e, Keyboard.FocusedElement as DependencyObject))
+			return KeyGateDecision.Ignore;
+
 		if (e.Key is not (Key.PageUp or Key.PageDown) || e.KeyboardDevice.Modifiers != ModifierKeys.Control)
 			return KeyGateDecision.Dispatch;
 

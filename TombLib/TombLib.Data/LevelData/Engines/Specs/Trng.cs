@@ -35,6 +35,7 @@ internal static class Trng
             HasCold = true,
             HasDamage = true,
             MaxFlipGroup = static _ => 14,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 14
         },
 
@@ -91,6 +92,7 @@ internal static class Trng
             TargetTypes = [.. Tr4.Spec.Triggers.TargetTypes, TriggerTargetType.ActionNg, TriggerTargetType.FmvNg, TriggerTargetType.TimerfieldNg],
             MaxFlipMap = null,
             FlipEffects = FlipEffectSet.Extended,
+            FlippingEffects = [124, 125, 126, 333, 334],
             HasPlugins = true,
             HasExtraValue = true,
             HasScriptText = true,

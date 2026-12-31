@@ -6,6 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(CodeAnalysisCSharpVersion)" />
     <PackageReference Include="Nickelony.Toolkit.QuickPick.Files" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Undo.Commands" Version="$(NickelonyVersion)" />
   </ItemGroup>
@@ -20,11 +21,13 @@
   <ItemGroup>
     <Compile Include="../Shared/AgentRelayClient.cs" Link="Shared/AgentRelayClient.cs" />
     <Compile Include="../Shared/AgentStatusChecks.cs" Link="Shared/AgentStatusChecks.cs" />
+    <Compile Include="../Shared/Characterization/Golden.cs" Link="Shared/Golden.cs" />
     <Compile Include="../Shared/ContrastReport.cs" Link="Shared/ContrastReport.cs" />
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />
     <Compile Include="../Shared/WindowPlacementKit.cs" Link="Shared/WindowPlacementKit.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
+    <Compile Include="../TombLib.Extensions.Hosting.Tests/PublicSurface.cs" Link="Shared/PublicSurface.cs" />
   </ItemGroup>
 
 </Project>

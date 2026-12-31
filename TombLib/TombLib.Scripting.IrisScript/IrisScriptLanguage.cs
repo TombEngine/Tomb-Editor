@@ -190,7 +190,7 @@ public sealed class IrisScriptLanguage : IScriptLanguage
 
 		var source = new NgScripterDiagnosticsSource(binding, options, _host.GetOpenBuffers, _host.Dispatcher, getOpenTexts: _host.GetOpenTexts);
 
-		return new IrisScriptFeatureSet(features with { DiagnosticsSource = source, WorkspaceDiagnostics = source }, indexService, semanticTokens, source);
+		return new IrisScriptFeatureSet(features with { DiagnosticsSource = source, WorkspaceDiagnostics = source, ProjectCheck = source }, indexService, semanticTokens, source);
 	}
 
 	/// <inheritdoc/>

@@ -40,6 +40,7 @@ public interface TombIDE.Extensions.IOpenProjects
     GameProject? Front { get; }
     event Func<FrontProjectNotice, Task> FrontChanged
     IReadOnlyList<GameProject> GetAll()
+    [Experimental] Task<ProjectDetails?> GetDetailsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<ProjectLevel>?> GetLevelsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<RecentProject>> GetRecentAsync(CancellationToken cancellationToken = default(CancellationToken))
@@ -97,9 +98,11 @@ public interface TombIDE.Extensions.IScriptEdits
     Task<ScriptEditOutcome> ApplyAsync(ScriptEdit edit, CancellationToken cancellationToken = default(CancellationToken))
     Task<ScriptEditOutcome> CheckAsync(ScriptEdit edit, CancellationToken cancellationToken = default(CancellationToken))
     Task<ScriptEditOutcome> DeleteAsync(ProjectId project, string fileName, CancellationToken cancellationToken = default(CancellationToken))
+    [Experimental] Task<ScriptReviewOutcome> ReviewAsync(ScriptReview review, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface TombIDE.Extensions.IScriptProblems
     event Func<ScriptEditorNotice, Task> Changed
+    [Experimental] Task<ScriptCheck?> CheckAsync(ProjectId project, IReadOnlyList<string> fileNames, TimeSpan limit, CancellationToken cancellationToken = default(CancellationToken))
     Task<ScriptProblems?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<ScriptProblems?> ReadAsync(ProjectId project, TimeSpan limit, CancellationToken cancellationToken = default(CancellationToken))
     bool Set(ProjectId project, IReadOnlyList<ScriptProblem> problems)
@@ -157,11 +160,19 @@ public abstract record TombIDE.Extensions.ProjectBuildOutcome
     public string? Reason { get; init; }
     public RefusalKind? Refusal { get; init; }
 
+[Experimental] public sealed record TombIDE.Extensions.ProjectDetails
+    public ProjectDetails()
+    public required string DefaultLanguage { get; init; }
+    public required IReadOnlyList<string> Languages { get; init; }
+    public string? Launcher { get; init; }
+    public string? MainScript { get; init; }
+
 public sealed record TombIDE.Extensions.ProjectEngineStatus
     public ProjectEngineStatus(EngineUpdate Update)
     public required string EngineName { get; init; }
     public string? Installed { get; init; }
     public string? Latest { get; init; }
+    public IReadOnlyList<string> ReplacedPaths { get; init; }
     public EngineUpdate Update { get; init; }
 
 public readonly struct TombIDE.Extensions.ProjectId : IEquatable<ProjectId>
@@ -262,6 +273,13 @@ public sealed record TombIDE.Extensions.ReplaceText : ScriptChange
     public TextRange Range { get; init; }
     public string Text { get; init; }
 
+[Experimental] public sealed record TombIDE.Extensions.ReviewedScript
+    public ReviewedScript(string FileName, int Applied, int LeftOut)
+    public int Applied { get; init; }
+    public string FileName { get; init; }
+    public bool IsSaved { get; init; }
+    public int LeftOut { get; init; }
+
 public sealed record TombIDE.Extensions.ScriptBuildNotice
     public ScriptBuildNotice(ProjectId Project, ScriptBuildOutcome Outcome)
     public bool IsAfterSave { get; init; }
@@ -276,9 +294,15 @@ public sealed record TombIDE.Extensions.ScriptBuildOutcome : ProjectBuildOutcome
 public abstract record TombIDE.Extensions.ScriptChange
     public string FileName { get; init; }
 
+[Experimental] public sealed record TombIDE.Extensions.ScriptCheck
+    public ScriptCheck(IReadOnlyList<ScriptProblem> Items)
+    public IReadOnlyList<ScriptProblem> Items { get; init; }
+    public IReadOnlyList<UncheckedScript> Unchecked { get; init; }
+
 public sealed record TombIDE.Extensions.ScriptEdit
     public ScriptEdit(ProjectId Project, string Title, IReadOnlyList<ScriptChange> Changes)
     public IReadOnlyList<ScriptChange> Changes { get; init; }
+    public bool LeavesUnsaved { get; init; }
     public ProjectId Project { get; init; }
     public string Title { get; init; }
 
@@ -322,6 +346,18 @@ public sealed record TombIDE.Extensions.ScriptProblems
     public IReadOnlyList<ScriptProblem> Items { get; init; }
     public IReadOnlyList<string> Unchecked { get; init; }
 
+[Experimental] public sealed record TombIDE.Extensions.ScriptReview
+    public ScriptReview(ProjectId Project, string Title, IReadOnlyList<ScriptChange> Changes)
+    public IReadOnlyList<ScriptChange> Changes { get; init; }
+    public bool OffersToSave { get; init; }
+    public ProjectId Project { get; init; }
+    public string Title { get; init; }
+
+[Experimental] public sealed record TombIDE.Extensions.ScriptReviewOutcome : Outcome
+    public ScriptReviewOutcome(OutcomeKind Kind)
+    public IReadOnlyList<ReviewedScript> Files { get; init; }
+    public int? RefusedChange { get; init; }
+
 public sealed record TombIDE.Extensions.ScriptText
     public ScriptText(ScriptFile File, string Text, long Revision)
     public ScriptFile File { get; init; }
@@ -345,3 +381,18 @@ public readonly struct TombIDE.Extensions.TextRange : IEquatable<TextRange>
     public TextRange(TextPlace Start, TextPlace End)
     public TextPlace End { get; init; }
     public TextPlace Start { get; init; }
+
+[Experimental] public enum TombIDE.Extensions.UncheckedReason : int
+    NoSuchFile = 0
+    NoChecks = 1
+    NotOpen = 2
+    NotUsed = 3
+    StoppedAtError = 4
+    NotConfirmed = 5
+    NotInTime = 6
+    Failed = 7
+
+[Experimental] public sealed record TombIDE.Extensions.UncheckedScript
+    public UncheckedScript(string FileName, UncheckedReason Reason)
+    public string FileName { get; init; }
+    public UncheckedReason Reason { get; init; }

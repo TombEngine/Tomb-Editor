@@ -28,7 +28,7 @@ public sealed class RoomCropping(
 {
     /// <summary>
     /// Gives a room and its flip room the size of an area. What lies outside goes (<see cref="TombLib.LevelData.RoomEditing.RoomResize.RemovesPortalsOrTriggers"/> tells whether there is
-    /// something), and the selected sectors stay on their place in the level.
+    /// something), and what is selected stays on its place in the level.
     /// </summary>
     /// <param name="room">The room.</param>
     /// <param name="area">The area that the room keeps, in its present sectors and with the border walls.</param>
@@ -37,10 +37,11 @@ public sealed class RoomCropping(
     {
         using var undo = new RoomStructureUndoInstance(history, [room]);
 
-        IReadOnlySet<Room> changed = Resize(session.Level, room, area, useFloor);
+        List<(ObjectInstance Old, ObjectInstance Copy)> replaced = [];
+        IReadOnlySet<Room> changed = Resize(session.Level, room, area, useFloor, (old, copy) => replaced.Add((old, copy)));
 
         Parallel.ForEach(changed, roomRebuild.Rebuild);
-        KeepSelectedSectors(room, area);
+        KeepSelection(room, area, replaced);
 
         foreach (Room changedRoom in changed)
         {
@@ -71,10 +72,24 @@ public sealed class RoomCropping(
         return changed;
     }
 
-    /// <summary>Keeps the selected sectors of a room that got the size of an area on their place in the level.</summary>
+    /// <summary>Keeps the selected sectors of a room that got the size of an area on their place in the level, and selects what took the place of a selected object.</summary>
     /// <param name="room">The room.</param>
     /// <param name="area">The area, in the sectors that the room had before.</param>
-    internal void KeepSelectedSectors(Room room, RectangleInt2 area)
+    /// <param name="replaced">The objects that a copy took the place of (<see cref="Resize"/>).</param>
+    internal void KeepSelection(Room room, RectangleInt2 area, IReadOnlyCollection<(ObjectInstance Old, ObjectInstance Copy)> replaced)
+    {
+        KeepSelectedSectors(room, area);
+
+        foreach (ObjectInstance gone in selection.Objects.Where(static instance => instance is not ObjectGroup && instance.Room is null).ToList())
+        {
+            if (replaced.FirstOrDefault(pair => pair.Old == gone && pair.Copy.Room is not null).Copy is { } copy)
+                selection.Replace(gone, copy);
+            else
+                selection.Forget(gone);
+        }
+    }
+
+    private void KeepSelectedSectors(Room room, RectangleInt2 area)
     {
         if ((selection.Room != room && selection.Room != room.AlternateOpposite) || !selection.Sectors.Valid)
             return;

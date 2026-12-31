@@ -31,7 +31,7 @@ public class RepositoryHygieneTests
     // Source files whose purpose needs non-ASCII characters (test data for encodings and text handling) or that a tool generates.
     private static readonly Dictionary<string, string> s_nonAsciiAllowList = new(StringComparer.Ordinal)
     {
-        ["Tests/TombIDE.ScriptingStudio.Tests/Agent/AgentChangeModelTests.cs"] = "Tests text that contains a Hangul filler character.",
+        ["Tests/TombIDE.ScriptingStudio.Tests/Features/ChangeReviewModelTests.cs"] = "Tests text that contains a Hangul filler character.",
         ["Tests/TombIDE.ScriptingStudio.Tests/Automation/FinishingRulesTests.cs"] = "Tests text with accented letters.",
         ["Tests/TombIDE.ScriptingStudio.Tests/Documents/DocumentsCoreTests.cs"] = "Tests text with a non-ASCII letter.",
         ["Tests/TombIDE.ScriptingStudio.Tests/Documents/DraftTests.cs"] = "Tests text with an accented letter.",

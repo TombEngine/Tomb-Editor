@@ -188,11 +188,19 @@ internal sealed class LevelChangeLog(LevelIds ids)
         foreach (Room room in level?.ExistingRooms ?? [])
         {
             foreach (ObjectInstance instance in room.AnyObjects)
-                places.TryAdd(ids.GetId(instance), Place.Of(instance, room, ids.GetId(room), readings));
+                places.TryAdd(ids.GetId(instance), CreatePlace(instance, room, readings));
         }
 
         return places;
     }
+
+    private Place CreatePlace(ObjectInstance instance, Room room, LevelReadings? readings) => new(
+        ids.GetId(room),
+        room.WorldPos + ((instance as PositionBasedObjectInstance)?.Position ?? default),
+        new Vector3((instance as IRotateableYX)?.RotationX ?? 0.0f, (instance as IRotateableY)?.RotationY ?? 0.0f, (instance as IRotateableYXRoll)?.Roll ?? 0.0f),
+        (instance as SectorBasedObjectInstance)?.Area,
+        ((instance as PortalInstance)?.AdjoiningRoom ?? (instance as TriggerInstance)?.Target as Room) is { } target ? ids.GetId(target) : null,
+        readings?.GetSource(instance));
 
     private Dictionary<RoomId, Frame> GetFrames(Level? level)
     {
@@ -290,7 +298,7 @@ internal sealed class LevelChangeLog(LevelIds ids)
     {
         ObjectId id = ids.GetId(instance);
         Place before = _places.GetValueOrDefault(id);
-        Place now = instance.Room is { } room ? Place.Of(instance, room, ids.GetId(room), _readings) : default;
+        Place now = instance.Room is { } room ? CreatePlace(instance, room, _readings) : default;
 
         AddObject(id, before, now);
 
@@ -316,14 +324,6 @@ internal sealed class LevelChangeLog(LevelIds ids)
     // What a room can get by a change of another room, or without a word.
     private readonly record struct Frame(int Number, VectorInt3 Position, VectorInt2 Size, short FlipMap, RoomId? FlipRoom);
 
-    // Where an object is, in the level and on the sectors of its room, and what it shows of the settings.
-    private readonly record struct Place(RoomId Room, Vector3 Position, Vector3 Rotation, RectangleInt2? Area, string? Source)
-    {
-        public static Place Of(ObjectInstance instance, Room room, RoomId id, LevelReadings? readings) => new(
-            id,
-            room.WorldPos + ((instance as PositionBasedObjectInstance)?.Position ?? default),
-            new Vector3((instance as IRotateableYX)?.RotationX ?? 0.0f, (instance as IRotateableY)?.RotationY ?? 0.0f, (instance as IRotateableYXRoll)?.Roll ?? 0.0f),
-            (instance as SectorBasedObjectInstance)?.Area,
-            readings?.GetSource(instance));
-    }
+    // Where an object is, in the level and on the sectors of its room, which room it leads to, and what it shows of the settings.
+    private readonly record struct Place(RoomId Room, Vector3 Position, Vector3 Rotation, RectangleInt2? Area, RoomId? Target, string? Source);
 }

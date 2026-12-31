@@ -11,7 +11,7 @@ namespace WadTool.ExtensionHosting;
 /// <summary>
 /// Keeps what the user chose about the extensions in the settings of WadTool.
 /// </summary>
-public sealed class WadToolExtensionSettings : IExtensionSettings
+public sealed class WadToolExtensionSettings : IExtensionSettings, IExtensionWindowSettings
 {
     private readonly WadToolSettingsSession _settings;
 
@@ -45,6 +45,9 @@ public sealed class WadToolExtensionSettings : IExtensionSettings
     public IReadOnlyDictionary<string, string> Options => _settings.Store.Current.ExtensionOptions;
 
     /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> Windows => _settings.Store.Current.ExtensionWindows;
+
+    /// <inheritdoc />
     public Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
     {
         _settings.Store.Update(current => current with { ExtensionsHiddenInStatusBar = ids });
@@ -68,4 +71,8 @@ public sealed class WadToolExtensionSettings : IExtensionSettings
 
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public void SetWindow(string key, string value)
+        => _settings.Store.Update(current => current with { ExtensionWindows = new Dictionary<string, string>(current.ExtensionWindows) { [key] = value } });
 }

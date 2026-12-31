@@ -20,6 +20,7 @@ using TombLib.WPF;
 using TombLib.WPF.Input;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using PopUpInfo = TombLib.WPF.PopUpInfo;
 
 namespace SoundTool;
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
         HostCommandTitles titles,
         ShortcutTexts shortcuts,
         ExtensionsMenu extensions,
+        ToolWindowPanels extensionPanels,
         ExtensionStatusBar statusItems,
         SoundToolExtensionMessages extensionMessages)
     {
@@ -51,6 +53,8 @@ public partial class MainWindow : Window
         DataContext = viewModel;
 
         extensions.Fill(ExtensionsMenuItem, id => commands[id]);
+        extensions.AddPanels(ExtensionsMenuItem, id => commands[id]);
+        extensionPanels.Attach(this);
         statusItems.Attach(Bar, ExtensionItems, id => commands[id]);
         extensions.AddTo(SoundList.ContextMenu, SoundMenus.Sound, id => commands[id]);
         _extensionMessages.Shown += ShowExtensionMessage;

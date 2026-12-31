@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -19,6 +20,14 @@ namespace TombEditor.ExtensionHosting;
 public sealed class LevelReader(LevelIds ids)
 {
     /// <summary>
+    /// Gets the file of a level.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <returns>The full path, or <see langword="null"/> when the level was neither read from its file nor saved to it. An imported level names a file that can hold another level.</returns>
+    public static string? GetFileName(Level level)
+        => level.KnownFile is not null && level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
+
+    /// <summary>
     /// Reads a level, on the UI thread.
     /// </summary>
     /// <param name="level">The level.</param>
@@ -27,7 +36,7 @@ public sealed class LevelReader(LevelIds ids)
     /// <returns>The copy.</returns>
     public LevelContent Read(Level level, bool hasUnsavedChanges, long revision) => new()
     {
-        FileName = level.Settings.LevelFilePath is { Length: > 0 } file ? file : null,
+        FileName = GetFileName(level),
         Engine = EngineCatalog.GetName(level.Settings.GameVersion),
         HasUnsavedChanges = hasUnsavedChanges,
         Revision = revision,
@@ -70,17 +79,29 @@ public sealed class LevelReader(LevelIds ids)
                 Height = texture.IsAvailable ? texture.Image.Height : null
             });
 
-        (LevelFileKind Kind, string? Path, string? Problem)[] files =
+        IEnumerable<LevelFile> models = settings.ImportedGeometries.Where(static geometry => !string.IsNullOrEmpty(geometry.Info.Path))
+            .Select(geometry => new LevelFile(LevelFileKind.ImportedGeometry, settings.MakeAbsolute(geometry.Info.Path))
+            {
+                Problem = geometry.LoadException?.Message,
+                Name = geometry.Info.Name,
+                Scale = geometry.Info.Scale,
+                TriangleCount = geometry.LoadedModel?.TotalTriangles,
+                Size = geometry.LoadedModel is { } model ? model.BoundingBox.Maximum - model.BoundingBox.Minimum : null
+            });
+
+        return
         [
-            .. settings.Wads.Select(static wad => (LevelFileKind.Wad, wad.Path, wad.LoadException?.Message)),
-            .. settings.SoundCatalogs.Select(static catalog => (LevelFileKind.SoundCatalog, catalog.Path, catalog.LoadException?.Message)),
-            .. settings.ImportedGeometries.Select(static geometry => (LevelFileKind.ImportedGeometry, geometry.Info.Path, geometry.LoadException?.Message)),
-            (LevelFileKind.Font, settings.FontTextureFilePath, null),
-            (LevelFileKind.Sky, settings.SkyTextureFilePath, null),
-            (LevelFileKind.ExtraSprites, settings.Tr5ExtraSpritesFilePath, null)
+            .. textures,
+            .. settings.Wads.SelectMany(wad => Read(LevelFileKind.Wad, wad.Path, wad.LoadException)),
+            .. settings.SoundCatalogs.SelectMany(catalog => Read(LevelFileKind.SoundCatalog, catalog.Path, catalog.LoadException)),
+            .. models,
+            .. Read(LevelFileKind.Font, settings.FontTextureFilePath),
+            .. Read(LevelFileKind.Sky, settings.SkyTextureFilePath),
+            .. Read(LevelFileKind.ExtraSprites, settings.Tr5ExtraSpritesFilePath)
         ];
 
-        return textures.Concat(files.Where(static file => !string.IsNullOrEmpty(file.Path)).Select(file => new LevelFile(file.Kind, settings.MakeAbsolute(file.Path)) { Problem = file.Problem }));
+        IEnumerable<LevelFile> Read(LevelFileKind kind, string? path, Exception? problem = null)
+            => string.IsNullOrEmpty(path) ? [] : [new LevelFile(kind, settings.MakeAbsolute(path)) { Problem = problem?.Message }];
     }
 
     /// <summary>

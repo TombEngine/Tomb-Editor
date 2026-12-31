@@ -28,6 +28,9 @@ internal interface IStudioAccess
 	/// <summary>Gets the Problems list. Ask for it when the studio has started.</summary>
 	IStudioProblems Problems { get; }
 
+	/// <summary>Gets the panes of extensions. Ask for them when the studio has started.</summary>
+	IStudioPanes Panes { get; }
+
 	/// <summary>
 	/// Starts the studio when it is not running, and waits until it has started.
 	/// </summary>

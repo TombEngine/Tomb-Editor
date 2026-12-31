@@ -18,6 +18,7 @@ using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF;
 using TombLib.WPF.Services;
@@ -101,6 +102,12 @@ internal static class Program
 
         void ReportException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
+            if (provider.GetRequiredService<ExtensionFaults>().TryHandle(e.Exception))
+            {
+                e.Handled = true;
+                return;
+            }
+
             log.HandleException(e.Exception);
             messages.ShowError(e.Exception.ToString(), "WadTool - unhandled exception");
             e.Handled = true;

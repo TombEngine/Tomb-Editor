@@ -30,6 +30,15 @@ public interface ILevelView
     /// </summary>
     ViewCamera? Camera { get; }
 
+    /// <summary>Gets what the view shows now, its size and where the mouse is in it, or <see langword="null"/> when no level is open.</summary>
+    /// <example>
+    /// What lies under the mouse:
+    /// <code>
+    /// ToolPoint? place = view.State?.Pointer is { } pointer ? view.FindAt(pointer) : null;
+    /// </code>
+    /// </example>
+    ViewState? State { get; }
+
     /// <summary>
     /// Moves the camera at once, for example back to where it was, and selects its room when that is another one than the first selected.
     /// </summary>
@@ -92,12 +101,32 @@ public interface ILevelView
     IReadOnlyList<ToolPoint?> FindAll(IReadOnlyList<ViewRay> rays, RoomId? room = null, ToolTargets targets = ToolTargets.Sectors | ToolTargets.Objects);
 
     /// <summary>
+    /// Lights rooms now, in every mode. Outside of the lighting mode the editor lights a changed room only when the user switches to it. The light is no change of the level: nothing of it is undone, and the compiler makes its own.
+    /// The editor waits meanwhile, which can take some seconds for many rooms in the best quality.
+    /// </summary>
+    /// <param name="rooms">The rooms. A flip room is a room of its own.</param>
+    /// <param name="inBestQuality">
+    /// <see langword="true"/> for the best quality, <see langword="false"/> for the one of the settings of the view. The next change that lights a room uses the settings again.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the work while it waits for the UI thread.</param>
+    /// <returns><see langword="false"/> while no level is open, and while a window is open that the user has to close first, such as the one of a build.</returns>
+    /// <exception cref="ArgumentException">The level does not have a room. Then none is lit.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled, or the editor has ended.</exception>
+    /// <example>
+    /// Lights the selected rooms:
+    /// <code>
+    /// await view.LightAsync(selection.Current.Rooms);
+    /// </code>
+    /// </example>
+    Task<bool> LightAsync(IReadOnlyCollection<RoomId> rooms, bool inBestQuality = false, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Draws a picture of the level on the UI thread, from any place and in any size. The view of the user stays as it is. Each picture is made from nothing, so one of a large level takes a moment.
     /// </summary>
     /// <param name="picture">What to draw.</param>
     /// <param name="cancellationToken">Cancels a picture that waits for the UI thread.</param>
     /// <returns>The picture, without anything see-through, or <see langword="null"/> while no level is open or the view cannot draw.</returns>
-    /// <exception cref="ArgumentException">The picture is too small or too large, a number of the camera is wrong as in <see cref="SetCamera"/>, the mode is the map, or the level does not have a room.</exception>
+    /// <exception cref="ArgumentException">The picture is too small or too large, a number of the camera is wrong as in <see cref="SetCamera"/>, the field of view, the portal depth or the contents cannot be, the mode is the map, or the level does not have a room.</exception>
     /// <exception cref="OperationCanceledException">The picture was canceled, or the editor has ended.</exception>
     /// <example>
     /// A small picture of one room from above, with its light:

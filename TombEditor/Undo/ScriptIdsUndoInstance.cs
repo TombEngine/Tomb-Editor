@@ -55,6 +55,9 @@ public sealed class ScriptIdsUndoInstance : EditorUndoRedoInstance
         return given.Count == 0 ? null : new ScriptIdsUndoInstance(undo, given, new uint?[given.Count]);
     }
 
+    internal override IEnumerable<Room> FindRooms()
+        => _objects.Select(static instance => instance.Room).OfType<Room>();
+
     private void WriteIds()
     {
         for (int index = 0; index < _objects.Count; index++)

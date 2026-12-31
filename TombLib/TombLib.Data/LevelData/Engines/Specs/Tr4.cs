@@ -44,6 +44,7 @@ internal static class Tr4
             ReverbCount = static settings => (settings.GameEnableExtraReverbPresets ? StringEnums.ExtraReverberationTypes : StringEnums.ReverberationTypes).Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 9,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 9,
             HasSkyAndOutside = true,
             HasLensFlareSwitch = true,
@@ -75,7 +76,8 @@ internal static class Tr4
         Lara = new()
         {
             CanCrawl = true,
-            StartsWithCrawling = true
+            StartsWithCrawling = true,
+            HasRopesAndPoles = true
         },
 
         Lights = new()
@@ -232,6 +234,7 @@ internal static class Tr4
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey],
             TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera],
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.Tr4,
             HasFloodSound = true,
             HasPlugins = false,

@@ -271,7 +271,10 @@
                 Header="Extensions"
                 Visibility="Collapsed" />
 
-            <MenuItem Header="Window" SubmenuOpened="WindowMenu_SubmenuOpened">
+            <MenuItem
+                x:Name="windowMenu"
+                Header="Window"
+                SubmenuOpened="WindowMenu_SubmenuOpened">
                 <MenuItem Header="{tombLib:Localize Layouts_Header}" SubmenuOpened="LayoutsMenu_SubmenuOpened">
                     <!--  Placeholder so the SubmenuOpened event fires when the menu is opened.  -->
                     <MenuItem />

@@ -59,4 +59,7 @@ public sealed record IdeSettings
 
 	/// <summary>The values of the options of the extensions, by the id of the extension and the id of the option, or <see langword="null"/> when the user never changed one.</summary>
 	public IReadOnlyDictionary<string, string>? ExtensionOptions { get; init; }
+
+	/// <summary>Where the windows of the extensions were, as texts by the key of each, or <see langword="null"/> when none was opened.</summary>
+	public IReadOnlyDictionary<string, string>? ExtensionWindows { get; init; }
 }

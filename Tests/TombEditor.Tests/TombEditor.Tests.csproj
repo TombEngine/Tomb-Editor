@@ -17,6 +17,7 @@
 
   <!-- The view tests give their own application the DarkUI.WPF templates, metrics and palette through one helper. -->
   <ItemGroup>
+    <Compile Include="../Shared/HeldChecks.cs" Link="Shared/HeldChecks.cs" />
     <Compile Include="../Shared/RecordingCameraView.cs" Link="Shared/RecordingCameraView.cs" />
     <Compile Include="../Shared/RecordingDevice.cs" Link="Shared/RecordingDevice.cs" />
     <Compile Include="../Shared/RecordingShellWindow.cs" Link="Shared/RecordingShellWindow.cs" />
@@ -35,6 +36,7 @@
     <Compile Include="../Shared/InputBoxAnswer.cs" Link="Shared/InputBoxAnswer.cs" />
     <Compile Include="../Shared/DropDownSearch.cs" Link="Shared/DropDownSearch.cs" />
     <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />
+    <Compile Include="../Shared/PanelExtension.cs" Link="Shared/PanelExtension.cs" />
     <Compile Include="../Shared/RoomFaceReading.cs" Link="Shared/RoomFaceReading.cs" />
     <Compile Include="../Shared/TexturePictures.cs" Link="Shared/TexturePictures.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />

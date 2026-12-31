@@ -92,7 +92,8 @@ public interface IStudioScripts
 	Task<bool> ShowLineAsync(string path, int line, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Changes, makes and renames script files as one undo step. A file that has unsaved text gets the change unsaved, and any other file is saved.
+	/// Changes, makes and renames script files as one undo step. A file that has unsaved text gets the change unsaved, and any other file is saved, unless
+	/// <see cref="StudioScriptEdit.LeavesUnsaved"/> says otherwise.
 	/// </summary>
 	/// <param name="edit">The changes.</param>
 	/// <param name="cancellationToken">A token that cancels the edit before it is made. One that has begun is made completely.</param>
@@ -106,6 +107,28 @@ public interface IStudioScripts
 	/// <param name="cancellationToken">A token that cancels the check.</param>
 	/// <returns>The report; <see cref="StudioScriptEditReport.IsChanged"/> says whether the edit would change something.</returns>
 	Task<StudioScriptEditReport> CheckEditAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Tells whether <see cref="AskToReviewAsync"/> can show an edit at the moment, and changes nothing.
+	/// </summary>
+	/// <param name="edit">The changes.</param>
+	/// <param name="cancellationToken">A token that cancels the check.</param>
+	/// <returns>The report; <see cref="StudioScriptEditReport.IsChanged"/> says whether there is something to show.</returns>
+	Task<StudioScriptEditReport> CheckReviewAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Shows the user what an edit changes in the texts, line by line, and lets the user choose the parts that are to be made. It changes nothing itself.
+	/// One review is shown at a time in the whole program, and never over another window; the edit is about the texts as they are when its turn comes.
+	/// </summary>
+	/// <param name="edit">The changes, which are changes of texts only. The title describes them to the user.</param>
+	/// <param name="proposer">Who proposes the edit, in the language of the user.</param>
+	/// <param name="offersToSave">Whether the user can choose to have the files saved with it.</param>
+	/// <param name="mayShow">Is asked at the moment in which the window would open; <see langword="false"/> ends it with <see cref="StudioScriptEditProblem.NotShown"/>.</param>
+	/// <param name="makeEdit">Makes the edit that the user chose, with <see cref="EditAsync"/>. The next review waits for it, so what the user agreed to is not in its way. It must not ask for a review itself.</param>
+	/// <param name="cancellationToken">A token that ends the wait for the window, or closes it. It does not take back that the user agreed.</param>
+	/// <returns>What the user chose; the problem is <see cref="StudioScriptEditProblem.Declined"/> when that is nothing.</returns>
+	/// <exception cref="OperationCanceledException">The token was canceled before the user agreed.</exception>
+	Task<StudioScriptReview> AskToReviewAsync(StudioScriptEdit edit, string proposer, bool offersToSave, Func<bool>? mayShow = null, Func<StudioScriptReview, Task>? makeEdit = null, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Tells whether a script file can be deleted at the moment.

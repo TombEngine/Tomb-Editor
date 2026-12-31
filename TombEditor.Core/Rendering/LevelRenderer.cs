@@ -243,6 +243,7 @@ public sealed class LevelRenderer : IDisposable
         _safeMode = safeMode;
         _getSectorTexture = _sectorTextures.Get;
         _bindFogFaces = BindFogFaces;
+        HiddenModels = new HiddenModels(geometry);
         InitRoomPipeline(geometry);
     }
 
@@ -318,6 +319,9 @@ public sealed class LevelRenderer : IDisposable
     /// </summary>
     public TimeSpan? NextAnimationChange { get; private set; }
 
+    /// <summary>Gets the emitters whose model the last frame left out for their effect.</summary>
+    internal HiddenModels HiddenModels { get; }
+
     /// <summary>Draws a frame of the level.</summary>
     /// <param name="cl">The commands of the frame.</param>
     /// <param name="scene">The scene.</param>
@@ -327,6 +331,7 @@ public sealed class LevelRenderer : IDisposable
     {
         NextAnimationChange = null;
         _sprites?.ClearDisplayedSprites();
+        HiddenModels.StartFrame();
         var labels = scene.Labels;
 
         if (_text is not null && labels is { Count: > 0 })
@@ -470,8 +475,10 @@ public sealed class LevelRenderer : IDisposable
             foreach (var (mesh, firstInstance) in _drawnRooms)
                 DrawRoom(cl, mesh, mesh.SolidEnd, mesh.CutoutEnd, firstInstance);
 
+            _emitters?.Find(scene, shownRooms.IsEmpty ? visibleRooms : shownRooms, HiddenModels);
+
             // Objects must establish depth and color before room faces blend over them.
-            _objects?.Render(cl, visibleRooms, scene, _atlas, FinishesObjectLight, scene.Fog is null ? null : _bindFogFaces);
+            _objects?.Render(cl, visibleRooms, scene, _atlas, FinishesObjectLight, scene.Fog is null ? null : _bindFogFaces, HiddenModels);
 
             if (_drawnRooms.Exists(room => room.Mesh.VertexCount > room.Mesh.CutoutEnd))
                 cl.SetPipeline(_roomTransparentPipeline);
@@ -484,8 +491,8 @@ public sealed class LevelRenderer : IDisposable
             _directionMarks?.Render(cl, scene, visibleRooms);
 
             // The solid faces hide what is behind them, and the see-through faces in front of a flame get brighter as if it were nearer.
-            if (scene.ShowParticleEffects && _emitters is not null)
-                SetNextAnimationChange(_emitters.Draw(cl, scene, shownRooms.IsEmpty ? visibleRooms : shownRooms, _atlas!));
+            if (_emitters is not null)
+                SetNextAnimationChange(_emitters.Draw(cl, scene, _atlas!));
 
             // Service objects (lights / cameras / sinks / sounds / memos / placeholders).
             // Billboards are alpha-blended + depth-tested so they read on top of
@@ -512,7 +519,7 @@ public sealed class LevelRenderer : IDisposable
             // flyby paths, height line. Depth-tested so it sits naturally in the
             // scene, and drawn before the service icons so that translucent
             // volumes do not tint the icons inside or behind them.
-            _editorGeo?.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene, ghosts);
+            _editorGeo?.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene, ghosts, HiddenModels);
 
             if (_services is not null && (scene.ShowServiceObjects || scene.ShowVolumeMarkers || (scene.ShowGhostMarkers && !ghosts.IsEmpty)))
                 selectedIcons = _services.Render(cl, visibleRooms, scene.Level, scene.ViewProjection,
@@ -1062,6 +1069,7 @@ public sealed class LevelRenderer : IDisposable
     public void InvalidateAllRooms()
     {
         _sprites?.ClearDisplayedSprites();
+        HiddenModels.Clear();
         DropRoomMeshes();
         _animations = null;
         _portalLight = null;

@@ -25,6 +25,10 @@ public sealed class OpenLevelHistory(ILevelSessionHost sessions, ICurrent<LevelH
         => [.. Entries.Reverse().TakeWhile(static entry => entry.Kind != LevelHistoryKind.Saved).Reverse()];
 
     /// <inheritdoc />
+    public int LostEntryCount
+        => sessions.Current is null ? 0 : log.Value.LostEntryCount;
+
+    /// <inheritdoc />
     public bool HasUnsavedChanges
         => sessions.Current is not null && document.Value.HasUnsavedChanges;
 }

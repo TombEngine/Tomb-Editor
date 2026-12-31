@@ -94,7 +94,7 @@ internal partial class Panel3D
         _gesture = null;
         _brushCursorPosition = null;
         _brushCursorRoom = null;
-        _pointedVolume = null;
+        _pointedObject = null;
         _pressedVolume = null;
         _triggerLinks.Forget();
 

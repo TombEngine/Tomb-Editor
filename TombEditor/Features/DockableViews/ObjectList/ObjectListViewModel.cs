@@ -100,6 +100,7 @@ internal partial class ObjectListViewModel : ObservableObject
             .On<RoomSelectionChangedMessage>(static (panel, change) => panel.OnRoomSelectionChanged(change))
             .On<GameVersionChangedMessage>(static (panel, _) => panel.ShowRoom())
             .On<ObjectChangedMessage>(static (panel, change) => panel.OnObjectChanged(change))
+            .On<RoomSectorPropertiesChangedMessage>(static (panel, change) => panel.OnSectorsChanged(change.Room))
             .On<ObjectSelectionChangedMessage>(static (panel, _) => panel.SyncSelection());
 
         EditObjectCommand = new RelayCommand(EditSelected, () => SelectedItems.Count == 1);
@@ -142,6 +143,13 @@ internal partial class ObjectListViewModel : ObservableObject
         SyncSelection();
     }
 
+    // A room that is resized, split or merged gets new ghost blocks and can lose objects, without a message for each of them.
+    private void OnSectorsChanged(Room room)
+    {
+        if (room == Selection.Room && !Objects.Select(static row => row.Instance).ToHashSet().SetEquals([.. room.Objects, .. room.GhostBlocks]))
+            ShowRoom();
+    }
+
     private void OnObjectChanged(ObjectChangedMessage e)
     {
         // Portals and triggers are objects of the room too, but have no row here.
@@ -166,7 +174,10 @@ internal partial class ObjectListViewModel : ObservableObject
             switch (e.ChangeType)
             {
                 case ObjectChangeType.Add:
-                    Objects.Add(new ObjectEntry(e.Object));
+                    // The list may have found the object already, after a change of the sectors.
+                    if (Objects.All(row => row.Instance != e.Object))
+                        Objects.Add(new ObjectEntry(e.Object));
+
                     break;
 
                 case ObjectChangeType.Remove:

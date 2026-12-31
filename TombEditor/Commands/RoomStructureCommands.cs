@@ -77,7 +77,8 @@ internal sealed class RoomStructureCommands(
     {
         bool isDone = transforms.Transform(selection.Rooms, transformation, portals => removePortals ?? UserDialogs.Show(
             owner,
-            "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside?  Portals to remove: " + string.Join("\n", portals),
+            "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside?  Portals to remove: " +
+                string.Join("\n", portals.Where(static portal => portal.Room.AlternateBaseRoom is null)), // A flip room has the same portals.
             "Outside portals", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes) is not null;
 
         return removePortals is null || isDone ? CommandEnd.FromWindow(isDone) : CommandEnd.NotPossible("The rooms have portals to other rooms.");

@@ -1,6 +1,8 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using System.IO;
 using System.Text;
+using SymbolAccessibility = Microsoft.CodeAnalysis.Accessibility;
 
 namespace TombLib.Extensions.Hosting.Tests;
 
@@ -30,7 +32,10 @@ internal static class PublicSurface
     {
         var reference = MetadataReference.CreateFromFile(file);
 
+        // A test run that starts from another program has the library beside the tests and not in the list.
         IEnumerable<string> others = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Append(typeof(IExtension).Assembly.Location)
+            .DistinctBy(Path.GetFileName)
             .Where(other => Path.GetFileName(other) != Path.GetFileName(file));
 
         var compilation = CSharpCompilation.Create("Surface", references: others.Select(static other => MetadataReference.CreateFromFile(other)).Append(reference));
@@ -126,7 +131,7 @@ internal static class PublicSurface
             .Order(StringComparer.Ordinal));
 
     private static bool IsVisible(ISymbol symbol)
-        => symbol.DeclaredAccessibility is Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal;
+        => symbol.DeclaredAccessibility is SymbolAccessibility.Public or SymbolAccessibility.Protected or SymbolAccessibility.ProtectedOrInternal;
 
     // What the compiler adds to every record follows from its parameters.
     private static bool IsGenerated(ISymbol symbol)

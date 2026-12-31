@@ -19,12 +19,12 @@ using TombLib.Workbench.Settings;
 namespace TombEditor.Pathfinding;
 
 /// <summary>
-/// Makes the picture of where the last selected enemy of one level session can get to. After an edit it waits until the user pauses, copies what the boxes are built from on the UI thread and builds
-/// them on a thread of the pool. The search for the enemy and the shapes of the floor are made on the UI thread again.
+/// Makes the picture of where the selected enemy of one level session can get to. After an edit it waits until the user pauses and asks <see cref="PathfindingBoxes"/> for the boxes, which are built on a thread of the
+/// pool. The search for the enemy and the shapes of the floor are made on the UI thread.
 /// </summary>
 /// <remarks>
 /// A copy of 35 rooms of 20 by 20 sectors takes about 2 ms and its boxes 0.2 s, one of 250 such rooms 14 ms and 1.5 s. An edit during a build ends the build. The search and the shapes take 20 to 35 ms
-/// for the 35 rooms, and 0.1 to 0.2 s for the 250 when the enemy gets to nearly every sector. While the switch is off, the service only remembers the enemy.
+/// for the 35 rooms, and 0.1 to 0.2 s for the 250 when the enemy gets to nearly every sector. While the switch is off, the service only follows the selection.
 /// </remarks>
 public sealed class EnemyReachService : IEnemyReachService, IDisposable
 {
@@ -36,6 +36,7 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
     private readonly LevelSession _session;
     private readonly ISelectionService _selection;
     private readonly IViewportService _viewport;
+    private readonly PathfindingBoxes _boxes;
     private readonly ISettings _settings;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
@@ -56,14 +57,17 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
     /// <param name="session">The level session, whose level is shown.</param>
     /// <param name="selection">The selection of the session.</param>
     /// <param name="viewport">Tells whether something is being dragged in the 3D view.</param>
+    /// <param name="boxes">Makes the boxes of the level.</param>
     /// <param name="settings">The settings, with the switch.</param>
     /// <param name="messenger">The messenger of the program.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, which counts the pause after an edit; without one, there is no pause.</param>
-    public EnemyReachService(LevelSession session, ISelectionService selection, IViewportService viewport, ISettings settings, IMessenger messenger, IUiDispatcher? dispatcher = null)
+    public EnemyReachService(LevelSession session, ISelectionService selection, IViewportService viewport, PathfindingBoxes boxes, ISettings settings, IMessenger messenger,
+        IUiDispatcher? dispatcher = null)
     {
         _session = session;
         _selection = selection;
         _viewport = viewport;
+        _boxes = boxes;
         _settings = settings;
         _messenger = messenger;
         _dispatcher = dispatcher;
@@ -145,13 +149,18 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
             Show(Describe(GetStateWithoutBoxes()));
     }
 
-    // Takes the selected object when it is an enemy; anything else keeps the enemy before it. Returns whether it is another one.
+    // Takes the selected object when it is a single enemy, and none otherwise. Returns whether that changed anything.
     private bool FollowSelection()
     {
-        if (_selection.Object is not MoveableInstance selected || selected == _enemy || selected.GetEnemyMovement(_session.Level).Knowledge == EnemyKnowledge.NoEnemy)
+        var enemy = _selection.Object as MoveableInstance;
+
+        if (enemy?.GetEnemyMovement(_session.Level).Knowledge == EnemyKnowledge.NoEnemy)
+            enemy = null;
+
+        if (enemy == _enemy)
             return false;
 
-        _enemy = selected;
+        _enemy = enemy;
         return true;
     }
 
@@ -169,7 +178,7 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
         else if (instance is MoveableInstance moveable
             && (moveable == _enemy || moveable == _selection.Object || Bridges.IsBridge(_session.Level.Settings.GameVersion, moveable)))
         {
-            // A bridge under the enemy decides where the enemy starts, and it is not always the selected object: a new one is announced before it is selected, a deleted one after.
+            // A bridge under the enemy decides where the enemy starts, and it can change while the enemy is selected: by undo and redo, and by extensions.
             MarkOutdated();
             WaitForPause();
         }
@@ -275,17 +284,18 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
             if (_current.Enemy != _enemy || _current.State is not (EnemyReachState.Shown or EnemyReachState.StartsInNoBox or EnemyReachState.BoxLimitReached))
                 Show(Describe(EnemyReachState.Building));
 
-            PathfindingSnapshot snapshot = PathfindingSnapshot.Take(_session.Level);
-            PathfindingPreview? last = _preview;
-            bool hasSameBoxes = last is not null && await Task.Run(() => snapshot.HasBoxesOf(last), build.Token);
+            PathfindingBoxesAnswer answer = _boxes.Ask(build.Token);
+            PathfindingPreview? known = await answer.Unchanged;
 
             if (build.IsCancellationRequested || _isDisposed)
                 return;
 
+            bool hasSameBoxes = known is not null && known == _preview;
+
             if (!hasSameBoxes)
             {
                 MarkOutdated();
-                PathfindingPreview preview = await Task.Run(() => snapshot.Build(cancellationToken: build.Token), build.Token);
+                PathfindingPreview preview = known ?? await answer.Boxes;
 
                 if (build.IsCancellationRequested || _isDisposed)
                     return;

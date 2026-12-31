@@ -12,6 +12,12 @@ public sealed record StudioScriptEdit(string Title, IReadOnlyList<StudioScriptCh
 {
 	/// <summary>Gets who makes the edit, which the notices about its files name (<see cref="StudioScriptEventArgs.Origin"/>).</summary>
 	public object? Origin { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the changed texts are left unsaved in tabs of their own, so the user decides about them. A tab that is opened for it does not come to the front. New files and new
+	/// names are written all the same.
+	/// </summary>
+	public bool LeavesUnsaved { get; init; }
 }
 
 /// <summary>
@@ -124,5 +130,34 @@ public enum StudioScriptEditProblem
 	Broken,
 
 	/// <summary>The user was asked and said no.</summary>
-	Declined
+	Declined,
+
+	/// <summary>The change is none of a text, so it cannot be shown line by line.</summary>
+	NotReviewable,
+
+	/// <summary>The window for the question could not open, because another window was open or the host did not let it.</summary>
+	NotShown
 }
+
+/// <summary>
+/// What the user chose of an edit.
+/// </summary>
+/// <param name="Report">What was in the way, or that there is nothing to change. It says nothing of how the edit was made.</param>
+public sealed record StudioScriptReview(StudioScriptEditReport Report)
+{
+	/// <summary>
+	/// Gets the edit that the user chose, for <see cref="IStudioScripts.EditAsync"/>, or <see langword="null"/> when there is none. It is refused when a text is no longer the one that the user saw.
+	/// </summary>
+	public StudioScriptEdit? Edit { get; init; }
+
+	/// <summary>Gets the files that the user saw.</summary>
+	public IReadOnlyList<StudioReviewedScript> Files { get; init; } = [];
+}
+
+/// <summary>
+/// How much of a file the user chose.
+/// </summary>
+/// <param name="Path">The full path of the file.</param>
+/// <param name="Accepted">The number of changed places that the user chose.</param>
+/// <param name="LeftOut">The number of those that the user left out.</param>
+public sealed record StudioReviewedScript(string Path, int Accepted, int LeftOut);

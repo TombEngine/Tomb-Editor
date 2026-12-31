@@ -21,6 +21,7 @@ internal static class Tr1X
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasReverb = true,
             MaxFlipGroup = static _ => 9,
+            FlipsAllRooms = static settings => !settings.TrxUseAlternateGroups,
             MaxFlipGroupInRoomPanel = 9,
             HasSkyAndOutside = true,
             HasCold = true,

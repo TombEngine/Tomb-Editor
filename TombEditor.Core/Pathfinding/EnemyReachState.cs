@@ -6,7 +6,7 @@ public enum EnemyReachState
     /// <summary>The picture is switched off.</summary>
     Off,
 
-    /// <summary>No enemy has been selected in this level yet, or the last one is gone.</summary>
+    /// <summary>No single enemy is selected.</summary>
     NoEnemy,
 
     /// <summary>It is not known how the enemy moves.</summary>

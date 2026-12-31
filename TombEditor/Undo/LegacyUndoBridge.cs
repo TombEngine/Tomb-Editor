@@ -123,6 +123,11 @@ public sealed class LegacyUndoBridge
     /// <param name="title">The title of the command, which names the step; a trailing ellipsis is dropped.</param>
     /// <returns>The group, which records the step when it is disposed; or <see langword="null"/> while a step plays or when a run is open already (the pushes then join the open run).</returns>
     public IDisposable? BeginRun(string title)
+        => BeginRun(title, work: null);
+
+    /// <inheritdoc cref="BeginRun(string)"/>
+    /// <param name="work">The work of an extension that runs the command, or <see langword="null"/> for a command of the user.</param>
+    internal IDisposable? BeginRun(string title, UndoWork? work)
     {
         if (_playing > 0)
             return null;
@@ -139,7 +144,7 @@ public sealed class LegacyUndoBridge
             return null;
         }
 
-        _run = new LegacyRun(this, title, Environment.CurrentManagedThreadId);
+        _run = new LegacyRun(this, title, Environment.CurrentManagedThreadId) { Work = work };
 
         return _run;
     }
@@ -206,7 +211,7 @@ public sealed class LegacyUndoBridge
     {
         LegacyRun? outer = _run;
         var held = owner as HeldUndoStep;
-        var run = new LegacyRun(this, title, Environment.CurrentManagedThreadId, held);
+        var run = new LegacyRun(this, title, Environment.CurrentManagedThreadId, held) { Work = author is null ? null : new UndoWork(author) };
 
         if (held is { IsOpen: false })
             throw new InvalidOperationException("The step takes no more changes.");
@@ -229,9 +234,9 @@ public sealed class LegacyUndoBridge
         if (held is not null)
             Hold(held, run.Steps, author);
         else if (outer?.ThreadId == run.ThreadId)
-            outer.Steps.AddRange(run.Steps);
-        else if (owner is null || !TryJoinNewest(run.Steps, owner, author))
-            RecordRun(run, owner, author);
+            outer.TakeIn(run);
+        else
+            RecordRun(run, owner);
 
         return run.Steps.Count > 0;
     }
@@ -321,6 +326,13 @@ public sealed class LegacyUndoBridge
         if (_run is { } run && run.ThreadId == Environment.CurrentManagedThreadId && (mark is not { } begun || ReferenceEquals(begun.Run, run)))
         {
             run.Steps.Add(instances);
+            return;
+        }
+
+        // What a command of an extension goes on with in the background is its work too.
+        if (mark?.Run is LegacyRun { Work: not null } ended)
+        {
+            RecordRun(new LegacyRun(this, ended.Title, ended.ThreadId) { Work = ended.Work, Steps = { instances } });
             return;
         }
 
@@ -450,7 +462,7 @@ public sealed class LegacyUndoBridge
         _undoEntries.Remove(entry);
         _redoEntries.Remove(entry);
         (toRedoList ? _redoEntries : _undoEntries).Add(entry);
-        _log.Add(toRedoList ? LevelHistoryKind.Undone : LevelHistoryKind.Redone, entry.Description);
+        _log.Add(toRedoList ? LevelHistoryKind.Undone : LevelHistoryKind.Redone, entry.Description, entry.FindRooms());
     }
 
     internal void ForgetEntry(LegacyStepEntry entry)
@@ -476,7 +488,7 @@ public sealed class LegacyUndoBridge
         {
             _undoEntries.Add(entry);
             History.Record(entry);
-            _log.Add(LevelHistoryKind.Changed, entry.Description);
+            _log.Add(LevelHistoryKind.Changed, entry.Description, entry.FindRooms());
         }
         catch
         {
@@ -525,6 +537,7 @@ public sealed class LegacyUndoBridge
                 return false;
 
             newest.Extend(steps);
+            _log.AddRooms(LegacyStepEntry.FindRooms(steps));
             _changedWhileQuiet = true;
 
             return true;
@@ -535,12 +548,12 @@ public sealed class LegacyUndoBridge
         }
     }
 
-    private void RecordRun(LegacyRun run, object? owner = null, string? author = null)
+    private void RecordRun(LegacyRun run, object? owner = null)
     {
-        if (run.Steps.Count == 0)
-            return;
+        owner ??= run.Work?.Owner;
 
-        Record(new LegacyStepEntry(this, CreateName(run.Title), run.Steps, owner, author));
+        if (run.Steps.Count > 0 && (owner is null || !TryJoinNewest(run.Steps, owner, run.Author)))
+            Record(new LegacyStepEntry(this, CreateName(run.Work?.Title ?? run.Title), run.Steps, owner, run.Author));
     }
 
     // The dots of a title announce a window, which is nothing for a list of steps.
@@ -678,6 +691,8 @@ public sealed class LegacyUndoBridge
 
     private sealed class LegacyRun(LegacyUndoBridge bridge, string title, int threadId, HeldUndoStep? held = null) : IDisposable
     {
+        private bool _hasOthers;
+
         public HeldUndoStep? Held { get; } = held;
 
         public string Title { get; } = title;
@@ -685,6 +700,18 @@ public sealed class LegacyUndoBridge
         public int ThreadId { get; } = threadId;
 
         public List<List<UndoRedoInstance>> Steps { get; } = [];
+
+        /// <summary>Gets the work of an extension that the run is a part of, or <see langword="null"/>.</summary>
+        public UndoWork? Work { get; init; }
+
+        /// <summary>Gets the id of the extension that made all the changes, or <see langword="null"/> when there is no such one.</summary>
+        public string? Author => _hasOthers ? null : Work?.Author;
+
+        public void TakeIn(LegacyRun inner)
+        {
+            Steps.AddRange(inner.Steps);
+            _hasOthers |= inner.Steps.Count > 0 && inner.Author != Author;
+        }
 
         public void Dispose()
             => bridge.EndRun(this);
