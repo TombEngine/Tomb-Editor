@@ -84,7 +84,7 @@ internal sealed class ProjectBuilds : IProjectBuilds
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
-			return new LevelBuildOutcome(BuildEnd.Cancelled);
+			return new LevelBuildOutcome(BuildEnd.Cancelled) { Skipped = chosen ?? [] };
 		}
 	}
 
@@ -121,9 +121,12 @@ internal sealed class ProjectBuilds : IProjectBuilds
 		if (folders?.FirstOrDefault(folder => !all.Contains(folder, StringComparer.OrdinalIgnoreCase)) is { } unknown)
 			return RefuseLevels(RefusalKind.NotPossible, _text.Format("TombIDE.Shell.Extensions.NoSuchLevel", unknown));
 
+		string[] asked = folders is null ? all : [.. all.Where(folder => folders.Contains(folder, StringComparer.OrdinalIgnoreCase))];
+
 		await page.List.ReloadFromAsync(session.Session.Project).ConfigureAwait(true);
 
-		cancellationToken.ThrowIfCancellationRequested();
+		if (cancellationToken.IsCancellationRequested)
+			return new LevelBuildOutcome(BuildEnd.Cancelled) { Skipped = asked };
 
 		// The user can have closed the project while the list was read.
 		if (FindLevelRefusal(session) is { } laterRefusal)
@@ -144,7 +147,7 @@ internal sealed class ProjectBuilds : IProjectBuilds
 
 		return result.Outcome == BuildOutcome.NothingToBuild
 			? RefuseLevels(RefusalKind.NotPossible, _text.Format("TombIDE.Shell.Extensions.NoLevels", session.Name))
-			: Copy(session.Session.Project.ListLevels(), folders is null ? all : [.. all.Where(folder => folders.Contains(folder, StringComparer.OrdinalIgnoreCase))], result);
+			: Copy(session.Session.Project.ListLevels(), asked, result);
 	}
 
 	private LevelBuildOutcome? FindLevelRefusal(ProjectSessionViewModel session)

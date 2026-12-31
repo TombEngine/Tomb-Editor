@@ -69,7 +69,9 @@ public sealed record LevelBuildOutcome(BuildEnd End) : ProjectBuildOutcome(End)
 	/// <summary>
 	/// Gets the folders of the levels that were to be built and are not in <see cref="Levels"/>: those that Tomb Editor had not finished when the build ended early, and those that have no <c>.prj2</c> file.
 	/// </summary>
-	/// <remarks>A <see cref="LevelBuildNotice"/> does not name the levels without a file, because they are left out before the build begins.</remarks>
+	/// <remarks>
+	/// When all levels were to be built and the build was cancelled before TombIDE had listed them, there are none. A <see cref="LevelBuildNotice"/> does not name the levels without a file, because they are left out before the build begins.
+	/// </remarks>
 	public IReadOnlyList<string> Skipped { get; init; } = [];
 
 	/// <summary>Gets what made the build fail as a whole, or <see langword="null"/> when it did not fail. <see cref="ProjectBuildOutcome.Reason"/> has the words for the user.</summary>

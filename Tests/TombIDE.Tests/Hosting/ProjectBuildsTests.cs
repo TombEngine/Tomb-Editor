@@ -105,6 +105,30 @@ public class ProjectBuildsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	[DataRow(true)]
+	[DataRow(false)]
+	public void ABuildThatIsCancelledWhileTheLevelsAreReadNamesThemAsSkipped(bool isChosen) => WpfTestHost.Run(() =>
+	{
+		ProjectBuilds builds = CreateBuilds();
+		ProjectSessionViewModel session = Open();
+		string[] folders = [.. session.Session.Project.ListLevels().Select(static level => level.Directory)];
+		string[] asked = isChosen ? folders[1..] : folders;
+		using var cancellation = new CancellationTokenSource();
+		var project = new ProjectId(session.Session.Id);
+		Task<LevelBuildOutcome> build = builds.BuildLevelsAsync(project, isChosen ? asked : null, cancellation.Token);
+
+		Assert.IsFalse(build.IsCompleted, "The levels are read.");
+		cancellation.Cancel();
+
+		Assert.AreEqual((BuildEnd.Cancelled, 0), (WpfTestHost.Await(build).End, _parts.Builder.Requests.Count));
+		CollectionAssert.AreEqual(asked, build.Result.Skipped.ToArray());
+
+		// The token ends this one before TombIDE looks at the project.
+		CollectionAssert.AreEqual(asked, WpfTestHost.Await(builds.BuildLevelsAsync(project, asked, cancellation.Token)).Skipped.ToArray());
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	[DataRow(BuildOutcome.EditorUnavailable, LevelBuildFailure.NotStarted)]
 	[DataRow(BuildOutcome.StartupFailed, LevelBuildFailure.NotStarted)]
 	[DataRow(BuildOutcome.Crashed, LevelBuildFailure.Crashed)]
