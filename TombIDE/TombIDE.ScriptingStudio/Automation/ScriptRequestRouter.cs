@@ -154,6 +154,9 @@ internal sealed class ScriptRequestRouter : IScriptingStudioRequests
 
 		WorkspaceEdit edit = await integration.RemoveLevelAsync(levelName, cancellationToken).ConfigureAwait(true);
 
+		if (!edit.HasChanges)
+			_logger.LogWarning("The level {Level} was not removed from the scripts: nothing there surely belongs to it.", levelName);
+
 		await ApplyAsync(edit, "Remove level " + levelName, cancellationToken).ConfigureAwait(true);
 
 		return edit.HasChanges;

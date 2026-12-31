@@ -30,8 +30,9 @@ public sealed record ProjectDetails
 	public bool HasOldStructure { get; init; }
 
 	/// <summary>
-	/// Gets what keeps the project from being changed at the moment, as every change of <see cref="IProjectLevels"/> would say: a build or other work, an open window, or a project file that cannot be written.
-	/// It is <see langword="null"/> when nothing does. A single change can still be refused for a reason of its own, such as a level that is open in Tomb Editor.
+	/// Gets what keeps the project from being changed at the moment, as the changes of the levels in <see cref="IProjectLevels"/> would say: a build or other work, an open window, or a project file that cannot be
+	/// written. It is <see langword="null"/> when nothing does. A single change can still be refused for a reason of its own, such as a level that is open in Tomb Editor. The script entries can still be changed during a
+	/// build of levels, and while the project file cannot be written.
 	/// </summary>
 	public ProjectObstacle? ChangeObstacle { get; init; }
 

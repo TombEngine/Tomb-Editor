@@ -777,6 +777,22 @@ public class OpenProjectsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void ASourceIsToldOnlyWithAVersion() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+
+		_ = WpfTestHost.Await(_parts.OpenAsync("First", EngineIds.Ten));
+
+		// A package without a version in it.
+		_parts.EngineUpdates.Status = project => new EngineUpdateStatus(project.Engine, new Version(1, 2), Latest: null, EngineUpdateState.PackageUnavailable, null, new EnginePackage { Engine = project.Engine.Id, FilePath = "TEN.zip", SourceName = BundledPackageSource.SourceName }, []);
+
+		ProjectEngineStatus status = WpfTestHost.Await(projects.GetEngineStatusAsync(projects.Front!.Id, readsAgain: true))!;
+
+		Assert.AreEqual((null, null), (status.Latest, status.LatestSource));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void AFreshReadingBeginsAfterTheCall_AndIsNoneWhenItFailsOrTheProjectCloses() => WpfTestHost.Run(() =>
 	{
 		OpenProjects projects = CreateProjects(UiDispatcher.FromCurrent());

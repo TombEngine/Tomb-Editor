@@ -11,7 +11,7 @@ public sealed record TombIDE.Extensions.CreateScript : ScriptChange
     public CreateScript(string FileName, string Text)
     public string Text { get; init; }
 
-public enum TombIDE.Extensions.EngineSource : int
+[Experimental] public enum TombIDE.Extensions.EngineSource : int
     Program = 0
     User = 1
 
@@ -48,7 +48,7 @@ public interface TombIDE.Extensions.IOpenProjects
     IReadOnlyList<GameProject> GetAll()
     [Experimental] Task<ProjectDetails?> GetDetailsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
-    Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, bool readsAgain, CancellationToken cancellationToken = default(CancellationToken))
+    [Experimental] Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, bool readsAgain, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<ProjectLevel>?> GetLevelsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<RecentProject>> GetRecentAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default(CancellationToken))
@@ -148,7 +148,7 @@ public sealed record TombIDE.Extensions.LevelOutcome : Outcome
     public LevelOutcome(OutcomeKind Kind)
     public bool IsRecycled { get; init; }
     public ProjectLevel? Level { get; init; }
-    public LevelScriptOutcome? Scripts { get; init; }
+    [Experimental] public LevelScriptOutcome? Scripts { get; init; }
     public IReadOnlyList<string> Warnings { get; init; }
 
 public sealed record TombIDE.Extensions.LevelRename
@@ -163,12 +163,12 @@ public sealed record TombIDE.Extensions.LevelScriptEntry
     public string? DataFileName { get; init; }
     public bool HasHorizon { get; init; }
 
-public enum TombIDE.Extensions.LevelScriptKind : int
+[Experimental] public enum TombIDE.Extensions.LevelScriptKind : int
     Classic = 0
     Lua = 1
     GameFlow = 2
 
-public sealed record TombIDE.Extensions.LevelScriptOutcome
+[Experimental] public sealed record TombIDE.Extensions.LevelScriptOutcome
     public LevelScriptOutcome(bool IsChanged)
     public bool IsChanged { get; init; }
     public LevelScriptKind Kind { get; init; }
@@ -178,9 +178,9 @@ public sealed record TombIDE.Extensions.LevelScriptState
     public LevelScriptState(bool HasEntry, bool HasName)
     public bool HasEntry { get; init; }
     public bool HasName { get; init; }
-    public LevelScriptKind Kind { get; init; }
-    public string? RemovalObstacle { get; init; }
-    public string? RenameObstacle { get; init; }
+    [Experimental] public LevelScriptKind Kind { get; init; }
+    [Experimental] public string? RemovalObstacle { get; init; }
+    [Experimental] public string? RenameObstacle { get; init; }
 
 [Experimental] public readonly struct TombIDE.Extensions.LineRange : IEquatable<LineRange>
     public LineRange()
@@ -219,13 +219,13 @@ public abstract record TombIDE.Extensions.ProjectBuildOutcome
 
 public sealed record TombIDE.Extensions.ProjectEngineStatus
     public ProjectEngineStatus(EngineUpdate Update)
-    public bool CanReinstall { get; init; }
+    [Experimental] public bool CanReinstall { get; init; }
     public required string EngineName { get; init; }
     public string? Installed { get; init; }
     public string? Latest { get; init; }
-    public EngineSource? LatestSource { get; init; }
-    public IReadOnlyList<ProjectObstacle> Obstacles { get; init; }
-    public string? Reason { get; init; }
+    [Experimental] public EngineSource? LatestSource { get; init; }
+    [Experimental] public IReadOnlyList<ProjectObstacle> Obstacles { get; init; }
+    [Experimental] public string? Reason { get; init; }
     public IReadOnlyList<string> ReplacedPaths { get; init; }
     public EngineUpdate Update { get; init; }
 
@@ -255,7 +255,7 @@ public sealed record TombIDE.Extensions.ProjectNotice
     public ProjectNotice(GameProject Project)
     public GameProject Project { get; init; }
 
-public sealed record TombIDE.Extensions.ProjectObstacle
+[Experimental] public sealed record TombIDE.Extensions.ProjectObstacle
     public ProjectObstacle(RefusalKind Kind, string Reason)
     public RefusalKind Kind { get; init; }
     public string Reason { get; init; }
@@ -404,7 +404,7 @@ public static class TombIDE.Extensions.ScriptMenus
 
 public sealed record TombIDE.Extensions.ScriptProblem
     public ScriptProblem(string? FileName, TextRange? Range, MessageKind Kind, string Message)
-    public string? Code { get; init; }
+    [Experimental] public string? Code { get; init; }
     public string? FileName { get; init; }
     public MessageKind Kind { get; init; }
     public string Message { get; init; }

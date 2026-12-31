@@ -127,10 +127,10 @@ internal static class ProjectCopies
 			Reason = engine.NotUpdatableReason,
 			CanReinstall = status.State == EngineUpdateState.UpToDate,
 			Obstacles = status.CanApply ? [.. engine.Blockers.Select(blocker => new ProjectObstacle(ToRefusal(blocker.Kind), engine.DescribeBlocker(blocker))), .. WorkObstacles(work)] : [],
-			LatestSource = status.Package?.SourceName switch
+			LatestSource = (status.Latest, status.Package?.SourceName) switch
 			{
-				BundledPackageSource.SourceName => EngineSource.Program,
-				InstalledPackageSource.SourceName => EngineSource.User,
+				(not null, BundledPackageSource.SourceName) => EngineSource.Program,
+				(not null, InstalledPackageSource.SourceName) => EngineSource.User,
 				_ => null
 			}
 		};

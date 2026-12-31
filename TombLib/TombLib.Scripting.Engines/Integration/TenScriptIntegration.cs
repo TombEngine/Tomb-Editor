@@ -121,7 +121,7 @@ public sealed class TenScriptIntegration : IEngineScriptIntegration
 		LevelRemoval removal = _removalService.CreateRemoval(script, language, levelName);
 
 		if (removal.Failure is { } failure)
-			_logger.LogWarning("The level {Level} was not removed from the scripts: {Reason}", levelName, failure);
+			_logger.LogDebug("The level {Level} cannot be removed from the scripts: {Reason}", levelName, failure);
 
 		var changes = new List<WorkspaceChange>();
 

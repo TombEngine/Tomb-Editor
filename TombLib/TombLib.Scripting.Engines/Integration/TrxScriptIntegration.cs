@@ -131,7 +131,7 @@ public sealed class TrxScriptIntegration : IEngineScriptIntegration
 		TrxRegistrationResult result = _writer.RemoveLevel(DocumentUri.FromLocalPath(ScriptFile), script, DocumentUri.FromLocalPath(StringsFile), strings, levelName);
 
 		if (result.Edit is null)
-			_logger.LogWarning("The level {Level} was not removed from {File}: {Reason}", levelName, ScriptFile, result.Failure);
+			_logger.LogDebug("The level {Level} cannot be removed from {File}: {Reason}", levelName, ScriptFile, result.Failure);
 
 		return result.Edit ?? new WorkspaceEdit([]);
 	}

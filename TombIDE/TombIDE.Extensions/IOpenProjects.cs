@@ -113,6 +113,7 @@ public interface IOpenProjects
 	/// <param name="readsAgain">Whether everything is read after this call. The page and the status bar of TombIDE show the new state too.</param>
 	/// <param name="cancellationToken">Cancels the wait.</param>
 	/// <returns>The version, or <see langword="null"/> when the project is not open or it cannot be read. With <paramref name="readsAgain"/>, an older answer never takes the place of one that cannot be read.</returns>
+	[Experimental(ExperimentalTypes.Projects)]
 	Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, bool readsAgain, CancellationToken cancellationToken = default);
 
 	/// <summary>

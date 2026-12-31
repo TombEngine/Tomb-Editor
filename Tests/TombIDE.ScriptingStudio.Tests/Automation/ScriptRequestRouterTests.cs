@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
@@ -110,6 +110,25 @@ public class ScriptRequestRouterTests
 		Assert.AreEqual(0, router.Sink.Applied.Count, "The changes are only worked out.");
 		Assert.IsTrue(await router.Requests.RemoveLevelAsync("Temple"));
 		Assert.AreEqual(1, router.Sink.Applied.Count);
+	}
+
+	[TestMethod]
+	public async Task ACheckOfALevelThatCannotBeRemoved_LogsNothing_AndTheRemovalDoes()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "Project");
+		string script = Path.Combine(root, "gameflow.json5");
+		var snapshots = new FakeSnapshots();
+		var workspace = new ScriptWorkspace(root, root, root, new ScriptEngineProfile(new("trx"), [], [], [], [], s_integrationId), new ScriptResourceLocator(AppContext.BaseDirectory)) { MainScriptFile = script };
+		var log = new CapturingLoggerProvider();
+		Router router = Router.Create(new TrxScriptIntegration(workspace, snapshots, log.CreateLogger("integration")), log);
+
+		snapshots.Files[script] = "{\n\"levels\": [\n{\"title\": \"Temple\"},\n{\"title\": \"Temple\"},\n]\n}\n";
+
+		Assert.AreEqual((true, false), await router.Requests.CheckLevelChangesAsync("Temple"));
+		Assert.AreEqual(0, log.Entries.Count(static entry => entry.Level >= LogLevel.Information));
+
+		Assert.IsFalse(await router.Requests.RemoveLevelAsync("Temple"));
+		StringAssert.Contains(log.Entries.Single(static entry => entry.Level == LogLevel.Warning).Message, "Temple");
 	}
 
 	[TestMethod]
@@ -329,10 +348,13 @@ public class ScriptRequestRouterTests
 		public static Router Create(IEngineScriptIntegration? integration, params IStudioPluginsListener[] listeners)
 			=> Create(integration, new RecordingSink(), listeners);
 
+		public static Router Create(IEngineScriptIntegration integration, CapturingLoggerProvider log)
+			=> Build(integration, new RecordingSink(), new RecordingSink(), [], log);
+
 		public static Router Create(IEngineScriptIntegration? integration, IWorkspaceEditSink sink, params IStudioPluginsListener[] listeners)
 			=> Build(integration, sink as RecordingSink ?? new RecordingSink(), sink, listeners);
 
-		private static Router Build(IEngineScriptIntegration? integration, RecordingSink recording, IWorkspaceEditSink sink, IStudioPluginsListener[] listeners)
+		private static Router Build(IEngineScriptIntegration? integration, RecordingSink recording, IWorkspaceEditSink sink, IStudioPluginsListener[] listeners, CapturingLoggerProvider? log = null)
 		{
 			var profile = new ScriptEngineProfile(new("trng"), [], [], [], [], integration is null ? null : s_integrationId);
 			var workspace = new ScriptWorkspace(@"C:\P", @"C:\P\Script", @"C:\P\Engine", profile, new ScriptResourceLocator(AppContext.BaseDirectory));
@@ -342,7 +364,7 @@ public class ScriptRequestRouterTests
 
 			var snapshots = new FakeSnapshots();
 			var navigation = new RecordingNavigation();
-			var router = new ScriptRequestRouter(workspace, factories, sink, listeners, scope, snapshots, navigation, NullLogger<ScriptRequestRouter>.Instance);
+			var router = new ScriptRequestRouter(workspace, factories, sink, listeners, scope, snapshots, navigation, LoggerFactory.Create(builder => builder.AddProvider(log ?? new CapturingLoggerProvider())).CreateLogger<ScriptRequestRouter>());
 			var result = new Router { Requests = router, Sink = recording, Snapshots = snapshots, Navigation = navigation };
 			scope.ExternalContentChanged += (_, _) => result.ExternalChanges++;
 
