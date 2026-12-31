@@ -134,24 +134,18 @@ public class StudioScriptDeleteTests
 	});
 
 	[TestMethod]
-	public void ADriveWithoutABinIsNamedInTheQuestion_AndTheFileStays() => WpfTestHost.RunAsync(async () =>
+	public void AFileOnADriveWithoutABinStays_AndNobodyIsAsked() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
 
-		_messages.Enqueue(MessageBoxOutcome.No, MessageBoxOutcome.No);
-
 		StudioScripts scripts = studio.Services.GetRequiredService<StudioScripts>();
 
-		_ = await scripts.AskToDeleteAsync("Extra.txt");
 		_bin.HasBin = false;
-		_ = await scripts.AskToDeleteAsync("Extra.txt");
 
-		Assert.AreEqual(2, _messages.Questions.Count);
-		Assert.AreNotEqual(_messages.Questions[0].Message, _messages.Questions[1].Message);
+		foreach (StudioScriptEditReport report in new[] { scripts.CheckDelete("Extra.txt"), await scripts.AskToDeleteAsync("Extra.txt"), await scripts.DeleteAsync("Extra.txt", null) })
+			Assert.AreEqual((StudioScriptEditProblem.NoRecycleBin, false, false, "Extra.txt"), (report.Problem, report.IsChanged, report.IsRecycled, report.Path));
 
-		StudioScriptEditReport report = await scripts.DeleteAsync("Extra.txt", null);
-
-		Assert.AreEqual((StudioScriptEditProblem.Failed, false, false), (report.Problem, report.IsChanged, report.IsRecycled));
+		Assert.AreEqual(0, _messages.Questions.Count);
 		Assert.IsTrue(File.Exists(Path.Combine(studio.ScriptFolder, "Extra.txt")));
 	});
 

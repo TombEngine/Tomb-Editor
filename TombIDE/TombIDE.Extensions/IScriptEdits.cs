@@ -66,11 +66,11 @@ public interface IScriptEdits
 	/// <param name="fileName">The file: its full path, or a path that starts at the script folder.</param>
 	/// <param name="cancellationToken">Cancels the question.</param>
 	/// <returns>
-	/// The outcome. It is refused without a question when the engine needs the file, when it belongs to the script library, or when it has unsaved text. When it was refused, the file is still there.
+	/// The outcome. It is refused without a question when the engine needs the file, when it belongs to the script library, when it has unsaved text, or when its drive has no recycle bin. When it was refused, the file is still there.
 	/// </returns>
 	/// <remarks>
-	/// Undo does not bring the file back, but the recycle bin does. Nothing is deleted for good: on a drive that has no recycle bin, such as a network share, the delete ends with
-	/// <see cref="RefusalKind.Failed"/> after the question, and the file stays. Other files that name the deleted one are not changed.
+	/// Undo does not bring the file back, but the recycle bin does. Nothing is deleted for good, so on a drive that has no recycle bin, such as a network share, the file stays.
+	/// Other files that name the deleted one are not changed.
 	/// </remarks>
 	Task<ScriptEditOutcome> DeleteAsync(ProjectId project, string fileName, CancellationToken cancellationToken = default);
 }

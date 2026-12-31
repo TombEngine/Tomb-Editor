@@ -69,7 +69,7 @@ public sealed record StudioScriptEditReport(StudioScriptEditProblem Problem)
 	/// <summary>Gets a value indicating whether something is different now. An edit that asks for what is there already changes nothing.</summary>
 	public bool IsChanged { get; init; }
 
-	/// <summary>Gets a value indicating whether a deleted file went to the recycle bin, and not away for good.</summary>
+	/// <summary>Gets a value indicating whether a deleted file went to the recycle bin.</summary>
 	public bool IsRecycled { get; init; }
 
 	/// <summary>Gets the index of the change that is not possible, or <see langword="null"/> when the problem belongs to none of them.</summary>
@@ -107,6 +107,9 @@ public enum StudioScriptEditProblem
 
 	/// <summary>The engine needs the file under its name.</summary>
 	RequiredByEngine,
+
+	/// <summary>The drive of the file has no recycle bin, so it is not deleted.</summary>
+	NoRecycleBin,
 
 	/// <summary>The file has unsaved text, which a rename would have to save or drop.</summary>
 	Unsaved,

@@ -274,6 +274,7 @@ internal sealed class ScriptEditPlanner(DocumentSession documents, ScriptFileRul
 		ScriptFileProblem.Library => StudioScriptEditProblem.ReadOnly,
 		ScriptFileProblem.RequiredByEngine => StudioScriptEditProblem.RequiredByEngine,
 		ScriptFileProblem.Unsaved => StudioScriptEditProblem.Unsaved,
+		ScriptFileProblem.NoRecycleBin => StudioScriptEditProblem.NoRecycleBin,
 		_ => StudioScriptEditProblem.NoScript
 	};
 

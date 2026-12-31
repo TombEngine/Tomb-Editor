@@ -83,9 +83,9 @@ public class ExplorerOperationsTests
 	});
 
 	[TestMethod]
-	public void ADelete_OnAVolumeWithoutABin_AsksAboutAPermanentDeleteFirst_AndNoLeavesTheFiles() => WpfTestHost.RunAsync(async () =>
+	public void ADelete_OnAVolumeWithoutABin_SaysThatItIsNotPossible_AndAsksNothing() => WpfTestHost.RunAsync(async () =>
 	{
-		var messages = new ScriptedMessageBox(MessageBoxOutcome.No);
+		var messages = new ScriptedMessageBox(MessageBoxOutcome.OK);
 		var bin = new RecordingBin { Available = false };
 
 		await using StudioHarness studio = await StartAsync(messages, bin);
@@ -96,9 +96,9 @@ public class ExplorerOperationsTests
 		Assert.IsFalse(await explorer.Operations.DeleteAsync([extra]));
 
 		Assert.IsTrue(File.Exists(extra));
-		Assert.AreEqual(0, bin.Moved.Count, "A refused question never reaches the bin.");
-		StringAssert.Contains(messages.Questions.Single().Message, "permanently");
-		Assert.AreEqual(MessageBoxDefaultButton.Button2, messages.Questions.Single().DefaultButton, "The safe answer is the default.");
+		Assert.AreEqual(0, bin.Moved.Count, "What the bin would refuse never reaches it.");
+		StringAssert.Contains(messages.Questions.Single().Message, "Extra.txt is on a drive that has no recycle bin");
+		Assert.AreEqual(MessageBoxButtons.OK, messages.Questions.Single().Buttons);
 	});
 
 	[TestMethod]

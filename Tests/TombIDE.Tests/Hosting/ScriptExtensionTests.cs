@@ -257,6 +257,8 @@ public class ScriptExtensionTests
 	private readonly RecordingPrompts _prompts = new();
 	private readonly Reviews _reviews = new();
 
+	private readonly DeletingBin _bin = new();
+
 	private Ide _ide = null!;
 
 	[TestCleanup]
@@ -277,7 +279,7 @@ public class ScriptExtensionTests
 
 		_ide = new Ide(
 			_folder,
-			services => Ide.ConfigureStudio(services.AddSingleton<IBuildService>(_builder).AddSingleton<IShellPrompts>(_prompts), studio => studio.AddSingleton<IRecycleBin>(new DeletingBin()).AddSingleton<IMessageBoxService>(_questions).AddSingleton<IChangeReviewPrompt>(_reviews)),
+			services => Ide.ConfigureStudio(services.AddSingleton<IBuildService>(_builder).AddSingleton<IShellPrompts>(_prompts), studio => studio.AddSingleton<IRecycleBin>(_bin).AddSingleton<IMessageBoxService>(_questions).AddSingleton<IChangeReviewPrompt>(_reviews)),
 			id);
 		_ = _ide.Start();
 		_ide.Get<ExtensionProgram>().AnnounceReady();
@@ -379,6 +381,10 @@ public class ScriptExtensionTests
 		Assert.IsTrue(File.Exists(extra));
 
 		_questions.Answer = MessageBoxOutcome.Yes;
+		_bin.HasBin = false;
+		Assert.AreEqual("Refused NotPossible  The file Extra.txt is on a drive that has no recycle bin, so it cannot be deleted from here.", Ask("Delete"));
+		Assert.IsTrue(File.Exists(extra));
+		_bin.HasBin = true;
 
 		using (session.BeginOperation("Something else"))
 			StringAssert.StartsWith(Ask("Delete"), "Refused Busy ");
@@ -636,8 +642,10 @@ public class ScriptExtensionTests
 	// Wine has no recycle bin.
 	private sealed class DeletingBin : IRecycleBin
 	{
+		public bool HasBin { get; set; } = true;
+
 		public bool CanRecycle(string path)
-			=> true;
+			=> HasBin;
 
 		public void Move(string path)
 			=> File.Delete(path);
