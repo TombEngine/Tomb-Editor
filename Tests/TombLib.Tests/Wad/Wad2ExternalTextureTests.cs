@@ -56,6 +56,7 @@ public sealed class Wad2ExternalTextureTests
         var wad = Load(project);
         Assert.AreEqual(stored, Texture(wad).Hash);
         Assert.AreEqual(texturePath, Texture(wad).Image.FileName);
+        Assert.AreEqual((WadLoadNoteKind.MissingPicture, texturePath), wad.LoadNotes.Select(static note => (note.Kind, note.File)).Single());
         Wad2Writer.SaveToFile(wad, WadPath(project));
 
         var replacement = WadFixture.StripeTexture(16, 16);
@@ -63,6 +64,7 @@ public sealed class Wad2ExternalTextureTests
         wad = Load(project);
 
         Assert.AreEqual(replacement.Hash, Texture(wad).Hash);
+        Assert.AreEqual(0, wad.LoadNotes.Count);
         Assert.AreEqual(texturePath, Texture(wad).Image.FileName);
     }
 

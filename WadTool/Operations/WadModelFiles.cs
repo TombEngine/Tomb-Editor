@@ -13,7 +13,11 @@ namespace WadTool.Operations;
 /// <param name="Path">The full path of the file.</param>
 /// <param name="AnimationCount">The number of animations in the file.</param>
 /// <param name="SkippedNote">The animations that could not be written, in words, or <see langword="null"/> when all are in the file.</param>
-internal sealed record ModelExportOutcome(string Path, int AnimationCount, string? SkippedNote);
+internal sealed record ModelExportOutcome(string Path, int AnimationCount, string? SkippedNote)
+{
+    /// <summary>Gets the full paths of all files that were written, the one with the model first.</summary>
+    public IReadOnlyList<string> Files { get; init; } = [];
+}
 
 /// <summary>Writes whole moveables to 3D files, without the export window and the file dialog.</summary>
 internal static class WadModelFiles
@@ -73,7 +77,7 @@ internal static class WadModelFiles
                     ? "Without key frames for the bones of this model, so not in the file: " + string.Join(", ", result.SkippedAnimations) + "."
                     : null;
 
-                return new(fullPath, result.AnimationCount, skipped);
+                return new(fullPath, result.AnimationCount, skipped) { Files = ExportedFiles.List(fullPath, result.Textures) };
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {

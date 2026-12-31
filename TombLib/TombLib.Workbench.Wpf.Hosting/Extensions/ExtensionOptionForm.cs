@@ -4,11 +4,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
-/// The rows for a list of options, which are the options of an extension or the values of a command: in their sections, and gray while their switch is off.
+/// The rows for a list of options, which are the options of an extension or the values of a command: in their sections, and gray while their switch makes them have no effect.
 /// </summary>
 public sealed class ExtensionOptionForm
 {
@@ -16,14 +17,24 @@ public sealed class ExtensionOptionForm
     /// Initializes a new instance of the <see cref="ExtensionOptionForm"/> class, which shows the defaults.
     /// </summary>
     /// <param name="options">The options, in the order of the extension.</param>
-    public ExtensionOptionForm(IEnumerable<ExtensionOption> options)
+    /// <param name="colorPicker">Shows the color picker of the program, or <see langword="null"/> for one that keeps no colors of the user.</param>
+    public ExtensionOptionForm(IEnumerable<ExtensionOption> options, IColorPickerService? colorPicker = null)
     {
         Rows = [.. options.Select(ExtensionOptionRow.Create)];
+
+        if (colorPicker is not null)
+        {
+            foreach (ColorOptionRow row in Rows.OfType<ColorOptionRow>())
+                row.ColorPicker = colorPicker;
+        }
 
         foreach (ExtensionOptionRow row in Rows)
         {
             if (row.Option.EnabledBy is { } enabledBy)
-                row.EnableBy(Rows.OfType<SwitchOptionRow>().First(other => other.Option.Name == enabledBy.Name));
+                row.EnableBy(FindSwitch(enabledBy));
+
+            if (row.Option.DisabledBy is { } disabledBy)
+                row.DisableBy(FindSwitch(disabledBy));
         }
 
         Sections = CreateSections(Rows);
@@ -51,6 +62,9 @@ public sealed class ExtensionOptionForm
         foreach (CheckListOptionRow row in Rows.OfType<CheckListOptionRow>())
             row.LoadEntries();
     }
+
+    private SwitchOptionRow FindSwitch(SwitchOption option)
+        => Rows.OfType<SwitchOptionRow>().First(other => other.Option.Name == option.Name);
 
     // The options of a section are where its first one is. The ones between two sections are in a part without a heading.
     private static List<ExtensionOptionFormSection> CreateSections(IEnumerable<ExtensionOptionRow> rows)

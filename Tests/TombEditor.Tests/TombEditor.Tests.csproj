@@ -36,6 +36,7 @@
     <Compile Include="../Shared/InputBoxAnswer.cs" Link="Shared/InputBoxAnswer.cs" />
     <Compile Include="../Shared/DropDownSearch.cs" Link="Shared/DropDownSearch.cs" />
     <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />
+    <Compile Include="../Shared/PanelExtension.cs" Link="Shared/PanelExtension.cs" />
     <Compile Include="../Shared/RoomFaceReading.cs" Link="Shared/RoomFaceReading.cs" />
     <Compile Include="../Shared/TexturePictures.cs" Link="Shared/TexturePictures.cs" />
     <Compile Include="../Shared/ThemingTestHost.cs" Link="Shared/ThemingTestHost.cs" />
@@ -63,5 +64,8 @@
     <Compile Include="../Shared/LongCommand.cs" Link="Shared/LongCommand.cs" />
     <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />
   </ItemGroup>
+
+  <!-- The extensions that come with the programs are tested as the programs find them, in their folders. -->
+  <Import Project="..\..\Extensions\SuppliedExtensions.targets" />
 
 </Project>

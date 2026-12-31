@@ -13,6 +13,9 @@ public sealed record FoundExtension(string Folder, ExtensionManifest? Manifest, 
     /// <summary>Gets a value indicating whether it comes from the command line (<see cref="ExtensionArguments.Folders"/>): it runs in this run of the program alone, and neither its switch nor its options are stored.</summary>
     public bool IsForThisRun { get; init; }
 
+    /// <summary>Gets a value indicating whether it comes with the program (<see cref="ExtensionEnvironment.SuppliedFolder"/>), so the user can turn it on and off, but not remove it.</summary>
+    public bool IsSupplied { get; init; }
+
     /// <summary>Gets a value indicating whether it does not start because the program ended while it started the last time (<see cref="ExtensionStartMarks"/>). <see cref="Problem"/> says so then.</summary>
     public bool IsBlocked { get; init; }
 

@@ -76,6 +76,30 @@ internal sealed class ScriptProblemLists
 			cancellationToken);
 
 	/// <summary>
+	/// Checks script files.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="fileNames">The files.</param>
+	/// <param name="limit">The longest wait.</param>
+	/// <param name="cancellationToken">Cancels the check.</param>
+	/// <returns>The result, or <see langword="null"/> when the project is not open.</returns>
+	public Task<ScriptCheck?> CheckAsync(ProjectId project, IReadOnlyList<string> fileNames, TimeSpan limit, CancellationToken cancellationToken)
+		=> _dispatcher.RunAsync(
+			async () =>
+			{
+				if (_shell.Find(project) is not { } session || await _studios.StartAsync(session, cancellationToken).ConfigureAwait(true) is not { } studio)
+					return null;
+
+				StudioScriptCheck check = await studio.Problems.CheckAsync(fileNames, limit, cancellationToken).ConfigureAwait(true);
+
+				return new ScriptCheck([.. check.Problems.Select(ScriptCopies.Copy)])
+				{
+					Unchecked = [.. check.Unchecked.Select(static file => new UncheckedScript(file.Path, ScriptCopies.ToReason(file.Reason)))]
+				};
+			},
+			cancellationToken);
+
+	/// <summary>
 	/// Replaces the lines of an extension.
 	/// </summary>
 	/// <param name="extension">The extension.</param>
@@ -170,6 +194,15 @@ internal sealed class ExtensionScriptProblems(ExtensionManifest extension, Scrip
 		ArgumentOutOfRangeException.ThrowIfLessThan(limit, TimeSpan.Zero);
 
 		return lists.ReadAsync(project, limit, cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	public Task<ScriptCheck?> CheckAsync(ProjectId project, IReadOnlyList<string> fileNames, TimeSpan limit, CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(limit, TimeSpan.Zero);
+
+		// The extension can change its list while the script editor starts.
+		return lists.CheckAsync(project, [.. fileNames], limit, cancellationToken);
 	}
 
 	/// <inheritdoc/>

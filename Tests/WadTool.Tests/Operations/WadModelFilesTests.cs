@@ -30,7 +30,9 @@ public sealed class WadModelFilesTests
         string before = WadTextDump.Dump(s_wad);
         string path = Path.Combine(_folder, "lara.gltf");
 
-        Assert.AreEqual(new ModelExportOutcome(path, 3, null), Export(path, s_lara.Animations));
+        ModelExportOutcome outcome = Export(path, s_lara.Animations);
+
+        Assert.AreEqual((path, 3, null), (outcome.Path, outcome.AnimationCount, outcome.SkippedNote));
 
         // The file comes back through the preset that the import offers for its format.
         string? preset = WadMeshFiles.GetDefaultAnimationPreset(path, null);

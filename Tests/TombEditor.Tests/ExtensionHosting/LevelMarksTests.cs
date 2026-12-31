@@ -4,8 +4,10 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Reflection;
 using TestSupport;
+using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Objects;
 using TombEditor.Rendering;
 using TombEditor.Settings;
 using TombEditor.Tests.Controls.Panel3D;
@@ -97,6 +99,47 @@ public sealed class LevelMarksTests
 
     [TestMethod]
     [Timeout(Patience)]
+    public void ALineBetweenObjects_GoesWithThem_AndComesBackWithThem() => WithTools([], view =>
+    {
+        Level level = view.Workspace.Level;
+        Room other = level.Rooms[1] = new Room(level, 6, 6, Vector3.One, "Other");
+        var memo = new MemoInstance { Position = new Vector3(1500.0f, 256.0f, 1500.0f) };
+        var trigger = new TriggerInstance(new TombLib.RectangleInt2(1, 1, 1, 1));
+        var levelMarks = view.Rig.Provider.GetRequiredService<LevelMarks>();
+        var messenger = view.Rig.Provider.GetRequiredService<IMessenger>();
+
+        view.Room.AddObject(level, memo);
+        other.AddObject(level, trigger);
+
+        var line = new LevelLine(view.IdOf(view.Room)) { FromObject = view.IdOf(trigger), ToObject = view.IdOf(memo), Style = new LevelLineStyle { HasArrow = true } };
+        ILevelMarks marks = view.CreateMarks();
+
+        marks.ShowLines([line, line with { FromObject = new ObjectId(-5) }]);
+
+        MarkLine shown = levelMarks.Lines![view.Room].Single();
+        Assert.AreEqual((trigger, memo, line.Style), ((TriggerInstance)shown.FromObject!, (MemoInstance)shown.ToObject!, shown.Style));
+
+        view.Workspace.Get<ObjectDeletion>().Delete([memo]);
+        Assert.IsFalse(levelMarks.Lines is { } left && left[view.Room].Any(mark => mark.TryGetEnds(view.Room, out _, out _)));
+
+        view.Workspace.Undo.Undo();
+        Assert.IsTrue(levelMarks.Lines![view.Room].Single().TryGetEnds(view.Room, out _, out _));
+
+        // The object is still in the room, which is gone.
+        level.Rooms[1] = null;
+        messenger.Send(new RoomListChangedMessage());
+        Assert.IsNull(levelMarks.Lines);
+        level.Rooms[1] = other;
+        messenger.Send(new RoomListChangedMessage());
+        Assert.AreSame(trigger, levelMarks.Lines![view.Room].Single().FromObject);
+
+        marks.Clear();
+        messenger.Send(new RoomListChangedMessage());
+        Assert.IsNull(levelMarks.Lines);
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
     public void ALineOfARoomOutOfThePicture_IsDrawnInTheView() => WithTools([], view =>
     {
         LevelPanel panel = view.Panel;
@@ -143,6 +186,10 @@ public sealed class LevelMarksTests
         Assert.ThrowsException<ArgumentException>(() => marks.ShowBoxes([box with { Corner = nowhere }]));
         Assert.ThrowsException<ArgumentException>(() => marks.ShowLabels([label with { PositionInRoom = nowhere }]));
         Assert.ThrowsException<ArgumentException>(() => marks.ShowLines([null!]));
+
+        foreach (float width in new[] { 0.0f, 51.0f, float.NaN })
+            Assert.ThrowsException<ArgumentException>(() => marks.ShowLines([line with { Style = new LevelLineStyle { Width = width } }]), $"{width}");
+
         Assert.AreEqual((1, 1), (levelMarks.Lines![view.Room].Length, levelMarks.Labels[view.Room].Count));
 
         marks.ShowLabels([.. Enumerable.Repeat(label, 5000)]);

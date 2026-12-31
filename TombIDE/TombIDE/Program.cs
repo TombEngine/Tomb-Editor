@@ -34,6 +34,7 @@ using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.Workbench.Wpf.Theming;
 using Velopack;
 
@@ -273,7 +274,8 @@ internal static class Program
 
 		application.DispatcherUnhandledException += (_, e) =>
 		{
-			_ = errors.ReportAsync(e.Exception);
+			if (!provider.GetRequiredService<ExtensionFaults>().TryHandle(e.Exception))
+				_ = errors.ReportAsync(e.Exception);
 
 			e.Handled = true;
 		};
@@ -305,6 +307,7 @@ internal static class Program
 		_ = ShellKeys.StartAsync(provider, window);
 
 		window.ShowExtensionCommands(provider.GetRequiredService<ExtensionsMenu>(), provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<OpenStudios>());
+		provider.GetRequiredService<StudioPanels>().Attach();
 		window.ShowExtensionStatusItems(provider.GetRequiredService<ExtensionStatusBar>(), provider.GetRequiredService<CommandHost>());
 		provider.GetRequiredService<MissingProjectExtensions>().Follow();
 		_ = provider.GetRequiredService<CommandFailureReporter>();

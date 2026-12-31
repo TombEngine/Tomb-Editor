@@ -14,5 +14,8 @@ internal sealed class NoHistory : ILevelHistory
     public IReadOnlyList<LevelHistoryEntry> EntriesSinceSave => [];
 
     /// <inheritdoc />
+    public int LostEntryCount => 0;
+
+    /// <inheritdoc />
     public bool HasUnsavedChanges => false;
 }

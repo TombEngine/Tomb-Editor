@@ -90,6 +90,10 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
     /// </summary>
     internal RoomStructureSnapshot Snapshot => _snapshot;
 
+    // The other rooms that the snapshot has are recorded because of their portals and triggers.
+    internal override IEnumerable<Room> FindRooms()
+        => _snapshot.PrimaryRooms.Concat(_snapshot.CreatedRooms);
+
     /// <summary>
     /// Ends the operation: records the rooms it created and pushes the instance onto the undo stack.
     /// </summary>

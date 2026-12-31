@@ -47,7 +47,6 @@ internal static class ToolbarButtonRegistry
     [
         [
             ("AnimateTexturesAndEffects", ViewportSettings.AnimateTexturesAndEffects),
-            ("DrawTriggerLinks", ViewportSettings.ShowTriggerLinks),
             ("DrawExtraBlendingModes", ViewportSettings.ShowExtraBlendingModes),
             ("HideTransparentFaces", ViewportSettings.HideTransparentFaces),
             ("BilinearFilter", ViewportSettings.BilinearFilter),
@@ -115,7 +114,6 @@ internal static class ToolbarButtonRegistry
         new("DrawSlideDirections", "DrawSlideDirections", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSlideDirections),
         new("DrawEnemyReach", "DrawEnemyReach", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowEnemyReach),
         new("AnimateTexturesAndEffects", "AnimateTexturesAndEffects", ToolbarButtonKind.Toggle, Flag: ViewportSettings.AnimateTexturesAndEffects),
-        new("DrawTriggerLinks", "DrawTriggerLinks", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowTriggerLinks),
         new("DrawFlyModeCrosshair", "DrawFlyModeCrosshair", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowFlyModeCrosshair),
         new("DisableGeometryPicking", "DisableGeometryPicking", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForImportedGeometry),
         new("DisableHiddenRoomPicking", "DisableHiddenRoomPicking", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForHiddenRooms),

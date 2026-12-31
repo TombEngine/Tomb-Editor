@@ -54,12 +54,7 @@ namespace TombEditor.Controls.Panel3D
 
             // --- Room names --------------------------------------------------
             if (ShowRoomNames)
-                foreach (Room room in rooms)
-                {
-                    if (room is null) continue;
-                    labels.Add(TextLabel.World(room.Name, _visibility.GetWorldCenter(room),
-                                               _textWhite, overlay, _alignCenter));
-                }
+                AddRoomNames(labels, rooms, _visibility, overlay);
 
             // --- Cardinal directions ----------------------------------------
             if (ShowCardinalDirections && selection.Room is { } selectedRoom)
@@ -119,6 +114,15 @@ namespace TombEditor.Controls.Panel3D
                 AddMarkLabels(labels, rooms, overlay);
 
             return labels;
+        }
+
+        private static void AddRoomNames(List<TextLabel> labels, ReadOnlySpan<Room> rooms, RoomVisibility visibility, bool overlay)
+        {
+            foreach (Room room in rooms)
+            {
+                if (room is not null)
+                    labels.Add(TextLabel.World(room.Name, visibility.GetWorldCenter(room), _textWhite, overlay, _alignCenter));
+            }
         }
 
         private void AddMarkLabels(List<TextLabel> labels, ReadOnlySpan<Room> rooms, bool overlay)

@@ -21,6 +21,17 @@ internal static class UnloadableResource
         _ => "A resource of the level could not be loaded."
     };
 
+    /// <summary>Tells whether the file was loaded after all, such as another one that the user chose.</summary>
+    /// <param name="description">What the loader asked the user.</param>
+    /// <returns><see langword="true"/> when it was.</returns>
+    public static bool IsLoaded(IDialogDescription description) => description switch
+    {
+        DialogDescriptonTextureUnloadable texture => texture.Texture.LoadException is null,
+        DialogDescriptonWadUnloadable wad => wad.Wad.LoadException is null,
+        DialogDescriptonSoundsCatalogUnloadable sounds => sounds.Sounds.LoadException is null,
+        _ => false
+    };
+
     private static string Describe(string what, string path, Exception? reason)
         => $"The {what} '{path}' could not be loaded: {reason?.Message}";
 }

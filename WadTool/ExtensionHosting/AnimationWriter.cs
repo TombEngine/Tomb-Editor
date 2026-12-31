@@ -55,7 +55,7 @@ internal sealed class AnimationWriter(int boneCount, TRVersion.Game version, IRe
             RootMotion = new WadAnimRootMotionSettings { Flags = GetMotion(data.RootMotion, old) }
         };
 
-        animation.KeyFrames.AddRange(data.Frames.Select(frame => CreateKeyFrame(frame, old)));
+        animation.KeyFrames.AddRange(CreateKeyFrames(data.Frames, old));
         animation.StateChanges.AddRange(CreateStateChanges(data.StateChanges, old));
         animation.AnimCommands.AddRange(CreateCommands(data.Commands, old));
 
@@ -65,6 +65,14 @@ internal sealed class AnimationWriter(int boneCount, TRVersion.Game version, IRe
 
         return animation;
     }
+
+    /// <summary>Makes key frames.</summary>
+    /// <param name="frames">The records.</param>
+    /// <param name="old">The animation that they are for, or <see langword="null"/> for a new one.</param>
+    /// <returns>The key frames.</returns>
+    /// <exception cref="UnfitValueException">A value does not fit.</exception>
+    public IEnumerable<WadKeyFrame> CreateKeyFrames(IReadOnlyList<MoveableFrame> frames, WadAnimation? old)
+        => frames.Select(frame => CreateKeyFrame(frame, old));
 
     private static WadAnimRootMotionFlags GetMotion(RootMotion motion, WadAnimation? old)
     {

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Workbench.Layouts;
@@ -27,6 +28,7 @@ namespace TombIDE.ScriptingStudio.Composition;
 /// <para>
 /// What is shared are the settings, the agent settings of the suite and the named layouts of the user, because their files are written from the state in memory: two stores over one file
 /// would write each other's changes away. They are made once here, given to every container as instances (a container never disposes an instance that it was given) and disposed with this object, which flushes the layouts.
+/// The turn of the reviews (<see cref="ChangeReviewTurn"/>) is shared too, because the windows of all projects are over one main window.
 /// The key bindings are not shared, as a set: each studio has its own over the one file. The shortcut table edits the file through the key bindings of the user container
 /// (<see cref="GetKeyBindingsAsync"/>), with no project open as well, and then every open studio reads the file again (<see cref="ReloadKeyBindingsAsync"/>).
 /// </para>
@@ -38,6 +40,7 @@ public sealed class StudioContainers : IAsyncDisposable
 	private readonly UserSettingsStore _settings;
 	private readonly SuiteAgentSettingsStore _agentSettings;
 	private readonly NamedLayoutStore _layouts;
+	private readonly ChangeReviewTurn _reviewTurn;
 	private readonly List<StudioContainer> _open = [];
 	private readonly object _gate = new();
 
@@ -55,6 +58,7 @@ public sealed class StudioContainers : IAsyncDisposable
 		_settings = _user.GetRequiredService<UserSettingsStore>();
 		_agentSettings = _user.GetRequiredService<SuiteAgentSettingsStore>();
 		_layouts = _user.GetRequiredService<NamedLayoutStore>();
+		_reviewTurn = _user.GetRequiredService<ChangeReviewTurn>();
 	}
 
 	/// <summary>
@@ -129,6 +133,7 @@ public sealed class StudioContainers : IAsyncDisposable
 			services.Replace(ServiceDescriptor.Singleton(_settings));
 			services.Replace(ServiceDescriptor.Singleton(_agentSettings));
 			services.Replace(ServiceDescriptor.Singleton(_layouts));
+			services.Replace(ServiceDescriptor.Singleton(_reviewTurn));
 		}
 
 		return services.BuildServiceProvider();

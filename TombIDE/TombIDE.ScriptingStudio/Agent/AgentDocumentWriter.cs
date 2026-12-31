@@ -14,6 +14,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombLib.Scripting;
 using TombLib.Scripting.Editing;
@@ -84,7 +85,7 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 
 		try
 		{
-			List<(DocumentUri Uri, long Version, AgentDocumentChange? Change)> changes = [];
+			List<(DocumentUri Uri, long Version, DocumentChange? Change)> changes = [];
 
 			foreach (DocumentWrite write in writes)
 			{
@@ -96,9 +97,9 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 				if (next.Length > MaxCharactersPerDocument)
 					throw new CommandUnavailableException($"The new text of {Relative(write.FilePath)} is longer than {MaxCharactersPerDocument} characters. Split the file.");
 
-				AgentDocumentChange? change = string.Equals(current, next, StringComparison.Ordinal)
+				DocumentChange? change = string.Equals(current, next, StringComparison.Ordinal)
 					? null
-					: await Task.Run(() => AgentDocumentChange.Create(uri, Relative(write.FilePath), current, next, static (_, _, _) => string.Empty), cancellationToken).ConfigureAwait(true);
+					: await Task.Run(() => DocumentChange.Create(uri, Relative(write.FilePath), current, next, static (_, _, _) => string.Empty), cancellationToken).ConfigureAwait(true);
 
 				changes.Add((uri, snapshot.Version, change));
 			}
@@ -107,7 +108,7 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 			// Such a document refuses the whole write here, and each edit states the version it was made for, so the applier refuses a document that changes after this check too.
 			List<WorkspaceChange> edits = [];
 
-			foreach ((DocumentUri uri, long version, AgentDocumentChange? change) in changes)
+			foreach ((DocumentUri uri, long version, DocumentChange? change) in changes)
 			{
 				if (change is null)
 					continue;
@@ -125,7 +126,7 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 
 			List<WrittenFile> written = [];
 
-			foreach ((DocumentUri uri, _, AgentDocumentChange? change) in changes)
+			foreach ((DocumentUri uri, _, DocumentChange? change) in changes)
 				written.Add(await DescribeAsync(uri, change, cancellationToken).ConfigureAwait(true));
 
 			return written;
@@ -375,18 +376,18 @@ internal sealed class AgentDocumentWriter(DocumentSession documents, DocumentAcc
 		throw new CommandUnavailableException(failureHint is null ? failure : $"{failure} {failureHint}");
 	}
 
-	private async Task<WrittenFile> DescribeAsync(DocumentUri uri, AgentDocumentChange? change, CancellationToken cancellationToken)
+	private async Task<WrittenFile> DescribeAsync(DocumentUri uri, DocumentChange? change, CancellationToken cancellationToken)
 	{
 		string path = uri.LocalPath ?? string.Empty;
 		bool isOpen = documents.Layout.FindTab(uri) is not null;
 		string text = isOpen ? await ReadOpenTextAsync(uri, cancellationToken).ConfigureAwait(true) : await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(true);
 		long? version = isOpen && documents.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot) ? snapshot.Version : null;
-		List<WrittenHunk> hunks = change is null ? [] : [.. change.Hunks.Select(static hunk => new WrittenHunk(hunk.FirstLine - 1, CountLines(hunk, AgentHunkLineKind.Removed), CountLines(hunk, AgentHunkLineKind.Added)))];
+		List<WrittenHunk> hunks = change is null ? [] : [.. change.Hunks.Select(static hunk => new WrittenHunk(hunk.FirstLine - 1, CountLines(hunk, ChangeHunkLineKind.Removed), CountLines(hunk, ChangeHunkLineKind.Added)))];
 
 		return new WrittenFile(Relative(path), change is not null, IsSaved: !documents.IsModified(uri), version, TextFingerprint.Of(text), TextLineMap.Build(text).LineCount, hunks);
 	}
 
-	private static int CountLines(AgentHunk hunk, AgentHunkLineKind kind)
+	private static int CountLines(ChangeHunk hunk, ChangeHunkLineKind kind)
 		=> hunk.Lines.Count(line => line.Kind == kind);
 
 	// A tab that this write opened and that nothing changed goes again; one that holds a change stays, because the user would lose it.

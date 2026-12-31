@@ -26,6 +26,11 @@ public sealed record WadObject
     /// <summary>Gets the factors by which WadTool has resized the object since it had its original size (<see cref="ResizeObject"/>).</summary>
     public Vector3 Scale { get; init; } = Vector3.One;
 
+    /// <summary>
+    /// Gets the factors by which the resizes changed the movement of the animations. They differ from <see cref="Scale"/> when a resize left the movement as it was, so the feet can slide.
+    /// </summary>
+    public Vector3 MovementScale { get; init; } = Vector3.One;
+
     /// <summary>Gets the number of animations of a moveable.</summary>
     public int AnimationCount { get; init; }
 

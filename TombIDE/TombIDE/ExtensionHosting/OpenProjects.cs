@@ -93,17 +93,12 @@ internal sealed class OpenProjects : IOpenProjects
 	}
 
 	/// <inheritdoc/>
-	public async Task<IReadOnlyList<ProjectLevel>?> GetLevelsAsync(ProjectId project, CancellationToken cancellationToken = default)
-	{
-		cancellationToken.ThrowIfCancellationRequested();
+	public Task<IReadOnlyList<ProjectLevel>?> GetLevelsAsync(ProjectId project, CancellationToken cancellationToken = default)
+		=> ReadAsync(project, ProjectCopies.CopyLevels, cancellationToken);
 
-		Project? open = null;
-
-		_dispatcher.RunOnUiThread(() => open = _shell.Find(project)?.Session.Project);
-
-		// The caller can be the UI thread, which does not wait for a slow drive.
-		return open is null ? null : await Task.Run(() => ProjectCopies.CopyLevels(open), cancellationToken).ConfigureAwait(true);
-	}
+	/// <inheritdoc/>
+	public Task<ProjectDetails?> GetDetailsAsync(ProjectId project, CancellationToken cancellationToken = default)
+		=> ReadAsync(project, ProjectCopies.CopyDetails, cancellationToken);
 
 	/// <inheritdoc/>
 	public Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default)
@@ -146,5 +141,17 @@ internal sealed class OpenProjects : IOpenProjects
 		cancellationToken.ThrowIfCancellationRequested();
 
 		return [.. (await _recents.ListAsync(_summaries, [], cancellationToken).ConfigureAwait(true)).Select(ProjectCopies.Copy)];
+	}
+
+	private async Task<T?> ReadAsync<T>(ProjectId project, Func<Project, T> read, CancellationToken cancellationToken) where T : class
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		Project? open = null;
+
+		_dispatcher.RunOnUiThread(() => open = _shell.Find(project)?.Session.Project);
+
+		// The caller can be the UI thread, which does not wait for a slow drive.
+		return open is null ? null : await Task.Run(() => read(open), cancellationToken).ConfigureAwait(true);
 	}
 }

@@ -113,7 +113,7 @@ public static class ViewportSettings
 
     public static SettingDescriptor<bool> ShowParticleEffects { get; } = Flag(
         "viewport.showParticleEffects", RenderingGroup, true,
-        "Show particle effects", "Draws the flames, the smoke, the waterfalls and the fireflies of the emitters, as the engine of the level does. They stand still unless the textures and effects are animated.");
+        "Show particle effects", "Draws the flames, the smoke, the waterfalls and the fireflies of the emitters, as the engine of the level does. They stand still unless the textures and effects are animated. An emitter shows its model only where its effect is not shown. A box marks it while it is selected or under the pointer.");
 
     public static SettingDescriptor<bool> ShowLightRadius { get; } = Flag(
         "viewport.showLightRadius", RenderingGroup, true,
@@ -223,10 +223,6 @@ public static class ViewportSettings
         "viewport.animateTexturesAndEffects", DisplayGroup, false,
         "Animate textures and effects", "Plays the animated textures of the rooms, and lets the particle effects of the emitters move while they are shown.");
 
-    public static SettingDescriptor<bool> ShowTriggerLinks { get; } = Flag(
-        "viewport.showTriggerLinks", DisplayGroup, true,
-        "Draw trigger links", "Draws lines from the selected trigger, or the triggers on the selected sectors, to what they act on, or to the selected object from its triggers.");
-
     public static SettingDescriptor<bool> ShowCardinalDirections { get; } = Flag(
         "viewport.showCardinalDirections", DisplayGroup, false,
         "Draw cardinal directions", "Writes the cardinal directions around the current room.");
@@ -306,7 +302,7 @@ public static class ViewportSettings
         ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowFogBulbs, ShowDistanceFog, ShowParticleEffects, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
         SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
-        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects, ShowTriggerLinks,
+        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects,
         ShowCardinalDirections, ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping

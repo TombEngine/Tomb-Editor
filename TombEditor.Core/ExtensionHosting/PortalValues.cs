@@ -68,10 +68,10 @@ public static class PortalValues
         if (change.Mirrored is not { } mirrored)
             return;
 
-        // A copy of a portal, such as the one of a flip room, can share the object with it.
+        // A new object, because a copy of a portal, such as the one of a flip room, can share the old one with it.
         portal.Properties = new PortalProperties
         {
-            ReflectLara = portal.Properties.ReflectLara,
+            ReflectLara = mirrored.HasFlag(MirrorContents.Lara),
             ReflectMoveables = mirrored.HasFlag(MirrorContents.Moveables),
             ReflectStatics = mirrored.HasFlag(MirrorContents.Statics),
             ReflectSprites = mirrored.HasFlag(MirrorContents.Sprites),
@@ -80,7 +80,8 @@ public static class PortalValues
     }
 
     private static MirrorContents ReadMirrored(PortalProperties properties)
-        => (properties.ReflectMoveables ? MirrorContents.Moveables : 0)
+        => (properties.ReflectLara ? MirrorContents.Lara : 0)
+            | (properties.ReflectMoveables ? MirrorContents.Moveables : 0)
             | (properties.ReflectStatics ? MirrorContents.Statics : 0)
             | (properties.ReflectSprites ? MirrorContents.Sprites : 0)
             | (properties.ReflectLights ? MirrorContents.Lights : 0);

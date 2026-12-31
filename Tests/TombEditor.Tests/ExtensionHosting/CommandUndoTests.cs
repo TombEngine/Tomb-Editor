@@ -323,6 +323,111 @@ public sealed class CommandUndoTests
             }
         });
 
+    [TestMethod]
+    public void ACommandOfTheEditorThatAnExtensionRuns_IsAStepOfTheExtension()
+        => Run(static work =>
+        {
+            work.EndCommand();
+            work.RunAsExtension("AddNewRoom");
+            Assert.AreEqual(new UndoStep("Add new room", true), work.ReadSteps().Single());
+
+            int rooms = work.Rig.Workspace.Level.ExistingRooms.Count;
+
+            Assert.AreEqual(OutcomeKind.Done, work.Edits.UndoOwnAsync().Result.Kind);
+            Assert.AreEqual(rooms - 1, work.Rig.Workspace.Level.ExistingRooms.Count);
+
+            // The same command by the hand of the user is not.
+            Assert.AreEqual(CommandOutcomeKind.Done, work.RunForAnExtension("AddNewRoom").Kind);
+            Assert.AreEqual(new UndoStep("Add new room", false), work.ReadSteps().Single());
+        });
+
+    [TestMethod]
+    public void AGroup_TakesTheCommandsOfTheEditorIntoItsStep()
+        => Run(static work =>
+        {
+            work.EndCommand();
+
+            int rooms = work.Rig.Workspace.Level.ExistingRooms.Count;
+
+            RunGroup("Build a hall", () =>
+            {
+                work.RunAsExtension("AddNewRoom");
+                work.Edit("One", isInCommand: false);
+                work.RunAsExtension("AddNewRoom");
+            });
+
+            Assert.AreEqual(new UndoStep("Build a hall", true), work.ReadSteps().Single());
+
+            LevelHistoryEntry entry = work.ReadHistory().Single();
+
+            Assert.AreEqual(("Build a hall", 3), (entry.Title, entry.Rooms.Count), "The entry names the rooms of all its parts.");
+            CollectionAssert.Contains(entry.Rooms.Select(static room => room.Name).ToArray(), "One");
+
+            work.Undo.Undo();
+            Assert.AreEqual((rooms, work.NameBefore), (work.Rig.Workspace.Level.ExistingRooms.Count, work.Room.Name));
+            Assert.IsFalse(work.Undo.UndoPossible);
+            work.Undo.Redo();
+            Assert.AreEqual((rooms + 2, "One"), (work.Rig.Workspace.Level.ExistingRooms.Count, work.Room.Name));
+
+            // Work of the user between two parts keeps them apart.
+            RunGroup("Build a yard", () =>
+            {
+                work.RunAsExtension("AddNewRoom");
+                work.RenameByHand("Hand");
+                work.RunAsExtension("AddNewRoom");
+            });
+            CollectionAssert.AreEqual(new[] { true, false, true, true }, work.ReadSteps().Select(static step => step.IsOwn).ToArray());
+
+            void RunGroup(string title, Action body)
+            {
+                Task group = work.Edits.RunGroupAsync(title, () =>
+                {
+                    body();
+
+                    return Task.CompletedTask;
+                });
+
+                while (!group.IsCompleted)
+                    SurfaceRig.Pump();
+
+                group.GetAwaiter().GetResult();
+            }
+        });
+
+    [TestMethod]
+    public void ACommandOfAnExtension_TakesTheCommandsOfTheEditorIntoItsStep()
+        => Run(static work =>
+        {
+            int rooms = work.Rig.Workspace.Level.ExistingRooms.Count;
+
+            work.Do(() =>
+            {
+                work.RunAsExtension("AddNewRoom");
+                work.Edit("One", isInCommand: false);
+            });
+            work.EndCommand();
+
+            CollectionAssert.AreEqual(new[] { "Tidy the rooms" }, work.LoggedSteps());
+            work.Undo.Undo();
+            Assert.AreEqual((rooms, work.NameBefore), (work.Rig.Workspace.Level.ExistingRooms.Count, work.Room.Name));
+        });
+
+    [TestMethod]
+    public void TheHistoryNamesTheRoomsAsTheyWereAtTheTime()
+        => Run(static work =>
+        {
+            work.RenameByHand("Hand 1");
+            work.RenameByHand("Hand 2");
+            work.Undo.Undo();
+
+            RoomId id = work.Rig.Provider.GetRequiredService<LevelIds>().GetId(work.Room);
+
+            CollectionAssert.AreEqual(
+                new[] { (LevelHistoryKind.Changed, "Hand 1"), (LevelHistoryKind.Changed, "Hand 2"), (LevelHistoryKind.Undone, "Hand 1") },
+                work.ReadHistory().Select(static entry => (entry.Kind, entry.Rooms.Single().Name)).ToArray());
+            Assert.IsTrue(work.ReadHistory().All(entry => entry.Rooms.Single().Id == id));
+        });
+
     /// <summary>An object that an extension shares, which changes the level when another extension calls it.</summary>
     private sealed class SharedNames(Work work)
     {
@@ -391,6 +496,29 @@ public sealed class CommandUndoTests
 
             return run.GetAwaiter().GetResult();
         }
+
+        public ILevelEdits Edits => Rig.Provider.GetForExtension<ILevelEdits>();
+
+        /// <summary>Runs a command of the editor as the extension that has <see cref="Edits"/> does.</summary>
+        public void RunAsExtension(string id)
+        {
+            var runs = Rig.Provider.GetRequiredService<ExtensionRuns>();
+            var commands = Rig.Provider.GetRequiredService<IProgramCommands>();
+            Task<CommandOutcome> run = Task.Run(() => runs.RunProgramCommandAsync(ExtensionServiceAccess.Describe("Test").Id, () => commands.RunAsync(id)));
+
+            while (!run.IsCompleted)
+                SurfaceRig.Pump();
+
+            CommandOutcome outcome = run.GetAwaiter().GetResult();
+
+            Assert.AreEqual(CommandOutcomeKind.Done, outcome.Kind, outcome.Reason);
+        }
+
+        public UndoStep[] ReadSteps()
+            => [.. Edits.ReadUndoStepsAsync().Result];
+
+        public IReadOnlyList<LevelHistoryEntry> ReadHistory()
+            => Rig.Provider.GetRequiredService<ILevelHistory>().Entries;
 
         public void RenameByHand(string name)
             => Rig.Workspace.Get<RoomNames>().Rename(Room, name);

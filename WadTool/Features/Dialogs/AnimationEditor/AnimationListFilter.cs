@@ -12,9 +12,6 @@ namespace WadTool.Features.Dialogs.AnimEditor;
 /// </summary>
 public sealed class AnimationListFilter
 {
-    /// <summary>The number of states that are looked up by their names. The largest state of TR5 is 137.</summary>
-    public const int MaxStateId = 256;
-
     private enum FilterKind
     {
         None,
@@ -101,12 +98,10 @@ public sealed class AnimationListFilter
 
     private static int FindStateByName(string name, TRVersion.Game game, uint moveableTypeId)
     {
-        for (uint i = 0; i < MaxStateId; i++)
+        foreach ((uint state, string stateName) in TrCatalog.GetStateNames(game, moveableTypeId))
         {
-            string stateName = TrCatalog.GetStateName(game, moveableTypeId, i);
-
-            if (!stateName.Contains("Unknown") && stateName.Contains(name, StringComparison.OrdinalIgnoreCase))
-                return (int)i;
+            if (stateName.Contains(name, StringComparison.OrdinalIgnoreCase))
+                return (int)state;
         }
 
         return -1;

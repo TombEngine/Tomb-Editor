@@ -86,12 +86,6 @@ namespace TombLib.Utils
             return new Vector3(result.X, position.Y, result.Y);
         }
 
-        public VectorInt3 TransformVecInt3(VectorInt3 position, int oldWidth, int oldHeight)
-        {
-            VectorInt2 result = Transform(new VectorInt2(position.X, position.Z), new VectorInt2(oldWidth, oldHeight));
-            return new VectorInt3(result.X, position.Y, result.Y);
-        }
-
         public static RectTransformation operator *(RectTransformation first, RectTransformation second)
         {
             if (!second.MirrorX)

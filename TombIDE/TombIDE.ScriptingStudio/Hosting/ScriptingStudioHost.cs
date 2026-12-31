@@ -18,6 +18,7 @@ using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Navigation;
 using TombIDE.ScriptingStudio.Settings;
+using TombIDE.ScriptingStudio.Workbench.Panes;
 using TombLib.Scripting.Building;
 using TombLib.Workbench.Palette;
 
@@ -125,6 +126,9 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 
 	/// <inheritdoc/>
 	public IStudioProblems Problems => _scope.ServiceProvider.GetRequiredService<StudioProblems>();
+
+	/// <inheritdoc/>
+	public IStudioPanes Panes => _scope.ServiceProvider.GetRequiredService<ExtensionPanes>();
 
 	/// <inheritdoc/>
 	public bool IsMounted => _decorator is not null;

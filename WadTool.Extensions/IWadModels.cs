@@ -31,11 +31,27 @@ public interface IWadModels
     /// <summary>Gets the names of the presets for <see cref="ReadAsync"/>. The first one is the default.</summary>
     IReadOnlyList<string> ImportPresets { get; }
 
-    /// <summary>Gets the names of the presets for <see cref="ExportAsync"/>. The first one is the default.</summary>
+    /// <summary>Gets the names of the presets for <see cref="ExportAsync(WadPlace, WadSlot, string, ModelFileOptions?, CancellationToken)"/>. The first one is the default.</summary>
     IReadOnlyList<string> ExportPresets { get; }
 
     /// <summary>Gets the names of the presets for <see cref="ReadAnimationsAsync"/>.</summary>
     IReadOnlyList<string> AnimationPresets { get; }
+
+    /// <summary>
+    /// Reads what the presets do, and which ones the user took last.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The presets, in the order of their names in the lists above.</returns>
+    /// <example>
+    /// How high a model will be after the import, in the units of the game:
+    /// <code>
+    /// ModelPresets presets = await models.ReadPresetsAsync();
+    /// ModelPreset preset = presets.Import.FirstOrDefault(item =&gt; item.IsLastUsed) ?? presets.Import[0];
+    /// float height = heightInFile * preset.Scale;
+    /// </code>
+    /// </example>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<ModelPresets> ReadPresetsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the meshes of a file as one mesh for the destination wad. The wad does not change: <see cref="SetStatic"/> puts the mesh into it.
@@ -79,6 +95,28 @@ public interface IWadModels
     Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Writes one mesh to a file, such as a part of a moveable. An existing file is replaced, and no wad has to be open.
+    /// </summary>
+    /// <param name="mesh">The mesh, of <see cref="ReadAsync"/> or <see cref="CreateAsync"/>. Its pictures get its name, with an underscore for each character that a file name cannot have, so give each mesh for one folder a name of its own.</param>
+    /// <param name="file">The full path of the file. Its extension names the format.</param>
+    /// <param name="options">How the file is written, or <see langword="null"/> for the defaults. A mesh has no animations.</param>
+    /// <param name="cancellationToken">Cancels an export that has not begun to write. One that has begun ends, so no half file is left.</param>
+    /// <returns>What the file has.</returns>
+    /// <example>
+    /// Writes the last part of a figure, such as the head of Lara, to work on it in a 3D program:
+    /// <code>
+    /// WadModel? figure = await wads.ReadModelAsync(WadPlace.Destination, slot);
+    /// IReadOnlyList&lt;IWadMesh&gt; made = await models.CreateAsync([figure!.Parts[^1].Mesh]);
+    ///
+    /// await models.ExportAsync(made[0], file);
+    /// </code>
+    /// </example>
+    /// <exception cref="ArgumentException">The mesh is not one of WadTool, no such preset exists, or the format or the path is not one that WadTool can write.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
+    /// <exception cref="InvalidOperationException">The mesh is broken, or the file could not be written.</exception>
+    Task<ExportedModel> ExportAsync(IWadMesh mesh, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads the animations of a file: the only one of an <c>.anim</c> file of the animation editor or of a <c>.trw</c> file, or all with key frames of a 3D file. No wad changes: <see cref="SetAnimations"/>
     /// and <see cref="ImportFrames"/> put them into a moveable, which must have as many bones.
     /// </summary>
@@ -100,8 +138,8 @@ public interface IWadModels
     Task<IReadOnlyList<FileAnimation>> ReadAnimationsAsync(string file, AnimationFileOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Writes an animation of a moveable with everything that it has to an <c>.anim</c> file, which the animation editor reads too. An existing file is replaced. <see cref="ExportAsync"/> writes the movement to 3D
-    /// files.
+    /// Writes an animation of a moveable with everything that it has to an <c>.anim</c> file, which the animation editor reads too. An existing file is replaced. <see cref="ExportAsync(WadPlace, WadSlot, string, ModelFileOptions?, CancellationToken)"/>
+    /// writes the movement to 3D files.
     /// </summary>
     /// <param name="place">The wad.</param>
     /// <param name="slot">The slot of the moveable.</param>
@@ -113,6 +151,74 @@ public interface IWadModels
     /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
     /// <exception cref="InvalidOperationException">No wad is open in the place, or the file could not be written.</exception>
     Task ExportAnimationAsync(WadPlace place, WadSlot slot, int animation, string file, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Writes a picture to a <c>.png</c> file, for example before <see cref="SetPictureFile"/> makes it a file of its own. An existing file is replaced.
+    /// </summary>
+    /// <param name="picture">The picture.</param>
+    /// <param name="file">The full path of the file.</param>
+    /// <param name="cancellationToken">Cancels an export that has not begun to write.</param>
+    /// <returns>The export.</returns>
+    /// <example>
+    /// Gives a picture of the wad a file beside it:
+    /// <code>
+    /// await models.ExportPictureAsync(picture, file);
+    /// await edits.ApplyAsync(new WadEdit("Write a picture", [new SetPictureFile(picture, file)]));
+    /// </code>
+    /// </example>
+    /// <exception cref="ArgumentException">The file is no <c>.png</c> file.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled.</exception>
+    /// <exception cref="InvalidOperationException">The file could not be written.</exception>
+    Task ExportPictureAsync(ExtensionPicture picture, string file, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// The presets for 3D files that WadTool comes with. Those that the user has made in the windows are not among them.
+/// </summary>
+public sealed record ModelPresets
+{
+    /// <summary>Gets the presets for <see cref="IWadModels.ReadAsync"/>.</summary>
+    public IReadOnlyList<ModelPreset> Import { get; init; } = [];
+
+    /// <summary>Gets the presets for <see cref="IWadModels.ExportAsync(WadPlace, WadSlot, string, ModelFileOptions?, CancellationToken)"/>.</summary>
+    public IReadOnlyList<ModelPreset> Export { get; init; } = [];
+
+    /// <summary>Gets the presets for <see cref="IWadModels.ReadAnimationsAsync"/>. The turns of the bones are read as if Y and Z were swapped, unless <see cref="ModelPreset.TurnsFollowAxes"/> is set.</summary>
+    public IReadOnlyList<ModelPreset> Animations { get; init; } = [];
+}
+
+/// <summary>
+/// What a preset does with the positions of a 3D file. First the axes are swapped, X with Y, then X with Z, then Y with Z, and then they are mirrored.
+/// </summary>
+/// <param name="Name">The name, as in <see cref="ModelFileOptions.Preset"/>.</param>
+public sealed record ModelPreset(string Name)
+{
+    /// <summary>Gets how many units of the game one unit of the file is. An import multiplies by it, and an export divides.</summary>
+    public float Scale { get; init; } = 1;
+
+    /// <summary>Gets whether X and Y are swapped.</summary>
+    public bool SwapsXY { get; init; }
+
+    /// <summary>Gets whether X and Z are swapped.</summary>
+    public bool SwapsXZ { get; init; }
+
+    /// <summary>Gets whether Y and Z are swapped.</summary>
+    public bool SwapsYZ { get; init; }
+
+    /// <summary>Gets whether X changes its sign.</summary>
+    public bool MirrorsX { get; init; }
+
+    /// <summary>Gets whether Y changes its sign.</summary>
+    public bool MirrorsY { get; init; }
+
+    /// <summary>Gets whether Z changes its sign.</summary>
+    public bool MirrorsZ { get; init; }
+
+    /// <summary>Gets whether the turns of the bones of an animation follow these axes, and the positions of its key frames the scale.</summary>
+    public bool TurnsFollowAxes { get; init; }
+
+    /// <summary>Gets whether the user took this one last in the windows of WadTool. None is when they took one of their own, or none yet.</summary>
+    public bool IsLastUsed { get; init; }
 }
 
 /// <summary>
@@ -123,7 +229,7 @@ public sealed record ModelFileOptions
     /// <summary>Gets the name of the preset (<see cref="IWadModels.ImportPresets"/>, <see cref="IWadModels.ExportPresets"/>), or <see langword="null"/> for the first one.</summary>
     public string? Preset { get; init; }
 
-    /// <summary>Gets the numbers of the animations that <see cref="IWadModels.ExportAsync"/> writes, or <see langword="null"/> for all. Only some formats take them.</summary>
+    /// <summary>Gets the numbers of the animations that an export of a moveable writes, or <see langword="null"/> for all. Only some formats take them.</summary>
     public IReadOnlyList<int>? Animations { get; init; }
 }
 
@@ -152,6 +258,9 @@ public sealed record FileAnimation(MoveableAnimation Animation)
     /// Gets whether the file has all of an animation. A 3D file has only the name and the movement: the frame rate, the end, the boxes, the state changes and the commands are the ones of a new animation.
     /// </summary>
     public bool IsComplete { get; init; }
+
+    /// <summary>Gets whether the state changes of a <c>.trw</c> file are damaged, so the animation has none.</summary>
+    public bool HasLostStateChanges { get; init; }
 }
 
 /// <summary>
@@ -177,8 +286,27 @@ public interface IWadMesh
 /// What an export wrote.
 /// </summary>
 /// <param name="AnimationCount">The number of animations in the file.</param>
+/// <example>
+/// Puts a model and everything that belongs to it into an archive:
+/// <code>
+/// ExportedModel exported = await models.ExportAsync(WadPlace.Destination, slot, file);
+/// using ZipArchive archive = ZipFile.Open(file + ".zip", ZipArchiveMode.Create);
+///
+/// foreach (string written in exported.Files)
+///     archive.CreateEntryFromFile(written, Path.GetFileName(written));
+/// </code>
+/// </example>
 public sealed record ExportedModel(int AnimationCount)
 {
-    /// <summary>Gets what could not be written, as a text for the user, or <see langword="null"/> when everything was.</summary>
+    /// <summary>Gets the full paths of the files that were written: the model first, then the materials or the data that some formats keep in a file of their own, then the pictures.</summary>
+    public IReadOnlyList<string> Files { get; init; } = [];
+
+    /// <summary>Gets which of the chosen animations could not be written, as a text for the user, or <see langword="null"/> when all were.</summary>
     public string? Note { get; init; }
+
+    /// <summary>
+    /// Gets what the file does not hold of a moveable, or holds otherwise than the wad, as English sentences for the user: for example that the format has no place for the state changes, or that the meshes
+    /// are those of its skin.
+    /// </summary>
+    public IReadOnlyList<string> Remarks { get; init; } = [];
 }

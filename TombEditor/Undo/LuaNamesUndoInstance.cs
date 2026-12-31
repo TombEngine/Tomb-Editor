@@ -38,6 +38,9 @@ public sealed class LuaNamesUndoInstance : EditorUndoRedoInstance
         RedoInstance = () => new LuaNamesUndoInstance(Parent, _objects, _undoneNames, _currentNames);
     }
 
+    internal override IEnumerable<Room> FindRooms()
+        => _objects.Select(static instance => instance.Room).OfType<Room>();
+
     /// <summary>
     /// Gives every object that supports a Lua name and has none a generated name, and pushes one undo step that restores the
     /// previous names. Pushes nothing when no name changed. Returns the number of objects that were offered a name.

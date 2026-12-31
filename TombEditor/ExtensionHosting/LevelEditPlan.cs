@@ -66,6 +66,9 @@ internal sealed class LevelEditPlan
     /// <summary>Gets or sets the piece of a level to place, or <see langword="null"/>. An edit with one has no other change.</summary>
     public PiecePlan? Piece { get; set; }
 
+    /// <summary>Gets or sets what turns, merges or splits rooms, or <see langword="null"/>. An edit with such a change has no other one.</summary>
+    public RoomWorkPlan? RoomWork { get; set; }
+
     /// <summary>Gets what the user is told once the changes were made.</summary>
     public List<EditNotice> Notices { get; } = [];
 

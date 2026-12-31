@@ -80,34 +80,42 @@ Tomb Editor - new features:
    They know the version, the language and the theme of the program, and hear when it changes from light to dark.
    They can ask the user a question, for a text, for an entry of a list or for a file, in windows with the look of the program.
    They can show a text in the status bar, such as the time of the last backup. A right click on the bar hides it or shows it again.
+   They can have panels of their own, such as notes of a level, which are in the Window menu and are docked like the others, and windows of their own, such as a generator with a preview.
    The page of the extensions installs one from a file with the ending .tombext, replaces it with a newer version and removes it.
+   Extensions that come with the programs are in the list too, turned off at first.
    An extension that ends the program while it starts is left out the next time, and the page says why.
    Authors can start one from its own folder for a single run with --extension <folder>.
    They can write to the log of the program, where each of their lines has their name. The page of the extensions leads there when one of them failed.
    They can run the commands of the program, some with values, such as the level to open, the step height and the corners of a raise or the answers before rooms are merged,
    and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
+   They can rotate, mirror, merge and split rooms as the Rooms menu does, while the selection and the camera of the user stay.
    They can select sectors, and one half of a split floor or ceiling alone.
    They can read and change the settings of the level, such as its paths, its engine and how it is built.
-   They can open, save, import and export levels, rooms and models by the path of the file. Unsaved work is never dropped without the question.
-   They can add, replace, move and remove the textures, wads and sound catalogs of the level, and add models to it.
+   They can make a new level for an engine that they name, and open, save, import and export levels, rooms and models by the path of the file. Unsaved work is never dropped without the question.
+   They can import an old level without a window that waits for the user, and read what the editor found damaged, repaired or left out when it opened or imported the level.
+   They can write a copy of the open level as it is, with its unsaved changes, to another file.
+   They can tell whether another program has changed the file of the open level, and whether another window has a level open.
+   They can add, replace, move and remove the textures, wads and sound catalogs of the level, and add models to it, each with a scale and a name.
    They can read and change the animated textures, the texture sounds and the bump maps.
    They can read and change event sets with their nodes, and bring node catalogs of their own. A message names the functions of nodes that no catalog has.
    They can tell the number of a room in the compiled level, and give a new room a number of their choice.
-   They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them,
-   with their light.
+   They can read for which engine a wad was made, what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them,
+   with their light. They can also find the samples of the sounds, and all wads that hold an object.
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
    They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
-   They can build the level, follow the log of a build and learn how it ended.
+   They can build the level, also with the fast build for a preview, follow the log of a build and learn how it ended, without a window that stays open after a failure.
    They can add checks of their own to "Check level", whose problems are in the list with those of the program, and read what each check looks for and what all checks found.
    They can ask which boxes and sectors an enemy gets to, and by which way, and read the zones of the boxes.
    They can ask how far Lara jumps, whether she makes a jump, by which way she gets from one sector to another, and which places, doors, keys and secrets she gets to from her start.
-   They can make several changes one undo step, try a change before they make it, and take back their own newest change.
-   They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts, lines, boxes and colored sectors there,
+   They can make several changes and the commands that they run one undo step, try a change before they make it, and take back their own newest change.
+   They can read the history of the changes, with the rooms that each one touched.
+   They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts, lines, arrows between objects, boxes and colored sectors there,
    on the 2D map and in the 2D grid of a room.
    They can add faces without collision to floors, ceilings and walls, such as rounded ground or rubble, which are lit, textured and built into the level. "Remove added faces" in the Rooms menu removes them.
-   They can show a room, a sector or an object in the 3D view, move its camera, and ask what lies at a point of it.
-   They can draw pictures of the level in any size, from the present view or from another camera.
+   They can show a room, a sector or an object in the 3D view, move its camera, and ask what lies at a point of it or under the mouse.
+   They can light chosen rooms, also outside of the lighting mode.
+   They can draw pictures of the level in any size, from the present view or from another camera, and choose the contents, such as the names of the rooms.
    They can take files that are dropped on the 3D view, when the editor itself does not open their kind.
    They can keep objects and sectors in a file and place them again, also in another level.
    They can tell the mode, the tool, the brush and the held modifier keys, and learn what has changed in the level.
@@ -117,6 +125,7 @@ Tomb Editor - new features:
  * Added undo for the windows of triggers, cameras, sinks, sound sources, memos and sprites, for item properties and for renaming objects.
  * Added undo for pasted and imported rooms, animated textures, the palette, the default texture and the "Delete all" commands.
  * Added a question before a level is opened that another window of Tomb Editor has open already.
+ * Added a question before a level is saved over its file when another window or program has changed that file since the level was opened or saved last.
  * Added sector selections of any shape in the 2D grid and the 3D view (Ctrl+click and drag in the grid, Ctrl+Shift in the 3D view).
  * Added selecting, raising and texturing one half of a split sector, and a command to widen a half selection to whole sectors.
  * Added "Paste textures only" to the Edit menu and the right-click menu of selected sectors: it gives them the textures of copied sectors and leaves their heights as they are,
@@ -136,8 +145,9 @@ Tomb Editor - new features:
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Count wall pieces as rows" to the right-click menu of the Grid Paint tool: 2x2 then covers two sectors by two pieces of a wall, instead of the whole height of the wall.
  * Added "Animate textures and effects" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view and lets the particle effects move. It is off at first.
- * Added "Show particle effects" in the View menu and the toolbar: the emitters of flames, jets and smoke show in the 3D view about what they show in the game, by their OCB and with the sprites of the wads. In Tomb Engine levels it shows the waterfall and firefly emitters too. It is on at first.
- * Added lines in the 3D view that show what a trigger does: from a selected trigger to its objects, and from its triggers to a selected object. When sectors were selected last, all triggers on them show their lines. "Draw trigger links" in the View menu and the toolbar turns them off.
+ * Added "Show particle effects" in the View menu and the toolbar: the emitters of flames, jets and smoke show in the 3D view about what they show in the game, by their OCB and with the sprites of the wads. In Tomb Engine levels it shows the waterfall and firefly emitters too. The model of an emitter, which the games never draw, no longer covers its effect: a box marks the emitter under the pointer and while it is selected, and a click anywhere on the box takes it. It is on at first.
+ * Added the extension "Trigger links", which comes with Tomb Editor and is turned off at first. It draws arrows in the 3D view from a selected trigger to its objects, and to a selected object from its triggers.
+   When sectors were selected last, all triggers on them show their arrows. Its options say in which modes and for what they are there, and which color they have.
  * Added the menu "Draw effects" to the toolbar, beside "Draw objects". It holds the animated textures, the extra blending modes, the transparency, the bilinear filter, the tint and the room lights of objects, the fog, and the particle effects. Both menus stay open while you tick their entries. The single buttons are still there under "Customize...".
  * Added a toolbar button that points the arrows of the gizmo along the selected object as it is turned, instead of along the grid.
  * Changed the gizmo of the 3D view: it has the same size on the screen from every distance, its lines are slimmer, and while a handle is dragged the others are hidden. "Classic gizmo with a fixed size in the level" in the options brings the old one back.
@@ -216,11 +226,15 @@ Tomb Editor - fixes:
  * Fixed undo of turning a sector leaving its ghost block turned.
  * Fixed turning and mirroring a room leaving the diagonals of its ghost blocks as they were.
  * Fixed turned and mirrored rooms losing their name and their flip map.
+ * Fixed rooms that are rotated or mirrored together landing one square apart near the origin of the map, so that their portals did not meet any more.
+ * Fixed rotating and mirroring removing the portals between selected rooms when only the flipped side of one of them is selected.
  * Fixed the object brush and the commands that move an object or Lara putting moveables into flipped rooms, where the game never shows them.
  * Fixed the object brush staying on the lower floor on two of the four sides of a step.
  * Fixed the object brush placing, erasing and selecting in the wrong part of the next room when "Place in adjacent rooms" is on and sectors are selected.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
+ * Fixed the name of the new flipped room after a split having a bracket too many.
  * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
+ * Fixed merging a room with a flipped room and one without: triggers, scripts and the names of statics of the second room reached only the copies in the flipped room.
  * Fixed "Resize room" keeping a wall portal in the middle of a room that grows past it, and asking about lost portals when none are lost.
  * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
  * Fixed "Add ghost blocks to selected area" saying that there already are some when the area is full of walls.
@@ -234,7 +248,9 @@ Tomb Editor - fixes:
  * Fixed animated textures getting lost when rooms are pasted into another level and two animations share a texture.
  * Fixed autosave deleting the older, whole backups of a level whose file is damaged: the backups of such a level have "(damaged)" in their name and are counted apart.
  * Fixed Save after "Import TRLE level..." replacing an existing .prj2 file of the same name without asking.
+ * Fixed Save replacing another level without asking after its name was typed into the level settings.
  * Fixed "Export rooms" failing when a texture crosses the border of a 256 pixel page. A warning names the face.
+ * Fixed the export of rooms and of single meshes (WadTool) to glTF, Collada and X3D deleting files with the names "_proxy.obj" and "_proxy.mtl" in the folder.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
  * Fixed the first texture added in the level settings not being shown in the texture panel right away.
  * Fixed the statistics bar keeping old numbers when the level changed again while they were counted.
@@ -341,7 +357,9 @@ Tomb Editor - TombEngine and TRX:
 
 WadTool:
  * Added extensions, as in Tomb Editor. All programs of the suite use the same folder, and one extension can serve several. Each program has its own list of the extensions that are turned on.
-   They can keep data of their own in the wad file, such as whose work a model is, open and save wads, read the reference level, find problems of its objects, use the tools of the animation editor and the files of animations, and make, resize, convert and change meshes, statics, sprites, skeletons, animations, animated textures and Lua properties.
+   They can keep data of their own in the wad file, such as whose work a model is, open and save wads, read the reference level, find problems of its objects, use the tools of the animation editor and the files of animations, and make, resize, convert and change meshes, statics, sprites, skeletons, animations, animated textures and Lua properties. Each of their panels is a window beside the main window.
+   They can write one mesh to a 3D file and learn which files an export wrote, find the picture files of a wad again, insert and delete key frames with the sounds and links following, name the states
+   of a moveable, tell which sounds of the reference level no catalog has, and warn about what a damaged or converted wad has lost.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.
@@ -368,6 +386,7 @@ WadTool:
  * Fixed the skeleton editor losing all edits after OK on the "unbalanced mesh tree" warning.
  * Fixed skinned meshes following the wrong bones after a bone was added, moved or deleted in the skeleton editor.
  * Fixed "Automatic fit" for skin meshes with more than 256 vertices.
+ * Fixed the export of a mesh to a 3D file failing, or writing its pictures into another folder, when the name of the mesh has characters such as "|" or "\".
  * Fixed missing and wrong names of animations and states of Lara in TEN, the husky in TR5 and the diver in TR3.
  * Fixed scrolling grid of the animation editor moving too far in some animations.
  * Fixed crash when all animations were deleted during chained playback and the playback was stopped.
@@ -389,7 +408,7 @@ WadTool:
 SoundTool:
  * Added undo and redo.
  * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu. They can read, open and save the
-   catalog, find its sample files, load the reference project, build and unpack MAIN.SFX, change the sounds as one undo step, select them, and add commands to their context menu.
+   catalog, find its sample files, load the reference project, build and unpack MAIN.SFX, change the sounds as one undo step, select them, and add commands to their context menu. Each of their panels is a window beside the main window.
  * Added changing the ID of a sound from the menus.
  * Fixed unreadable text catalogs not being reported.
  * Fixed unpacking replacing sample files when the MAIN.SFX does not belong to the catalog.
@@ -399,11 +418,12 @@ TombIDE:
  * Added several open projects at once, a start page, a Command Center, Back and Forward buttons and a keyboard shortcut window.
  * Added extensions, as in Tomb Editor. They are turned on with Extensions in the Help menu, and their commands are in the new Extensions menu of the title bar and in the list of
    keyboard shortcuts. They are something else than the plugins of a TRNG project.
-   Extensions can list the open projects with their levels, open and close projects, start the game, stop a game that TombIDE started, and find its logs.
+   Extensions can list the open projects with their levels, open and close projects, start the game, stop a game that TombIDE started, and find its logs. They can open windows of their own,
+   and panels in the script editor, where each open project has its own.
    They can rename a project, create, import, rename, move and delete levels with their script entries, and make the release archive. TombIDE asks before it deletes or replaces something.
-   They can read the state of the engine, the list of the start page and the installed plugins of a TRNG project.
-   They can read and change the scripts, with one undo step for a whole change, delete a script file, add lines to the Problems list, build levels and the script, and have commands in the menu of the
-   script editor.
+   They can read the state of the engine and what an update would replace, the languages of a project, the list of the start page and the installed plugins of a TRNG project.
+   They can read and change the scripts, with one undo step for a whole change. They can leave a change unsaved, or show it first in a window where the user chooses what to change.
+   They can check and delete script files, add lines to the Problems list, build levels and the script, and have commands in the menu of the script editor.
    They can keep data of their own in the project file, such as the settings of a build step. It stays there when the extension is missing, and a message names the missing extension.
  * Changed the windows for projects, levels, plugins, engine updates and publishing to a new design.
  * Changed the Utilities page to a Game page, which sets the icon, launcher name, splash screen, title logo, menu image and loading screens.

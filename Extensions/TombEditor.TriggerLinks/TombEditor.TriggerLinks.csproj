@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- An extension that comes with Tomb Editor. It uses only the libraries for extensions, which the editor has loaded already, so they are not in its folder. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TombEditor.Core.Tests" />
+    <InternalsVisibleTo Include="TombEditor.Tests" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Extensions\TombLib.Extensions.csproj" Private="false" />
+    <ProjectReference Include="..\..\TombEditor.Extensions\TombEditor.Extensions.csproj" Private="false" />
+    <None Update="extension.json;Icons\*.png;Texts\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

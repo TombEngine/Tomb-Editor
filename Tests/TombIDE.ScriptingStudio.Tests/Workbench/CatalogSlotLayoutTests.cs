@@ -136,6 +136,34 @@ public class CatalogSlotLayoutTests
 	}
 
 	[TestMethod]
+	[DataRow("Vertical", false)]
+	[DataRow("Vertical", true)]
+	[DataRow("Horizontal", false)]
+	[DataRow("Horizontal", true)]
+	public void ACatalogBesideTheDocuments_ComesBackThere_AndTheDocumentsStayOnce(string direction, bool isFirst)
+	{
+		const string documents = "<LayoutDocumentPaneGroup><LayoutDocumentPane /></LayoutDocumentPaneGroup>";
+		const string catalog = """<LayoutAnchorablePane DockHeight="150"><LayoutAnchorable Title="Script Catalog" ContentId="scriptCatalog" /></LayoutAnchorablePane>""";
+
+		// The root panel has the same direction, or the other one, and does not get the catalog.
+		string panels = $"""
+			<LayoutRoot>
+			  <RootPanel Orientation="Vertical">
+			    <LayoutPanel Orientation="Horizontal">
+			      <LayoutAnchorablePane DockWidth="250"><LayoutAnchorable Title="Outline" ContentId="outline" /></LayoutAnchorablePane>
+			      <LayoutPanel Orientation="{direction}">{(isFirst ? catalog + documents : documents + catalog)}</LayoutPanel>
+			    </LayoutPanel>
+			  </RootPanel>
+			</LayoutRoot>
+			""";
+
+		CatalogSlotRewrite changed = CatalogSlotLayout.ReplaceCatalogWithOutline(panels, "Outline");
+		string restored = CatalogSlotLayout.Restore(changed.Panels, changed.Undo!);
+
+		Assert.IsTrue(XNode.DeepEquals(XDocument.Parse(panels), XDocument.Parse(restored)), restored);
+	}
+
+	[TestMethod]
 	public void ARestoredCatalog_WhosePlaceIsGone_IsHiddenNotLost()
 	{
 		CatalogSlotRewrite tabbed = CatalogSlotLayout.ReplaceCatalogWithOutline(CatalogPaneDesignTests.TwoGroupsLayout, "Outline");
@@ -145,6 +173,92 @@ public class CatalogSlotLayoutTests
 
 		CollectionAssert.AreEqual(new[] { StudioPaneIds.ScriptCatalog }, Ids(restored));
 		Assert.AreEqual("Hidden", XDocument.Parse(restored).Descendants("LayoutAnchorable").Single().Parent!.Name.LocalName);
+	}
+
+	[TestMethod]
+	public void ACatalogThatWasAlone_ComesBackToItsPlace_AlsoWhenAPaneOfAnExtensionCameOrWent()
+	{
+		const string Layout = """
+			<LayoutRoot>
+			  <RootPanel Orientation="Horizontal">
+			    <LayoutPanel Orientation="Vertical">
+			      <LayoutAnchorablePane><LayoutAnchorable ContentId="outline" /></LayoutAnchorablePane>
+			      <LayoutAnchorablePane><LayoutAnchorable ContentId="scriptCatalog" /></LayoutAnchorablePane>
+			    </LayoutPanel>
+			  </RootPanel>
+			</LayoutRoot>
+			""";
+		const string Outline = "<LayoutAnchorable ContentId=\"outline\" />";
+		string withPane = Layout.Replace(Outline, Outline + "<LayoutAnchorable ContentId=\"ext:test.a/notes\" />");
+
+		foreach ((string applied, string captured) in new[] { (Layout, withPane), (withPane, Layout) })
+		{
+			CatalogSlotUndo undo = CatalogSlotLayout.ReplaceCatalogWithOutline(applied, "Outline").Undo!;
+			string dock = CatalogSlotLayout.ReplaceCatalogWithOutline(captured, "Outline").Panels;
+
+			CollectionAssert.AreEqual(Ids(captured), Ids(CatalogSlotLayout.Restore(dock, undo)));
+			Assert.IsFalse(CatalogSlotLayout.Restore(dock, undo).Contains("Hidden", StringComparison.Ordinal));
+		}
+	}
+
+	[TestMethod]
+	public void ACatalogInAColumnOfItsOwn_ComesBackThere()
+	{
+		const string Layout = """
+			<LayoutRoot>
+			  <RootPanel Orientation="Horizontal">
+			    <LayoutAnchorablePaneGroup Orientation="Vertical" DockWidth="300">
+			      <LayoutAnchorablePane><LayoutAnchorable ContentId="scriptCatalog" /></LayoutAnchorablePane>
+			    </LayoutAnchorablePaneGroup>
+			    <LayoutPanel Orientation="Vertical">
+			      <LayoutAnchorablePane><LayoutAnchorable ContentId="outline" /></LayoutAnchorablePane>
+			      <LayoutDocumentPaneGroup />
+			    </LayoutPanel>
+			  </RootPanel>
+			</LayoutRoot>
+			""";
+		CatalogSlotRewrite changed = CatalogSlotLayout.ReplaceCatalogWithOutline(Layout, "Outline");
+
+		Assert.IsFalse(changed.Panels.Contains("LayoutAnchorablePaneGroup", StringComparison.Ordinal));
+		Assert.AreEqual(XDocument.Parse(Layout).ToString(), CatalogSlotLayout.Restore(changed.Panels, changed.Undo!));
+	}
+
+	[TestMethod]
+	public void ACatalogThatIsHidden_ComesBackHidden_AndTheNeighborsOfOneThatIsShownKeepTheirPlace()
+	{
+		const string Hidden = """
+			<LayoutRoot>
+			  <RootPanel Orientation="Horizontal">
+			    <LayoutAnchorablePane><LayoutAnchorable ContentId="outline" /></LayoutAnchorablePane>
+			  </RootPanel>
+			  <Hidden>
+			    <LayoutAnchorable ContentId="problems" />
+			    <LayoutAnchorable ContentId="scriptCatalog" />
+			  </Hidden>
+			</LayoutRoot>
+			""";
+		CatalogSlotRewrite changed = CatalogSlotLayout.ReplaceCatalogWithOutline(Hidden, "Outline");
+		const string ProblemsShown = "<LayoutRoot><RootPanel><LayoutAnchorablePane><LayoutAnchorable ContentId=\"problems\" /></LayoutAnchorablePane></RootPanel><Hidden /></LayoutRoot>";
+
+		StringAssert.Contains(XDocument.Parse(CatalogSlotLayout.Restore(ProblemsShown, changed.Undo!)).Descendants("Hidden").Single().ToString(), StudioPaneIds.ScriptCatalog);
+
+		// The pane of an extension that waits beside the catalog goes back to the pane of the catalog.
+		const string Waiting = """
+			<LayoutRoot>
+			  <RootPanel Orientation="Horizontal">
+			    <LayoutAnchorablePane><LayoutAnchorable ContentId="outline" /></LayoutAnchorablePane>
+			    <LayoutAnchorablePane Id="place"><LayoutAnchorable ContentId="scriptCatalog" /></LayoutAnchorablePane>
+			  </RootPanel>
+			  <Hidden>
+			    <LayoutAnchorable ContentId="ext:test.a/notes#waiting" PreviousContainerId="place" PreviousContainerIndex="1" />
+			  </Hidden>
+			</LayoutRoot>
+			""";
+
+		changed = CatalogSlotLayout.ReplaceCatalogWithOutline(Waiting, "Outline");
+		StringAssert.Contains(changed.Panels, "Id=\"place\"");
+		StringAssert.Contains(changed.Panels, "PreviousContainerIndex=\"0\"", "It would be the first tab there.");
+		Assert.AreEqual(XDocument.Parse(Waiting).ToString(), CatalogSlotLayout.Restore(changed.Panels, changed.Undo!));
 	}
 
 	[TestMethod]

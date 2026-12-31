@@ -23,6 +23,8 @@ namespace TombLib.Workbench.Tests.Extensions;
 [TestClass]
 public sealed class QuestionWindowsTests
 {
+    private static readonly ExtensionManifest s_extension = new("test.Export", "Export", "1.0", "Someone", string.Empty, "Export.dll");
+
     [TestMethod]
     [Timeout(60000)]
     public void NamedAnswersHaveAButtonEach_AndTheProgramAddsCancel()
@@ -141,7 +143,7 @@ public sealed class QuestionWindowsTests
             // The dialog has its own message loop by then.
             _ = WpfTestHost.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(async () =>
             {
-                outcome = await rig.Questions.For("Export").AskAsync(new MessageQuestion("Over the options."));
+                outcome = await rig.Questions.For(s_extension).AskAsync(new MessageQuestion("Over the options."));
                 options.Close();
             }));
             options.ShowDialog();
@@ -166,7 +168,7 @@ public sealed class QuestionWindowsTests
             Question question = kind == "list" ? new ChoiceQuestion("Which?", [new("a", "A")]) : new MessageQuestion("Over the options.");
             var button = new ButtonOption("ask", "Ask", async _ =>
             {
-                outcome = await rig.Questions.For("Export").AskAsync(question);
+                outcome = await rig.Questions.For(s_extension).AskAsync(question);
 
                 return new ButtonAnswer("Asked.");
             });
@@ -215,7 +217,7 @@ public sealed class QuestionWindowsTests
             var button = new ButtonOption("ask", "Ask", async _ =>
             {
                 await closed.Task;
-                outcome = await rig.Questions.For("Export").AskAsync(new MessageQuestion("Done."));
+                outcome = await rig.Questions.For(s_extension).AskAsync(new MessageQuestion("Done."));
 
                 return new ButtonAnswer("Asked.");
             });
@@ -313,7 +315,7 @@ public sealed class QuestionWindowsTests
         public ExtensionButtons Buttons { get; }
 
         public QuestionOutcome Ask(Question question, CancellationToken cancellationToken = default)
-            => WpfTestHost.Await(Questions.For("Export").AskAsync(question, cancellationToken));
+            => WpfTestHost.Await(Questions.For(s_extension).AskAsync(question, cancellationToken));
     }
 
     private sealed class NoMessages : IExtensionMessages

@@ -66,6 +66,23 @@ internal static class ScriptCopies
 		return new TextPositionRange(new TextPosition(range.Start.Line - 1, range.Start.Column - 1), new TextPosition(range.End.Line - 1, range.End.Column - 1));
 	}
 
+	/// <summary>
+	/// Translates why a file was not checked.
+	/// </summary>
+	/// <param name="reason">The reason of the script editor.</param>
+	/// <returns>The reason for an extension.</returns>
+	public static UncheckedReason ToReason(StudioUncheckedReason reason) => reason switch
+	{
+		StudioUncheckedReason.Missing => UncheckedReason.NoSuchFile,
+		StudioUncheckedReason.NoChecks => UncheckedReason.NoChecks,
+		StudioUncheckedReason.NotOpen => UncheckedReason.NotOpen,
+		StudioUncheckedReason.NotUsed => UncheckedReason.NotUsed,
+		StudioUncheckedReason.Stopped => UncheckedReason.StoppedAtError,
+		StudioUncheckedReason.NotConfirmed => UncheckedReason.NotConfirmed,
+		StudioUncheckedReason.NotInTime => UncheckedReason.NotInTime,
+		_ => UncheckedReason.Failed
+	};
+
 	private static MessageKind ToKind(DiagnosticSeverity severity) => severity switch
 	{
 		DiagnosticSeverity.Error => MessageKind.Error,

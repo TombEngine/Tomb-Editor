@@ -23,7 +23,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="ids">Numbers the objects.</param>
 /// <param name="document">The document of the level, which announces what changed.</param>
 /// <param name="history">The undo history of the level.</param>
-/// <param name="cropping">Keeps the selected sectors on their place in a room that gets another size.</param>
+/// <param name="cropping">Keeps the selection on its place in a room that gets another size.</param>
 /// <param name="flipRooms">Deletes flip rooms.</param>
 /// <param name="deletion">Deletes rooms.</param>
 internal sealed class RoomEditSteps(
@@ -149,13 +149,16 @@ internal sealed class RoomEditSteps(
     {
         foreach (RoomResizePlan resize in plan.Resizes)
         {
+            List<(ObjectInstance Old, ObjectInstance Copy)> replaced = [];
+
             IReadOnlySet<Room> changed = RoomCropping.Resize(session.Level, resize.Room, resize.Area, resize.IsFloor, (old, copy) =>
             {
                 ids.PassOn(old, copy);
                 plan.Replaced[old] = copy;
+                replaced.Add((old, copy));
             });
 
-            cropping.KeepSelectedSectors(resize.Room, resize.Area);
+            cropping.KeepSelection(resize.Room, resize.Area, replaced);
 
             foreach (Room room in changed)
                 document.AnnounceRoomPropertiesChange(room);

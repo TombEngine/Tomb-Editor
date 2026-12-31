@@ -11,8 +11,8 @@
     <!-- StrictLibrary=true, set in a csproj, opts the library into the documentation and code style rules of StrictLibrary.targets. A project sets it after this file has been read, and the
          XML documentation file has to be known before the C# targets are read, so the rules are imported at that point. -->
     <CustomBeforeMicrosoftCSharpTargets>$(MSBuildThisFileDirectory)StrictLibrary.targets</CustomBeforeMicrosoftCSharpTargets>
-    <!-- The types for extensions that can still change (ExperimentalTypes of TombEditor.Extensions). The programs and their tests change along with them. -->
-    <NoWarn>$(NoWarn);TESUITE001;TESUITE002;TESUITE003;TESUITE004</NoWarn>
+    <!-- The types for extensions that can still change (ExperimentalTypes of TombEditor.Extensions, TombLib.Extensions.Wpf and TombIDE.Extensions). The programs and their tests change along with them. -->
+    <NoWarn>$(NoWarn);TESUITE001;TESUITE002;TESUITE003;TESUITE004;TESUITE005;TESUITE006</NoWarn>
     <Configurations Condition="'$(Configurations)' == ''">Debug;Release</Configurations>
     <Platforms Condition="'$(Platforms)' == ''">x64;x86</Platforms>
     <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'Any CPU' or '$(Platform)' == 'AnyCPU'">x64</Platform>

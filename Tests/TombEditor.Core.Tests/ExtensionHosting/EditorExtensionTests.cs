@@ -446,8 +446,17 @@ public sealed class EditorExtensionTests
         public Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default)
             => Task.FromResult<LevelChanges?>(null);
 
+        public Task<LevelFileState?> ReadFileStateAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<LevelFileState?>(null);
+
+        public Task<bool> IsOpenElsewhereAsync(string path, CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
+
         public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<LevelContent?>(null);
+
+        public Task<LevelObjects?> ReadObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default)
+            => Task.FromResult<LevelObjects?>(null);
 
         public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
             => Task.FromResult<RoomSectors?>(null);

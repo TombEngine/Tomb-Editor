@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -21,13 +22,45 @@ public interface IOpenLevel
     event Func<LevelNotice, Task> Changed;
 
     /// <summary>Raised after the user saved the level. An automatic backup is no save, see <see cref="ILevelBackups"/>.</summary>
+    /// <remarks>The program waits for the handlers to return their tasks before it opens another level or closes. A handler that asks the user something in a window does it after <c>await Task.Yield()</c>.</remarks>
     event Func<LevelNotice, Task> Saved;
 
-    /// <summary>Gets the full path of the level file, or <see langword="null"/> when the level was never saved. Ask each time, because another level can be opened.</summary>
+    /// <summary>Gets the full path of the level file, or <see langword="null"/> when the level was never saved, such as a new or an imported one. Ask each time, because another level can be opened.</summary>
     string? FileName { get; }
 
     /// <summary>Gets a number that grows with each change and with each level that is opened. As long as it is the same as <see cref="LevelContent.Revision"/>, that content is up to date.</summary>
     long Revision { get; }
+
+    /// <summary>
+    /// Looks whether the level file (<see cref="FileName"/>) is still as the editor has read or saved it last. Nothing tells of a change of the file, so ask when it matters.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels a question that waits for the UI thread.</param>
+    /// <returns>The state of the file now, or <see langword="null"/> when no level is open or the level was never saved.</returns>
+    /// <exception cref="OperationCanceledException">The question was canceled, or the editor has ended.</exception>
+    /// <remarks>
+    /// The editor compares the time and the size of the file. When the user saves over a file that has changed, the editor asks first, also when an extension runs the command <c>SaveLevel</c>. The command <c>SaveLevelAs</c> with the path
+    /// of the level and a value for <c>replace</c> asks nothing.
+    /// </remarks>
+    /// <example>
+    /// Opens the level again after another program wrote it, unless the user has changed it too:
+    /// <code>
+    /// if (await level.ReadFileStateAsync() is LevelFileState.Changed &amp;&amp; !history.HasUnsavedChanges)
+    ///     await commands.RunAsync("OpenLevel", new Dictionary&lt;string, object&gt; { ["path"] = level.FileName! });
+    /// </code>
+    /// </example>
+    Task<LevelFileState?> ReadFileStateAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Looks whether another window of Tomb Editor has a level file open, so that a change of the file from here would get lost or in the way.
+    /// </summary>
+    /// <param name="path">The full path of the level file, which can be that of the open level.</param>
+    /// <param name="cancellationToken">Cancels a question that waits for the UI thread.</param>
+    /// <returns>
+    /// <see langword="true"/> when another window of the user has the file open. A window that opened it by another path, such as a mapped drive instead of its network name, and a window on another computer are not found.
+    /// </returns>
+    /// <exception cref="ArgumentException">The path is not a full path.</exception>
+    /// <exception cref="OperationCanceledException">The question was canceled, or the editor has ended.</exception>
+    Task<bool> IsOpenElsewhereAsync(string path, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Tells what may have changed since a revision, so that only that needs another look. It takes much less time than <see cref="ReadAsync"/> and can be asked at each notice.
@@ -39,10 +72,10 @@ public interface IOpenLevel
     /// <example>
     /// A table of objects that follows the level:
     /// <code>
-    /// LevelChanges? changes = await level.GetChangesSinceAsync(shown.Revision);
-    ///
-    /// if (changes is null || changes.Parts.HasFlag(LevelParts.Objects))
-    ///     Show(await level.ReadAsync(), changes?.Objects);
+    /// if (await level.GetChangesSinceAsync(shown.Revision) is not { } changes)
+    ///     ShowAll(await level.ReadAsync());
+    /// else if (await level.ReadObjectsAsync(changes.Objects) is { } changed)
+    ///     Replace(changes.Objects, changed.Objects);
     /// </code>
     /// </example>
     Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default);
@@ -55,6 +88,15 @@ public interface IOpenLevel
     /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
     /// <remarks>On the UI thread the content is there at once, so nothing can change the level before an <c>await</c> goes on.</remarks>
     Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads some objects, such as those that <see cref="LevelChanges.Objects"/> names. It takes much less time than <see cref="ReadAsync"/>.
+    /// </summary>
+    /// <param name="objects">The objects.</param>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>A copy of what they hold then, or <see langword="null"/> when no level is open.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
+    Task<LevelObjects?> ReadObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the sectors of one room, with their heights, flags and textures. Read only the rooms that are needed; a large level has many thousand sectors.
@@ -77,6 +119,13 @@ public interface IOpenLevel
 }
 
 /// <summary>
+/// Some objects of a level.
+/// </summary>
+/// <param name="Revision">The revision of the level then (<see cref="IOpenLevel.Revision"/>).</param>
+/// <param name="Objects">The objects in the order of the level. One that the level does not have is missing.</param>
+public sealed record LevelObjects(long Revision, IReadOnlyList<LevelObject> Objects);
+
+/// <summary>
 /// Tells that something happened to the open level.
 /// </summary>
 /// <param name="Revision">The revision of the level now (<see cref="IOpenLevel.Revision"/>).</param>
@@ -87,4 +136,19 @@ public sealed record LevelNotice(long Revision)
     /// itself for ever. It is <see langword="false"/> when the user or another extension changed something too, and for a level that was opened or saved.
     /// </summary>
     public bool IsOwn { get; init; }
+}
+
+/// <summary>
+/// What became of the file of the open level since the editor read or saved it last. A later version can add values.
+/// </summary>
+public enum LevelFileState
+{
+    /// <summary>The file is as the editor left it.</summary>
+    Unchanged,
+
+    /// <summary>Something else has written the file, such as another window or program. A save would replace that.</summary>
+    Changed,
+
+    /// <summary>The file is gone.</summary>
+    Missing
 }

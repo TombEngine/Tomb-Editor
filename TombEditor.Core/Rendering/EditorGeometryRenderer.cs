@@ -70,6 +70,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private const uint RoomBoundsColor = 0xFF_FF_FF_FFu; // white
     private const uint BBoxColor       = 0xFF_00_FF_00u;  // green
     private const uint HeightColor     = 0xFF_FF_FF_FFu;  // white
+    private const uint PointedModelColor = 0xA0_FF_FF_FFu; // white like the outline of a pointed volume, but fainter
 
     // Volume state colours derived from the editor's configured ColorTrigger,
     // matching the legacy DrawVolumes formula:
@@ -198,7 +199,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     }
 
     public void Render(ICommandList cl, ReadOnlySpan<Room> rooms, Level level,
-                       Matrix4x4 viewProjection, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts = default)
+                       Matrix4x4 viewProjection, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts = default, HiddenModels? hiddenModels = null)
     {
         // Without a room in the picture there can still be lines that reach into it.
         if (level is null || (rooms.IsEmpty && scene.MarkLines is null))
@@ -215,7 +216,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         {
             var lines = MemoryMarshal.Cast<byte, LineVertex>(_vbCpu.AsSpan());
             var triangles = MemoryMarshal.Cast<byte, LineVertex>(_triCpu.AsSpan());
-            (n, tn) = Build(lines, triangles, rooms, level, scene, ghosts);
+            (n, tn) = Build(lines, triangles, rooms, level, scene, ghosts, hiddenModels);
 
             if (n <= _vbCapacity && tn <= _triCapacity)
                 break;
@@ -284,7 +285,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     // ============================================================ build
 
     private (int Lines, int Triangles) Build(Span<LineVertex> v, Span<LineVertex> triangles,
-        ReadOnlySpan<Room> rooms, Level level, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts)
+        ReadOnlySpan<Room> rooms, Level level, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts, HiddenModels? hiddenModels)
     {
         int n = 0;
         int tn = 0;
@@ -307,8 +308,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
         if (scene.ObjectHeightLine is var hl && hl.HasValue)
             Line(v, ref n, hl.Value.From, hl.Value.To, HeightColor);
 
-        if (scene.ShowServiceObjects || scene.ShowVolumeGeometry || scene.ShowBoundingBoxes)
-            EmitRoomObjects(v, ref n, triangles, ref tn, rooms, level, scene);
+        if (scene.ShowServiceObjects || scene.ShowVolumeGeometry || scene.ShowBoundingBoxes || hiddenModels is { Count: > 0 })
+            EmitRoomObjects(v, ref n, triangles, ref tn, rooms, level, scene, hiddenModels);
 
         foreach (var ghost in ghosts)
         {
@@ -333,20 +334,22 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitHalfMarkers(v, ref n, scene);
 
         if (scene.MarkLines is { } marks)
-            EmitMarkLines(v, ref n, scene.MarkRooms, marks);
+            EmitMarkLines(v, ref n, scene, marks);
 
         if (scene.ShowSeamCracks && scene.DrawKind == RenderScene.RoomDrawKind.Geometry)
             EmitSeamCracks(triangles, ref tn, rooms, scene);
 
         // Last, so that no other volume tints it.
-        if (scene.ShowVolumeGeometry && scene.PointedVolume is { Room: not null } pointed)
+        if (scene.ShowVolumeGeometry && scene.PointedObject is VolumeInstance { Room: not null } pointed)
             EmitPointedVolume(triangles, ref tn, pointed, scene);
 
         return (n, tn);
     }
 
-    private static void EmitMarkLines(Span<LineVertex> v, ref int n, IReadOnlyList<Room> rooms, IReadOnlyDictionary<Room, MarkLine[]> marks)
+    private static void EmitMarkLines(Span<LineVertex> v, ref int n, in RenderScene scene, IReadOnlyDictionary<Room, MarkLine[]> marks)
     {
+        IReadOnlyList<Room> rooms = scene.MarkRooms;
+
         for (int i = 0; i < rooms.Count; i++)
         {
             Room room = rooms[i];
@@ -354,15 +357,17 @@ internal sealed class EditorGeometryRenderer : IDisposable
             if (!marks.TryGetValue(room, out MarkLine[]? lines))
                 continue;
 
-            Vector3 origin = room.WorldPos;
-
             foreach (MarkLine line in lines)
-                Line(v, ref n, origin + line.From, origin + line.To, PackRgba(line.Color));
+            {
+                // The others have a renderer of their own, because they are drawn over the rooms (DrawnLineRenderer).
+                if (line.Style is null && scene.Shows(line) && line.TryGetEnds(room, out Vector3 from, out Vector3 to))
+                    Line(v, ref n, from, to, PackRgba(line.Color));
+            }
         }
     }
 
     private static void EmitRoomObjects(Span<LineVertex> lines, ref int n, Span<LineVertex> triangles, ref int tn,
-        ReadOnlySpan<Room> rooms, Level level, in RenderScene scene)
+        ReadOnlySpan<Room> rooms, Level level, in RenderScene scene, HiddenModels? hiddenModels)
     {
         var highlighted = scene.Highlighted;
         uint selectionColor = PackRgba(scene.SelectionTint);
@@ -394,7 +399,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         var halfSize = box.Size * 0.5f;
 
                         // The thick lines of the outline take the place of the thin ones, which would be drawn over them.
-                        if (scene.PointedVolume != box)
+                        if (scene.PointedObject != box)
                             EmitWireBox(lines, ref n, transform, halfSize, VolumeWireColor(scene.VolumeColor, box.Enabled, selected));
 
                         EmitSolidBox(triangles, ref tn, transform, halfSize, VolumeFillColor(scene.VolumeColor, box.Enabled, selected), eye, isShaded: true);
@@ -413,12 +418,31 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         break;
                     }
 
+                    // One box, with all bounding boxes too.
+                    case MoveableInstance moveable when hiddenModels?.Contains(moveable) == true:
+                        if (GetHiddenModelColor(moveable, scene, selectionColor) is { } color && hiddenModels.TryGetBox(moveable, level.Settings, out Matrix4x4 modelTransform, out Vector3 modelHalfSize))
+                            EmitWireBox(lines, ref n, modelTransform, modelHalfSize, color);
+
+                        break;
+
                     case MoveableInstance or StaticInstance when scene.ShowBoundingBoxes && ObjectBox.TryGet(obj, level.Settings, out Matrix4x4 boxTransform, out Vector3 boxHalfSize):
                         EmitWireBox(lines, ref n, boxTransform, boxHalfSize, highlighted?.Contains(obj) == true ? selectionColor : BBoxColor);
                         break;
                 }
             }
         }
+    }
+
+    // The box of a model that is left out takes the place of its tint while it is selected, and shows what a click would take while the pointer is over it. Nothing else shows it.
+    private static uint? GetHiddenModelColor(MoveableInstance moveable, in RenderScene scene, uint selectionColor)
+    {
+        if (scene.Highlighted?.Contains(moveable) == true && (scene.ShowBoundingBoxes || !scene.HideObjectSelection))
+            return selectionColor;
+
+        if (scene.PointedObject == moveable)
+            return PointedModelColor;
+
+        return scene.ShowBoundingBoxes ? BBoxColor : null;
     }
 
     // ---- Diagonal half markers ----------------------------------------------

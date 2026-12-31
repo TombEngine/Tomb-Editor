@@ -18,6 +18,11 @@ namespace TombLib.Wad
 
         public Hash Hash { get; }
 
+        /// <summary>
+        /// Gets the picture file that the wad loads the texture from, or null when the texture is only in the wad. The pages of a converted wad or level have a name in the image, but no file.
+        /// </summary>
+        public string FilePath => !string.IsNullOrEmpty(Image.FileName) && ImageC.FileExtensions.Matches(Image.FileName) ? Image.FileName : null;
+
         public WadTexture(ImageC image)
         {
             Image = image;

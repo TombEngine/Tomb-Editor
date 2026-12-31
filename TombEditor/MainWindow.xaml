@@ -105,7 +105,6 @@
                 <MenuItem editor:EditorMenu.Command="ShowRealTintForObjects" />
                 <MenuItem editor:EditorMenu.Command="AnimateTexturesAndEffects" />
                 <MenuItem editor:EditorMenu.Command="DrawEnemyReach" />
-                <MenuItem editor:EditorMenu.Command="DrawTriggerLinks" />
                 <MenuItem editor:EditorMenu.Command="ShowRoomLightsOnObjects" />
                 <MenuItem editor:EditorMenu.Command="ShowFogBulbs" />
                 <MenuItem editor:EditorMenu.Command="ShowDistanceFog" />
@@ -270,7 +269,10 @@
                 Header="Extensions"
                 Visibility="Collapsed" />
 
-            <MenuItem Header="Window" SubmenuOpened="WindowMenu_SubmenuOpened">
+            <MenuItem
+                x:Name="windowMenu"
+                Header="Window"
+                SubmenuOpened="WindowMenu_SubmenuOpened">
                 <MenuItem Header="{tombLib:Localize Layouts_Header}" SubmenuOpened="LayoutsMenu_SubmenuOpened">
                     <!--  Placeholder so the SubmenuOpened event fires when the menu is opened.  -->
                     <MenuItem />

@@ -1,13 +1,18 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Documents;
 using TombEditor.Extensions;
+using TombEditor.LevelFiles;
 using TombEditor.Lighting;
 using TombEditor.Sessions;
 using TombLib.Extensions.Hosting;
+using TombLib.IO;
+using TombLib.Workbench.Files;
 using TombLib.Workbench.Threading;
 
 namespace TombEditor.ExtensionHosting;
@@ -28,6 +33,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     private readonly ExtensionNotices _notices;
     private readonly NoticeQueue<Notice> _queue;
     private readonly LevelChangeLog _log;
+    private readonly OpenLevelMark _mark;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OpenLevelInfo"/> class and starts listening.
@@ -42,8 +48,9 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     /// <param name="ids">Numbers the rooms and the objects.</param>
     /// <param name="notices">Calls the extensions.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
+    /// <param name="mark">The mark of the file that this window has open, or <see langword="null"/> when it marks none.</param>
     public OpenLevelInfo(ILevelSessionHost sessions, ICurrent<ILevelDocument> document, LevelReader reader, SectorReader sectors, DrawnRoomReader drawn,
-        ICurrent<ILevelLighting> lighting, IMessenger messenger, LevelIds ids, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
+        ICurrent<ILevelLighting> lighting, IMessenger messenger, LevelIds ids, ExtensionNotices notices, IUiDispatcher? dispatcher = null, OpenLevelMark? mark = null)
     {
         _sessions = sessions;
         _document = document;
@@ -54,6 +61,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
         _messenger = messenger;
         _dispatcher = dispatcher;
         _notices = notices;
+        _mark = mark ?? new OpenLevelMark();
         _queue = new NoticeQueue<Notice>(dispatcher, Raise, notices);
         _log = new LevelChangeLog(ids);
         _log.Open(sessions.Current?.Level);
@@ -73,6 +81,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
             level._log.AddSave(level._sessions.Current?.Level);
             level.Add(Notice.Saved);
         });
+        messenger.Register<OpenLevelInfo, LevelLeavingMessage>(this, static (level, _) => level._queue.TellNow());
     }
 
     /// <inheritdoc />
@@ -93,10 +102,20 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     }
 
     /// <inheritdoc />
-    public string? FileName => _sessions.Current?.Level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
+    public string? FileName => _sessions.Current is { } session ? LevelReader.GetFileName(session.Level) : null;
 
     /// <inheritdoc />
     public long Revision => _log.Revision;
+
+    /// <inheritdoc />
+    public Task<LevelFileState?> ReadFileStateAsync(CancellationToken cancellationToken = default)
+        => _dispatcher.RunOnUiThreadAsync(ReadFileState, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool> IsOpenElsewhereAsync(string path, CancellationToken cancellationToken = default)
+        => Path.IsPathFullyQualified(path)
+            ? _dispatcher.RunOnUiThreadAsync(() => _mark.IsOpenElsewhere(path), cancellationToken)
+            : throw new ArgumentException($"\"{path}\" is not a full path.", nameof(path));
 
     /// <inheritdoc />
     public Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default)
@@ -105,6 +124,22 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     /// <inheritdoc />
     public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
         => _dispatcher.RunOnUiThreadAsync(Read, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<LevelObjects?> ReadObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default)
+    {
+        HashSet<ObjectId> wanted = [.. objects];
+
+        return _dispatcher.RunOnUiThreadAsync(() =>
+        {
+            if (_sessions.Current is not { } session)
+                return null;
+
+            _log.LookThrough(session.Level);
+
+            return new LevelObjects(Revision, _reader.ReadObjects(session.Level, wanted));
+        }, cancellationToken);
+    }
 
     /// <inheritdoc />
     public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
@@ -125,6 +160,18 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     /// </summary>
     public void Dispose()
         => _messenger.UnregisterAll(this);
+
+    // On the UI thread, where no save can come between the two looks.
+    private LevelFileState? ReadFileState()
+    {
+        if (_sessions.Current is not { } session || LevelReader.GetFileName(session.Level) is not { } file)
+            return null;
+
+        // The level settings can name another file, which was never read here.
+        DiskFileStamp? known = FilePaths.AreSameFile(session.Level.KnownFile?.Path, file) ? session.Level.KnownFile : null;
+
+        return DiskFileStamp.IsChanged(file, known) ? LevelFileState.Changed : File.Exists(file) ? LevelFileState.Unchanged : LevelFileState.Missing;
+    }
 
     private LevelContent? Read()
     {
@@ -184,12 +231,24 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
         public long Revision => level.Revision;
 
         /// <inheritdoc />
+        public Task<LevelFileState?> ReadFileStateAsync(CancellationToken cancellationToken = default)
+            => level.ReadFileStateAsync(cancellationToken);
+
+        /// <inheritdoc />
+        public Task<bool> IsOpenElsewhereAsync(string path, CancellationToken cancellationToken = default)
+            => level.IsOpenElsewhereAsync(path, cancellationToken);
+
+        /// <inheritdoc />
         public Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default)
             => level.GetChangesSinceAsync(revision, cancellationToken);
 
         /// <inheritdoc />
         public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
             => level.ReadAsync(cancellationToken);
+
+        /// <inheritdoc />
+        public Task<LevelObjects?> ReadObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default)
+            => level.ReadObjectsAsync(objects, cancellationToken);
 
         /// <inheritdoc />
         public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)

@@ -70,6 +70,9 @@ public sealed class AdjoiningRooms(
                     roomRebuild.Rebuild(flipRoom);
             });
 
+        foreach (Room version in room.Versions)
+            document.AnnounceRoomGeometryChange(version);
+
         if (select && (selectionService.Room == room || selectionService.Room == room.AlternateOpposite))
         {
             selectionService.SelectRooms([newRoom]);
