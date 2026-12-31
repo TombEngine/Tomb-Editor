@@ -850,6 +850,21 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	}
 
 	/// <summary>
+	/// Finds the lines that the editor shows now. A line at the edge counts when at least half of it can be seen.
+	/// </summary>
+	/// <returns>The numbers of the first and the last line, from 1 on, or <see langword="null"/> while the view is not shown.</returns>
+	public (int First, int Last)? GetVisibleLines()
+	{
+		ICSharpCode.AvalonEdit.Rendering.TextView text = Editor.TextArea.TextView;
+		double top = text.VerticalOffset + (text.DefaultLineHeight / 2.0);
+		double bottom = Math.Max(top, text.VerticalOffset + text.ActualHeight - (text.DefaultLineHeight / 2.0));
+
+		return IsLoaded && text.GetDocumentLineByVisualTop(top) is { } first && text.GetDocumentLineByVisualTop(bottom) is { } last
+			? (first.LineNumber, last.LineNumber)
+			: null;
+	}
+
+	/// <summary>
 	/// Removes the view: it leaves the coordinator it was opened in, then removes the controllers, the margins and the document view.
 	/// Leaving first means the coordinator never refreshes or acknowledges a view whose controllers are going. Dispose the view
 	/// before the feature set of its binding, which owns the providers that the controllers borrow.

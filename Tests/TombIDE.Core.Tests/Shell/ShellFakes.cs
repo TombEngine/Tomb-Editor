@@ -690,6 +690,9 @@ internal sealed class SwitchablePluginService(IPluginService inner) : IPluginSer
 	public Task<PluginMigrationResult> InitializeAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 		=> Inner.InitializeAsync(currentProject, cancellationToken);
 
+	public Task<string> FindLibraryAsync(Project project, PluginSource source, CancellationToken cancellationToken = default)
+		=> Inner.FindLibraryAsync(project, source, cancellationToken);
+
 	public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
 		=> Inner.InstallAsync(project, source, progress, cancellationToken);
 
@@ -729,6 +732,9 @@ internal sealed class GatedPluginService(IPluginService inner) : IPluginService
 
 	public Task<PluginMigrationResult> InitializeAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 		=> inner.InitializeAsync(currentProject, cancellationToken);
+
+	public Task<string> FindLibraryAsync(Project project, PluginSource source, CancellationToken cancellationToken = default)
+		=> inner.FindLibraryAsync(project, source, cancellationToken);
 
 	public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
 		=> InstallAsync(() => project, source, progress, cancellationToken);
@@ -780,8 +786,23 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>What they say after a level was removed from them, or <see langword="null"/> when a removal changes nothing.</summary>
 	public LevelScriptStatus? RemovalStatus { get; set; }
 
+	/// <summary>Whether the scripts have a place for a new level.</summary>
+	public bool CanRegister { get; set; } = true;
+
+	/// <summary>What they say after a level was added to them.</summary>
+	public LevelScriptStatus RegisteredStatus { get; set; } = new(true, true);
+
+	/// <summary>Whether the scripts have the name of a level where it can be changed.</summary>
+	public bool CanRename { get; set; } = true;
+
+	/// <summary>What working out a change fails with, or <see langword="null"/> when it works.</summary>
+	public Exception? CheckFailure { get; set; }
+
 	/// <summary>What a registration fails with, or <see langword="null"/> when it works.</summary>
 	public Exception? RegisterFailure { get; set; }
+
+	/// <summary>What the entry of a plugin fails with, or <see langword="null"/> when it works.</summary>
+	public Exception? PluginFailure { get; set; }
 
 	/// <summary>Gets or sets what reading takes the time of, after the status was looked up, or <see langword="null"/> when it is done at once.</summary>
 	public Task? ReadGate { get; set; }
@@ -798,19 +819,28 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 		return status;
 	}
 
-	public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
+	public Task<bool> RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("register " + registration.LevelName);
 
-		return RegisterFailure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
+		if (RegisterFailure is { } failure)
+			return Task.FromException<bool>(failure);
+
+		if (CanRegister)
+			Status = RegisteredStatus;
+
+		return Task.FromResult(CanRegister);
 	}
 
-	public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+	public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("rename " + oldName + " " + newName);
 
-		return Task.CompletedTask;
+		return Task.FromResult(CanRename);
 	}
+
+	public Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
+		=> CheckFailure is { } failure ? Task.FromException<(bool, bool)>(failure) : Task.FromResult((CanRename, RemovalStatus is not null));
 
 	public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
 	{
@@ -828,7 +858,7 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	{
 		Calls.Add("plugin " + plugin.PluginName);
 
-		return Task.CompletedTask;
+		return PluginFailure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
 	}
 
 	public Task PluginsChangedAsync(CancellationToken cancellationToken = default)

@@ -218,6 +218,7 @@ public class PluginServiceTests
 			() => _service.ListAsync(project),
 			() => _service.InitializeAsync(project),
 			() => _service.DeployAsync(project),
+			() => _service.FindLibraryAsync(project, new PluginSource("x.zip", PluginSourceKind.Archive)),
 			() => _service.InstallAsync(project, new PluginSource("x.zip", PluginSourceKind.Archive))
 		})
 		{
@@ -380,6 +381,44 @@ public class PluginServiceTests
 	}
 
 	[TestMethod]
+	[DataRow("plugin_a\\...dll")]
+	[DataRow("plugin_a\\..dll")]
+	[DataRow("plugin_a\\plugin_b.dll")]
+	[DataRow("plugin_a:b.dll")]
+	[DataRow("plugin_a..dll")]
+	[DataRow("plugin_a .dll")]
+	public async Task AZipFileWhoseLibraryCannotNameAFolder_InstallsNothing(string library)
+	{
+		string zip = Zips.MarkAsUnix(MakeZip("name", (library, "dll"), ("Script/Script.txt", "of the zip file"), ("other.txt", "of the zip file")));
+		var source = new PluginSource(zip, PluginSourceKind.Archive);
+
+		_ = WritePlugin("plugin_a");
+
+		string[] before = Scenarios.Snapshot(_fixture.Root);
+
+		Assert.AreEqual(PluginProblem.UnsafeArchive, (await Assert.ThrowsExceptionAsync<PluginException>(() => _service.InstallAsync(_project, source))).Problem);
+		Assert.AreEqual(PluginProblem.UnsafeArchive, (await Assert.ThrowsExceptionAsync<PluginException>(() => _service.FindLibraryAsync(_project, source))).Problem);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(_fixture.Root));
+	}
+
+	[TestMethod]
+	public async Task ASourceThatHasAnotherLibraryThanTheUserAgreedTo_InstallsNothing()
+	{
+		string zip = MakeZip("moss", ("plugin_moss.dll", "dll"));
+		string[] before = Scenarios.Snapshot(_fixture.Root);
+
+		PluginException exception = await Assert.ThrowsExceptionAsync<PluginException>(
+			() => _service.InstallAsync(_project, new PluginSource(zip, PluginSourceKind.Archive) { ExpectedLibrary = "plugin_ferns.dll" }));
+
+		Assert.AreEqual(PluginProblem.SourceChanged, exception.Problem);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(_fixture.Root));
+
+		PluginInstallResult installed = await _service.InstallAsync(_project, new PluginSource(zip, PluginSourceKind.Archive) { ExpectedLibrary = "plugin_moss.dll" });
+
+		Assert.AreEqual("plugin_moss", installed.Plugin.ScriptName);
+	}
+
+	[TestMethod]
 	public async Task APluginIsInstalledFromAFolder_WithEverythingInIt_SubfoldersToo()
 	{
 		// The legacy install from a folder copied the files of its top level only; the install from a zip file kept the subfolders. Both keep them now.
@@ -480,6 +519,36 @@ public class PluginServiceTests
 
 			if (staging is not null && Directory.Exists(staging))
 				Directory.Delete(staging, recursive: true);
+		}
+	}
+
+	[TestMethod]
+	public async Task TheLibraryOfASourceIsFound_AndTheProjectIsNotChanged()
+	{
+		string folder = _workspace.PathOf("downloads/anything");
+
+		_ = FixtureProjects.WriteText(folder, "plugin_ferns.dll", "dll");
+		_ = FixtureProjects.WriteText(folder, "Readme.txt", "text");
+
+		var fromFolder = new PluginSource(folder, PluginSourceKind.Folder);
+		var fromZip = new PluginSource(MakeZip("ferns", ("Ferns/PLUGIN_Moss.dll", "dll"), ("Readme.txt", "text")), PluginSourceKind.Archive);
+
+		Assert.AreEqual("plugin_ferns.dll", await _service.FindLibraryAsync(_project, fromFolder));
+		Assert.AreEqual("PLUGIN_Moss.dll", await _service.FindLibraryAsync(_project, fromZip));
+		Assert.AreEqual(0, (await _service.ListAsync(_project)).Count);
+
+		// The file is free again.
+		File.Delete(fromZip.Path);
+
+		foreach ((PluginSource source, PluginProblem expected) in new[]
+		{
+			(fromZip, PluginProblem.SourceUnreadable),
+			(fromZip with { Kind = PluginSourceKind.Folder }, PluginProblem.SourceUnreadable),
+			(new PluginSource(MakeZip("none", ("Readme.txt", "text")), PluginSourceKind.Archive), PluginProblem.NoLibrary),
+			(new PluginSource(MakeZip("two", ("plugin_a.dll", "dll"), ("plugin_b.dll", "dll")), PluginSourceKind.Archive), PluginProblem.SeveralLibraries)
+		})
+		{
+			Assert.AreEqual(expected, (await Assert.ThrowsExceptionAsync<PluginException>(() => _service.FindLibraryAsync(_project, source))).Problem);
 		}
 	}
 

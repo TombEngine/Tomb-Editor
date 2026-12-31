@@ -27,6 +27,9 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 	// The user is asked about one project once, whoever wants to close it.
 	private readonly HashSet<ProjectId> _closing = [];
 
+	// The window of a question can open a moment after the question was asked, so the window alone does not tell the next extension that one is there.
+	private bool _isAsking;
+
 	/// <summary>Gets what lists the level files of a folder, with or without the folders below it.</summary>
 	internal Func<string, bool, CancellationToken, IEnumerable<string>> ListLevelFiles { get; init; } = Prj2Files.EnumerateAll;
 
@@ -82,14 +85,18 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 
 		cancellationToken.ThrowIfCancellationRequested();
 
-		if ((GetWindowReason() ?? GetWorkReason(session)) is { } reason)
+		// The open question can be the one whether this project closes, which says more than that there is one.
+		if ((GetWorkReason(session) ?? GetWindowReason()) is { } reason)
 			return Refuse(RefusalKind.Busy, reason, session);
 
 		_ = _closing.Add(id);
 
 		try
 		{
-			return await shell.CloseSessionAsync(session).ConfigureAwait(true)
+			using IDisposable? question = session.HasUnsavedWork || session.HasUnsavedPageWork ? BeginQuestion() : null;
+
+			// The question ends with the answer, and not when the script editor has stopped.
+			return await shell.CloseSessionAsync(session, () => question?.Dispose()).ConfigureAwait(true)
 				? new ProjectOutcome(OutcomeKind.Done)
 				: Refuse(RefusalKind.Declined, text.Format("TombIDE.Shell.Extensions.KeptOpen", session.Name), session);
 		}
@@ -170,6 +177,50 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 		shell.SwitchTo(session);
 
 		return null;
+	}
+
+	/// <summary>
+	/// Asks the user whether a project may be changed, and begins the change directly after the answer, so nothing comes between the two. Until the answer <see cref="GetWindowReason"/> tells of the
+	/// question, so another extension does not ask one over it. What takes time to look at again after the answer is looked at while the change goes on.
+	/// </summary>
+	/// <param name="session">The project. It comes to the front, so that the user sees what the question is about.</param>
+	/// <param name="title">What the change is called in a message (<see cref="ProjectSessionViewModel.BeginOperation"/>).</param>
+	/// <param name="ask">Asks the user, and gives <see langword="true"/> when the user agrees.</param>
+	/// <param name="declined">The reason when the user does not agree.</param>
+	/// <returns>What ends the change when it is disposed, or why there is none.</returns>
+	public async Task<(IDisposable? Operation, ProjectRefusal? Refusal)> AskAsync(ProjectSessionViewModel session, string title, Func<Task<bool>> ask, string declined)
+	{
+		if ((FindChangeRefusal(session) ?? BringToFront(session)) is { } refusal)
+			return (null, refusal);
+
+		using (BeginQuestion())
+		{
+			if (!await ask().ConfigureAwait(true))
+				return (null, new ProjectRefusal(RefusalKind.Declined, declined));
+		}
+
+		return Begin(session, title);
+	}
+
+	/// <summary>
+	/// Begins a change of a project that needs no question.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <param name="title">What the change is called in a message.</param>
+	/// <returns>What ends the change when it is disposed, or why there is none.</returns>
+	public (IDisposable? Operation, ProjectRefusal? Refusal) Begin(ProjectSessionViewModel session, string title)
+		=> FindChangeRefusal(session) is { } refusal ? (null, refusal) : (session.BeginOperation(title), null);
+
+	/// <summary>
+	/// Remembers that the user is asked, for a question that another part of the program asks, such as the one about unsaved work. Until it ends, <see cref="GetWindowReason"/> tells of it. The caller has
+	/// looked at that directly before.
+	/// </summary>
+	/// <returns>What ends the question when it is disposed.</returns>
+	public IDisposable BeginQuestion()
+	{
+		_isAsking = true;
+
+		return new OpenQuestion(this);
 	}
 
 	/// <summary>
@@ -275,9 +326,23 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 	}
 
 	/// <summary>
-	/// Tells whether a window over the main window has to be closed first.
+	/// Tells whether a window over the main window has to be closed first, also one that is about to open for the question of an extension.
 	/// </summary>
 	/// <returns>The reason to wait, or <see langword="null"/> when there is none.</returns>
 	public string? GetWindowReason()
-		=> ComponentDispatcher.IsThreadModal ? text["TombIDE.Shell.Extensions.WindowOpen"] : null;
+		=> _isAsking || ComponentDispatcher.IsThreadModal ? text["TombIDE.Shell.Extensions.WindowOpen"] : null;
+
+	private sealed class OpenQuestion(ProjectOpening opening) : IDisposable
+	{
+		private bool _hasEnded;
+
+		public void Dispose()
+		{
+			if (_hasEnded)
+				return;
+
+			_hasEnded = true;
+			opening._isAsking = false;
+		}
+	}
 }

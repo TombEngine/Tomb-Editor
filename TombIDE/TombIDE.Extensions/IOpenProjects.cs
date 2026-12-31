@@ -87,8 +87,9 @@ public interface IOpenProjects
 	Task<ProjectOutcome> RenameAsync(ProjectId project, ProjectRename rename, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Reads the languages of an open project, and looks for the program that starts the game and for the main script. The version of the engine is in <see cref="GetEngineStatusAsync"/>. An extension can
-	/// write a data sheet of the project, or a list of what is still to be translated.
+	/// Reads the languages of an open project, looks for the program that starts the game and for the main script, and tells what is missing and what keeps the project from being changed. The version of the
+	/// engine is in <see cref="GetEngineStatusAsync(ProjectId, CancellationToken)"/>. An extension can write a data sheet of the project, show how all open projects are, or look before it publishes one.
+	/// A project that is being opened is waited for, because TombIDE makes some of the missing files then.
 	/// </summary>
 	/// <param name="project">The project.</param>
 	/// <param name="cancellationToken">Cancels the search.</param>
@@ -97,12 +98,23 @@ public interface IOpenProjects
 	Task<ProjectDetails?> GetDetailsAsync(ProjectId project, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Reads which version of the engine a project has, whether TombIDE has an update for it, and what that would replace. Nothing is changed.
+	/// Reads which version of the engine a project has, whether TombIDE has an update for it, what that would replace and what is in its way. Nothing is changed. The answer can be some seconds old, because
+	/// TombIDE does not open the files of the version each time.
 	/// </summary>
 	/// <param name="project">The project.</param>
 	/// <param name="cancellationToken">Cancels the wait.</param>
 	/// <returns>The version, or <see langword="null"/> when the project is not open or it cannot be read.</returns>
 	Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Reads the version of the engine of a project, and does so anew when the extension needs to know how it is now, for example after it changed files of the engine or before it publishes the game.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="readsAgain">Whether everything is read after this call. The page and the status bar of TombIDE show the new state too.</param>
+	/// <param name="cancellationToken">Cancels the wait.</param>
+	/// <returns>The version, or <see langword="null"/> when the project is not open or it cannot be read. With <paramref name="readsAgain"/>, an older answer never takes the place of one that cannot be read.</returns>
+	[Experimental(ExperimentalTypes.Projects)]
+	Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, bool readsAgain, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Reads the list of the start page, which has the open projects too.

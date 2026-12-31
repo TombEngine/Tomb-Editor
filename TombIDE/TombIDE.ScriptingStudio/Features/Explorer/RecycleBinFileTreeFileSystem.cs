@@ -19,8 +19,8 @@ namespace TombIDE.ScriptingStudio.Features.Explorer;
 /// tab shows is deleted through the store (its tab closes) and every other file reaches this class.
 /// </para>
 /// <para>
-/// A volume without a bin (a network share, a removable drive) must never reach <see cref="IRecycleBin.Move"/>, which the shell would erase for good without a
-/// word; <see cref="ExplorerPrompts"/> asks before such a delete, and a refused question never calls this class.
+/// On a volume without a bin (a network share, a removable drive) <see cref="IRecycleBin.Move"/> refuses the delete. <see cref="ExplorerFileOperations"/> tells the user so before it asks, and never calls
+/// this class then.
 /// </para>
 /// </remarks>
 internal sealed class RecycleBinFileTreeFileSystem(IWritableFileTreeFileSystem inner, IRecycleBin recycleBin) : IWritableFileTreeFileSystem

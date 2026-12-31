@@ -90,7 +90,8 @@ public sealed class LevelRenameFlow
 	{
 		try
 		{
-			await _session.ScriptRequests.RenameLevelAsync(result.OldName, result.NewName);
+			if (!await _session.ScriptRequests.RenameLevelAsync(result.OldName, result.NewName))
+				await _services.Prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.Extensions.Levels.ScriptNoPlace", result.OldName));
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{

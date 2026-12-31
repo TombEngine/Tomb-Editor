@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace TombIDE.Extensions;
 
@@ -20,3 +21,11 @@ public readonly record struct TextPlace(int Line, int Column) : IComparable<Text
 /// <param name="Start">The place of its first character.</param>
 /// <param name="End">The place after its last character. It is <paramref name="Start"/> for a place between two characters.</param>
 public readonly record struct TextRange(TextPlace Start, TextPlace End);
+
+/// <summary>
+/// Whole lines of a text that follow each other.
+/// </summary>
+/// <param name="First">The first line, from 1.</param>
+/// <param name="Last">The last line, which belongs to them.</param>
+[Experimental(ExperimentalTypes.Projects)]
+public readonly record struct LineRange(int First, int Last);

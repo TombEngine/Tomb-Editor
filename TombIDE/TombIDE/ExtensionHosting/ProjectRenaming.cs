@@ -45,13 +45,19 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 		if (refusal is not null)
 			return Refuse(refusal, session);
 
-		if (rename.RenamesFolder && session.HasUnsavedWork)
+		// Nobody is asked when the folder has the name already.
+		bool movesFolder = rename.RenamesFolder && session.WouldMoveFolder(rename.Name);
+
+		if (movesFolder && session.HasUnsavedWork)
 		{
 			if (opening.BringToFront(session) is { } hidden)
 				return Refuse(hidden, session);
 
-			if (!await ProjectRenameSteps.PrepareQuestionAsync(shell, session).ConfigureAwait(true))
-				return Decline(session);
+			using (opening.BeginQuestion())
+			{
+				if (!await ProjectRenameSteps.PrepareQuestionAsync(shell, session).ConfigureAwait(true))
+					return Decline(session);
+			}
 
 			if (opening.FindChangeRefusal(session) is { } later)
 				return Refuse(later, session);
@@ -62,6 +68,9 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 		ProjectRefusal? late = null;
 
 		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Rename.Project.Title"]);
+
+		// The rename asks about the unsaved text before it moves the folder.
+		using IDisposable? question = movesFolder && session.HasUnsavedWork ? opening.BeginQuestion() : null;
 
 		try
 		{
@@ -89,7 +98,11 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 
 		// The user can start the game or open a level while the question about unsaved text is there.
 		async Task<bool> CanStillRenameAsync()
-			=> (late = await FindFolderUseAsync(session, cancellationToken).ConfigureAwait(true)) is null;
+		{
+			question?.Dispose();
+
+			return (late = await FindFolderUseAsync(session, cancellationToken).ConfigureAwait(true)) is null;
+		}
 	}
 
 	// The user is not asked about unsaved text for a rename that cannot be done. The rules are those of the dialog.

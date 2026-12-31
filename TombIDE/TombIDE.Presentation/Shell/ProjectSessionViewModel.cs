@@ -352,6 +352,14 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 	}
 
 	/// <summary>
+	/// Tells whether a rename of the project with its folder moves the folder: only when its name changes, in case too.
+	/// </summary>
+	/// <param name="newName">The new name, as the user typed it.</param>
+	/// <returns><see langword="false"/> when the folder has the name already.</returns>
+	public bool WouldMoveFolder(string newName)
+		=> !string.Equals(Path.GetFileName(Session.Project.Root), ProjectFileNames.Sanitize(newName.Trim()), StringComparison.Ordinal);
+
+	/// <summary>
 	/// Renames the project, and its folder when asked to. A rename of the folder moves every file that the studio has open, so the studio is asked about its unsaved
 	/// documents first, stopped, and made again over the renamed project when the rename is done (also when it failed, so that the project is not left without its studio). A rename of
 	/// the name alone leaves every path that the studio holds as it is, so the studio keeps running.
@@ -365,10 +373,8 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 	/// <exception cref="ProjectChangeException">The rename cannot be made.</exception>
 	public async Task<ProjectRenameResult?> RenameAsync(IProjectRenamer renamer, string newName, bool renameFolder, Func<Task<bool>>? canStillRename = null, CancellationToken cancellationToken = default)
 	{
-		// The folder moves only when its name changes (in case too): a folder that has the name already keeps every path of the studio, so the studio is neither asked nor stopped.
-		bool folderMoves = renameFolder && !string.Equals(Path.GetFileName(Session.Project.Root), ProjectFileNames.Sanitize(newName.Trim()), StringComparison.Ordinal);
-
-		if (!folderMoves || _studio is not { } studio)
+		// A folder that stays keeps every path of the studio, so the studio is neither asked nor stopped.
+		if (!renameFolder || !WouldMoveFolder(newName) || _studio is not { } studio)
 			return await Session.RenameAsync(renamer, newName, renameFolder, cancellationToken);
 
 		if (!await studio.RequestCloseAsync(cancellationToken) || (canStillRename is not null && !await canStillRename()))

@@ -91,4 +91,11 @@ public sealed record ScriptProblem(string? FileName, TextRange? Range, MessageKi
 {
 	/// <summary>Gets who found the problem, as the list names it.</summary>
 	public string Source { get; init; } = string.Empty;
+
+	/// <summary>
+	/// Gets the short name of the rule that the text breaks, such as <c>unused-local</c>, or <see langword="null"/> when who found the problem gives it none. The list shows it, and unlike
+	/// <see cref="Message"/> it is not written in the language of the user, so an extension can count or leave out the problems of one kind by it.
+	/// </summary>
+	[Experimental(ExperimentalTypes.Projects)]
+	public string? Code { get; init; }
 }

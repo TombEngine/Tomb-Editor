@@ -23,8 +23,14 @@ namespace TombIDE.ScriptingStudio.Features.Problems;
 /// Checks script files that are named, open or not, as far as their languages can, and says which ones were not checked.
 /// </summary>
 /// <remarks>
+/// <para>
 /// A language that answers a request is asked, for one file or for the whole script. A language that checks the open files by itself is waited for; what it says of the closed ones names no text, so
 /// those count as not checked.
+/// </para>
+/// <para>
+/// A closed file is not lent to the Lua language server for the length of a check. The server says nothing when it finds no problem and does not tell when it is done, so a clean file could not be told from
+/// one that is still checked. The Problems list would also lose the lines of the file: the provider drops them when the document closes, and the server sends them again only when they are different.
+/// </para>
 /// </remarks>
 /// <param name="documents">The documents of the project.</param>
 /// <param name="files">Finds and reads the files.</param>

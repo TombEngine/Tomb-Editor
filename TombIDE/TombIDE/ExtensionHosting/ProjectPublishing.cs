@@ -75,23 +75,19 @@ internal sealed class ProjectPublishing(ProjectOpening opening, IPublishService 
 			return Refuse(obstacle);
 
 		bool replaces = File.Exists(archive);
-
-		if (replaces)
-		{
-			if ((opening.FindChangeRefusal(session) ?? opening.BringToFront(session)) is { } hidden)
-				return Refuse(hidden);
-
-			if (!await steps.ConfirmReplaceAsync(prompts, archive, namesFolder: true).ConfigureAwait(true))
-				return Refuse(new ProjectRefusal(RefusalKind.Declined, text.Format("TombIDE.Shell.Extensions.Publish.Kept", archive)));
-		}
+		string title = text["TombIDE.Shell.Publish.Title"];
 
 		// The user can have done something else while the files were listed or before the answer.
-		if (opening.FindChangeRefusal(session) is { } later)
-			return Refuse(later);
+		(IDisposable? begun, ProjectRefusal? later) = replaces
+			? await opening.AskAsync(session, title, () => steps.ConfirmReplaceAsync(prompts, archive, namesFolder: true), text.Format("TombIDE.Shell.Extensions.Publish.Kept", archive)).ConfigureAwait(true)
+			: opening.Begin(session, title);
+
+		if (begun is null)
+			return Refuse(later!);
+
+		using IDisposable operation = begun;
 
 		cancellationToken.ThrowIfCancellationRequested();
-
-		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Publish.Title"]);
 
 		// The archive has files that a page may have kept back for a moment, such as the settings of the splash screen.
 		await session.FlushPendingWorkAsync().ConfigureAwait(true);

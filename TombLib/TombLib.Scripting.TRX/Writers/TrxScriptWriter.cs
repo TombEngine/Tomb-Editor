@@ -1,4 +1,3 @@
-using Nickelony.CodeKit.Editor.Scanning;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
@@ -6,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using TombLib.Scripting.Editing;
@@ -29,7 +29,6 @@ namespace TombLib.Scripting.TRX.Writers;
 /// </remarks>
 public sealed class TrxScriptWriter
 {
-	private static readonly CommentSyntax s_commentSyntax = new("//", null, StringLiteralStyles.DoubleQuoted);
 	private static readonly Regex s_levelComment = new(@"^(?<indent>\s*)//\s*Level\s+(?<number>\d+)\s*:\s*(?<name>.*)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
 	/// <summary>
@@ -102,6 +101,31 @@ public sealed class TrxScriptWriter
 		=> "{\"title\": " + Quote(levelName) + "},";
 
 	/// <summary>
+	/// Determines whether a level is in the scripts: a title of either file is its name, or, for an entry that has no title in either file, the comment above the entry. A renamed level keeps the comment with its old
+	/// name, which is nobody's name then.
+	/// </summary>
+	/// <param name="script">The text of the game flow file.</param>
+	/// <param name="strings">The text of the strings file, or <see langword="null"/> when the engine has none.</param>
+	/// <param name="levelName">The name of the level.</param>
+	/// <returns><see langword="true"/> when the level is there.</returns>
+	public bool HasLevel(ITextSnapshot script, ITextSnapshot? strings, string levelName)
+	{
+		string text = script.GetText(0, script.TextLength);
+		string titles = strings?.GetText(0, strings.TextLength) ?? string.Empty;
+
+		if (TRXLevelNameParser.FindTitles(text).Concat(TRXLevelNameParser.FindTitles(titles)).Any(title => title.Name == levelName))
+			return true;
+
+		if (!TrxLevelsLocator.TryFind(text, out TrxLevelsInfo info, out _))
+			return false;
+
+		// Titles of another count belong to no entry for sure, so they do not hide the comments.
+		TrxLevelsInfo? titleInfo = strings is not null && TrxLevelsLocator.TryFind(titles, out TrxLevelsInfo found, out _) && found.Elements.Count == info.Elements.Count ? found : null;
+
+		return FindLevelsByComment(text, info, titles, titleInfo, levelName).Count > 0;
+	}
+
+	/// <summary>
 	/// Removes a level: its entry in the <c>levels</c> array of the game flow, with the comment line above it that names it, and the entry at the same position of <c>strings.json5</c>, where TRX 1.x
 	/// keeps the titles. The rest of both files stays as it is.
 	/// </summary>
@@ -109,7 +133,7 @@ public sealed class TrxScriptWriter
 	/// <param name="script">The text of the game flow file.</param>
 	/// <param name="stringsUri">The strings file.</param>
 	/// <param name="strings">The text of the strings file, or <see langword="null"/> when the engine has none.</param>
-	/// <param name="levelName">The name of the level: its title, or, in a file without that title, the name in the comment above its entry.</param>
+	/// <param name="levelName">The name of the level: its title, or, for an entry that has no title in either file, the name in the comment above it.</param>
 	/// <returns>The edit of both files, or the reason why the level could not be found unambiguously (the edit is then <see langword="null"/>).</returns>
 	public TrxRegistrationResult RemoveLevel(DocumentUri scriptUri, ITextSnapshot script, DocumentUri stringsUri, ITextSnapshot? strings, string levelName)
 	{
@@ -135,9 +159,8 @@ public sealed class TrxScriptWriter
 
 		List<int> matches = FindLevels(info, index => ReadText(text, info.Elements[index], "title") == levelName || (titleInfo is not null && ReadText(titles, titleInfo.Elements[index], "title") == levelName));
 
-		// The title is what the game shows, so the comment, which a rename does not change, counts only without one.
 		if (matches.Count == 0)
-			matches = FindLevels(info, index => CommentAbove(text, info.Elements[index]) is { } comment && comment.Name == levelName);
+			matches = FindLevelsByComment(text, info, titles, titleInfo, levelName);
 
 		if (matches is not [int position])
 			return new TrxRegistrationResult(null, matches.Count == 0 ? "No entry of the levels array has the name." : "Several entries of the levels array have the name.");
@@ -149,6 +172,11 @@ public sealed class TrxScriptWriter
 
 		return new TrxRegistrationResult(new WorkspaceEdit(changes), null, info.Elements.Count);
 	}
+
+	// The title is what the game shows, so the comment, which a rename does not change, counts only for an entry without one.
+	private static List<int> FindLevelsByComment(string text, TrxLevelsInfo info, string titles, TrxLevelsInfo? titleInfo, string levelName)
+		=> FindLevels(info, index => ReadText(text, info.Elements[index], "title") is null && (titleInfo is null || ReadText(titles, titleInfo.Elements[index], "title") is null)
+			&& CommentAbove(text, info.Elements[index]) is { } comment && comment.Name == levelName);
 
 	private static List<int> FindLevels(TrxLevelsInfo info, Predicate<int> isMatch)
 	{
@@ -171,7 +199,7 @@ public sealed class TrxScriptWriter
 		foreach ((string key, string value) in TextProperties(objectText))
 		{
 			if (key == name)
-				return value.Replace("\\\"", "\"", StringComparison.Ordinal).Replace("\\\\", "\\", StringComparison.Ordinal);
+				return TRXLevelNameParser.Unescape(value);
 		}
 
 		return null;
@@ -185,7 +213,7 @@ public sealed class TrxScriptWriter
 		if (lineStart == 0)
 			return null;
 
-		int previousStart = LineStart(text, text[lineStart - 1] == '\n' && lineStart > 1 && text[lineStart - 2] == '\r' ? lineStart - 2 : lineStart - 1);
+		int previousStart = PreviousLineStart(text, lineStart);
 
 		return TRXLevelNameParser.ReadLevelComment(text[previousStart..LineEndWithoutBreak(text, previousStart)]) is { } name ? (previousStart, name) : null;
 	}
@@ -220,10 +248,13 @@ public sealed class TrxScriptWriter
 	}
 
 	private static TextEdit Delete(ITextSnapshot snapshot, int start, int end)
-		=> new(new TextPositionRange(SnapshotEdits.GetPosition(snapshot, start), SnapshotEdits.GetPosition(snapshot, end)), string.Empty);
+		=> Replace(snapshot, start, end, string.Empty);
+
+	private static TextEdit Replace(ITextSnapshot snapshot, int start, int end, string text)
+		=> new(new TextPositionRange(SnapshotEdits.GetPosition(snapshot, start), SnapshotEdits.GetPosition(snapshot, end)), text);
 
 	/// <summary>
-	/// Renames a level by replacing the value of its <c>"title"</c> property. Only the first property with that value changes.
+	/// Renames a level by replacing the value of its <c>"title"</c> property. Only the first property with that value changes, and nothing else on its line.
 	/// </summary>
 	/// <param name="documentUri">The game flow file.</param>
 	/// <param name="script">The text of the file.</param>
@@ -232,14 +263,15 @@ public sealed class TrxScriptWriter
 	/// <returns>The edit, or <see langword="null"/> when no <c>"title"</c> property holds <paramref name="oldName"/>.</returns>
 	public WorkspaceEdit? RenameLevelScript(DocumentUri documentUri, ITextSnapshot script, string oldName, string newName)
 	{
-		TextEdit? edit = SnapshotEdits.RenameFirstMatchingLine(
-			script,
-			TRXLevelNameParser.LevelPropertyRegex,
-			lineText => TRXLevelNameParser.ExtractTitleName(CommentOperations.RemoveComments(lineText, s_commentSyntax)),
-			oldName,
-			newName);
+		string text = script.GetText(0, script.TextLength);
 
-		return SnapshotEdits.ToWorkspaceEdit(documentUri, edit);
+		foreach ((string name, int start, int length) in TRXLevelNameParser.FindTitles(text))
+		{
+			if (name == oldName)
+				return newName == oldName ? null : SnapshotEdits.ToWorkspaceEdit(documentUri, Replace(script, start, start + length, Quote(newName, text[start])));
+		}
+
+		return null;
 	}
 
 	// The entry goes after the last level object: after its comma and the rest of its line when it has a comma (the new entry then ends with a comma, the style of the
@@ -347,7 +379,7 @@ public sealed class TrxScriptWriter
 		if (elementLineStart == 0)
 			return string.Empty;
 
-		int previousStart = LineStart(text, elementLineStart - 1);
+		int previousStart = PreviousLineStart(text, elementLineStart);
 		string previous = text[previousStart..LineEndWithoutBreak(text, previousStart)];
 
 		if (s_levelComment.Match(previous) is not { Success: true } match)
@@ -422,8 +454,8 @@ public sealed class TrxScriptWriter
 		}
 	}
 
-	private static string Quote(string value)
-		=> "\"" + value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+	private static string Quote(string value, char quote = '"')
+		=> quote + value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace(quote.ToString(), "\\" + quote, StringComparison.Ordinal) + quote;
 
 	private static string FindNewLine(string text)
 	{
@@ -444,6 +476,10 @@ public sealed class TrxScriptWriter
 
 		return i;
 	}
+
+	// The start of the line above the one that starts at the offset, which is not the first one.
+	private static int PreviousLineStart(string text, int lineStart)
+		=> LineStart(text, text[lineStart - 1] == '\n' && lineStart > 1 && text[lineStart - 2] == '\r' ? lineStart - 2 : lineStart - 1);
 
 	private static int LineEndWithoutBreak(string text, int lineStart)
 	{

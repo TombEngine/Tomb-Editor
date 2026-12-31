@@ -55,11 +55,12 @@ public class StudioRequestMapperTests
 		var studio = new RecordingStudioRequests();
 		var mapper = new StudioRequestMapper(studio, Dispatcher.CurrentDispatcher, Describe);
 
-		await mapper.RenameLevelAsync("Temple", "Palace");
+		Assert.IsTrue(await mapper.RenameLevelAsync("Temple", "Palace"));
+		Assert.AreEqual((true, false), await mapper.CheckLevelChangesAsync("Palace"));
 		Assert.IsTrue(await mapper.RemoveLevelAsync("Palace"));
 		await mapper.PluginsChangedAsync();
 
-		CollectionAssert.AreEqual(new[] { "rename Temple Palace", "remove Palace", "plugins changed" }, studio.Calls);
+		CollectionAssert.AreEqual(new[] { "rename Temple Palace", "check Palace", "remove Palace", "plugins changed" }, studio.Calls);
 	}
 
 	[TestMethod]
@@ -234,20 +235,27 @@ public class StudioRequestMapperTests
 			return Task.FromResult(Status);
 		}
 
-		public Task RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default)
+		public Task<bool> RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default)
 		{
 			Registered.Add(level);
 			Called("register " + level.LevelName);
 
-			return Task.CompletedTask;
+			return Task.FromResult(true);
 		}
 
-		public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+		public Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
 		{
 			LastToken = cancellationToken;
 			Called($"rename {oldName} {newName}");
 
-			return Task.CompletedTask;
+			return Task.FromResult(true);
+		}
+
+		public Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default)
+		{
+			Called("check " + levelName);
+
+			return Task.FromResult((true, false));
 		}
 
 		public Task<bool> RemoveLevelAsync(string levelName, CancellationToken cancellationToken = default)
