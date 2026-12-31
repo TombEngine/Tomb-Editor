@@ -47,6 +47,9 @@ public readonly struct RenderScene
     public readonly bool               ShowSlideDirections;
     // The floor that the selected enemy can get to; null draws none.
     public readonly EnemyReachPicture? EnemyReach;
+
+    /// <summary>Whether the marks of doors, trapdoors and balls are drawn, which only the geometry mode has.</summary>
+    public readonly bool               ShowDirectionMarks;
     public readonly bool               ProbeAttributesThroughPortals;
     public readonly bool               HideHiddenRooms;
     public readonly bool               ShowMoveables;
@@ -194,7 +197,8 @@ public readonly struct RenderScene
         IReadOnlyDictionary<Room, MarkLine[]>? markLines = null,
         IReadOnlyList<Room>? markRooms = null,
         bool showParticleEffects = false,
-        EnemyReachPicture? enemyReach = null)
+        EnemyReachPicture? enemyReach = null,
+        bool showDirectionMarks = false)
     {
         Level                         = level;
         Camera                        = camera;
@@ -212,6 +216,7 @@ public readonly struct RenderScene
         MarkRooms                     = markRooms ?? [];
         ShowSlideDirections           = showSlideDirections;
         EnemyReach                    = cameraPreview ? null : enemyReach;
+        ShowDirectionMarks            = showDirectionMarks && showMoveables && mode == EditorMode.Geometry && !cameraPreview;
         ProbeAttributesThroughPortals = probeAttributesThroughPortals;
         HideHiddenRooms               = hideHiddenRooms;
         ShowMoveables                 = showMoveables;

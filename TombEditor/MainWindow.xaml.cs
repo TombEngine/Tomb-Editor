@@ -455,6 +455,7 @@ internal partial class MainWindow : Window, IShellCommands
         _panel3D.ShowBoundingBoxes = settings.Get(ViewportSettings.ShowBoundingBoxes);
         _panel3D.ShowSlideDirections = settings.Get(ViewportSettings.ShowSlideDirections);
         _panel3D.AnimateTexturesAndEffects = settings.Get(ViewportSettings.AnimateTexturesAndEffects);
+        _panel3D.ShowDirectionMarks = settings.Get(ViewportSettings.ShowDirectionMarks);
         _panel3D.ShowExtraBlendingModes = settings.Get(ViewportSettings.ShowExtraBlendingModes);
         _panel3D.HideTransparentFaces = settings.Get(ViewportSettings.HideTransparentFaces);
         _panel3D.BilinearFilter = settings.Get(ViewportSettings.BilinearFilter);

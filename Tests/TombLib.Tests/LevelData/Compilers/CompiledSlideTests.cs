@@ -225,7 +225,7 @@ public class CompiledSlideTests
         compiler.BuildFloorDataCollision(shape, ceiling.Max, false, words, ref lastFunction, room, new VectorInt2(X, Z), game);
 
         // The engines count heights downward.
-        int sectorHeight = -LevelCompilerClassicTR.SectorHeightOf(shape, isCeiling: false);
+        int sectorHeight = -shape.GetSectorHeight(isCeiling: false);
         Direction[] slides = [.. s_places.Select(SlideAt).Where(static slide => slide != Direction.None).Distinct()];
         Assert.IsTrue(slides.Length <= 1, "A triangle has one tilt.");
 

@@ -6,7 +6,6 @@ using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Pathfinding;
@@ -113,12 +112,9 @@ internal sealed class EnemyReachFloorBuilder
         // The sector of the enemy has a line on all sides, so it is found when something else is selected.
         OutlinedSides sides = place == _start ? OutlinedSides.All : SidesWithoutReach(room, sector);
 
-        // Each triangle has one corner beside the diagonal.
-        bool alongXEqualsZ = surface.SplitDirectionIsXEqualsZWithDiagonalSplit;
-        ReadOnlySpan<SectorEdge> corners = alongXEqualsZ ? [SectorEdge.XnZp, SectorEdge.XpZn] : [SectorEdge.XnZn, SectorEdge.XpZp];
-
-        foreach (SectorEdge corner in corners)
-            AddTriangle(TriangleAt(surface, corner, alongXEqualsZ), offset, hasBoxFlag, sides);
+        (SectorEdge first, SectorEdge second) = FloorTriangles.CornersOf(surface);
+        AddTriangle(FloorTriangles.At(surface, first), offset, hasBoxFlag, sides);
+        AddTriangle(FloorTriangles.At(surface, second), offset, hasBoxFlag, sides);
 
         return true;
     }
@@ -185,23 +181,6 @@ internal sealed class EnemyReachFloorBuilder
     {
         int box = new SectorPlace(room, sector).BoxOnFloor(_preview, _flipped);
         return box != PathfindingData.NoBox && _area.Boxes[box] != EnemyBoxAccess.None;
-    }
-
-    // The triangle of a floor that has a corner alone, with the two corners on the diagonal.
-    private static FloorPolygon TriangleAt(SectorSurface surface, SectorEdge corner, bool alongXEqualsZ)
-    {
-        bool isStep = surface.DiagonalSplit != DiagonalSplit.None && corner == surface.DiagonalSplit.GetApex();
-        SurfaceHalf half = isStep ? SurfaceHalf.Step : SurfaceHalf.Main;
-        (SectorEdge first, SectorEdge second) = alongXEqualsZ ? (SectorEdge.XnZn, SectorEdge.XpZp) : (SectorEdge.XnZp, SectorEdge.XpZn);
-
-        return new FloorPolygon([PointAt(corner), PointAt(first), PointAt(second)]);
-
-        Vector3 PointAt(SectorEdge edge)
-        {
-            float x = edge is SectorEdge.XpZn or SectorEdge.XpZp ? Level.SectorSizeUnit : 0.0f;
-            float z = edge is SectorEdge.XnZp or SectorEdge.XpZp ? Level.SectorSizeUnit : 0.0f;
-            return new Vector3(x, surface.GetHeight(edge, half), z);
-        }
     }
 
     [Flags]

@@ -339,6 +339,49 @@ scale of a static mesh whose OCB asks for 2          | 1         | 1         | 1
 rotation about X that a moveable keeps of 30 degrees | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 30
 roll that a moveable keeps of 30 degrees             | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 30
 slot of the teeth spikes that the OCB turns          | none      | none      | none      | 132       | 117       | none      | none      | none      | 132       | 132       | none
+doors and trapdoors that open with an animation      | a         | b         | c         | d         | e         | f         | g         | h         | d         | d         | i
+    a = 41:1 57:1 58:1 59:1 60:1 61:1 62:1 63:1 64:1 65:1 66:1
+    b = 63:1 106:1 107:1 108:1 109:1 110:1 111:1 112:1 113:1 114:1 115:1
+    c = 93:1 131:1 132:1 133:1 134:1 135:1 136:1 137:1 138:1 139:1 140:1
+    d = 122:1 123:1 124:1 125:1 126:1 127:1 128:1 322:1 323:1 324:1 325:1 326:1 327:1 328:1 329:1 330:2+3 331:2+3 332:2+3 333:2+3 334:1 340:1
+    e = 106:1 107:1 108:1 109:1 110:1 111:1 112:1 284:1 286:1 288:1 290:1 292:1 294:1 296:1 298:1 300:1 302:1 304:1 306:1 308:1 310:1 316:2+3 318:2+3 320:2+3 322:2+3 324:1 328:1
+    f = 41:1 57:1 58:1 59:1 60:1 61:1 62:1 63:1 64:1 65:1 66:1 67:1
+    g = 63:1 106:1 107:1 108:1 109:1 110:1 111:1 112:1 113:1 114:1 115:1 116:1
+    h = 93:1 131:1 132:1 133:1 134:1 135:1 136:1 137:1 138:1 139:1 140:1 141:1
+    i = 375:1 376:1 377:1 378:1 379:1 380:1 381:1 850:1 851:1 852:1 853:1 854:1 855:1 856:1 857:1 858:1 859:1 860:1 861:1 862:1 863:1 864:1 865:1 866:1 867:1 868:1 869:1 870:1 871:1 872:1 873:1 874:1 875:1 876:1 877:1 878:1 879:1 882:2+3 883:2+3 884:2+3 885:2+3 886:2+3 887:2+3 888:2+3 889:2+3 890:1 891:1 892:1 893:1 898:1
+doors that their first animation opens               | a         | a         | a         | b         | c         | a         | a         | a         | b         | b         | d
+    a = empty
+    b = 335
+    c = 326
+    d = 894 895 896 897
+doors that an OCB of 1 raises                        | a         | a         | a         | b         | c         | a         | a         | a         | b         | b         | d
+    a = empty
+    b = 322 323 324 325 326 327 328 329
+    c = 284 286 288 290 292 294 296 298 300 302 304 306 308 310
+    d = 850 851 852 853 854 855 856 857 858 859 860 861 862 863 864 865 866 867 868 869 870 871 872 873 874 875 876 877 878 879
+boulders that roll the way they are turned           | a         | b         | c         | d         | d         | e         | b         | f         | d         | d         | g
+    a = 38 looks 512 ahead, not at the ceiling
+    b = 60 looks 384 ahead, needs its height AboveTheFloorAhead; 83 looks 1024 ahead, needs its height AboveTheFloorAhead; 101 looks 1024 ahead, needs its height AboveTheFloorAhead
+    c = 88 looks 320 ahead, needs 832 AboveItself; 89 looks 1088 ahead, needs 2112 AboveItself; 112 looks 1024 ahead, needs 1024 AboveItself; 126 looks 1024 ahead, needs 1024 AboveItself
+    d = empty
+    e = 38 looks 512 ahead, needs its height AboveTheFloorAhead
+    f = 88 looks 320 ahead, needs its height AboveTheFloorAhead; 89 looks 1088 ahead, needs its height AboveTheFloorAhead; 112 looks 1024 ahead, needs its height AboveTheFloorAhead; 126 looks 1024 ahead, needs its height AboveTheFloorAhead
+    g = 433 looks 320 ahead, needs 832 AboveItsFloor; 434 looks 1088 ahead, needs 2112 AboveItsFloor; 468 looks 320 ahead, needs 832 AboveItsFloor; 469 looks its depth ahead, needs its height AboveItsFloor
+balls that the floor leads, and how far they look    | a         | a         | a         | b         | c         | a         | a         | a         | b         | b         | d
+    a = none
+    b = 130, 512
+    c = 114, 512
+    d = 383, 511, and at the ceiling
+objects that a ball lies on or runs against          | a         | b         | c         | d         | e         | f         | g         | h         | d         | d         | i
+    a = 35 48 49 50 51 52 65 66 68 69 70
+    b = 55 56 57 65 67 68 69 70 114 115 117 118 119
+    c = 83 84 85 95 97 98 99 100 139 140 142 143 144
+    d = 118 119 121 122 123 124 125 126 127 128 150 336 337 338 495 496 497
+    e = 103 104 105 106 107 108 109 110 111 112 133 448 449 450 451 452 453
+    f = 35 48 49 50 51 52 65 66 67 68 69 70
+    g = 55 56 57 65 67 68 69 70 114 115 116 117 118 119
+    h = 83 84 85 95 97 98 99 100 139 140 141 142 143 144
+    i = 372 373 374 375 376 377 378 379 380 381 388 389 390 391 392 423 435 436 437 438 439 440 441 442 443 444 1340 1341 1342 1343 1344 1345
 look of fire and smoke                               | a         | a         | b         | c         | d         | a         | a         | b         | c         | c         | e
     a = Sprites
     b = Tr3

@@ -169,6 +169,7 @@ internal static class Tr3
             SlotsWithHolsterForHead = [3, 6, 7, 8, 9],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr3,
+            OpeningMoveables = OpeningSlots.OfTr3,
             Emitters = EmitterSlots.OfTr3,
             HasStaticOcb = false,
             HasStaticScale = false,

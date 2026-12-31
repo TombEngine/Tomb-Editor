@@ -223,6 +223,10 @@ public static class ViewportSettings
         "viewport.animateTexturesAndEffects", DisplayGroup, false,
         "Animate textures and effects", "Plays the animated textures of the rooms, and lets the particle effects of the emitters move while they are shown.");
 
+    public static SettingDescriptor<bool> ShowDirectionMarks { get; } = Flag(
+        "viewport.showDirectionMarks", DisplayGroup, true,
+        "Draw direction marks", "Marks in the geometry mode the hinge of doors and trapdoors, the way that a door slides, and where a ball rolls to. A ball that stays where it is has no mark, such as a boulder that is turned to a wall or up a slope.");
+
     public static SettingDescriptor<bool> ShowCardinalDirections { get; } = Flag(
         "viewport.showCardinalDirections", DisplayGroup, false,
         "Draw cardinal directions", "Writes the cardinal directions around the current room.");
@@ -303,7 +307,7 @@ public static class ViewportSettings
         SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
         DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects,
-        ShowCardinalDirections, ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
+        ShowDirectionMarks, ShowCardinalDirections, ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping
     ];

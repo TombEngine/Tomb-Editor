@@ -189,7 +189,8 @@ internal partial class Panel3D
             pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),
             displayScale: isLive ? RenderingDpi.GetScale(this) : 1.0f,
             showParticleEffects: ShowParticleEffects,
-            enemyReach: hasHelpers ? _enemyReach.Value.Current : null);
+            enemyReach: hasHelpers ? _enemyReach.Value.Current : null,
+            showDirectionMarks: hasHelpers && ShowDirectionMarks);
     }
 
     // What a frame of the view, or a picture, is seen through.

@@ -162,6 +162,7 @@ internal static class Tr1
             SlotsWithHolsterForHead = [2],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr1,
+            OpeningMoveables = OpeningSlots.OfTr1,
             MaxStaticSlot = 49,
             Emitters = EmitterSlots.OfTr1,
             HasStaticOcb = false,

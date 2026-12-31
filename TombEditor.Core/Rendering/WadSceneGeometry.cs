@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.Lighting.Objects;
 using TombLib.Rendering.Preview;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.Wad.Openings;
 
 namespace TombEditor.Rendering;
 
@@ -43,12 +45,15 @@ public sealed class WadSceneGeometry
 
     private readonly Dictionary<WadMoveable, Pose> _poses = [];
     private readonly Dictionary<IWadObject, LitModel> _litModels = [];
+    private readonly Dictionary<WadMoveable, IReadOnlyList<OpeningLeaf>> _openings = [];
+    private OpeningMoveables? _openingRules;
     internal WadMeshPicker Picker { get; } = new();
 
     internal void Clear()
     {
         _poses.Clear();
         _litModels.Clear();
+        _openings.Clear();
         Picker.Clear();
     }
 
@@ -57,6 +62,35 @@ public sealed class WadSceneGeometry
 
     internal BoundingBox GetPoseBounds(WadMoveable moveable, LevelSettings settings)
         => GetOrCreatePose(moveable, settings).Bounds;
+
+    /// <summary>Gives the leaves of a door or a trapdoor and how they move when it opens, found once for each model.</summary>
+    /// <param name="moveable">The model.</param>
+    /// <param name="settings">The settings of the level, whose engine says how the slot is opened.</param>
+    /// <returns>The leaves, or none when the slot does not open or the way it opens is not certain.</returns>
+    internal IReadOnlyList<OpeningLeaf> GetOpening(WadMoveable moveable, LevelSettings settings)
+    {
+        var rules = settings.Engine.Objects.OpeningMoveables;
+
+        // Another engine opens other slots.
+        if (!ReferenceEquals(rules, _openingRules))
+            _openings.Clear();
+
+        _openingRules = rules;
+
+        if (_openings.TryGetValue(moveable, out var known))
+            return known;
+
+        uint slot = moveable.Id.TypeId;
+        IReadOnlyList<OpeningLeaf> leaves = [];
+
+        if (rules.OpenStates.TryGetValue(slot, out var states))
+            leaves = OpeningFinder.Find(moveable, states);
+        else if (rules.OpenedByFirstAnimation.Contains(slot))
+            leaves = OpeningFinder.FindOfFirstAnimation(moveable);
+
+        _openings.Add(moveable, leaves);
+        return leaves;
+    }
 
     /// <summary>Gives the meshes of a moveable as the lights of the rooms light them, always the same instance for it.</summary>
     internal LitModel GetLitModel(WadMoveable moveable, LevelSettings settings)

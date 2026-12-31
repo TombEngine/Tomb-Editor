@@ -201,6 +201,23 @@ internal readonly struct RoomSectorShape
 
     public int Max => Math.Max(Math.Max(HeightXnZn, HeightXnZp), Math.Max(HeightXpZn, HeightXpZp));
     public int Min => Math.Min(Math.Min(HeightXnZn, HeightXnZp), Math.Min(HeightXpZn, HeightXpZp));
+
+    /// <summary>
+    /// Gets the height that the classic engines have for the whole sector in the level file: the highest corner of a floor, or the lowest corner of a ceiling. On a diagonal step the second
+    /// triangle counts as if it met the first one on the diagonal, because the file has the step between them as an offset.
+    /// </summary>
+    /// <param name="isCeiling">Whether the shape is that of the ceiling.</param>
+    public int GetSectorHeight(bool isCeiling)
+    {
+        // The classic rules give both corners on the diagonal the same step.
+        int heightXpZn = SplitDirectionIsXEqualsZ ? HeightXpZn - DiagonalStepAtXn : HeightXpZn;
+        int heightXpZp = SplitDirectionIsXEqualsZ ? HeightXpZp : HeightXpZp - DiagonalStepAtXn;
+
+        return isCeiling
+            ? Math.Min(Math.Min(HeightXnZn, HeightXnZp), Math.Min(heightXpZn, heightXpZp))
+            : Math.Max(Math.Max(HeightXnZn, HeightXnZp), Math.Max(heightXpZn, heightXpZp));
+    }
+
     public bool IsFlat => HeightXnZp == HeightXnZn && HeightXpZn == HeightXnZn && HeightXpZp == HeightXnZn &&
         DiagonalStepAtXn == 0 && DiagonalStepAtXp == 0 && SplitPortalSecond == SplitPortalFirst && SplitWallFirst == SplitWallSecond;
     public bool IsSplit => HeightXnZn - HeightXnZp != HeightXpZn - HeightXpZp || HeightXnZn - HeightXpZn != HeightXnZp - HeightXpZp ||

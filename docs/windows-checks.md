@@ -1958,6 +1958,22 @@ Heights of the floor corners in clicks, in the order XnZp, XpZp, XpZn, XnZn.
 | TR2 | 0, 5, 0, 0 | none; from TR3 on, the half at XpZp has one toward the lower X |
 | TR4, TR1X | 0, 2, 0, 0, diagonal step with the corner XnZn, whose half at XpZp is at 6 on the diagonal | none; with 1 and 5 there is one toward the higher X |
 
+## Direction marks of doors, trapdoors and balls
+
+"Draw direction marks" (View menu, and "Draw effects" in the toolbar; on at first), with the wad of a real level of each engine that is there. No door of a game was at hand when the marks were made, so this is
+the first look at real models.
+
+- Every door and trapdoor beside the game: the bar is at the edge that stays where it is when the door opens, a double door has two bars, and the arrow of a sliding or lifting door points the way it moves. No mark is fine, a
+  wrong one is not: note the slot, the wad and what the game does.
+- TR4, TR5 and TombEngine: OCB 1 on a door (`DOOR_TYPE1` to `8`) gives an arrow straight up in place of the bar.
+- TR1 to TR3 and the boulders of TombEngine: the arrow points the way the boulder starts to roll, and turns with it. Turned to a wall or up a slope there is none: the game stops the boulder in the frame in which it starts.
+- `ROLLINGBALL` of TR4 and TR5, `ROLLINGBALL` of TombEngine: on a slope, on a floor that tilts to a corner, on the border of two slopes and beside a wall, the arrow points the way the ball starts, however it is turned. On
+  a level floor there is none, and none on or beside a bridge, a closed trapdoor or a floor that falls.
+- Moving, turning and undoing with the gizmo: the marks stay at the object in every frame. Raising the floor under the arrow of a ball: the arrow lies on the new floor.
+- The bar and the arrow do not flicker with Vulkan, DirectX 11 and OpenGL, near and far.
+- The four color schemes, and "Direction marks" in the options with a color of your own. Settings of an earlier version show the marks in a light amber.
+- Nothing of it is there in the other modes, in the 2D map and in the view of a camera, also while a door is selected. A click on a mark selects what is behind it.
+
 ## A level file that something else has changed
 
 Tomb Editor with "Allow multiple instances" on, and a level that is saved.

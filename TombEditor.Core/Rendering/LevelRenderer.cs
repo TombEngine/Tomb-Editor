@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombEditor.Rendering.DirectionMarks;
 using TombEditor.Rendering.Emitters;
 using TombEditor.SectorEditing;
 using TombLib;
@@ -82,6 +83,7 @@ public sealed class LevelRenderer : IDisposable
     private readonly List<GhostBlockInstance> _visibleGhosts = [];
     private EditorGeometryRenderer?             _editorGeo;
     private EnemyReachRenderer?                 _enemyReach;
+    private DirectionMarkRenderer?              _directionMarks;
     private DrawnLineRenderer?                  _drawnLines;
 
     // Reusable per-frame scratch arrays. Keeping these as fields avoids
@@ -300,6 +302,7 @@ public sealed class LevelRenderer : IDisposable
         _emitters  = new EmitterRenderer(_device);
         _editorGeo = new EditorGeometryRenderer(_device, _sectorTextures.SeamCracks);
         _enemyReach = new EnemyReachRenderer(_device);
+        _directionMarks = new DirectionMarkRenderer(_device, geometry);
     }
 
     private BufferHandle CreateViewBuffer(string name)
@@ -485,6 +488,7 @@ public sealed class LevelRenderer : IDisposable
 
             // It lies on the floor, and a flame in front of it has to keep its light.
             _enemyReach?.Render(cl, scene, visibleRooms);
+            _directionMarks?.Render(cl, scene, visibleRooms);
 
             // The solid faces hide what is behind them, and the see-through faces in front of a flame get brighter as if it were nearer.
             if (_emitters is not null)
@@ -957,6 +961,7 @@ public sealed class LevelRenderer : IDisposable
     internal void InvalidateGhostBlocks(Room room)
     {
         _roomGhosts.Remove(room);
+        _directionMarks?.InvalidateSpace();
         InvalidateWaterfalls();
     }
 
@@ -1039,6 +1044,14 @@ public sealed class LevelRenderer : IDisposable
     internal void InvalidatePortals(Room room)
     {
         _portalLight?.Invalidate(room);
+        _directionMarks?.InvalidateSpace();
+        InvalidateWaterfalls();
+    }
+
+    /// <summary>Refreshes what depends on where the moveables are, after one of them came, went or changed.</summary>
+    internal void InvalidateMoveable(MoveableInstance moveable)
+    {
+        _directionMarks?.InvalidateMoveable(moveable);
         InvalidateWaterfalls();
     }
 
@@ -1067,6 +1080,7 @@ public sealed class LevelRenderer : IDisposable
         _selectionMaskRoom = null;
         _objects?.InvalidateAll();
         _enemyReach?.Forget();
+        _directionMarks?.Forget();
         InvalidateWaterfalls();
     }
 
@@ -1452,6 +1466,7 @@ public sealed class LevelRenderer : IDisposable
         _emitters?.Dispose();
         _editorGeo?.Dispose();
         _enemyReach?.Dispose();
+        _directionMarks?.Dispose();
         _drawnLines?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);
         if (_viewCbHidden.IsValid)             _device.Destroy(_viewCbHidden);

@@ -165,6 +165,7 @@ internal static class TombEngine
             SlotsWithHolsterForHead = [],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTombEngine,
+            OpeningMoveables = OpeningSlots.OfTombEngine,
             Emitters = EmitterSlots.OfTombEngine,
             HasStaticOcb = false,
             HasStaticScale = true,

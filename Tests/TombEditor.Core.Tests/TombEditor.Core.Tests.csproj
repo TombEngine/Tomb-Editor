@@ -25,6 +25,7 @@
     <Compile Include="../Shared/ExtensionFolder.cs" Link="Shared/ExtensionFolder.cs" />
     <Compile Include="../Shared/ExtensionServiceAccess.cs" Link="Shared/ExtensionServiceAccess.cs" />
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
+    <Compile Include="../Shared/OpeningModel.cs" Link="Shared/OpeningModel.cs" />
     <Compile Include="../Shared/LevelReading.cs" Link="Shared/LevelReading.cs" />
     <Compile Include="../Shared/RoomFaceReading.cs" Link="Shared/RoomFaceReading.cs" />
     <Compile Include="../Shared/QueuedSynchronizationContext.cs" Link="Shared/QueuedSynchronizationContext.cs" />

@@ -185,6 +185,12 @@
 			<Z>0.25</Z>
 			<W>1</W>
 		</ColorEnemyReachBox>
+		<ColorDirectionMark>
+			<X>0.5</X>
+			<Y>0.25</Y>
+			<Z>0.75</Z>
+			<W>1</W>
+		</ColorDirectionMark>
 		<Color3DBackground>
 			<X>0.05882353</X>
 			<Y>0.4117647</Y>
