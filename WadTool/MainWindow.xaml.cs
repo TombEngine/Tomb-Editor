@@ -18,6 +18,7 @@ using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.CustomControls;
@@ -76,6 +77,7 @@ public partial class MainWindow : Window, IWadToolWindow
         HostCommandTitles titles,
         ShortcutTexts shortcuts,
         ExtensionsMenu extensions,
+        ToolWindowPanels extensionPanels,
         ExtensionStatusBar statusItems,
         IPreviewPanelFactory previewFactory)
     {
@@ -97,6 +99,8 @@ public partial class MainWindow : Window, IWadToolWindow
         _viewModel = new MainWindowViewModel();
         DataContext = _viewModel;
         extensions.Fill(extensionsMenu, id => commands[id]);
+        extensions.AddPanels(extensionsMenu, id => commands[id]);
+        extensionPanels.Attach(this);
         statusItems.Attach(statusBar, extensionItems, id => commands[id]);
 
         // Only show debug menu when a debugger is attached.

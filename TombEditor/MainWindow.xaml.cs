@@ -26,6 +26,7 @@ using TombEditor.Composition;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.Features.Extensions;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Features.Updates;
@@ -75,6 +76,7 @@ internal partial class MainWindow : Window, IShellCommands
     private readonly IDisposable _shellAttachment;
 
     private readonly WindowCommands _commands;
+    private readonly ExtensionDock _extensionDock;
 
     // XML snapshot of the dock layout as declared in MainWindow.xaml, captured the
     // first time the window finishes loading. Switching to "Default" deserializes
@@ -106,6 +108,7 @@ internal partial class MainWindow : Window, IShellCommands
     /// <param name="commands">The menus and the toolbar, the keys and the command palette of the window.</param>
     /// <param name="shell">Takes the requests of the editor to its main window.</param>
     /// <param name="panels">Gives the panels their services.</param>
+    /// <param name="extensionDock">Docks the panels of the extensions.</param>
     /// <param name="initializeViewports">
     /// Set to <see langword="false"/> to construct the window without allocating graphics resources.
     /// </param>
@@ -126,6 +129,7 @@ internal partial class MainWindow : Window, IShellCommands
         WindowCommands commands,
         ShellCommands shell,
         DockPanels panels,
+        ExtensionDock extensionDock,
         bool initializeViewports = true)
     {
         _document = document;
@@ -142,6 +146,7 @@ internal partial class MainWindow : Window, IShellCommands
         _levelFiles = levelFiles;
         _droppedFiles = droppedFiles;
         _commands = commands;
+        _extensionDock = extensionDock;
 
         if (initializeViewports)
             ViewportDevice.Configure(settings.Get(ViewportSettings.Backend));
@@ -151,6 +156,8 @@ internal partial class MainWindow : Window, IShellCommands
 
         InitializeComponent();
         _commands.FillExtensionsMenu(extensionsMenu);
+        _commands.AddExtensionPanels(windowMenu);
+        _extensionDock.Attach(dockManager, ScheduleFloatingWindowRescue);
         _commands.ShowExtensionStatusItems(statusBarView.Bar, statusBarView.ExtensionItems);
 
         // The bars and the map hear a message before the panels, which are attached later.
@@ -270,6 +277,12 @@ internal partial class MainWindow : Window, IShellCommands
 
         _defaultDockState = SerializeDockState();
 
+        RestoreLastDockState();
+        _extensionDock.ShowNew();
+    }
+
+    private void RestoreLastDockState()
+    {
         var activeName = _settings.Get(UiStateSettings.ActiveLayoutName);
         if (string.IsNullOrEmpty(activeName))
         {
@@ -857,6 +870,7 @@ internal partial class MainWindow : Window, IShellCommands
 
         var serializer = new XmlLayoutSerializer(dockManager);
         serializer.LayoutSerializationCallback += OnLayoutSerializationCallback;
+        _extensionDock.BeginLoad();
 
         // Tearing down the old tree raises visibility changes on discarded anchorables; they
         // must not be mistaken for the user hiding the timeline (see HookFlybyTimelineAnchorable).
@@ -870,6 +884,7 @@ internal partial class MainWindow : Window, IShellCommands
         {
             serializer.LayoutSerializationCallback -= OnLayoutSerializationCallback;
             _suppressTimelineSync = false;
+            _extensionDock.EndLoad();
         }
 
         // Layouts saved by builds that did not (de)serialize the timeline anchorable lack it
@@ -881,7 +896,7 @@ internal partial class MainWindow : Window, IShellCommands
     private void OnLayoutSerializationCallback(object sender, LayoutSerializationCallbackEventArgs e)
     {
         // Re-attach the existing view instances by ContentId. Any ContentId not listed
-        // here is something the XML knows about but the current build no longer ships -
+        // here, and no panel of an installed extension, is something the XML knows about but the current build no longer ships -
         // cancel so AvalonDock drops it instead of creating a phantom dock entry.
         e.Content = e.Model.ContentId switch
         {
@@ -900,7 +915,7 @@ internal partial class MainWindow : Window, IShellCommands
             "levelProblems" => levelProblemsView,
             "flybyTimeline" => flybyTimelineView,
             "mainView" => editorAreaHost,
-            _ => null
+            _ => _extensionDock.GetContent(e.Model.ContentId)
         };
 
         if (e.Content is null)

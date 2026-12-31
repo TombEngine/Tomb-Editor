@@ -17,6 +17,9 @@ public sealed record ExtensionEnvironment(string ProgramId, string ProgramName, 
     /// <summary>Gets the library with what extensions can use in this program alone, or <see langword="null"/> when the program has none.</summary>
     public Assembly? ProgramLibrary { get; init; }
 
+    /// <summary>Gets the other libraries that extensions can use in this program, such as the one of the panels.</summary>
+    public IReadOnlyList<Assembly> MoreLibraries { get; init; } = [];
+
     /// <summary>Gets the full path of the log file of the program, or <see langword="null"/> when it has none.</summary>
     public string? LogFile { get; init; }
 
@@ -33,6 +36,9 @@ public sealed record ExtensionEnvironment(string ProgramId, string ProgramName, 
 
             if (ProgramLibrary is not null)
                 yield return ProgramLibrary.GetName();
+
+            foreach (Assembly library in MoreLibraries)
+                yield return library.GetName();
         }
     }
 }

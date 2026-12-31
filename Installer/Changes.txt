@@ -80,6 +80,7 @@ Tomb Editor - new features:
    They know the version, the language and the theme of the program, and hear when it changes from light to dark.
    They can ask the user a question, for a text, for an entry of a list or for a file, in windows with the look of the program.
    They can show a text in the status bar, such as the time of the last backup. A right click on the bar hides it or shows it again.
+   They can have panels of their own, such as notes of a level, which are in the Window menu and are docked like the others, and windows of their own, such as a generator with a preview.
    The page of the extensions installs one from a file with the ending .tombext, replaces it with a newer version and removes it.
    An extension that ends the program while it starts is left out the next time, and the page says why.
    Authors can start one from its own folder for a single run with --extension <folder>.
@@ -241,6 +242,7 @@ Tomb Editor - fixes:
  * Fixed animated textures getting lost when rooms are pasted into another level and two animations share a texture.
  * Fixed autosave deleting the older, whole backups of a level whose file is damaged: the backups of such a level have "(damaged)" in their name and are counted apart.
  * Fixed Save after "Import TRLE level..." replacing an existing .prj2 file of the same name without asking.
+ * Fixed Save replacing another level without asking after its name was typed into the level settings.
  * Fixed "Export rooms" failing when a texture crosses the border of a 256 pixel page. A warning names the face.
  * Fixed an error when a ghost block is selected in the object list after its room was resized.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
@@ -349,7 +351,7 @@ Tomb Editor - TombEngine and TRX:
 
 WadTool:
  * Added extensions, as in Tomb Editor. All programs of the suite use the same folder, and one extension can serve several. Each program has its own list of the extensions that are turned on.
-   They can keep data of their own in the wad file, such as whose work a model is, open and save wads, read the reference level, find problems of its objects, use the tools of the animation editor and the files of animations, and make, resize, convert and change meshes, statics, sprites, skeletons, animations, animated textures and Lua properties.
+   They can keep data of their own in the wad file, such as whose work a model is, open and save wads, read the reference level, find problems of its objects, use the tools of the animation editor and the files of animations, and make, resize, convert and change meshes, statics, sprites, skeletons, animations, animated textures and Lua properties. Each of their panels is a window beside the main window.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.
@@ -397,7 +399,7 @@ WadTool:
 SoundTool:
  * Added undo and redo.
  * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu. They can read, open and save the
-   catalog, find its sample files, load the reference project, build and unpack MAIN.SFX, change the sounds as one undo step, select them, and add commands to their context menu.
+   catalog, find its sample files, load the reference project, build and unpack MAIN.SFX, change the sounds as one undo step, select them, and add commands to their context menu. Each of their panels is a window beside the main window.
  * Added changing the ID of a sound from the menus.
  * Fixed unreadable text catalogs not being reported.
  * Fixed unpacking replacing sample files when the MAIN.SFX does not belong to the catalog.
@@ -407,7 +409,7 @@ TombIDE:
  * Added several open projects at once, a start page, a Command Center, Back and Forward buttons and a keyboard shortcut window.
  * Added extensions, as in Tomb Editor. They are turned on with Extensions in the Help menu, and their commands are in the new Extensions menu of the title bar and in the list of
    keyboard shortcuts. They are something else than the plugins of a TRNG project.
-   Extensions can list the open projects with their levels, open and close projects, start the game, stop a game that TombIDE started, and find its logs.
+   Extensions can list the open projects with their levels, open and close projects, start the game, stop a game that TombIDE started, and find its logs. They can open windows of their own.
    They can rename a project, create, import, rename, move and delete levels with their script entries, and make the release archive. TombIDE asks before it deletes or replaces something.
    They can read the state of the engine, the list of the start page and the installed plugins of a TRNG project.
    They can read and change the scripts, with one undo step for a whole change, delete a script file, add lines to the Problems list, build levels and the script, and have commands in the menu of the

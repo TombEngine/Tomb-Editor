@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using TombEditor.Features.FlybyTimeline.UI;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF.Input;
 
@@ -27,6 +28,7 @@ namespace TombEditor.Commands;
 /// <item><description><b>Camera preview mode.</b> Escape leaves the preview and is consumed. Every key but the keys of <c>PreviewCamera</c> and <c>ToggleFlyMode</c>, which end the preview too, is consumed.</description></item>
 /// <item><description><b>Reserved camera keys.</b> The plain arrow keys and PageUp and PageDown (<see cref="KeyboardInput.DirectionalCameraKeys"/>) are no hotkeys: the movement timer of the 3D view uses them.</description></item>
 /// <item><description><b>The text rule.</b> A key that a text input keeps (<see cref="IsTextRelevant"/>) is no hotkey while the focus is in a text box, a password box or a combo box. A combo box without a text field has no use for a key that holds Ctrl, so such a key runs its command there. It is the only place of this rule: every command is Global, so the rule is applied to each key and never to a command.</description></item>
+/// <item><description><b>The panels of extensions.</b> While the focus is inside the content of an extension, it keeps the keys without Ctrl and Alt and the ones that select, copy and delete, so Delete never deletes an object of the level from there. The other shortcuts run their command.</description></item>
 /// <item><description><b>The flyby timeline.</b> Delete, Back, Space and Ctrl+A belong to the timeline control while it has the focus.</description></item>
 /// <item><description><b>Lists.</b> Shift+Up and Shift+Down extend the selection of a list with several rows (the object list, the trigger list, the content browser) and run no command, or they would also rotate the objects that the rows select.</description></item>
 /// <item><description><b>Alt.</b> A key that holds Alt is consumed even when no command ran, so a command on Alt+key never opens the menu bar.</description></item>
@@ -100,6 +102,9 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
         if (IsTextRelevant(keyData) && !_focus.IsEditorFocused && !isChordInList)
             return KeyGateDecision.Ignore;
 
+        if (IsContentKey(keyData) && ExtensionContent.Find(focused as DependencyObject) is not null)
+            return KeyGateDecision.Ignore;
+
         if (focused is FlybyTimelineControl && IsTimelineKey(keyData))
             return KeyGateDecision.Ignore;
 
@@ -122,6 +127,11 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
             || keyData.HasFlag(Keys.Control | Keys.C)
             || keyData.HasFlag(Keys.Control | Keys.V)
             || (!keyData.HasFlag(Keys.Control) && !keyData.HasFlag(Keys.Alt));
+
+    // The keys that lists, tables and texts use, whatever the extension has in its panel.
+    private static bool IsContentKey(Keys keyData)
+        => (!keyData.HasFlag(Keys.Control) && !keyData.HasFlag(Keys.Alt))
+            || keyData is (Keys.Control | Keys.A) or (Keys.Control | Keys.C) or (Keys.Control | Keys.X) or (Keys.Control | Keys.V) or (Keys.Control | Keys.Insert) or (Keys.Control | Keys.Delete) or (Keys.Control | Keys.Back);
 
     // The flyby timeline has its own Delete, Space and Select all shortcuts (renumbering, single undo, playback).
     private static bool IsTimelineKey(Keys keyData)

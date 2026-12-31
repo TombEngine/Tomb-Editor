@@ -73,6 +73,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
             level._log.AddSave(level._sessions.Current?.Level);
             level.Add(Notice.Saved);
         });
+        messenger.Register<OpenLevelInfo, LevelLeavingMessage>(this, static (level, _) => level._queue.TellNow());
     }
 
     /// <inheritdoc />
@@ -93,7 +94,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     }
 
     /// <inheritdoc />
-    public string? FileName => _sessions.Current?.Level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
+    public string? FileName => _sessions.Current is { } session ? LevelReader.GetFileName(session.Level) : null;
 
     /// <inheritdoc />
     public long Revision => _log.Revision;

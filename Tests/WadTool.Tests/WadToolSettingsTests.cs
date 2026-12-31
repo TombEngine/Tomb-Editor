@@ -1319,7 +1319,8 @@ public class WadToolSettingsTests
             RecentFiles = Entries("x.wad2", "y.wad2"),
             ExtensionsTurnedOn = ["someone.first", "someone.second"],
             ExtensionsHiddenInStatusBar = ["someone.second"],
-            ExtensionOptions = new Dictionary<string, string> { ["someone.first/size"] = "7" }
+            ExtensionOptions = new Dictionary<string, string> { ["someone.first/size"] = "7" },
+            ExtensionWindows = new Dictionary<string, string> { ["ext:someone.first/notes/shown"] = "1" }
         };
     }
 
@@ -1374,6 +1375,12 @@ public class WadToolSettingsTests
 
                 case nameof(WadToolSettings.ExtensionOptions):
                     if (!first.ExtensionOptions.OrderBy(static option => option.Key).SequenceEqual(second.ExtensionOptions.OrderBy(static option => option.Key)))
+                        names.Add(property.Name);
+
+                    break;
+
+                case nameof(WadToolSettings.ExtensionWindows):
+                    if (!first.ExtensionWindows.OrderBy(static window => window.Key).SequenceEqual(second.ExtensionWindows.OrderBy(static window => window.Key)))
                         names.Add(property.Name);
 
                     break;

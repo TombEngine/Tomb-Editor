@@ -11,6 +11,7 @@ using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
+using ExtensionWindow = TombLib.Extensions.Wpf.ExtensionWindow;
 
 namespace SoundTool.Composition;
 
@@ -32,6 +33,7 @@ public static class SoundToolExtensionsServiceCollectionExtensions
             SuiteUserData.SoundTool, "SoundTool", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
         {
             ProgramLibrary = typeof(IOpenCatalog).Assembly,
+            MoreLibraries = [typeof(ExtensionWindow).Assembly],
             LogFile = Logging.LogFileName
         });
         services.TryAddSingleton<IOpenCatalog, OpenCatalog>();
@@ -49,7 +51,9 @@ public static class SoundToolExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.CreateForEach<ISoundEdits>(extension => ActivatorUtilities.CreateInstance<SoundEdits>(provider, extension)));
         services.AddSingleton<SoundToolExtensionMessages>();
         services.TryAddSingleton<IExtensionMessages>(static provider => provider.GetRequiredService<SoundToolExtensionMessages>());
-        services.TryAddSingleton<IExtensionSettings, SoundToolExtensionSettings>();
+        services.TryAddSingleton<SoundToolExtensionSettings>();
+        services.TryAddSingleton<IExtensionSettings>(static provider => provider.GetRequiredService<SoundToolExtensionSettings>());
+        services.TryAddSingleton<IExtensionWindowSettings>(static provider => provider.GetRequiredService<SoundToolExtensionSettings>());
         services.TryAddSingleton<IProgramActivity, OpenWindow>();
         services.AddProgramCommandValues(static provider => ActivatorUtilities.CreateInstance<SoundCommandValues>(provider).GetAll());
 
@@ -59,6 +63,8 @@ public static class SoundToolExtensionsServiceCollectionExtensions
             [provider.GetRequiredService<SoundToolCommandContributor>(), provider.GetRequiredService<SoundToolUndoContributor>()], TextFieldKeys.LeaveFree);
         services.AddExtensionSurfaces();
         services.AddExtensionsMenu();
+        services.AddExtensionWindows();
+        services.AddExtensionPanels();
 
         return services;
     }

@@ -7,7 +7,7 @@ namespace TombEditor.Extensions;
 /// </summary>
 public sealed record LevelContent
 {
-    /// <summary>Gets the full path of the level file, or <see langword="null"/> when the level was never saved.</summary>
+    /// <summary>Gets the full path of the level file, or <see langword="null"/> when the level was never saved, such as a new or an imported one.</summary>
     public string? FileName { get; init; }
 
     /// <summary>Gets the name of the engine that the level is for, such as <c>TR4</c> or <c>TombEngine</c>.</summary>

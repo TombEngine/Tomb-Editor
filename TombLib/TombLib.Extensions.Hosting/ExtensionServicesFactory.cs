@@ -43,7 +43,7 @@ public sealed class ExtensionServicesFactory(
             [typeof(ICommandStates)] = states,
             [typeof(IExtensionLog)] = logs.For(manifest.Id),
             [typeof(IExtensionMessages)] = new ExtensionMessages(messages, manifest.Name),
-            [typeof(IExtensionQuestions)] = questions.For(manifest.Name),
+            [typeof(IExtensionQuestions)] = questions.For(manifest),
             [typeof(IExtensionOptions)] = new ExtensionOptions(runSettings ?? settings, manifest.Id, notices, dispatcher),
             [typeof(IExtensionTexts)] = new ExtensionTexts(folder, environment.GetLanguage),
             [typeof(IExtensionFiles)] = new ExtensionFiles(folder, Path.Combine(environment.DataFolder, manifest.Id))

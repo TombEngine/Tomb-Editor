@@ -89,6 +89,11 @@ internal sealed class WindowCommands(
     public void FillExtensionsMenu(MenuItem menu)
         => extensions.Fill(menu, id => surfaces.GetCommand(id, CommandSurface.Menu));
 
+    /// <summary>Adds the panels of the extensions to the menu of the panels.</summary>
+    /// <param name="menu">The Window menu.</param>
+    public void AddExtensionPanels(MenuItem menu)
+        => extensions.AddPanels(menu, id => surfaces.GetCommand(id, CommandSurface.Menu));
+
     /// <summary>Shows the items of the extensions in the status bar.</summary>
     /// <param name="bar">The status bar.</param>
     /// <param name="view">Where the items stand in it.</param>
