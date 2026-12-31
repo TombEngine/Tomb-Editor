@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Nickelony.CodeKit.Text;
 using TombLib.Scripting.TRX.Resources;
@@ -25,22 +26,7 @@ public sealed class TRXDocumentService : ITRXDocumentService
 
 	/// <inheritdoc/>
 	public bool IsLevelScriptDefined(ITextSnapshot source, string levelName)
-	{
-		foreach (ITextLine line in source.Lines)
-		{
-			string lineText = source.GetText(line.Offset, line.Length);
-
-			if (TRXLevelNameParser.LevelPropertyRegex.IsMatch(lineText))
-			{
-				string scriptLevelName = TRXLevelNameParser.ExtractTitleName(_lineService.RemoveComments(lineText));
-
-				if (scriptLevelName == levelName)
-					return true;
-			}
-		}
-
-		return false;
-	}
+		=> TRXLevelNameParser.FindTitles(source.GetText(0, source.TextLength)).Any(title => title.Name == levelName);
 
 	/// <inheritdoc/>
 	public int? FindDocumentLineOfLevel(ITextSnapshot source, string levelName)
@@ -50,9 +36,9 @@ public sealed class TRXDocumentService : ITRXDocumentService
 			string lineText = source.GetText(line.Offset, line.Length);
 
 			// First check: a title property whose value starts with the requested level name.
-			string normalizedTitle = TRXLevelNameParser.ExtractTitleName(lineText);
+			string normalizedTitle = TRXLevelNameParser.ExtractTitleName(_lineService.RemoveComments(lineText));
 
-			if (normalizedTitle.StartsWith(levelName, StringComparison.Ordinal))
+			if (normalizedTitle.StartsWith(levelName, StringComparison.Ordinal) || TRXLevelNameParser.FindTitles(lineText).Any(title => title.Name.StartsWith(levelName, StringComparison.Ordinal)))
 				return line.LineNumber;
 
 			// Second check: comment name match (e.g. "// Level 1: Caves").

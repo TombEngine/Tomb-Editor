@@ -1,4 +1,3 @@
-using Nickelony.CodeKit.Editor.Scanning;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
@@ -29,7 +28,6 @@ namespace TombLib.Scripting.TRX.Writers;
 /// </remarks>
 public sealed class TrxScriptWriter
 {
-	private static readonly CommentSyntax s_commentSyntax = new("//", null, StringLiteralStyles.DoubleQuoted);
 	private static readonly Regex s_levelComment = new(@"^(?<indent>\s*)//\s*Level\s+(?<number>\d+)\s*:\s*(?<name>.*)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
 	/// <summary>
@@ -171,7 +169,7 @@ public sealed class TrxScriptWriter
 		foreach ((string key, string value) in TextProperties(objectText))
 		{
 			if (key == name)
-				return value.Replace("\\\"", "\"", StringComparison.Ordinal).Replace("\\\\", "\\", StringComparison.Ordinal);
+				return TRXLevelNameParser.Unescape(value);
 		}
 
 		return null;
@@ -185,7 +183,7 @@ public sealed class TrxScriptWriter
 		if (lineStart == 0)
 			return null;
 
-		int previousStart = LineStart(text, text[lineStart - 1] == '\n' && lineStart > 1 && text[lineStart - 2] == '\r' ? lineStart - 2 : lineStart - 1);
+		int previousStart = PreviousLineStart(text, lineStart);
 
 		return TRXLevelNameParser.ReadLevelComment(text[previousStart..LineEndWithoutBreak(text, previousStart)]) is { } name ? (previousStart, name) : null;
 	}
@@ -220,10 +218,13 @@ public sealed class TrxScriptWriter
 	}
 
 	private static TextEdit Delete(ITextSnapshot snapshot, int start, int end)
-		=> new(new TextPositionRange(SnapshotEdits.GetPosition(snapshot, start), SnapshotEdits.GetPosition(snapshot, end)), string.Empty);
+		=> Replace(snapshot, start, end, string.Empty);
+
+	private static TextEdit Replace(ITextSnapshot snapshot, int start, int end, string text)
+		=> new(new TextPositionRange(SnapshotEdits.GetPosition(snapshot, start), SnapshotEdits.GetPosition(snapshot, end)), text);
 
 	/// <summary>
-	/// Renames a level by replacing the value of its <c>"title"</c> property. Only the first property with that value changes.
+	/// Renames a level by replacing the value of its <c>"title"</c> property. Only the first property with that value changes, and nothing else on its line.
 	/// </summary>
 	/// <param name="documentUri">The game flow file.</param>
 	/// <param name="script">The text of the file.</param>
@@ -232,14 +233,15 @@ public sealed class TrxScriptWriter
 	/// <returns>The edit, or <see langword="null"/> when no <c>"title"</c> property holds <paramref name="oldName"/>.</returns>
 	public WorkspaceEdit? RenameLevelScript(DocumentUri documentUri, ITextSnapshot script, string oldName, string newName)
 	{
-		TextEdit? edit = SnapshotEdits.RenameFirstMatchingLine(
-			script,
-			TRXLevelNameParser.LevelPropertyRegex,
-			lineText => TRXLevelNameParser.ExtractTitleName(CommentOperations.RemoveComments(lineText, s_commentSyntax)),
-			oldName,
-			newName);
+		string text = script.GetText(0, script.TextLength);
 
-		return SnapshotEdits.ToWorkspaceEdit(documentUri, edit);
+		foreach ((string name, int start, int length) in TRXLevelNameParser.FindTitles(text))
+		{
+			if (name == oldName)
+				return newName == oldName ? null : SnapshotEdits.ToWorkspaceEdit(documentUri, Replace(script, start, start + length, Quote(newName, text[start])));
+		}
+
+		return null;
 	}
 
 	// The entry goes after the last level object: after its comma and the rest of its line when it has a comma (the new entry then ends with a comma, the style of the
@@ -347,7 +349,7 @@ public sealed class TrxScriptWriter
 		if (elementLineStart == 0)
 			return string.Empty;
 
-		int previousStart = LineStart(text, elementLineStart - 1);
+		int previousStart = PreviousLineStart(text, elementLineStart);
 		string previous = text[previousStart..LineEndWithoutBreak(text, previousStart)];
 
 		if (s_levelComment.Match(previous) is not { Success: true } match)
@@ -422,8 +424,8 @@ public sealed class TrxScriptWriter
 		}
 	}
 
-	private static string Quote(string value)
-		=> "\"" + value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+	private static string Quote(string value, char quote = '"')
+		=> quote + value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace(quote.ToString(), "\\" + quote, StringComparison.Ordinal) + quote;
 
 	private static string FindNewLine(string text)
 	{
@@ -444,6 +446,10 @@ public sealed class TrxScriptWriter
 
 		return i;
 	}
+
+	// The start of the line above the one that starts at the offset, which is not the first one.
+	private static int PreviousLineStart(string text, int lineStart)
+		=> LineStart(text, text[lineStart - 1] == '\n' && lineStart > 1 && text[lineStart - 2] == '\r' ? lineStart - 2 : lineStart - 1);
 
 	private static int LineEndWithoutBreak(string text, int lineStart)
 	{
