@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows.Forms;
 using TombLib.Controls;
 using TombLib.LevelData;
+using TombLib.LuaProperties;
 using TombLib.Rendering;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -191,7 +192,9 @@ namespace TombEditor.ToolWindows
             TRVersion.Game? gameVersion = _editor?.Level?.Settings?.GameVersion;
             IWadObject listItem = e.ListItem as IWadObject;
             if (gameVersion != null && listItem != null)
-                e.Value = listItem.ToString(gameVersion.Value);
+                e.Value = listItem is WadMoveable moveable
+                    ? MoveableBehaviour.DisplayName(moveable, gameVersion.Value, includeID: true)
+                    : listItem.ToString(gameVersion.Value);
         }
 
         private void butItemUp_Click(object sender, EventArgs e)

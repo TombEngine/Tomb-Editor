@@ -180,6 +180,9 @@ namespace TombLib.LevelData.IO
         /**********/public static readonly ChunkId ObjectMovableTombEngine = ChunkId.FromString("TeMovTen");
         /**********/public static readonly ChunkId ObjectMovableTombEngine2 = ChunkId.FromString("TeMovTen2");
         /**********/public static readonly ChunkId ObjectMovableTombEngine3 = ChunkId.FromString("TeMovTn3");
+        public static readonly ChunkId ObjectMovableTombEngine4 = ChunkId.FromString("TeMovTn4");
+        public static readonly ChunkId MoveableBehaviour = ChunkId.FromString("TeMovBeh1");
+        public static readonly ChunkId PropertiesBehaviour = ChunkId.FromString("TePropBeh1");
         /**********/public static readonly ChunkId ObjectMovableTRX = ChunkId.FromString("TeMovTrx");
         /**********/public static readonly ChunkId ObjectItemLuaId = ChunkId.FromString("TeItLuaId"); // DEPRECATED
         /**********/public static readonly ChunkId ObjectStatic = ChunkId.FromString("TeSta");

@@ -446,6 +446,8 @@ namespace TombLib.Wad
 
                         // Write Lua properties (Level 1)
                         WriteLuaProperties(chunkIO, m.LuaProperties);
+                        if (m.BehaviourID != -1)
+                            chunkIO.WriteChunkInt(Wad2Chunks.MoveableBehaviour, m.BehaviourID);
                     });
                 }
             });

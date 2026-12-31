@@ -104,17 +104,21 @@ namespace TombEditor.ToolWindows
             if (selected is MoveableInstance moveable)
             {
                 _currentObject = moveable;
-                var typeId = _editor.Level.IsTombEngine
-                    ? moveable.WadObjectId.TypeId
-                    : TrCatalog.GetSubstituteID(_editor.Level.Settings.GameVersion, moveable.WadObjectId.TypeId);
-                var definitions = LuaPropertyCatalog.GetDefinitions(ObjectKind.Moveable, typeId, _editor.Level.Settings.GameVersion);
+                var settings = _editor.Level.Settings;
+                var wad = settings.WadTryGetMoveable(moveable.WadObjectId);
+                if (_editor.Level.IsTombEngine && wad == null)
+                {
+                    _viewModel.Clear();
+                    _viewModel.StatusMessage = "Load the moveable's WAD to edit its properties.";
+                    return;
+                }
 
-                // Get wad2 global defaults for this moveable type (if available).
-                var wadMoveable = _editor.Level.Settings.WadTryGetMoveable(moveable.WadObjectId);
-                var globalDefaults = wadMoveable?.LuaProperties;
-
-                _viewModel.Title = $"Properties: {moveable.ItemType.ToString()}";
-                _viewModel.Load(definitions, moveable.LuaProperties, globalDefaults, moveable.Ocb != 0);
+                var behaviour = _editor.Level.IsTombEngine ? MoveableBehaviour.Resolve(wad, moveable) : null;
+                var definitions = behaviour?.Definitions ?? LuaPropertyCatalog.GetDefinitions(ObjectKind.Moveable,
+                    TrCatalog.GetSubstituteID(settings.GameVersion, moveable.WadObjectId.TypeId), settings.GameVersion);
+                _viewModel.Title = $"Properties: {moveable.ItemType}";
+                _viewModel.Load(definitions, behaviour?.LocalOverrides ?? moveable.LuaProperties,
+                    behaviour?.WadOverrides ?? wad?.LuaProperties, moveable.Ocb != 0);
                 _viewModel.StatusMessage = "No properties defined for this moveable type.";
 
                 // Warn if legacy OCB is set on a moveable that has properties replacing OCB functionality.
@@ -150,6 +154,13 @@ namespace TombEditor.ToolWindows
 
         private void OnPropertyValueChanged(object sender, EventArgs e)
         {
+            if (_currentObject is MoveableInstance moveable && _editor.Level.IsTombEngine)
+            {
+                var wad = _editor.Level.Settings.WadTryGetMoveable(moveable.WadObjectId);
+                if (wad != null)
+                    moveable.PropertiesBehaviourID = moveable.LuaProperties.HasProperties ? MoveableBehaviour.EffectiveID(wad, moveable.BehaviourID) : null;
+            }
+
             if (_currentObject != null)
                 _editor.ObjectChange(_currentObject, ObjectChangeType.Change);
         }

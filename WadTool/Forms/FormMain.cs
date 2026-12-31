@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using TombLib.Forms;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using System.IO;
@@ -18,6 +19,7 @@ namespace WadTool
     public partial class FormMain : DarkForm
     {
         private readonly WadToolClass _tool;
+        private readonly UndoManager _behaviourUndo;
 
         private readonly PopUpInfo popup = new PopUpInfo();
 
@@ -29,6 +31,8 @@ namespace WadTool
             debugToolStripMenuItem.Visible = Debugger.IsAttached;
 
             _tool = tool;
+            _behaviourUndo = new UndoManager(tool.Configuration.AnimationEditor_UndoDepth);
+            _behaviourUndo.UndoStackChanged += (sender, e) => UpdateBehaviourActions();
 
             panel3D.Configuration = tool.Configuration;
             panel3D.InitializeRendering(DeviceManager.DefaultDeviceManager.Device, tool.Configuration.RenderingItem_Antialias);
@@ -82,6 +86,10 @@ namespace WadTool
 
             if (obj is WadToolClass.DestinationWadChangedEvent || obj is InitEvent)
             {
+                if (treeDestWad.Wad != _tool.DestinationWad)
+                    _behaviourUndo.ClearAll();
+
+                UpdateBehaviourActions();
                 treeDestWad.Wad = _tool.DestinationWad;
                 treeDestWad.UpdateContent();
 
@@ -717,6 +725,28 @@ namespace WadTool
             {
                 form.ShowDialog();
             }
+        }
+
+        private void UpdateBehaviourActions()
+        {
+            bool ten = _tool.DestinationWad?.GameVersion == TRVersion.Game.TombEngine;
+            assignBehaviour.Visible = undoBehaviour.Visible = redoBehaviour.Visible = ten;
+            undoBehaviour.Enabled = ten && _behaviourUndo.UndoPossible;
+            redoBehaviour.Enabled = ten && _behaviourUndo.RedoPossible;
+        }
+
+        private void UndoBehaviour(object sender, EventArgs e) => _behaviourUndo.Undo();
+        private void RedoBehaviour(object sender, EventArgs e) => _behaviourUndo.Redo();
+
+        private void AssignBehaviour(object sender, EventArgs e)
+        {
+            var wad = _tool.DestinationWad;
+            if (wad?.GameVersion != TRVersion.Game.TombEngine || treeDestWad.SelectedWadObjectIds.FirstOrDefault() is not WadMoveableId id)
+                return;
+
+            var moveable = wad.Moveables[id];
+            FormAssignBehaviour.Edit(this, moveable, null, _behaviourUndo,
+                () => _tool.DestinationWad == wad && wad.TryGet(id) == moveable, () => _tool.WadChanged(WadArea.Destination));
         }
 
         private void editPropertiesToolStripMenuItem_Click(object sender, EventArgs e)

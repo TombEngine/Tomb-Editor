@@ -14,6 +14,7 @@ namespace TombLib.LuaProperties
         Rotation,
         Color,
         Time,
-        Enum
+        Enum,
+        ObjectID
     }
 }

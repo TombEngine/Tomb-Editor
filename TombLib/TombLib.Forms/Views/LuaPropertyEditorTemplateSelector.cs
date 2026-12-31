@@ -23,6 +23,7 @@ namespace TombLib.Forms.Views
         public DataTemplate RotationTemplate { get; set; }
         public DataTemplate ColorTemplate { get; set; }
         public DataTemplate TimeTemplate { get; set; }
+        public DataTemplate ObjectIDTemplate { get; set; }
         public DataTemplate EnumTemplate { get; set; }
 
         public override DataTemplate SelectTemplate(object item, DependencyObject container)
@@ -40,6 +41,7 @@ namespace TombLib.Forms.Views
                     case LuaPropertyType.Rotation: return RotationTemplate;
                     case LuaPropertyType.Color:    return ColorTemplate;
                     case LuaPropertyType.Time:     return TimeTemplate;
+                    case LuaPropertyType.ObjectID: return ObjectIDTemplate;
                     case LuaPropertyType.Enum:     return EnumTemplate;
                 }
             }

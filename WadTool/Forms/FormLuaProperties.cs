@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using System.Windows.Forms.Integration;
 using TombLib.Forms.ViewModels;
 using TombLib.Forms.Views;
+using TombLib.LevelData;
 using TombLib.LuaProperties;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -81,7 +82,7 @@ namespace WadTool
             // Add moveables
             foreach (var kvp in _wad.Moveables)
             {
-                string name = TrCatalog.GetMoveableName(gameVersion, kvp.Key.TypeId);
+                string name = MoveableBehaviour.DisplayName(kvp.Value, gameVersion);
                 var item = new DarkListItem(name)
                 {
                     Tag = kvp.Key
@@ -169,7 +170,9 @@ namespace WadTool
 
             _viewModel.Title = objectName;
 
-            var definitions = LuaPropertyCatalog.GetDefinitions(kind, typeId, _wad.GameVersion);
+            var definitions = wadObject is WadMoveable moveable && _wad.GameVersion == TRVersion.Game.TombEngine
+                ? MoveableBehaviour.Resolve(moveable).Definitions
+                : LuaPropertyCatalog.GetDefinitions(kind, typeId, _wad.GameVersion);
             _viewModel.Load(definitions, GetContainer(wadObject));
 
             if (definitions.Count == 0)

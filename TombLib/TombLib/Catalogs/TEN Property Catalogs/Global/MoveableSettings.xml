@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<propertyCatalog>
+    <moveable id="51,53,55,57,59,61,63,65,67,BIGGUN,90-91,100-140,150-197,219-223,GIANT_MUTANT,227-271,274-308,320-419,420-480,800-833,850-906,963,970,973,976,1020-1022,1024-1026,1031-1036,1038-1039,1049-1073,1075-1089,ANIMATING1-ANIMATING100,ANIMATING101-ANIMATING128,1328-1329,BRIDGE_FLAT-BRIDGE_CUSTOM">
+        <property internalName="HitEffect" displayName="Hit Effect" type="Enum" defaultValue="0" category="Combat"
+                  entries="Default, None, Blood, Smoke, Ricochet, NonExplosive, Special" />
+        <property internalName="DamageType" displayName="Damage Type" type="Enum" defaultValue="0" category="Combat"
+                  entries="Default, None, Any, Explosion" />
+    </moveable>
+    <moveable id="BADDY1,BADDY2,GUIDE,MAFIA2,CYBORG,IMP,ROMAN_GOD1,ROMAN_GOD2,VON_CROY,GLADIATOR,SAS,SWAT,GUARD1,SWAT_PLUS,MAFIA,SCIENTIST,GUARD2,GUARD3">
+        <property internalName="MeshSwapSlot" displayName="Mesh Swap" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="MONKEY">
+        <property internalName="KeyMeshSwapSlot" displayName="Key Mesh Swap" type="ObjectID" defaultValue="-1" category="Dependencies" />
+        <property internalName="MedipackMeshSwapSlot" displayName="Medipack Mesh Swap" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="SWORD_GUARDIAN,SPEAR_GUARDIAN,SHIVA">
+        <property internalName="StatueSlot" displayName="Statue" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="GOON_SILENCER2,GOON_SILENCER3,MERCENARY_AUTOPISTOLS2,BABOON_INV,BABOON_SILENT,GUARD1,SWAT_PLUS,MAFIA,SCIENTIST,GUARD2,GUARD3">
+        <property internalName="AnimationSourceSlot" displayName="Animation Source" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="SNOWMOBILE">
+        <property internalName="TrackMeshSlot" displayName="Track Mesh" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="SNOWMOBILE,SPEEDBOAT,QUAD,KAYAK,UPV,MINECART,RUBBER_BOAT,JEEP,MOTORBIKE,BIGGUN">
+        <property internalName="RiderAnimationSlot" displayName="Rider Animation" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="DRAGON_FRONT">
+        <property internalName="BackSegmentSlot" displayName="Back Segment" type="ObjectID" defaultValue="-1" category="Dependencies" />
+        <property internalName="FrontBonesSlot" displayName="Front Bones" type="ObjectID" defaultValue="-1" category="Dependencies" />
+        <property internalName="BackBonesSlot" displayName="Back Bones" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="LASERHEAD">
+        <property internalName="BaseSlot" displayName="Base" type="ObjectID" defaultValue="-1" category="Dependencies" />
+        <property internalName="TentacleSlot" displayName="Tentacle" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="SKATEBOARD_KID">
+        <property internalName="SkateboardSlot" displayName="Skateboard" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="THOR_HAMMER_HANDLE">
+        <property internalName="HeadSlot" displayName="Head" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="SNOWMOBILE_DRIVER">
+        <property internalName="ArmedVehicleSlot" displayName="Armed Vehicle" type="ObjectID" defaultValue="-1" category="Dependencies" />
+        <property internalName="RideableVehicleSlot" displayName="Rideable Vehicle" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="WRECKING_BALL">
+        <property internalName="AnchorSlot" displayName="Anchor" type="ObjectID" defaultValue="-1" category="Dependencies" />
+        <property internalName="ChainSlot" displayName="Chain" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="DOPPELGANGER">
+        <property internalName="OriginSlot" displayName="Origin" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="ELECTRIC_BALL">
+        <property internalName="ImpactPointSlot" displayName="Impact Point" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="HORSEMAN">
+        <property internalName="HorseSlot" displayName="Horse" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="PUNA_BOSS">
+        <property internalName="LizardSlot" displayName="Lizard" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="FLAME_EMITTER3">
+        <property internalName="ArcTargetSlot" displayName="Arc Target" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="GUIDE">
+        <property internalName="TorchPropSlot" displayName="Torch Prop" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="SAS,SWAT,GUARD1,SWAT_PLUS,MAFIA,SCIENTIST,GUARD2,GUARD3,MAFIA2">
+        <property internalName="RopePropSlot" displayName="Rope Prop" type="ObjectID" defaultValue="-1" category="Dependencies" />
+        <property internalName="SeatPropSlot" displayName="Seat Prop" type="ObjectID" defaultValue="-1" category="Dependencies" />
+        <property internalName="KeypadSlot" displayName="Keypad" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="OBELISK">
+        <property internalName="CageSlot" displayName="Cage" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="OBELISK,RAISING_COG,HIGH_OBJECT">
+        <property internalName="PulleySlot" displayName="Pulley" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="HAMMER">
+        <property internalName="ObeliskSlot" displayName="Obelisk" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="RAISING_COG,HIGH_OBJECT">
+        <property internalName="TriggererSlot" displayName="Triggerer" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="WRAITH3,WRAITH4">
+        <property internalName="TrapSlot" displayName="Trap" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="COMPSOGNATHUS,FISH_EMITTER">
+        <property internalName="CorpseSlot" displayName="Corpse" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="MINE">
+        <property internalName="SentrySlot" displayName="Sentry" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="SENTRY_GUN">
+        <property internalName="SmokeEmitterSlot" displayName="Smoke Emitter" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="WHEEL_OF_FORTUNE">
+        <property internalName="RaiseBlockSlot" displayName="Raise Block" type="ObjectID" defaultValue="-1" category="Dependencies" />
+        <property internalName="TrapdoorSlot" displayName="Trapdoor" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+    <moveable id="LOCUSTS_EMITTER">
+        <property internalName="LocustSlot" displayName="Locust" type="ObjectID" defaultValue="-1" category="Dependencies" />
+    </moveable>
+</propertyCatalog>

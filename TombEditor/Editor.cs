@@ -12,6 +12,7 @@ using TombLib.Forms;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.LuaProperties;
 using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -115,7 +116,7 @@ namespace TombEditor
                 RoomListChange();
                 SelectLastOrDefaultRoom();
                 ResetCamera(true);
-                LoadedWadsChange(false);
+                bool resetOverrides = LoadedWadsChange(false);
                 LoadedSoundsCatalogsChange(false);
                 LoadedTexturesChange(null, false);
                 LoadedImportedGeometriesChange(false);
@@ -126,7 +127,7 @@ namespace TombEditor
                 _levelSettingsWatcher?.RestartReloading();
 
                 // Reset unsaved changes flag (needed to be last cause certain events override it)
-                HasUnsavedChanges = false;
+                HasUnsavedChanges = resetOverrides;
             }
         }
 
@@ -506,9 +507,29 @@ namespace TombEditor
         // This is invoked if the loaded wads changed for the level.
         public interface IUpdateLevelSettingsFileWatcher { bool UpdateLevelSettingsFileWatcher { get; set; } }
         public class LoadedWadsChangedEvent : IEditorEventCausesUnsavedChanges, IUpdateLevelSettingsFileWatcher { public bool UpdateLevelSettingsFileWatcher { get; set; } }
-        public void LoadedWadsChange(bool updateLevelSettingsFileWatcher = true)
+        public bool LoadedWadsChange(bool updateLevelSettingsFileWatcher = true)
         {
+            var reset = Level.IsTombEngine
+                ? Level.ExistingRooms.SelectMany(room => room.Objects).OfType<MoveableInstance>().Where(ReconcileBehaviour).ToList()
+                : new List<MoveableInstance>();
+
             RaiseEvent(new LoadedWadsChangedEvent { UpdateLevelSettingsFileWatcher = updateLevelSettingsFileWatcher });
+            if (reset.Count > 0)
+            {
+                string examples = string.Join("\n", reset.Take(4).Select(item => $"{item.ShortName()} at {item.Position}"));
+                SendMessage($"WAD behaviour changed. Reset overrides on {reset.Count} placement(s):\n{examples}", PopupType.Warning);
+            }
+
+            return reset.Count > 0;
+        }
+
+        private bool ReconcileBehaviour(MoveableInstance item)
+        {
+            if (!MoveableBehaviour.Reconcile(Level.Settings, item))
+                return false;
+
+            logger.Warn("Reset stale behaviour overrides on {0} at {1}.", item.ShortName(), item.Position);
+            return true;
         }
 
         public class LoadedSoundsCatalogsChangedEvent : IEditorEventCausesUnsavedChanges, IUpdateLevelSettingsFileWatcher { public bool UpdateLevelSettingsFileWatcher { get; set; } }
@@ -733,6 +754,9 @@ namespace TombEditor
         {
             if (room == null || @object == null)
                 throw new ArgumentNullException();
+
+            if (@object is MoveableInstance item && changeType != ObjectChangeType.Remove)
+                ReconcileBehaviour(item);
 
             if (@object is ObjectGroup)
                 foreach (var o in ((ObjectGroup)@object).ToList())

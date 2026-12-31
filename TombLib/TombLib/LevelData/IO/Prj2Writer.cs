@@ -583,9 +583,11 @@ namespace TombLib.LevelData.IO
                     {
                         if (isTEN)
                         {
-                            using (var chunk = chunkIO.WriteChunk(Prj2Chunks.ObjectMovableTombEngine3, LEB128.MaximumSize2Byte))
+                            var instance = (MoveableInstance)o;
+                            bool hasBehaviour = instance.BehaviourID.HasValue || instance.LuaProperties.HasProperties;
+                            var chunkId = hasBehaviour ? Prj2Chunks.ObjectMovableTombEngine4 : Prj2Chunks.ObjectMovableTombEngine3;
+                            using (var chunk = chunkIO.WriteChunk(chunkId, LEB128.MaximumSize2Byte))
                             {
-                                var instance = (MoveableInstance)o;
                                 LEB128.Write(chunkIO.Raw, objectInstanceLookup.TryGetOrDefault(instance, -1));
                                 chunkIO.Raw.Write(instance.Position);
                                 chunkIO.Raw.Write(instance.RotationY);
@@ -600,6 +602,8 @@ namespace TombLib.LevelData.IO
                                 chunkIO.Raw.Write(instance.Color);
                                 chunkIO.Raw.WriteStringUTF8(instance.LuaName != null ? instance.LuaName : "");
                                 WriteLuaProperties(chunkIO, instance.LuaProperties);
+                                if (hasBehaviour)
+                                    WriteBehaviour(chunkIO, instance);
                             }
                         }
                         else if (isTRX)
@@ -999,6 +1003,17 @@ namespace TombLib.LevelData.IO
                 if ((node as TriggerNodeCondition)?.Else != null)
                     WriteNode(chunkIO, (node as TriggerNodeCondition).Else, Prj2Chunks.EventNodeElse);
             });
+        }
+
+        private static void WriteBehaviour(ChunkWriter writer, MoveableInstance instance)
+        {
+            if (instance.BehaviourID.HasValue)
+                writer.WriteChunkInt(Prj2Chunks.MoveableBehaviour, instance.BehaviourID.Value);
+
+            if (instance.LuaProperties.HasProperties)
+                writer.WriteChunkInt(Prj2Chunks.PropertiesBehaviour, instance.PropertiesBehaviourID ?? (int)instance.WadObjectId.TypeId);
+
+            writer.WriteChunkEnd();
         }
 
         private static void WriteLuaProperties(ChunkWriter chunkIO, LuaPropertyContainer container)

@@ -565,8 +565,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private void BuildLuaPropertyScript()
         {
-            var gameVersion = _level.Settings.GameVersion;
-
             var globalMovProps = new Dictionary<string, LuaPropertyContainer>();
             var globalStaticProps = new Dictionary<uint, LuaPropertyContainer>();
 
@@ -576,34 +574,6 @@ namespace TombLib.LevelData.Compilers.TombEngine
             {
                 if (wadRef.Wad == null)
                     continue;
-
-                foreach (var mov in wadRef.Wad.Moveables)
-                {
-                    string slotName = TrCatalog.GetMoveableName(gameVersion, mov.Key.TypeId);
-                    if (string.IsNullOrEmpty(slotName))
-                        continue;
-
-                    // 1) Prefer properties from wad2.
-                    if (mov.Value.LuaProperties != null && mov.Value.LuaProperties.HasProperties)
-                    {
-                        globalMovProps[slotName] = mov.Value.LuaProperties;
-                        continue;
-                    }
-
-                    // 2) Fallback to catalog defaults (only if not already defined).
-                    if (globalMovProps.ContainsKey(slotName))
-                        continue;
-
-                    var definitions = LuaPropertyCatalog.GetDefinitions(ObjectKind.Moveable, mov.Key.TypeId, TRVersion.Game.TombEngine);
-                    if (definitions.Count == 0)
-                        continue;
-
-                    var container = new LuaPropertyContainer();
-                    foreach (var def in definitions)
-                        container.SetValue(def.InternalName, def.DefaultValue);
-
-                    globalMovProps[slotName] = container;
-                }
 
                 foreach (var stat in wadRef.Wad.Statics)
                 {
@@ -643,12 +613,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
             {
                 foreach (var obj in room.Objects)
                 {
-                    if (obj is MoveableInstance mov && _level.Settings.WadTryGetMoveable(mov.WadObjectId) != null &&
-                        mov.LuaProperties?.HasProperties == true && !string.IsNullOrEmpty(mov.LuaName))
-                    {
-                        instanceMovProps[mov.LuaName] = mov.LuaProperties;
-                    }
-                    else if (obj is StaticInstance stat && _level.Settings.WadTryGetStatic(stat.WadObjectId) != null &&
+                    if (obj is StaticInstance stat && _level.Settings.WadTryGetStatic(stat.WadObjectId) != null &&
                         stat.LuaProperties?.HasProperties == true && !string.IsNullOrEmpty(stat.LuaName))
                     {
                         instanceStaticProps[stat.LuaName] = stat.LuaProperties;
@@ -679,16 +644,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     materialProps[material.Name] = container;
             }
 
-            bool hasAnyProperties = globalMovProps.Count > 0 || globalStaticProps.Count > 0 ||
-                instanceMovProps.Count > 0 || instanceStaticProps.Count > 0 || materialProps.Count > 0;
-
-            if (!hasAnyProperties)
-            {
-                _luaPropertyScriptBlob = new KeyValuePair<int, string>(0, string.Empty);
-                return;
-            }
-
-            _luaPropertyScriptBlob = LuaPropertyScriptBuilder.BuildFullPropertyScript(globalMovProps, globalStaticProps, instanceMovProps, instanceStaticProps, materialProps);
+            var script = LuaPropertyScriptBuilder.BuildFullPropertyScript(globalMovProps, globalStaticProps, instanceMovProps, instanceStaticProps, materialProps);
+            BuildMoveableProfiles(script);
         }
 
         public bool CheckTombEngineVersion()

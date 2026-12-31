@@ -646,6 +646,8 @@ namespace TombLib.Wad
                         var mesh = LoadMesh(chunkIO, chunkSize2, textures);
                         meshes.Add(mesh);
                     }
+                    else if (id2 == Wad2Chunks.MoveableBehaviour)
+                        mov.BehaviourID = chunkIO.ReadChunkInt(chunkSize2);
                     else if (id2 == Wad2Chunks.MoveableSkin)
                     {
                         chunkIO.ReadChunks((id3, chunkSize3) =>

@@ -78,6 +78,8 @@ namespace TombLib.Forms.ViewModels
         /// Properties with ReplacesOCB=true will be disabled and grayed out.</param>
         public void Load(List<LuaPropertyDefinition> definitions, LuaPropertyContainer container, LuaPropertyContainer globalDefaults = null, bool isOCBSet = false)
         {
+            foreach (var row in Properties)
+                row.ValueChanged -= OnRowValueChanged;
             Properties.Clear();
             _container = container;
 

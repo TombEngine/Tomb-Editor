@@ -5448,8 +5448,6 @@ namespace TombEditor
                     if (form.ShowDialog(owner) != DialogResult.OK || newLevel == null)
                         return false;
 
-                    bool hasUnsavedChanges = false;
-
                     // Check if the level has legacy sound system and should be loaded in early versions of TE
                     if (newLevel.Settings.SoundSystem != SoundSystem.Xml)
                     {
@@ -5468,7 +5466,6 @@ namespace TombEditor
                     _editor.Level = newLevel;
                     newLevel = null;
                     GC.Collect(); // Clean up memory
-                    _editor.HasUnsavedChanges = hasUnsavedChanges;
 
                     if (!silent && _editor.Level.Settings.HasUnknownData)
                         _editor.SendMessage("This project was created in newer version of Tomb Editor.\nSome data was lost. Project is in read-only mode.", PopupType.Warning);

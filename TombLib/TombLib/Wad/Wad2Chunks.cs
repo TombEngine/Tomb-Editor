@@ -153,6 +153,7 @@ namespace TombLib.Wad
         /******/public static readonly ChunkId StaticShatter = ChunkId.FromString("W2StaticShatter");
         /******/public static readonly ChunkId StaticShatterSound = ChunkId.FromString("W2StaticShatterSound");
         // Lua property containers (Level 1 global properties)
+        public static readonly ChunkId MoveableBehaviour = ChunkId.FromString("W2MovBeh1");
         public static readonly ChunkId LuaProperties = ChunkId.FromString("W2LuaProps");
         /**/public static readonly ChunkId LuaProperty = ChunkId.FromString("W2LuaProp");
         /****/public static readonly ChunkId LuaPropertyName = ChunkId.FromString("W2LuaPrN");

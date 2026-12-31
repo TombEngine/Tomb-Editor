@@ -12,6 +12,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
+using TombLib.LuaProperties;
 using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -1606,6 +1607,7 @@ namespace TombEditor.Controls.Panel3D
                 if (movID == null)
                     continue;
 
+                var physicalMoveable = movID;
                 var model = _wadRenderer.GetMoveable(movID);
                 var skin = model;
                 var version = _editor.Level.Settings.GameVersion;
@@ -1629,7 +1631,7 @@ namespace TombEditor.Controls.Panel3D
                     {
                         textToDraw.Add(CreateTextTagForObject(
                             instance.RotationPositionMatrix * _viewProjection,
-                            instance.ItemType.MoveableId.ShortName(_editor.Level.Settings.GameVersion) +
+                            MoveableBehaviour.DisplayName(physicalMoveable, version, instance) +
                             instance.GetScriptIDOrName() + "\n" +
                             GetObjectPositionString(instance.Room, instance) + "\n" +
                             GetObjectRotationString(instance.Room, instance) +

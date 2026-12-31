@@ -105,6 +105,9 @@
 			editAnimationsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			editSkeletonToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			editMeshToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            assignBehaviour = new System.Windows.Forms.ToolStripMenuItem();
+            undoBehaviour = new System.Windows.Forms.ToolStripMenuItem();
+            redoBehaviour = new System.Windows.Forms.ToolStripMenuItem();
 			editPropertiesToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
 			toolStripMenuItem6 = new System.Windows.Forms.ToolStripSeparator();
 			toolStripMenuItemMoveablesChangeSlot = new System.Windows.Forms.ToolStripMenuItem();
@@ -401,7 +404,7 @@
 			// optionsToolStripMenuItem
 			// 
 			optionsToolStripMenuItem.BackColor = System.Drawing.Color.FromArgb(60, 63, 65);
-			optionsToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { animatedTexturesToolStripMenuItem, meshEditorToolStripMenuItem, itemPropertiesToolStripMenuItem, toolStripSeparator4, convertDestinationWadToTombEngineToolStripMenuItem, toolStripSeparator2, optionsToolStripMenuItem1 });
+			optionsToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { animatedTexturesToolStripMenuItem, meshEditorToolStripMenuItem, itemPropertiesToolStripMenuItem, undoBehaviour, redoBehaviour, toolStripSeparator4, convertDestinationWadToTombEngineToolStripMenuItem, toolStripSeparator2, optionsToolStripMenuItem1 });
 			optionsToolStripMenuItem.ForeColor = System.Drawing.Color.FromArgb(220, 220, 220);
 			optionsToolStripMenuItem.Name = "optionsToolStripMenuItem";
 			optionsToolStripMenuItem.Size = new System.Drawing.Size(46, 20);
@@ -1012,7 +1015,7 @@
 			// 
 			contextMenuMoveableItem.BackColor = System.Drawing.Color.FromArgb(60, 63, 65);
 			contextMenuMoveableItem.ForeColor = System.Drawing.Color.FromArgb(220, 220, 220);
-			contextMenuMoveableItem.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { editAnimationsToolStripMenuItem, editSkeletonToolStripMenuItem, editMeshToolStripMenuItem, editPropertiesToolStripMenuItem, toolStripMenuItem6, toolStripMenuItemMoveablesChangeSlot, toolStripMenuItemMoveablesDelete });
+			contextMenuMoveableItem.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { editAnimationsToolStripMenuItem, editSkeletonToolStripMenuItem, editMeshToolStripMenuItem, editPropertiesToolStripMenuItem, assignBehaviour, toolStripMenuItem6, toolStripMenuItemMoveablesChangeSlot, toolStripMenuItemMoveablesDelete });
 			contextMenuMoveableItem.Name = "contextMenuMoveableItem";
 			contextMenuMoveableItem.Size = new System.Drawing.Size(166, 143);
 			// 
@@ -1053,6 +1056,14 @@
 			editPropertiesToolStripMenuItem.Size = new System.Drawing.Size(165, 22);
 			editPropertiesToolStripMenuItem.Text = "Edit properties...";
 			editPropertiesToolStripMenuItem.Click += editPropertiesToolStripMenuItem_Click;
+            assignBehaviour.Text = "Assign Behaviour...";
+            assignBehaviour.Click += AssignBehaviour;
+            undoBehaviour.Text = "Undo behaviour assignment";
+            undoBehaviour.ShortcutKeys = System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Z;
+            undoBehaviour.Click += UndoBehaviour;
+            redoBehaviour.Text = "Redo behaviour assignment";
+            redoBehaviour.ShortcutKeys = System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Y;
+            redoBehaviour.Click += RedoBehaviour;
 			// 
 			// toolStripMenuItem6
 			// 
@@ -1285,6 +1296,9 @@
 		private System.Windows.Forms.ToolStripMenuItem animatedTexturesToolStripMenuItem;
 		private System.Windows.Forms.ToolStripSeparator toolStripSeparator4;
 		private System.Windows.Forms.ToolStripMenuItem itemPropertiesToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem assignBehaviour;
+        private System.Windows.Forms.ToolStripMenuItem undoBehaviour;
+        private System.Windows.Forms.ToolStripMenuItem redoBehaviour;
 		private System.Windows.Forms.ToolStripMenuItem editPropertiesToolStripMenuItem;
 		private System.Windows.Forms.ToolStripMenuItem editPropertiesToolStripMenuItem1;
 	}

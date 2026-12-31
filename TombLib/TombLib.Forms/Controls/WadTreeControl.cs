@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows.Forms;
 using DarkUI.Controls;
 using TombLib.LevelData;
+using TombLib.LuaProperties;
 using TombLib.Wad;
 using System.Drawing;
 using DarkUI.Config;
@@ -96,7 +97,7 @@ namespace TombLib.Controls
 
                 {
                     var mainNode = AddOrReuseChild(nodes, "Moveables");
-                    UpdateList(mainNode, _wad.Moveables.Values.Select(o => o.Id), o => o.ToString(Wad.GameVersion));
+                    UpdateList(mainNode, _wad.Moveables.Keys, id => MoveableBehaviour.DisplayName(_wad.Moveables[id], Wad.GameVersion, includeID: true));
                 }
                 {
                     var mainNode = AddOrReuseChild(nodes, "Statics");

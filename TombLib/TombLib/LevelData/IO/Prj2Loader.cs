@@ -1285,7 +1285,8 @@ namespace TombLib.LevelData.IO
                     newObjects.TryAdd(objectID, instance);
                 }
                 else if (id3 == Prj2Chunks.ObjectMovableTombEngine2 ||
-                         id3 == Prj2Chunks.ObjectMovableTombEngine3)
+                         id3 == Prj2Chunks.ObjectMovableTombEngine3 ||
+                         id3 == Prj2Chunks.ObjectMovableTombEngine4)
                 {
                     var instance = new MoveableInstance();
                     instance.Position = chunkIO.Raw.ReadVector3();
@@ -1301,8 +1302,10 @@ namespace TombLib.LevelData.IO
                     instance.Color = chunkIO.Raw.ReadVector3();
                     instance.LuaName = chunkIO.Raw.ReadStringUTF8();
 
-                    if (id3 == Prj2Chunks.ObjectMovableTombEngine3)
+                    if (id3 != Prj2Chunks.ObjectMovableTombEngine2)
                         ReadLuaProperties(chunkIO, instance.LuaProperties);
+                    if (id3 == Prj2Chunks.ObjectMovableTombEngine4)
+                        ReadBehaviour(chunkIO, instance);
 
                     addObject(instance);
                     newObjects.TryAdd(objectID, instance);
@@ -2097,6 +2100,20 @@ namespace TombLib.LevelData.IO
                 return uint.MaxValue;
             else
                 return (uint)read;
+        }
+
+        private static void ReadBehaviour(ChunkReader reader, MoveableInstance instance)
+        {
+            reader.ReadChunks((id, size) => {
+                if (id == Prj2Chunks.MoveableBehaviour)
+                    instance.BehaviourID = reader.ReadChunkInt(size);
+                else if (id == Prj2Chunks.PropertiesBehaviour)
+                    instance.PropertiesBehaviourID = reader.ReadChunkInt(size);
+                else
+                    return false;
+
+                return true;
+            });
         }
 
         private static void ReadLuaProperties(ChunkReader chunkIO, LuaPropertyContainer container)

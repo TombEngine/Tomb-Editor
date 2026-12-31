@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using TombLib.LevelData;
 using TombLib.LuaProperties;
+using TombLib.Wad.Catalog;
 
 // ViewModel for a single property row in the Lua property grid.
 // Manages the binding between a LuaPropertyDefinition and its current boxed value.
@@ -231,6 +234,28 @@ namespace TombLib.Forms.ViewModels
             set { var t = LuaValueParser.UnboxTime(_boxedValue); BoxedValue = LuaValueParser.BoxTime(t[0], t[1], t[2], value); }
         }
 
+        private static readonly Lazy<List<KeyValuePair<int, string>>> ObjectSlots = new(() => {
+            var slots = new List<KeyValuePair<int, string>> { new(-1, "Default") };
+            foreach (var slot in TrCatalog.GetAllMoveables(TRVersion.Game.TombEngine))
+                slots.Add(new((int)slot.Key, $"{slot.Value} ({slot.Key})"));
+            return slots;
+        });
+
+        public IReadOnlyList<KeyValuePair<int, string>> ObjectIDs { get; }
+
+        private static IReadOnlyList<KeyValuePair<int, string>> GetObjectIDs(int current, int inherited)
+        {
+            var slots = ObjectSlots.Value;
+            var unknown = new[] { current, inherited }.Distinct().Where(id => !slots.Any(slot => slot.Key == id)).ToList();
+            if (unknown.Count == 0)
+                return slots;
+
+            var result = new List<KeyValuePair<int, string>>(slots);
+            foreach (int id in unknown)
+                result.Add(new(id, $"Unknown ({id})"));
+            return result;
+        }
+
         public IReadOnlyList<string> EnumValues => Definition.EnumValues;
         public int EnumIndex
         {
@@ -255,6 +280,8 @@ namespace TombLib.Forms.ViewModels
             Definition = definition ?? throw new ArgumentNullException(nameof(definition));
             EffectiveDefault = globalDefault ?? definition.DefaultValue ?? LuaValueParser.GetDefaultBoxedValue(definition.Type);
             _boxedValue = initialBoxedValue ?? EffectiveDefault;
+            if (definition.Type == LuaPropertyType.ObjectID)
+                ObjectIDs = GetObjectIDs(IntValue, LuaValueParser.UnboxInt(EffectiveDefault, -1));
         }
 
         /// <summary>
@@ -280,6 +307,7 @@ namespace TombLib.Forms.ViewModels
                 case LuaPropertyType.Bool:
                     OnPropertyChanged(nameof(BoolValue));
                     break;
+                case LuaPropertyType.ObjectID:
                 case LuaPropertyType.Int:
                     OnPropertyChanged(nameof(IntValue));
                     break;

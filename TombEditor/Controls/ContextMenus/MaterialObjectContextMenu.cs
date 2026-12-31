@@ -1,5 +1,6 @@
-﻿using System.Windows.Forms;
-using System;
+﻿using System;
+using System.Windows.Forms;
+using TombLib.Forms;
 using TombLib.LevelData;
 
 namespace TombEditor.Controls.ContextMenus
@@ -39,6 +40,16 @@ namespace TombEditor.Controls.ContextMenus
                 {
                     EditorActions.EditObject(targetObject, owner);
                 }));
+            }
+
+            if (editor.Level.IsTombEngine && targetObject is MoveableInstance moveable)
+            {
+                var wad = editor.Level.Settings.WadTryGetMoveable(moveable.WadObjectId);
+                if (wad != null)
+                    Items.Add(new ToolStripMenuItem("Assign Behaviour...", null, (o, e) =>
+                        FormAssignBehaviour.Edit(owner, wad, moveable, editor.UndoManager,
+                            () => moveable.Room?.Level == editor.Level && editor.Level.Settings.WadTryGetMoveable(moveable.WadObjectId) == wad,
+                            () => editor.ObjectChange(moveable, ObjectChangeType.Change))));
             }
 
             if (targetObject is FlybyCameraInstance flybyTarget)

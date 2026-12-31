@@ -133,6 +133,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 writer.Write(_luaPropertyScriptBlob.Key);
                 writer.Write(_luaPropertyScriptBlob.Value ?? string.Empty);
 
+                writer.Write(_behaviourData);
                 dynamicDataBuffer = dynamicDataStream.ToArray();
             }
 

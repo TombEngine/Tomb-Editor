@@ -80,6 +80,7 @@ namespace TombLib.Wad
         public List<WadAnimation> Animations { get; } = new List<WadAnimation>();
         //public WadBone Skeleton { get; set; } = new WadBone();
         public List<WadBone> Bones { get; } = new List<WadBone>();
+        public int BehaviourID { get; set; } = -1;
         public LuaPropertyContainer LuaProperties { get; set; } = new LuaPropertyContainer();
 
         public WadMoveable(WadMoveableId id)
@@ -95,6 +96,7 @@ namespace TombLib.Wad
         {
             var mov = new WadMoveable(Id);
             mov.Skin = Skin?.Clone() ?? null;
+            mov.BehaviourID = BehaviourID;
             mov.LuaProperties = LuaProperties.Clone();
             foreach (var mesh in Meshes)
                 mov.Meshes.Add(mesh.Clone());

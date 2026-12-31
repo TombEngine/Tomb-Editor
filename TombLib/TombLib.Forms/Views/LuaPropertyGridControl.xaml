@@ -204,6 +204,22 @@
                       PreviewMouseWheel="ComboBox_PreviewMouseWheel" />
         </DataTemplate>
 
+        <DataTemplate x:Key="ObjectIDTemplate" DataType="{x:Type vm:LuaPropertyRowViewModel}">
+            <ComboBox ItemsSource="{Binding ObjectIDs}"
+                      DisplayMemberPath="Value" SelectedValuePath="Key"
+                      SelectedValue="{Binding IntValue, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      VirtualizingPanel.IsVirtualizing="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling"
+                      PreviewMouseWheel="ComboBox_PreviewMouseWheel">
+                <ComboBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel />
+                    </ItemsPanelTemplate>
+                </ComboBox.ItemsPanel>
+            </ComboBox>
+        </DataTemplate>
+
         <!-- Template selector for the value column -->
         <local:LuaPropertyEditorTemplateSelector x:Key="EditorTemplateSelector"
             BoolTemplate="{StaticResource BoolTemplate}"
@@ -215,6 +231,7 @@
             RotationTemplate="{StaticResource RotationTemplate}"
             ColorTemplate="{StaticResource ColorTemplate}"
             TimeTemplate="{StaticResource TimeTemplate}"
+            ObjectIDTemplate="{StaticResource ObjectIDTemplate}"
             EnumTemplate="{StaticResource EnumTemplate}" />
 
         <!-- Style for category group header text -->

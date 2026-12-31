@@ -276,6 +276,8 @@ namespace TombLib.LuaProperties
                     case LuaPropertyType.Bool:
                         return BoxBool(value is bool b ? b : false);
 
+                    case LuaPropertyType.ObjectID:
+                        return BoxInt(value is int id ? id : -1);
                     case LuaPropertyType.Int:
                         return BoxInt(value is int i ? i : 0);
 
@@ -333,6 +335,7 @@ namespace TombLib.LuaProperties
             switch (type)
             {
                 case LuaPropertyType.Bool:     return BoxBool(false);
+                case LuaPropertyType.ObjectID: return BoxInt(-1);
                 case LuaPropertyType.Int:      return BoxInt(0);
                 case LuaPropertyType.Float:    return BoxFloat(0);
                 case LuaPropertyType.String:   return BoxString(string.Empty);
@@ -363,6 +366,8 @@ namespace TombLib.LuaProperties
                         UnboxBool(boxedValue);
                         return true;
 
+                    case LuaPropertyType.ObjectID:
+                        return int.TryParse(boxedValue.Trim(), NumberStyles.Integer, Inv, out _);
                     case LuaPropertyType.Int:
                         return int.TryParse(boxedValue.Trim(), NumberStyles.Integer, Inv, out _) ||
                                float.TryParse(boxedValue.Trim(), NumberStyles.Float, Inv, out _);
