@@ -13,7 +13,7 @@ internal sealed class ExtensionRig : IDisposable
 
     public ExtensionRig(string? language = "en", string? dataFolder = null)
     {
-        Environment = new(ExtensionFolder.Program, "Test Program", Extensions.Path, dataFolder ?? Path.Combine(Extensions.Path, "Data"), () => language);
+        Environment = new(ExtensionFolder.Program, "Test Program", Extensions.Path, dataFolder ?? Path.Combine(Extensions.Path, "Data"), () => language) { SuppliedFolder = Supplied.Path };
 
         _program = new ServiceCollection()
             .AddSingleton(Environment)
@@ -25,6 +25,9 @@ internal sealed class ExtensionRig : IDisposable
     }
 
     public ExtensionFolder Extensions { get; } = new();
+
+    /// <summary>Gets the extensions that come with the program.</summary>
+    public ExtensionFolder Supplied { get; } = new();
 
     public ExtensionEnvironment Environment { get; }
 
@@ -56,6 +59,7 @@ internal sealed class ExtensionRig : IDisposable
     {
         _program.Dispose();
         Extensions.Dispose();
+        Supplied.Dispose();
     }
 
     internal sealed class RecordedMessages : IExtensionMessages

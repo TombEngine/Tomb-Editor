@@ -75,6 +75,9 @@ public enum TombLib.Extensions.ChoiceStyle : int
     List = 0
     Buttons = 1
 
+public sealed record TombLib.Extensions.ColorOption : ExtensionOption<Vector3>
+    public ColorOption(string Name, string Title, Vector3 Default)
+
 public sealed record TombLib.Extensions.CommandOutcome
     public CommandOutcome(CommandOutcomeKind Kind)
     public string? Answer { get; init; }
@@ -166,7 +169,9 @@ public sealed record TombLib.Extensions.ExtensionMesh
 
 public abstract record TombLib.Extensions.ExtensionOption
     public string Description { get; init; }
+    public SwitchOption? DisabledBy { get; init; }
     public SwitchOption? EnabledBy { get; init; }
+    public bool IsOnPage { get; init; }
     public string Name { get; init; }
     public OptionSection? Section { get; init; }
     public string Title { get; init; }

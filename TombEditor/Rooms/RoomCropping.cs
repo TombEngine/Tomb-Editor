@@ -45,6 +45,7 @@ public sealed class RoomCropping(
 
         foreach (Room changedRoom in changed)
         {
+            document.AnnounceRoomGeometryChange(changedRoom);
             document.AnnounceRoomPropertiesChange(changedRoom);
             document.AnnounceRoomSectorPropertiesChange(changedRoom);
         }

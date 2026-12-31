@@ -10,6 +10,8 @@ messages: none
 events: 
   HasUnsavedChangesChangedEvent True
   RoomListChangedEvent
+  RoomGeometryChangedEvent room 0
+  RoomGeometryChangedEvent room 3
   SelectedRoomChangedEvent [5]
   SelectedSectorsChangedEvent
   UndoStackChangedEvent undo=True redo=False

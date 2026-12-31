@@ -455,6 +455,9 @@ public sealed class EditorExtensionTests
         public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<LevelContent?>(null);
 
+        public Task<LevelObjects?> ReadObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default)
+            => Task.FromResult<LevelObjects?>(null);
+
         public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
             => Task.FromResult<RoomSectors?>(null);
 

@@ -58,9 +58,10 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <param name="marks">Knows which extensions ended the program while they started.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to show such a change at once.</param>
     /// <param name="text">An instance of the language service for the page alone, because the page sets its keys, or <see langword="null"/> for a new one.</param>
+    /// <param name="colorPicker">Shows the color picker of the program, or <see langword="null"/> for one that keeps no colors of the user.</param>
     public ExtensionsViewModel(
         ExtensionHost host, ExtensionProgram program, ExtensionStatusItems statusItems, IExtensionSettings settings, ExtensionButtons buttons, ExtensionInstaller installer, ExtensionInstallDialogs installDialogs,
-        ExtensionStartMarks marks, IUiDispatcher? dispatcher = null, ILocalizationService? text = null)
+        ExtensionStartMarks marks, IUiDispatcher? dispatcher = null, ILocalizationService? text = null, IColorPickerService? colorPicker = null)
     {
         _host = host;
         _statusItems = statusItems;
@@ -74,7 +75,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         _text = (text ?? new LocalizationService()).WithKeysFor(this);
         _linkTexts = new ExtensionLinkTexts(_text, program.Name);
 
-        Options = new ExtensionOptionsViewModel(host.Running);
+        Options = new ExtensionOptionsViewModel(host.Running, colorPicker);
         Options.ConnectButtons(buttons);
         Description = _text.Format("Description", program.Name);
         RestartNotice = _text.Format("NeedsRestart", program.Name);

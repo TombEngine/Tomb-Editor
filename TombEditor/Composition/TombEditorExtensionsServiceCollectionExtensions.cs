@@ -106,6 +106,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<ILaraWays>(static provider => ActivatorUtilities.CreateInstance<LaraWays>(provider, GetWayRefusals(provider)));
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.TryAddSingleton<ILevelModes, LevelModes>();
+        services.TryAddSingleton<ILevelColors, LevelViewColors>();
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<OpenLevelInfo>().For(extension.Id)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelWads>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ITriggerCatalog>()));
@@ -128,10 +129,12 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelModes>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelColors>()));
 
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
             SuiteUserData.TombEditor, "Tomb Editor", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
         {
+            SuppliedFolder = SuiteUserData.SuppliedExtensionsFolder,
             ProgramLibrary = typeof(IOpenLevel).Assembly,
             MoreLibraries = [typeof(ExtensionWindow).Assembly],
             LogFile = Logging.LogFileName

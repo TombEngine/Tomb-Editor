@@ -8,7 +8,6 @@ using System.Windows;
 using TombEditor.Extensions;
 using TombEditor.Rendering;
 using TombEditor.Selection;
-using TombEditor.Triggers;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Lighting.Fog;
@@ -25,7 +24,6 @@ internal partial class Panel3D
 
     private readonly WadSceneGeometry _wadGeometry = new();
     private readonly ViewAnimationTimer _viewAnimation;
-    private readonly SelectedTriggerLinks _triggerLinks = new();
     private LevelRenderer? _levelRenderer;
 
     // The size of the last drawn frame, and whether the camera flew in it.
@@ -186,7 +184,6 @@ internal partial class Panel3D
             crosshairScale: isLive && ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
             animationTime: animationTime,
             fog: CreateFog(frame),
-            triggerLinks: hasHelpers && ShowTriggerLinks ? _triggerLinks.Get(_document.Value, selection) : null,
             selectedVolumeIconSize: isLive ? SelectedVolumeIconSize * RenderingDpi.GetScale(this) : 0.0f,
             pointedObject: isLive ? _pointedObject : null,
             pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.Workbench.Wpf.Extensions;
 
@@ -9,14 +10,16 @@ namespace TombLib.Workbench.Wpf.Extensions;
 /// The options of the extensions that run, on the page of the extensions: one group for each extension that has options.
 /// </summary>
 /// <param name="running">The extensions that run.</param>
-public sealed class ExtensionOptionsViewModel(IEnumerable<RunningExtension> running)
+/// <param name="colorPicker">Shows the color picker of the program, or <see langword="null"/> for one that keeps no colors of the user.</param>
+public sealed class ExtensionOptionsViewModel(IEnumerable<RunningExtension> running, IColorPickerService? colorPicker = null)
 {
     /// <summary>Gets the groups, in the order of the extensions.</summary>
     public IReadOnlyList<ExtensionOptionGroup> Groups { get; } =
     [
         .. running
-            .Where(static extension => extension.Options.Count > 0)
-            .Select(static extension => new ExtensionOptionGroup(extension, new ExtensionOptionForm(extension.Options)))
+            .Select(static extension => (Extension: extension, Options: extension.Options.Where(static option => option.IsOnPage).ToArray()))
+            .Where(static item => item.Options.Length > 0)
+            .Select(item => new ExtensionOptionGroup(item.Extension, new ExtensionOptionForm(item.Options, colorPicker)))
     ];
 
     /// <summary>Connects the buttons of the extensions with what runs them.</summary>

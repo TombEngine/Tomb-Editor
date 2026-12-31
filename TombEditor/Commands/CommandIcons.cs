@@ -69,7 +69,6 @@ internal static class CommandIcons
         ["DrawSlideDirections"] = "Actions/Slide",
         ["DrawEnemyReach"] = "Actions/EnemyReach",
         ["AnimateTexturesAndEffects"] = "Misc/animations",
-        ["DrawTriggerLinks"] = "Actions/DrawTriggerLinks",
         ["DrawFlyModeCrosshair"] = "General/target",
         ["DisableGeometryPicking"] = "Actions/HideCustomGeometry_1",
         ["DisableHiddenRoomPicking"] = "Actions/HideHiddenRooms",
