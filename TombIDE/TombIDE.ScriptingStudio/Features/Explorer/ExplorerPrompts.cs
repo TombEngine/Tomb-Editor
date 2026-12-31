@@ -12,7 +12,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.Explorer;
 
 /// <summary>
-/// The questions of the File Explorer: delete (recycle bin or, on a drive without one, for good), a file the engine needs, and a name that is taken.
+/// The questions of the File Explorer: delete, a file the engine needs, and a name that is taken.
 /// </summary>
 /// <remarks>
 /// Every question is awaited and answers the safe way when it is closed: nothing is deleted, renamed or replaced.
@@ -27,25 +27,21 @@ internal sealed class ExplorerPrompts(IMessageBoxService messages, ILocalization
 	}
 
 	/// <summary>
-	/// Asks whether to delete files and folders.
+	/// Asks whether to move files and folders to the recycle bin.
 	/// </summary>
 	/// <param name="paths">The items to delete.</param>
 	/// <param name="requiredNames">The names of the files among them that the engine needs.</param>
-	/// <param name="withoutBin">The items whose drive has no recycle bin, so the delete is for good.</param>
 	/// <param name="cancellationToken">A token that cancels the question.</param>
 	/// <returns><see langword="true"/> when the user agreed; <see langword="false"/> otherwise, and then nothing is deleted.</returns>
-	public async Task<bool> ConfirmDeleteAsync(IReadOnlyList<string> paths, IReadOnlyList<string> requiredNames, IReadOnlyList<string> withoutBin, CancellationToken cancellationToken)
+	public async Task<bool> ConfirmDeleteAsync(IReadOnlyList<string> paths, IReadOnlyList<string> requiredNames, CancellationToken cancellationToken)
 	{
-		string what = paths.Count == 1 ? Path.GetFileName(paths[0]) : localization.Format("~TombIDE.Explorer.ItemCount", paths.Count);
-		string text = withoutBin.Count > 0
-			? localization.Format("~TombIDE.Explorer.DeletePermanentlyPrompt", what)
-			: localization.Format("~TombIDE.Explorer.DeletePrompt", what);
+		string text = localization.Format("~TombIDE.Explorer.DeletePrompt", Name(paths));
 
 		if (requiredNames.Count > 0)
 			text += "\n\n" + localization.Format("~TombIDE.Explorer.RequiredPrompt", string.Join(", ", requiredNames));
 
-		// A delete that cannot be brought back, or that breaks the build, defaults to No.
-		bool careful = withoutBin.Count > 0 || requiredNames.Count > 0;
+		// A delete that breaks the build defaults to No.
+		bool careful = requiredNames.Count > 0;
 
 		MessageBoxOutcome answer = await messages
 			.ShowAsync(
@@ -59,6 +55,18 @@ internal sealed class ExplorerPrompts(IMessageBoxService messages, ILocalization
 
 		return answer == MessageBoxOutcome.Yes;
 	}
+
+	/// <summary>
+	/// Tells the user that items are not deleted, because their drive has no recycle bin and nothing is deleted for good.
+	/// </summary>
+	/// <param name="paths">The items.</param>
+	/// <param name="cancellationToken">A token that cancels the message.</param>
+	/// <returns>A task that completes when the message was closed.</returns>
+	public Task ShowNoRecycleBinAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
+		=> ShowFailureAsync(localization.Format("~TombIDE.Explorer.DeleteNoRecycleBin", Name(paths)), cancellationToken);
+
+	private string Name(IReadOnlyList<string> paths)
+		=> paths.Count == 1 ? Path.GetFileName(paths[0]) : localization.Format("~TombIDE.Explorer.ItemCount", paths.Count);
 
 	/// <summary>
 	/// Asks whether to rename or move files that the engine needs.

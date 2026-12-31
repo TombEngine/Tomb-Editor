@@ -35,23 +35,25 @@ public sealed partial class TombEngineLevelScriptService
 	/// <param name="levelName">The display name of the level.</param>
 	/// <returns><see langword="true"/> when the level is registered in both documents; otherwise, <see langword="false"/>.</returns>
 	public bool IsLevelScriptDefined(ITextSnapshot scriptDocument, ITextSnapshot languageDocument, string levelName)
-	{
-		string? levelKey = TryResolveLevelKey(languageDocument, levelName);
-
-		if (levelKey is null)
-			return false;
-
-		return ContainsAddLevelRegistration(scriptDocument, levelKey);
-	}
+		=> FindLevelLine(scriptDocument, languageDocument, levelName) is not null;
 
 	/// <summary>
-	/// Finds the Lua name of a level: the key of its entry in the strings table, which the flow script uses for the variable of the level too.
+	/// Finds the entry of a level in the strings table. The name of an item or of something else can be the same, so it is the first entry with the name whose key the flow script adds as a level.
 	/// </summary>
+	/// <param name="scriptDocument">The Tomb Engine flow script document.</param>
 	/// <param name="languageDocument">The Tomb Engine language strings document.</param>
 	/// <param name="levelName">The display name of the level.</param>
-	/// <returns>The key, or <see langword="null"/> when no entry has the name.</returns>
-	private static string? TryResolveLevelKey(ITextSnapshot languageDocument, string levelName)
-		=> FindLevelKeys(languageDocument, levelName).FirstOrDefault();
+	/// <returns>The one-based line of the entry, or <see langword="null"/> when no entry with the name belongs to a level that is added.</returns>
+	public int? FindLevelLine(ITextSnapshot scriptDocument, ITextSnapshot languageDocument, string levelName)
+	{
+		foreach ((string key, int lineNumber) in FindEntries(languageDocument, levelName))
+		{
+			if (ContainsAddLevelRegistration(scriptDocument, key))
+				return lineNumber;
+		}
+
+		return null;
+	}
 
 	/// <summary>
 	/// Finds the key of every entry of the strings table that has a name.
@@ -60,29 +62,32 @@ public sealed partial class TombEngineLevelScriptService
 	/// <param name="levelName">The display name of the level.</param>
 	/// <returns>The keys, in the order of the table.</returns>
 	internal static IReadOnlyList<string> FindLevelKeys(ITextSnapshot languageDocument, string levelName)
+		=> [.. FindEntries(languageDocument, levelName).Select(static entry => entry.Key)];
+
+	private static List<(string Key, int LineNumber)> FindEntries(ITextSnapshot languageDocument, string levelName)
 	{
-		var keys = new List<string>();
+		var entries = new List<(string Key, int LineNumber)>();
 
 		_ = ScanForMatch(
 			languageDocument,
-			lineText =>
+			(line, lineText) =>
 			{
 				Match match = LanguageEntryRegex.Match(LuaLineParser.StripLineComment(lineText));
 
 				if (match.Success && string.Equals(EscapeRegex.Replace(match.Groups["name"].Value, "$1"), levelName, StringComparison.Ordinal))
-					keys.Add(match.Groups["key"].Value);
+					entries.Add((match.Groups["key"].Value, line.LineNumber));
 
 				return false;
 			});
 
-		return keys;
+		return entries;
 	}
 
 	private static bool ContainsAddLevelRegistration(ITextSnapshot scriptDocument, string levelKey)
 	{
 		return ScanForMatch(
 			scriptDocument,
-			lineText =>
+			(_, lineText) =>
 			{
 				Match match = AddLevelRegex.Match(LuaLineParser.StripLineComment(lineText));
 
@@ -90,7 +95,7 @@ public sealed partial class TombEngineLevelScriptService
 			});
 	}
 
-	private static bool ScanForMatch(ITextSnapshot document, Func<string, bool> lineMatcher)
+	private static bool ScanForMatch(ITextSnapshot document, Func<ITextLine, string, bool> lineMatcher)
 	{
 		LuaLineParserState parserState = default;
 
@@ -100,7 +105,7 @@ public sealed partial class TombEngineLevelScriptService
 			bool insideLongBlockAtLineStart = parserState.Kind != LuaLineParserStateKind.None;
 			LuaLineParser.IsInsideCommentOrString(lineText, parserState, out LuaLineParserState nextState);
 
-			if (!insideLongBlockAtLineStart && lineMatcher(lineText))
+			if (!insideLongBlockAtLineStart && lineMatcher(line, lineText))
 				return true;
 
 			parserState = nextState;

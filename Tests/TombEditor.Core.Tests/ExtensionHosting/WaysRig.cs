@@ -41,7 +41,7 @@ internal sealed class WaysRig : IDisposable
         Info = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(Ids), new SectorReader(Ids), new DrawnRoomReader(Ids),
             _services.GetRequiredService<ICurrent<ILevelLighting>>(), _services.GetRequiredService<IMessenger>(), Ids, new ExtensionNotices(new SilentMessages()), dispatcher);
         Enemies = new EnemyWays(Sessions, _services.GetRequiredService<ICurrent<PathfindingBoxes>>(), Info, Ids, static reason => reason, dispatcher);
-        Lara = new LaraWays(Sessions, _services.GetRequiredService<ICurrent<LevelGround>>(), Ids, static reason => reason, dispatcher);
+        Lara = new LaraWays(Sessions, _services.GetRequiredService<ICurrent<LevelGround>>(), Info, Ids, static reason => reason, dispatcher);
     }
 
     public LevelIds Ids { get; } = new();
@@ -72,6 +72,18 @@ internal sealed class WaysRig : IDisposable
     /// <summary>Runs one round of what waits for the UI thread.</summary>
     public void Pump()
         => _ = _context.RunPending(TimeSpan.FromMilliseconds(10));
+
+    /// <summary>Starts a question on another thread and runs only its first steps on the UI thread, so it cannot be done yet, however fast it is.</summary>
+    public Task<T> Begin<T>(Func<Task<T>> ask, int steps)
+    {
+        Pump();
+        Task<T> question = Task.Run(ask);
+
+        for (int i = 0; i < steps; i++)
+            Assert.IsTrue(_context.RunNext(s_patience), "The step never comes.");
+
+        return question;
+    }
 
     public T WaitFor<T>(Task<T> task)
     {

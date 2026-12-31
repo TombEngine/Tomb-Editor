@@ -73,6 +73,14 @@ public sealed class PluginService : IPluginService
 	}
 
 	/// <inheritdoc/>
+	public Task<string> FindLibraryAsync(Project project, PluginSource source, CancellationToken cancellationToken = default)
+	{
+		(_, PluginLayout layout) = Require(project);
+
+		return Task.Run(() => PluginInstaller.FindLibrary(source, layout), cancellationToken);
+	}
+
+	/// <inheritdoc/>
 	public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
 		=> InstallAsync(() => project, source, progress, cancellationToken);
 
@@ -89,6 +97,9 @@ public sealed class PluginService : IPluginService
 
 			var copying = progress is null ? null : new ImmediateProgress<double>(fraction => progress.Report(new PluginProgress(PluginStep.Copying, ProgressMath.Scale(0.1, 0.8, fraction))));
 			string dllFileName = await _installer.StageAsync(source, layout, staging, copying, cancellationToken).ConfigureAwait(false);
+
+			if (source.ExpectedLibrary is { } expected && !string.Equals(dllFileName, expected, StringComparison.OrdinalIgnoreCase))
+				throw new PluginException(PluginProblem.SourceChanged, source.Path, "The source " + source.Path + " has the library " + dllFileName + " and not " + expected + ".");
 
 			// The staging is the long part: the project is asked for again, so that a rename that ran meanwhile (the folder of the plugins moved with it) is followed.
 			Project project = currentProject();
@@ -228,6 +239,14 @@ public sealed class PluginService : IPluginService
 		}
 		catch (PluginException exception) when (exception.Problem == PluginProblem.DeployFailed)
 		{
+			result = null;
+
+			return exception.Message;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The plugins are changed already, so a folder that cannot be read again is a warning too.
+			s_logger.Error(exception, "The plugins in \"" + pluginsFolder + "\" could not be deployed.");
 			result = null;
 
 			return exception.Message;

@@ -5,7 +5,9 @@ using TombEditor.LevelProblems;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Checks;
 using AddedFinding = TombEditor.Extensions.LevelFinding;
+using ProgramFinding = TombLib.LevelData.Analysis.Checks.LevelFinding;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -30,11 +32,63 @@ public sealed class LevelCheckAccessTests
     }
 
     [TestMethod]
+    public void TheChecksAreThoseOfARun_WithTheirNamesAndWhatTheyLookFor()
+    {
+        LevelCheckEntry[] ofProgram = [.. LevelChecks.All.Select(static check => new LevelCheckEntry(check.Id, check.Name, check.Description))];
+        Assert.IsTrue(ofProgram.Length > 0);
+        using var rig = new LevelChecksRig(before: new FixedChecks(ofProgram));
+        rig.First.Add(CreateCheck("a") with { Description = "Looks for a." });
+
+        // An extension can call from any thread.
+        IReadOnlyList<LevelCheckInfo> checks = rig.WaitFor(Task.Run(() => rig.Second.ReadChecksAsync()))!;
+
+        CollectionAssert.AreEqual(rig.Problems.Checks.Select(static check => check.Id).ToArray(), checks.Select(static check => check.Id).ToArray());
+        CollectionAssert.AreEqual(LevelChecks.All.Select(static check => check.Name.ToString()).ToArray(), checks.SkipLast(1).Select(static check => check.Title).ToArray());
+        Assert.IsTrue(checks.SkipLast(1).All(static check => check.Extension is null && !string.IsNullOrWhiteSpace(check.Description)));
+        Assert.AreEqual(new LevelCheckInfo("test.first/a", "First: Title") { Description = "Looks for a.", Extension = "test.first" }, checks[^1]);
+
+        // Another extension adds one later, without words about it.
+        rig.Second.Add(CreateCheck("b"));
+        checks = rig.WaitFor(rig.First.ReadChecksAsync())!;
+        Assert.AreEqual(new LevelCheckInfo("test.second/b", "Second: Title") { Extension = "test.second" }, checks[^1]);
+
+        Assert.AreEqual(LevelCheckEnd.Done, rig.Check());
+        LevelProblem problem = rig.WaitFor(rig.First.ReadResultAsync())!.Items.First(static problem => problem.Extension == "test.second");
+        Assert.AreEqual((checks[^1].Id, checks[^1].Title), (problem.Check, problem.CheckTitle));
+    }
+
+    [TestMethod]
+    public void ReadingTheChecksCanBeCancelled_AndAnotherLevelHasTheSameOnes()
+    {
+        using var rig = new LevelChecksRig();
+        rig.First.Add(CreateCheck("a"));
+        Task<IReadOnlyList<LevelCheckInfo>?> read = Task.Run(() => rig.Second.ReadChecksAsync());
+        Task<IReadOnlyList<LevelCheckInfo>?> cancelled = Task.Run(() => rig.Second.ReadChecksAsync(new CancellationToken(canceled: true)));
+
+        rig.Open(Level.CreateSimpleLevel());
+
+        Assert.AreEqual("test.first/a", rig.WaitFor(read)!.Single().Id);
+        rig.PumpUntil(() => cancelled.IsCompleted);
+        Assert.IsTrue(cancelled.IsCanceled);
+    }
+
+    [TestMethod]
     public void EachRunToTheEndIsHeardOf_AndAStoppedOneIsNot()
     {
         using var rig = new LevelChecksRig();
         var heard = new List<LevelCheckNotice>();
-        rig.First.Add(CreateCheck("a"));
+        Task goesOn = Task.CompletedTask;
+        LevelCheck check = CreateCheck("a");
+        rig.First.Add(check with
+        {
+            FindAsync = async run =>
+            {
+                await goesOn;
+
+                return await check.FindAsync(run);
+            }
+        });
+
         rig.Second.Checked += notice =>
         {
             heard.Add(notice);
@@ -58,9 +112,13 @@ public sealed class LevelCheckAccessTests
         LevelCheckResult old = rig.WaitFor(rig.Second.ReadResultAsync())!;
         Assert.AreEqual((revision, true), (old.Revision, old.IsOutdated));
 
+        // The check waits, or it could be done before the stop.
+        var end = new TaskCompletionSource();
+        goesOn = end.Task;
         Task<LevelCheckEnd> stopped = rig.Problems.CheckAsync();
         rig.Problems.Stop();
-        rig.WaitFor(stopped);
+        Assert.AreEqual(LevelCheckEnd.Stopped, rig.WaitFor(stopped));
+        end.SetResult();
         rig.Pump();
         Assert.AreEqual(1, heard.Count);
     }
@@ -158,4 +216,13 @@ public sealed class LevelCheckAccessTests
 
     private static LevelCheck CreateCheck(string name)
         => new(name, "Title", static _ => Task.FromResult<IReadOnlyList<AddedFinding>>([new AddedFinding("code", MessageKind.Warning, "Text")]));
+
+    // They find nothing.
+    private sealed class FixedChecks(IReadOnlyList<LevelCheckEntry> checks) : ILevelCheckSource
+    {
+        public IReadOnlyList<LevelCheckEntry> Checks => checks;
+
+        public Task<IReadOnlyList<ProgramFinding>> RunAsync(LevelCheckEntry check, IProgress<string> progress, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ProgramFinding>>([]);
+    }
 }

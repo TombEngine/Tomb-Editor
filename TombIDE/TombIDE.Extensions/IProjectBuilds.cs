@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
@@ -64,6 +65,37 @@ public sealed record LevelBuildOutcome(BuildEnd End) : ProjectBuildOutcome(End)
 {
 	/// <summary>Gets the levels that Tomb Editor finished or could not build, in the order in which it came to them. When the build ended early, these are the ones that it had come to by then.</summary>
 	public IReadOnlyList<ProjectLevelBuild> Levels { get; init; } = [];
+
+	/// <summary>
+	/// Gets the folders of the levels that were to be built and are not in <see cref="Levels"/>: those that Tomb Editor had not finished when the build ended early, and those that have no <c>.prj2</c> file.
+	/// </summary>
+	/// <remarks>
+	/// When all levels were to be built and the build was cancelled before TombIDE had listed them, there are none. A <see cref="LevelBuildNotice"/> does not name the levels without a file, because they are left out before the build begins.
+	/// </remarks>
+	public IReadOnlyList<string> Skipped { get; init; } = [];
+
+	/// <summary>Gets what made the build fail as a whole, or <see langword="null"/> when it did not fail. <see cref="ProjectBuildOutcome.Reason"/> has the words for the user.</summary>
+	[Experimental(ExperimentalTypes.Projects)]
+	public LevelBuildFailure? Failure { get; init; }
+}
+
+/// <summary>
+/// What makes a build of levels fail. Later versions can add values.
+/// </summary>
+[Experimental(ExperimentalTypes.Projects)]
+public enum LevelBuildFailure
+{
+	/// <summary>Tomb Editor came to every level, and at least one could not be built. The others were.</summary>
+	LevelNotBuilt,
+
+	/// <summary>Tomb Editor is missing or could not start, so no level was built.</summary>
+	NotStarted,
+
+	/// <summary>Tomb Editor ended before it was done: it crashed, or something closed it. The levels that it had finished are built.</summary>
+	Crashed,
+
+	/// <summary>Tomb Editor stopped with an error that belongs to no level.</summary>
+	Error
 }
 
 /// <summary>

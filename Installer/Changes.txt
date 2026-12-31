@@ -105,9 +105,9 @@ Tomb Editor - new features:
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
    They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
    They can build the level, also with the fast build for a preview, follow the log of a build and learn how it ended, without a window that stays open after a failure.
-   They can add checks of their own to "Check level", whose problems are in the list with those of the program, and read what all checks found.
-   They can ask which boxes and sectors an enemy gets to, and by which way.
-   They can ask how far Lara jumps, whether she makes a jump, and by which way she gets from one sector to another.
+   They can add checks of their own to "Check level", whose problems are in the list with those of the program, and read what each check looks for and what all checks found.
+   They can ask which boxes and sectors an enemy gets to, and by which way, and read the zones of the boxes.
+   They can ask how far Lara jumps, whether she makes a jump, by which way she gets from one sector to another, and which places, doors, keys and secrets she gets to from her start.
    They can make several changes and the commands that they run one undo step, try a change before they make it, and take back their own newest change.
    They can read the history of the changes, with the rooms that each one touched.
    They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts, lines, arrows between objects, boxes and colored sectors there,
@@ -424,9 +424,13 @@ TombIDE:
    Extensions can list the open projects with their levels, open and close projects, start the game, stop a game that TombIDE started, and find its logs. They can open windows of their own,
    and panels in the script editor, where each open project has its own.
    They can rename a project, create, import, rename, move and delete levels with their script entries, and make the release archive. TombIDE asks before it deletes or replaces something.
-   They can read the state of the engine and what an update would replace, the languages of a project, the list of the start page and the installed plugins of a TRNG project.
+   They can read the state of the engine, what an update would replace and what is in its way. They can read what is missing in a project and what keeps it from being changed,
+   the languages of a project, the list of the start page and the installed plugins of a TRNG project.
+   They can install and remove plugins of a TRNG project. TombIDE asks before each, and names the extension.
    They can read and change the scripts, with one undo step for a whole change. They can leave a change unsaved, or show it first in a window where the user chooses what to change.
+   They can see whether the scripts have a level, and whether TombIDE can rename or remove it there.
    They can check and delete script files, add lines to the Problems list, build levels and the script, and have commands in the menu of the script editor.
+   They can see where the caret is and which lines of a script are on the screen, and hear whether a build failed because of a level or because Tomb Editor did not start or crashed.
    They can keep data of their own in the project file, such as the settings of a build step. It stays there when the extension is missing, and a message names the missing extension.
  * Changed the windows for projects, levels, plugins, engine updates and publishing to a new design.
  * Changed the Utilities page to a Game page, which sets the icon, launcher name, splash screen, title logo, menu image and loading screens.
@@ -441,7 +445,10 @@ TombIDE:
  * Changed TR4 scripts to be compiled by the built-in compiler instead of SCRIPT.EXE in DOSBox. DOSBox is no longer shipped.
  * Changed TRNG scripts to be compiled by the built-in compiler as well, with errors shown while you type. The old compiler of NG_Center can still be chosen.
  * Fixed wads and textures getting lost when a level is imported as a copy.
+ * Fixed zip files of TRNG plugins being able to write files outside of the folder of the plugin. Such a file is refused now.
  * Fixed levels losing their files when another level in the same folder is deleted or renamed. A level folder that is a link to another folder is no longer deleted.
+ * Fixed TRX levels keeping their old title after a rename when the title shares its line with other text.
+ * Fixed the rename of a Tomb Engine level changing the name of an item in Strings.lua when both have the same name.
 
 Version 2.0.3
 =============

@@ -55,7 +55,17 @@ public sealed class LevelGround : IDisposable
     /// <param name="cancellationToken">Stops the search.</param>
     /// <returns>What was found, or <see langword="null"/> when the level was changed or closed meanwhile.</returns>
     /// <exception cref="OperationCanceledException">The search was canceled.</exception>
-    public async Task<T?> SearchAsync<T>(IReadOnlySet<int> flipMapsOn, Func<MovementRules, CancellationToken, T> search, CancellationToken cancellationToken)
+    public Task<T?> SearchAsync<T>(IReadOnlySet<int> flipMapsOn, Func<MovementRules, CancellationToken, T> search, CancellationToken cancellationToken)
+        where T : class
+        => SearchAsync((_, stop) => search(CreateRules(flipMapsOn), stop), cancellationToken); // The rules keep what they read, so the search has its own.
+
+    /// <summary>Searches something in the level in the background, asked for on the UI thread, where the answer comes too.</summary>
+    /// <typeparam name="T">What is searched.</typeparam>
+    /// <param name="search">Searches it, and only reads the level.</param>
+    /// <param name="cancellationToken">Stops the search.</param>
+    /// <returns>What was found, or <see langword="null"/> when the level was changed or closed meanwhile.</returns>
+    /// <exception cref="OperationCanceledException">The search was canceled.</exception>
+    public async Task<T?> SearchAsync<T>(Func<Level, CancellationToken, T> search, CancellationToken cancellationToken)
         where T : class
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -65,8 +75,7 @@ public sealed class LevelGround : IDisposable
 
         try
         {
-            // The rules keep what they read, so the search has its own.
-            T found = await Task.Run(() => search(CreateRules(flipMapsOn), token), token);
+            T found = await Task.Run(() => search(_session.Level, token), token);
 
             return changes == _changes ? found : null;
         }

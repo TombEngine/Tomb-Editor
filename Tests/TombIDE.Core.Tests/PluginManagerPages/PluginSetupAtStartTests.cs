@@ -222,6 +222,9 @@ public class PluginSetupAtStartTests
 		public Task<PluginMigrationResult> InitializeAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 			=> Task.FromException<PluginMigrationResult>(failure);
 
+		public Task<string> FindLibraryAsync(Project project, PluginSource source, CancellationToken cancellationToken = default)
+			=> inner.FindLibraryAsync(project, source, cancellationToken);
+
 		public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
 			=> inner.InstallAsync(project, source, progress, cancellationToken);
 

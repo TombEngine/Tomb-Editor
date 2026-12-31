@@ -24,12 +24,25 @@ internal static class ScriptCopies
 		=> new(project, file.Path) { Language = file.LanguageId, IsOpen = file.IsOpen, HasUnsavedChanges = file.HasUnsavedChanges, IsReadOnly = file.IsReadOnly };
 
 	/// <summary>
+	/// Copies the file that the user works in.
+	/// </summary>
+	/// <param name="project">The project of the file.</param>
+	/// <param name="active">The file with what the editor shows of it.</param>
+	/// <returns>The copy.</returns>
+	public static ActiveScript Copy(ProjectId project, StudioActiveScript active)
+		=> new(Copy(project, active.File), active.Selection is { } selection ? ToTextRange(selection) : null)
+		{
+			Caret = active.Caret is { } caret ? ToTextPlace(caret) : null,
+			VisibleLines = active.VisibleLines is { } lines ? new LineRange(lines.First + 1, lines.Last + 1) : null
+		};
+
+	/// <summary>
 	/// Copies a line of the Problems list.
 	/// </summary>
 	/// <param name="problem">The line.</param>
 	/// <returns>The copy.</returns>
 	public static ScriptProblem Copy(StudioProblem problem)
-		=> new(problem.FilePath, problem.Range is { } range ? ToTextRange(range) : null, ToKind(problem.Severity), problem.Message) { Source = problem.Source };
+		=> new(problem.FilePath, problem.Range is { } range ? ToTextRange(range) : null, ToKind(problem.Severity), problem.Message) { Source = problem.Source, Code = problem.Code };
 
 	/// <summary>
 	/// Makes a line of the Problems list.
@@ -39,7 +52,7 @@ internal static class ScriptCopies
 	/// <param name="source">The name of the extension.</param>
 	/// <returns>The line.</returns>
 	public static StudioProblem ToStudioProblem(ScriptProblem problem, string? filePath, string source)
-		=> new(filePath, problem.Range is { } range ? ToStudioRange(range) : null, ToSeverity(problem.Kind), problem.Message, source);
+		=> new(filePath, problem.Range is { } range ? ToStudioRange(range) : null, ToSeverity(problem.Kind), problem.Message, source, problem.Code);
 
 	/// <summary>
 	/// Translates a part of a text for an extension.
@@ -47,7 +60,10 @@ internal static class ScriptCopies
 	/// <param name="range">The part.</param>
 	/// <returns>The part, with lines and columns from one.</returns>
 	public static TextRange ToTextRange(TextPositionRange range)
-		=> new(new TextPlace(range.Start.Line + 1, range.Start.Character + 1), new TextPlace(range.End.Line + 1, range.End.Character + 1));
+		=> new(ToTextPlace(range.Start), ToTextPlace(range.End));
+
+	private static TextPlace ToTextPlace(TextPosition position)
+		=> new(position.Line + 1, position.Character + 1);
 
 	/// <summary>
 	/// Translates a part of a text for the script editor.

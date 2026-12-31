@@ -14,4 +14,10 @@ public sealed record ProjectOutcome(OutcomeKind Kind) : Outcome(Kind)
 
 	/// <summary>Gets what the user should know although it was done, in the language of the user.</summary>
 	public IReadOnlyList<string> Warnings { get; init; } = [];
+
+	/// <summary>
+	/// Gets the file names of the programs that <see cref="IProjectGame.StopAsync"/> stopped, such as <c>TombEngine.exe</c>. When some could not be stopped, it is refused, and these are the ones that ended all
+	/// the same.
+	/// </summary>
+	public IReadOnlyList<string> StoppedPrograms { get; init; } = [];
 }

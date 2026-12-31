@@ -7,6 +7,7 @@ using System.Threading;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 
@@ -30,7 +31,7 @@ public sealed class PathfindingPreview
     private readonly Lazy<ILookup<int, PathfindingOverlap>> _overlapsTo;
 
     // The rooms and the data are those of the level, not of the copy that the data was built from; which boxes are in water comes from the copy.
-    private PathfindingPreview(TRVersion.Game gameVersion, ulong stamp, IReadOnlyList<Room?> rooms, PathfindingRules rules, PathfindingData data, bool[][] inWater)
+    private PathfindingPreview(TRVersion.Game gameVersion, ulong stamp, IReadOnlyList<Room?> rooms, PathfindingRules rules, PathfindingData data, bool[][] inWater, IReadOnlyList<PathfindingWarning> warnings)
     {
         GameVersion = gameVersion;
         Stamp = stamp;
@@ -40,6 +41,7 @@ public sealed class PathfindingPreview
         Zones = HasWaterZones(gameVersion) ? s_tombEngineZones : s_classicZones;
         _generatedRooms = new HashSet<Room>(data.Rooms, ReferenceEqualityComparer.Instance);
         _inWater = inWater;
+        Warnings = warnings;
         _overlapsTo = new Lazy<ILookup<int, PathfindingOverlap>>(() => data.Overlaps.ToLookup(static overlap => overlap.Box));
     }
 
@@ -68,6 +70,9 @@ public sealed class PathfindingPreview
     /// <summary>Gets a value that says whether the overlaps reached the overlap limit of the engine; the generator then stops adding them.</summary>
     public bool OverlapLimitReached
         => Data.Overlaps.Count >= _rules.OverlapLimit;
+
+    /// <summary>Gets what is wrong with the data, for which the level compilers have warnings of their own. Enemies do not find their ways there, or the game can crash.</summary>
+    public IReadOnlyList<PathfindingWarning> Warnings { get; }
 
     /// <summary>Builds the pathfinding data of a level. Nothing may change the level meanwhile; <see cref="PathfindingSnapshot"/> is the way to build it where something can.</summary>
     /// <param name="level">The level.</param>
@@ -182,7 +187,27 @@ public sealed class PathfindingPreview
         bool[][] inWater = [BoxesInWater(data, flipped: false, leavesOutShallow), BoxesInWater(data, flipped: true, leavesOutShallow)];
         Room?[] rooms = [.. copies.Select(copy => copy is null ? null : roomOf[copy])];
 
-        return new PathfindingPreview(version, stamp, rooms, rules, data.For(roomOf), inWater);
+        PathfindingWarning[] warnings = [.. FindWarnings(version, rules, data).Select(warning => warning with { Room = warning.Room is null ? null : roomOf[warning.Room] })];
+
+        return new PathfindingPreview(version, stamp, rooms, rules, data.For(roomOf), inWater, warnings);
+    }
+
+    private static IEnumerable<PathfindingWarning> FindWarnings(TRVersion.Game version, PathfindingRules rules, PathfindingData data)
+    {
+        foreach (PathfindingPortalLoop loop in data.PortalLoops)
+            yield return new PathfindingWarning(PathfindingWarningKind.PortalLoop, loop.Room, loop.Sector);
+
+        foreach (Room room in data.Rooms.Where(static room => room.Position.X < 0 || room.Position.Z < 0))
+            yield return new PathfindingWarning(PathfindingWarningKind.RoomOutsideMap, room);
+
+        if (data.Boxes.Count < EngineSpec.OfOrUnknown(version).LimitOf(Limit.BoxMinCount))
+            yield return new PathfindingWarning(PathfindingWarningKind.TooFewBoxes);
+
+        if (data.Boxes.Count >= rules.BoxLimit)
+            yield return new PathfindingWarning(PathfindingWarningKind.TooManyBoxes);
+
+        if (data.Overlaps.Count >= rules.OverlapLimit)
+            yield return new PathfindingWarning(PathfindingWarningKind.TooManyOverlaps);
     }
 
     private static bool HasWaterZones(TRVersion.Game version)

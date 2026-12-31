@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.SingleInstance;
+using TombIDE.Core.EnginePackages;
 using TombIDE.Core.Engines;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Projects;
@@ -8,6 +9,7 @@ using TombIDE.Core.Recents;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.ExtensionHosting;
 using TombIDE.Extensions;
+using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Tests.Infrastructure;
@@ -16,7 +18,9 @@ using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Updates;
 using TombLib.Workbench.LevelFiles;
+using EngineIds = TombIDE.Fixtures.EngineIds;
 using ProjectLevel = TombIDE.Extensions.ProjectLevel;
+using ProjectProblem = TombIDE.Extensions.ProjectProblem;
 
 namespace TombIDE.Tests.Hosting;
 
@@ -674,6 +678,175 @@ public class OpenProjectsTests
 		_ = WpfTestHost.Await(_parts.Shell.CloseSessionAsync(session));
 		Assert.IsNull(WpfTestHost.Await(projects.GetEngineStatusAsync(id)));
 		Check("NotOpen", RefusalKind.NothingOpen, projects.RenameAsync(id, new ProjectRename("Second")));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void WhatIsMissingInAProject_AndWhatKeepsItFromBeingChanged_IsTold() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
+		ProjectId id = projects.Front!.Id;
+		Project project = session.Session.Project;
+
+		ProjectDetails Read()
+			=> WpfTestHost.Await(projects.GetDetailsAsync(id))!;
+
+		Assert.IsTrue(Read() is { Problem: null, HasOldStructure: false, ChangeObstacle: null, IsLockedForOthers: true });
+
+		using (session.BeginOperation("Something else"))
+			Assert.AreEqual((RefusalKind.Busy, "TombIDE.Shell.Busy.Message"), (Read().ChangeObstacle!.Kind, Read().ChangeObstacle!.Reason.Split('(')[0]));
+
+		File.SetAttributes(session.ProjectFile, FileAttributes.ReadOnly);
+
+		try
+		{
+			ProjectObstacle obstacle = Read().ChangeObstacle!;
+
+			Assert.AreEqual(RefusalKind.NotPossible, obstacle.Kind);
+			StringAssert.Contains(obstacle.Reason, "ProjectFileReadOnly");
+		}
+		finally
+		{
+			File.SetAttributes(session.ProjectFile, FileAttributes.Normal);
+		}
+
+		// The first of several is told.
+		File.Delete(project.FindMainScript()!);
+		Assert.AreEqual(ProjectProblem.NoMainScript, Read().Problem);
+
+		Directory.Delete(project.ScriptDirectory, recursive: true);
+		Assert.AreEqual(ProjectProblem.NoScriptFolder, Read().Problem);
+		Assert.IsNull(Read().ChangeObstacle, "What is missing does not keep the list of the levels from being changed.");
+	});
+
+	[TestMethod]
+	public void EveryProblemOfTheProgramHasOneForExtensions()
+	{
+		string[] mine = Enum.GetNames<ProjectProblem>();
+
+		Assert.AreEqual(Enum.GetValues<TombIDE.Core.Projects.ProjectProblem>().Length, mine.Length);
+		CollectionAssert.AllItemsAreUnique(Enum.GetValues<TombIDE.Core.Projects.ProjectProblem>().Select(ProjectCopies.ToProblem).ToArray());
+	}
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void TheReasonAndTheObstaclesOfTheUpdatePageAreTold_AndWhereTheVersionIsFrom() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First", EngineIds.Ten));
+		ProjectId id = projects.Front!.Id;
+
+		ProjectEngineStatus Read(EngineUpdateState state, string source = BundledPackageSource.SourceName, UpdateBlockReason? reason = null)
+		{
+			_parts.EngineUpdates.Status = project => new EngineUpdateStatus(project.Engine, new Version(1, 2), new Version(1, 3), state, reason, new EnginePackage { Engine = project.Engine.Id, FilePath = "TEN.zip", SourceName = source }, ["Engine/Bin/"]);
+
+			return WpfTestHost.Await(projects.GetEngineStatusAsync(id, readsAgain: true))!;
+		}
+
+		Assert.IsTrue(Read(EngineUpdateState.Available) is { Reason: null, CanReinstall: false, Obstacles.Count: 0, LatestSource: EngineSource.Program });
+		Assert.IsTrue(Read(EngineUpdateState.UpToDate, InstalledPackageSource.SourceName) is { Reason: null, CanReinstall: true, Obstacles.Count: 0, LatestSource: EngineSource.User });
+		Assert.IsNull(Read(EngineUpdateState.UpToDate, "Remote").LatestSource);
+
+		_parts.EngineUpdates.Blockers.AddRange([new UpdateBlocker(UpdateBlockerKind.GameRunning, "TombEngine.exe"), new UpdateBlocker(UpdateBlockerKind.FileLocked, "Engine/Bin/x.dll"), new UpdateBlocker(UpdateBlockerKind.NotWritable, "Engine/y.dll"), new UpdateBlocker(UpdateBlockerKind.EngineFolderMissing, null)]);
+
+		using (session.BeginOperation("Something else"))
+		{
+			Assert.AreEqual(
+				"Busy GameRunning, Busy FileLocked, NotPossible NotWritable, NotPossible EngineFolderMissing, Busy Message",
+				string.Join(", ", Read(EngineUpdateState.Available).Obstacles.Select(static obstacle => obstacle.Kind + " " + obstacle.Reason.Split('(')[0].Split('.')[^1])));
+
+			// There is nothing that they are in the way of.
+			Assert.AreEqual(0, Read(EngineUpdateState.NewerThanPackage).Obstacles.Count);
+		}
+
+		foreach ((EngineUpdateState state, string reason) in new[]
+		{
+			(EngineUpdateState.Blocked, "Notice.Manual.VersionTooOld"),
+			(EngineUpdateState.NewerThanPackage, "Notice.Newer"),
+			(EngineUpdateState.PackageUnavailable, "Page.NoPackage"),
+			(EngineUpdateState.NotSupported, "Page.NotSupported")
+		})
+		{
+			ProjectEngineStatus status = Read(state, reason: UpdateBlockReason.VersionTooOld);
+
+			StringAssert.StartsWith(status.Reason, "TombIDE.Shell.EngineUpdate." + reason);
+			Assert.IsFalse(status.CanReinstall);
+		}
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void ASourceIsToldOnlyWithAVersion() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+
+		_ = WpfTestHost.Await(_parts.OpenAsync("First", EngineIds.Ten));
+
+		// A package without a version in it.
+		_parts.EngineUpdates.Status = project => new EngineUpdateStatus(project.Engine, new Version(1, 2), Latest: null, EngineUpdateState.PackageUnavailable, null, new EnginePackage { Engine = project.Engine.Id, FilePath = "TEN.zip", SourceName = BundledPackageSource.SourceName }, []);
+
+		ProjectEngineStatus status = WpfTestHost.Await(projects.GetEngineStatusAsync(projects.Front!.Id, readsAgain: true))!;
+
+		Assert.AreEqual((null, null), (status.Latest, status.LatestSource));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void AFreshReadingBeginsAfterTheCall_AndIsNoneWhenItFailsOrTheProjectCloses() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects(UiDispatcher.FromCurrent());
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
+		SessionEngineStatus engine = _parts.EngineStatus.For(session);
+		ProjectId id = projects.Front!.Id;
+
+		WpfTestHost.Await(engine.RefreshAsync());
+
+		int reads = _parts.EngineUpdates.StatusReads;
+
+		Assert.IsNotNull(WpfTestHost.Await(projects.GetEngineStatusAsync(id)));
+		Assert.AreEqual(reads, _parts.EngineUpdates.StatusReads, "It was read a moment ago.");
+
+		// A read runs that began before the calls. Both calls share the next one.
+		var ready = new TaskCompletionSource();
+
+		_parts.EngineUpdates.StatusReady = ready.Task;
+
+		Task running = engine.RefreshAsync();
+		Task<ProjectEngineStatus?>[] fresh = [Task.Run(() => projects.GetEngineStatusAsync(id, readsAgain: true)), Task.Run(() => projects.GetEngineStatusAsync(id, readsAgain: true))];
+
+		WpfTestHost.Flush();
+		ready.SetResult();
+		WpfTestHost.Await(running);
+		Assert.IsTrue(WpfTestHost.Await(Task.WhenAll(fresh)).All(static status => status is not null));
+		Assert.IsTrue(_parts.EngineUpdates.StatusReads - reads is 2 or 3, "The one that ran, and what began after the calls.");
+
+		// The former answer does not take the place of one that cannot be read.
+		_parts.EngineUpdates.Status = static _ => throw new IOException("The file is gone.");
+		Assert.IsNull(WpfTestHost.Await(projects.GetEngineStatusAsync(id, readsAgain: true)));
+		Assert.IsNotNull(WpfTestHost.Await(projects.GetEngineStatusAsync(id)));
+
+		_parts.EngineUpdates.Status = null;
+		_parts.EngineUpdates.StatusReady = new TaskCompletionSource().Task;
+
+		using var cancellation = new CancellationTokenSource();
+		Task<ProjectEngineStatus?> canceled = projects.GetEngineStatusAsync(id, readsAgain: true, cancellation.Token);
+
+		cancellation.Cancel();
+		WpfTestHost.WaitUntil(() => canceled.IsCompleted, "the cancel");
+		Assert.IsTrue(canceled.IsCanceled);
+		_parts.EngineUpdates.StatusReady = Task.CompletedTask;
+
+		var closing = new TaskCompletionSource();
+		ProjectSessionViewModel second = WpfTestHost.Await(_parts.OpenAsync("Second"));
+
+		_parts.EngineUpdates.StatusReady = closing.Task;
+
+		Task<ProjectEngineStatus?> left = projects.GetEngineStatusAsync(projects.Front!.Id, readsAgain: true);
+
+		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseSessionAsync(second)));
+		closing.SetResult();
+		Assert.IsNull(WpfTestHost.Await(left));
 	});
 
 	private sealed class BreakingRenamer : IProjectRenamer

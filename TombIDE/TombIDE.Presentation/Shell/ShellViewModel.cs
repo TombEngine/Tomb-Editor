@@ -494,14 +494,17 @@ public sealed class ShellViewModel : ObservableObject
 	/// was in front before it comes to the front, or the start page when there is none.
 	/// </summary>
 	/// <param name="session">The session.</param>
+	/// <param name="whenAgreed">Runs when nothing is asked any more, before the studio is stopped, which can take a while.</param>
 	/// <returns><see langword="true"/> when the session is closed; <see langword="false"/> when the user canceled.</returns>
-	public async Task<bool> CloseSessionAsync(ProjectSessionViewModel session)
+	public async Task<bool> CloseSessionAsync(ProjectSessionViewModel session, Action? whenAgreed = null)
 	{
 		if (!_sessions.Contains(session))
 			return true;
 
 		if (!await AskToCloseAsync(session))
 			return false;
+
+		whenAgreed?.Invoke();
 
 		await StopAndRemoveAsync(session);
 

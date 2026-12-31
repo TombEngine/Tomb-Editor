@@ -275,6 +275,54 @@ public class StudioScriptsTests
 	});
 
 	[TestMethod]
+	public void TheCaretAndTheLinesOnTheScreenAreKnown() => WpfTestHost.RunAsync(async () =>
+	{
+		string text = Script + string.Concat(Enumerable.Range(0, 400).Select(static line => $"; line {line}\r\n"));
+
+		await using StudioHarness studio = await StartAsync(TRVersion.Game.TRNG, "Script.txt", ("Script.txt", text), ("English.txt", "[Strings]\r\nCaves\r\n"));
+
+		var scripts = studio.Services.GetRequiredService<StudioScripts>();
+		ScriptEditorView view = await OpenAsync(studio, "Script.txt");
+
+		// The user can select from the end to the start.
+		view.Editor.Select(2, 5);
+		view.Editor.TextArea.Caret.Offset = 2;
+
+		StudioActiveScript active = scripts.GetActive()!;
+
+		Assert.AreEqual((new TextPosition(0, 2), new TextPosition(0, 2), new TextPosition(0, 7)), (active.Caret, active.Selection!.Value.Start, active.Selection.Value.End));
+		view.Editor.TextArea.Caret.Offset = 7;
+		Assert.AreEqual(new TextPosition(0, 7), scripts.GetActive()!.Caret);
+
+		(int first, int last) = await ShowAsync(0);
+
+		Assert.AreEqual(0, first);
+		Assert.IsTrue(last is > 1 and < 300, $"The last line is {last}.");
+
+		(int laterFirst, int laterLast) = await ShowAsync(299);
+
+		Assert.IsTrue(laterFirst > last && laterFirst <= 299 && laterLast >= 299 && laterLast - laterFirst < last + 3, $"{laterFirst} to {laterLast}");
+		Assert.AreEqual(new TextPosition(0, 7), scripts.GetActive()!.Caret, "To scroll moves no caret.");
+
+		(_, int end) = await ShowAsync(5000);
+
+		Assert.AreEqual(view.Editor.Document.LineCount - 1, end);
+
+		// A tab behind another one is not the active one.
+		_ = await OpenAsync(studio, "English.txt");
+		view.UpdateLayout();
+		Assert.AreEqual("English.txt", Path.GetFileName(scripts.GetActive()!.File.Path));
+
+		async Task<(int First, int Last)> ShowAsync(int line)
+		{
+			Assert.IsTrue(await scripts.ShowLineAsync("Script.txt", line));
+			view.UpdateLayout();
+
+			return scripts.GetActive()!.VisibleLines ?? throw new AssertFailedException("The editor is not on the screen.");
+		}
+	});
+
+	[TestMethod]
 	public void AFileThatAnotherProgramWritesIsTold_WhetherItIsOpenOrNot() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartClassicAsync();

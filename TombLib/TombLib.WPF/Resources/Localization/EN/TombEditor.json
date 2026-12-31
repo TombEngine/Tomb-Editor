@@ -1876,6 +1876,7 @@
         "NoObject": "The object is not in the level, or it is no moveable.",
         "NoPlace": "The room is not in the level, or the sector is outside the room.",
         "InWall": "The start or the goal is in a wall.",
+        "NoStart": "Lara is not in the level, or she starts in a wall.",
         "Changed": "The level was changed during the search.",
         "StartOutside": "No enemy can be at the start.",
         "UnknownEnemy": "It is not known how this object finds its way.",

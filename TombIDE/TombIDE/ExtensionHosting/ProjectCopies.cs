@@ -2,14 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombIDE.Core.EnginePackages;
 using TombIDE.Core.Engines;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
 using TombIDE.Extensions;
+using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Shell;
+using TombLib.Extensions;
+using CoreProjectProblem = TombIDE.Core.Projects.ProjectProblem;
 using ProjectLevel = TombIDE.Extensions.ProjectLevel;
+using ProjectProblem = TombIDE.Extensions.ProjectProblem;
 using RecentProject = TombIDE.Extensions.RecentProject;
 
 namespace TombIDE.ExtensionHosting;
@@ -75,7 +80,7 @@ internal static class ProjectCopies
 	};
 
 	/// <summary>
-	/// Copies the languages of a project, and looks for the files that it starts with.
+	/// Copies the languages of a project, and looks for the files that it starts with and for what is missing.
 	/// </summary>
 	/// <param name="project">The project.</param>
 	/// <returns>The copy.</returns>
@@ -84,15 +89,27 @@ internal static class ProjectCopies
 		DefaultLanguage = project.Document.DefaultLanguage,
 		Languages = [.. project.Document.Languages],
 		Launcher = Find(project.FindLauncher),
-		MainScript = Find(project.FindMainScript)
+		MainScript = Find(project.FindMainScript),
+		Problem = project.FindProblem() is { } problem ? ToProblem(problem) : null,
+		HasOldStructure = project.Structure.IsLegacy
 	};
+
+	/// <summary>
+	/// Copies what keeps a project from being changed.
+	/// </summary>
+	/// <param name="refusal">The reason, or <see langword="null"/>.</param>
+	/// <returns>The copy.</returns>
+	public static ProjectObstacle? Copy(ProjectRefusal? refusal)
+		=> refusal is null ? null : new ProjectObstacle(refusal.Kind, refusal.Reason);
 
 	/// <summary>
 	/// Copies the state of an engine.
 	/// </summary>
 	/// <param name="status">The state.</param>
+	/// <param name="engine">What the update page says about it.</param>
+	/// <param name="work">What the project is in the middle of, or <see langword="null"/>.</param>
 	/// <returns>The copy.</returns>
-	public static ProjectEngineStatus Copy(EngineUpdateStatus status)
+	public static ProjectEngineStatus Copy(EngineUpdateStatus status, SessionEngineStatus engine, string? work)
 		=> new(status.State switch
 		{
 			EngineUpdateState.UpToDate => EngineUpdate.UpToDate,
@@ -106,8 +123,40 @@ internal static class ProjectCopies
 			EngineName = status.Engine.DisplayName,
 			Installed = status.Installed == InstalledVersionReader.Unknown ? null : status.Installed.ToString(),
 			Latest = status.Latest?.ToString(),
-			ReplacedPaths = status.CanApply ? [.. status.ReplacedPaths] : []
+			ReplacedPaths = status.CanApply ? [.. status.ReplacedPaths] : [],
+			Reason = engine.NotUpdatableReason,
+			CanReinstall = status.State == EngineUpdateState.UpToDate,
+			Obstacles = status.CanApply ? [.. engine.Blockers.Select(blocker => new ProjectObstacle(ToRefusal(blocker.Kind), engine.DescribeBlocker(blocker))), .. WorkObstacles(work)] : [],
+			LatestSource = (status.Latest, status.Package?.SourceName) switch
+			{
+				(not null, BundledPackageSource.SourceName) => EngineSource.Program,
+				(not null, InstalledPackageSource.SourceName) => EngineSource.User,
+				_ => null
+			}
 		};
+
+	private static IEnumerable<ProjectObstacle> WorkObstacles(string? work)
+		=> work is null ? [] : [new ProjectObstacle(RefusalKind.Busy, work)];
+
+	private static RefusalKind ToRefusal(UpdateBlockerKind kind)
+		=> kind is UpdateBlockerKind.GameRunning or UpdateBlockerKind.FileLocked ? RefusalKind.Busy : RefusalKind.NotPossible;
+
+	/// <summary>
+	/// Translates what a project needs and does not have.
+	/// </summary>
+	/// <param name="problem">The problem of the program.</param>
+	/// <returns>The problem for an extension.</returns>
+	public static ProjectProblem ToProblem(CoreProjectProblem problem) => problem switch
+	{
+		CoreProjectProblem.ProjectFolderMissing => ProjectProblem.NoProjectFolder,
+		CoreProjectProblem.ProjectFolderNamedEngine => ProjectProblem.FolderNamedEngine,
+		CoreProjectProblem.ScriptFolderMissing => ProjectProblem.NoScriptFolder,
+		CoreProjectProblem.LevelsFolderMissing => ProjectProblem.NoLevelsFolder,
+		CoreProjectProblem.EngineExecutableMissing => ProjectProblem.NoEngine,
+		CoreProjectProblem.MainScriptMissing => ProjectProblem.NoMainScript,
+		CoreProjectProblem.LanguageFileMissing => ProjectProblem.NoLanguageFile,
+		_ => throw new ArgumentOutOfRangeException(nameof(problem))
+	};
 
 	/// <summary>
 	/// Copies a project of the start page.

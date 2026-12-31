@@ -44,6 +44,7 @@ public sealed class PathfindingGenerator
     // A probe that goes through more portals than there are rooms came back to a room and would never end, because the sector that it looks for stays the same.
     private readonly int _roomCount;
     private bool _reportedLoop;
+    private readonly HashSet<PathfindingPortalLoop> _portalLoops = [];
 
     private readonly CancellationToken _cancellationToken;
 
@@ -96,7 +97,7 @@ public sealed class PathfindingGenerator
         if (generator.BuildBoxes(rooms, sectorBoxes))
             generator.BuildOverlaps();
 
-        return new PathfindingData(generator._boxes, generator._overlaps, generator.BuildZones(), sectorBoxes);
+        return new PathfindingData(generator._boxes, generator._overlaps, generator.BuildZones(), sectorBoxes) { PortalLoops = [.. generator._portalLoops] };
     }
 
     // Goes through the sectors of the rooms that exist while the flip maps are off, then through the flip rooms, and gives each sector the box that
@@ -375,6 +376,7 @@ public sealed class PathfindingGenerator
                 if (adjoiningRoom == lastRoom)
                 {
                     _reporter.ReportWarn("Recursive portal setup found in room " + room + " at sector (" + localX + "," + localZ + "). Remove invalid portal.");
+                    _portalLoops.Add(new PathfindingPortalLoop(room, new VectorInt2(localX, localZ)));
                     return false;
                 }
 
@@ -425,7 +427,10 @@ public sealed class PathfindingGenerator
     private bool EndLoop(Room room)
     {
         if (!_reportedLoop)
+        {
             _reporter.ReportWarn("Portals that lead back to room " + room + " found while building the pathfinding data. Remove the invalid portals.");
+            _portalLoops.Add(new PathfindingPortalLoop(room, null));
+        }
 
         _reportedLoop = true;
         return false;

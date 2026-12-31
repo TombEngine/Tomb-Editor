@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
@@ -33,6 +34,19 @@ public interface ILevelChecks
     /// <param name="check">The check.</param>
     /// <exception cref="ArgumentException">The name is no name of a check, the title is empty, or the extension has a check with this name.</exception>
     void Add(LevelCheck check);
+
+    /// <summary>Reads which checks "Check level" runs: those of the program and then those of all extensions, in the order of a run. An extension that starts later can add more.</summary>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The checks, or <see langword="null"/> when no level is open.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
+    /// <example>
+    /// A page that explains each check:
+    /// <code>
+    /// foreach (LevelCheckInfo check in await checks.ReadChecksAsync() ?? [])
+    ///     page.AppendLine($"## {check.Title}\n{check.Description}");
+    /// </code>
+    /// </example>
+    Task<IReadOnlyList<LevelCheckInfo>?> ReadChecksAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Reads what the last run found: the problems of the program and of all extensions, also those that the user ignores.</summary>
     /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>

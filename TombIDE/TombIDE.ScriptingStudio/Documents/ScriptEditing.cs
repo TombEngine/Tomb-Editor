@@ -160,7 +160,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 			FileOperationResult result = await explorer.RecycleAsync(filePath, cancellationToken).ConfigureAwait(true);
 
 			if (result.Outcome == FileOperationOutcome.Completed)
-				return new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = true };
+				return new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = true, IsRecycled = true };
 
 			logger.LogWarning("The script file {Path} was not deleted: {Outcome} {Failure}", filePath, result.Outcome, result.Message);
 			cancellationToken.ThrowIfCancellationRequested();
@@ -222,7 +222,6 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		_ = _gate.Release();
 	}
 
-	// A drive without a recycle bin is no problem here, because the question says that the file would be gone for good.
 	private StudioScriptEditReport? FindDeleteProblem(string path, out string filePath)
 	{
 		filePath = files.FindScript(path) ?? string.Empty;
@@ -230,7 +229,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		if (filePath.Length == 0)
 			return new StudioScriptEditReport(StudioScriptEditProblem.NoScript) { Path = path };
 
-		return files.CheckRecycle(filePath) is not (ScriptFileProblem.None or ScriptFileProblem.NoRecycleBin) and var problem
+		return files.CheckRecycle(filePath) is not ScriptFileProblem.None and var problem
 			? new StudioScriptEditReport(ScriptEditPlanner.ToProblem(problem)) { Path = files.Relative(filePath) }
 			: null;
 	}

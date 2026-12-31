@@ -37,7 +37,7 @@ public interface IProjectGame
 	/// <param name="project">The project.</param>
 	/// <param name="cancellationToken">Cancels the wait. A game that was told to stop still ends.</param>
 	/// <returns>
-	/// The outcome; it is <see cref="OutcomeKind.Unchanged"/> when no game runs, and refused for a game that something else started, or TombIDE itself before it was restarted.
+	/// The outcome, with the programs that ended (<see cref="ProjectOutcome.StoppedPrograms"/>); it is <see cref="OutcomeKind.Unchanged"/> when no game runs, and refused for a game that something else started, or TombIDE itself before it was restarted.
 	/// </returns>
 	Task<ProjectOutcome> StopAsync(ProjectId project, CancellationToken cancellationToken = default);
 

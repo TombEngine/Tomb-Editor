@@ -120,7 +120,7 @@ public interface IStudioScripts
 	/// Shows the user what an edit changes in the texts, line by line, and lets the user choose the parts that are to be made. It changes nothing itself.
 	/// One review is shown at a time in the whole program, and never over another window; the edit is about the texts as they are when its turn comes.
 	/// </summary>
-	/// <param name="edit">The changes, which are changes of texts only. The title describes them to the user.</param>
+	/// <param name="edit">The changes, which are changes of texts only. The description, or the title without one, tells the user what they do.</param>
 	/// <param name="proposer">Who proposes the edit, in the language of the user.</param>
 	/// <param name="offersToSave">Whether the user can choose to have the files saved with it.</param>
 	/// <param name="mayShow">Is asked at the moment in which the window would open; <see langword="false"/> ends it with <see cref="StudioScriptEditProblem.NotShown"/>.</param>
@@ -180,7 +180,14 @@ public sealed record StudioScriptText(StudioScriptFile File, string Text, long R
 /// <param name="Selection">
 /// The selection, zero-based, which is empty at the caret when nothing is selected; <see langword="null"/> when the file is shown in another way than as a text, such as a table of strings.
 /// </param>
-public sealed record StudioActiveScript(StudioScriptFile File, TextPositionRange? Selection);
+public sealed record StudioActiveScript(StudioScriptFile File, TextPositionRange? Selection)
+{
+	/// <summary>Gets the caret, zero-based, or <see langword="null"/> when the file is not shown as a text.</summary>
+	public TextPosition? Caret { get; init; }
+
+	/// <summary>Gets the first and the last line that the editor shows, zero-based, or <see langword="null"/> when it is not on the screen or shows no text.</summary>
+	public (int First, int Last)? VisibleLines { get; init; }
+}
 
 /// <summary>
 /// Tells which script file something happened to, and by whom.

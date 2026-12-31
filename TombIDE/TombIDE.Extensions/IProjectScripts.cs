@@ -32,7 +32,7 @@ public interface IProjectScripts
 	/// <summary>Raised when a file was opened in a tab, or a tab was closed.</summary>
 	event Func<ScriptEditorNotice, Task> OpenFilesChanged;
 
-	/// <summary>Raised when the user went to another file, or selected something else in it.</summary>
+	/// <summary>Raised when the user went to another file, or moved the caret or selected something else in it.</summary>
 	event Func<ScriptEditorNotice, Task> ActiveChanged;
 
 	/// <summary>
@@ -57,7 +57,7 @@ public interface IProjectScripts
 	/// Gets the script file that the user works in, or worked in last while another page of the project is in front.
 	/// </summary>
 	/// <param name="project">The project.</param>
-	/// <returns>The file with the selection, or <see langword="null"/> when no script file is open.</returns>
+	/// <returns>The file with the selection, the caret and the visible lines, or <see langword="null"/> when no script file is open.</returns>
 	ActiveScript? GetActive(ProjectId project);
 
 	/// <summary>

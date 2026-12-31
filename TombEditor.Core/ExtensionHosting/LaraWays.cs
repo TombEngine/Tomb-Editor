@@ -16,16 +16,18 @@ using LaraJump = TombEditor.Extensions.LaraJump;
 namespace TombEditor.ExtensionHosting;
 
 /// <summary>
-/// Tells extensions how Lara gets on in the open level. One jump and the moves from one place are found on the UI thread, a way in the background.
+/// Tells extensions how Lara gets on in the open level. One jump and the moves from one place are found on the UI thread, a way and the walk through the level in the background.
 /// </summary>
 /// <param name="sessions">Gives the current session.</param>
 /// <param name="ground">Knows the movement rules over the open level.</param>
-/// <param name="ids">Knows the rooms.</param>
+/// <param name="openLevel">Counts the revisions of the level.</param>
+/// <param name="ids">Knows the rooms and the objects.</param>
 /// <param name="describe">Gets the words for a reason to refuse a search, in the language of the user.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-public sealed class LaraWays(ILevelSessionHost sessions, ICurrent<LevelGround> ground, LevelIds ids, Func<string, string> describe, IUiDispatcher? dispatcher = null) : ILaraWays
+public sealed class LaraWays(ILevelSessionHost sessions, ICurrent<LevelGround> ground, IOpenLevel openLevel, LevelIds ids, Func<string, string> describe, IUiDispatcher? dispatcher = null) : ILaraWays
 {
     private readonly LaraWayValues _values = new(ids);
+    private readonly WalkthroughReader _walkthroughs = new(ids);
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<LaraJumpLimit>?> ReadJumpLimitsAsync(CancellationToken cancellationToken = default)
@@ -64,6 +66,33 @@ public sealed class LaraWays(ILevelSessionHost sessions, ICurrent<LevelGround> g
     /// <inheritdoc/>
     public async Task<LaraWayOutcome> FindWayAsync(LevelPlace from, LevelPlace to, CancellationToken cancellationToken = default)
         => await (await dispatcher.RunOnUiThreadAsync(() => SearchAsync(from, to, cancellationToken), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+
+    /// <inheritdoc/>
+    public async Task<WalkthroughOutcome> WalkThroughAsync(WalkthroughOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        WalkthroughOptions given = WalkthroughReader.Copy(options);
+
+        return await (await dispatcher.RunOnUiThreadAsync(() => WalkAsync(given, cancellationToken), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+    }
+
+    // Stays on the UI thread, but for the walk itself.
+    private async Task<WalkthroughOutcome> WalkAsync(WalkthroughOptions options, CancellationToken cancellationToken)
+    {
+        if (sessions.Current is null)
+            return Refused(RefusalKind.NothingOpen, "NoLevel");
+
+        WalkthroughAnswer? answer = await ground.Value.SearchAsync((level, stop) => _walkthroughs.Read(level, options, stop), cancellationToken);
+
+        if (answer is null)
+            return Refused(RefusalKind.Changed, "Changed");
+
+        return answer.Walkthrough is { } walkthrough
+            ? new WalkthroughOutcome(OutcomeKind.Done) { Walkthrough = walkthrough with { Revision = openLevel.Revision } }
+            : Refused(RefusalKind.NotPossible, answer.Problem!);
+
+        WalkthroughOutcome Refused(RefusalKind refusal, string reason)
+            => new(OutcomeKind.Refused) { Refusal = refusal, Reason = describe(reason) };
+    }
 
     // Stays on the UI thread, but for the search itself.
     private async Task<LaraWayOutcome> SearchAsync(LevelPlace from, LevelPlace to, CancellationToken cancellationToken)

@@ -32,6 +32,7 @@ public class ScriptReviewTests
 
 	private Ide _ide = null!;
 	private int _mostOpen;
+	private bool _opensLate;
 
 	/// <summary>What the user does with the window as soon as it is there.</summary>
 	private Action<ChangeReviewModel> _answer = static model => model.ApplyCommand.Execute(null);
@@ -75,6 +76,7 @@ public class ScriptReviewTests
 
 		CollectionAssert.AreEqual(new[] { $"{front} over {front}, 0 made", $"{other} over {other}, 1 made" }, seen);
 		Assert.AreEqual(1, _mostOpen);
+		Assert.IsFalse(_opensLate, "The window is there as soon as it is asked for, so another question sees it.");
 
 		string ReadBoth()
 			=> new[] { first, second }.Count(session => ReadText(session).Contains("; 1", StringComparison.Ordinal)) + " made";
@@ -266,7 +268,11 @@ public class ScriptReviewTests
 				test._answer(model);
 			});
 
-			return window.ShowAsync(model, cancellationToken);
+			Task<bool> answer = window.ShowAsync(model, cancellationToken);
+
+			test._opensLate |= !answer.IsCompleted;
+
+			return answer;
 		}
 	}
 }

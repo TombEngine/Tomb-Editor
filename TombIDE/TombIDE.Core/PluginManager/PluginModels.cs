@@ -52,6 +52,11 @@ public enum PluginDescriptionFormat
 public sealed record PluginSource(string Path, PluginSourceKind Kind)
 {
 	/// <summary>
+	/// The file name of the library that the user agreed to, or <see langword="null"/> when nobody was asked. The source can change after it was looked at, and an install refuses another library.
+	/// </summary>
+	public string? ExpectedLibrary { get; init; }
+
+	/// <summary>
 	/// Works out the source of something that was dropped on the plugin list: a folder, or a zip file.
 	/// </summary>
 	/// <param name="path">The path that was dropped.</param>

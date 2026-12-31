@@ -35,8 +35,8 @@ public interface IScriptingStudioRequests
 	/// </summary>
 	/// <param name="level">The level to register.</param>
 	/// <param name="cancellationToken">A token that cancels the request.</param>
-	/// <returns>A task that completes when the scripts are changed.</returns>
-	Task RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default);
+	/// <returns><see langword="true"/> when the scripts were changed; <see langword="false"/> when they have no place for the level, or the engine has no script integration.</returns>
+	Task<bool> RegisterLevelAsync(LevelRegistration level, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Renames a level in the scripts, in its script entry and its language string.
@@ -44,8 +44,16 @@ public interface IScriptingStudioRequests
 	/// <param name="oldName">The current name of the level.</param>
 	/// <param name="newName">The new name of the level.</param>
 	/// <param name="cancellationToken">A token that cancels the request.</param>
-	/// <returns>A task that completes when the scripts are changed.</returns>
-	Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default);
+	/// <returns><see langword="true"/> when the scripts were changed; <see langword="false"/> when the name was found in no place that can be changed.</returns>
+	Task<bool> RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Works out whether a level could be renamed in the scripts and removed from them, without changing anything.
+	/// </summary>
+	/// <param name="levelName">The name of the level.</param>
+	/// <param name="cancellationToken">A token that cancels the request.</param>
+	/// <returns>Whether <see cref="RenameLevelAsync"/> and <see cref="RemoveLevelAsync"/> would change the scripts.</returns>
+	Task<(bool CanRename, bool CanRemove)> CheckLevelChangesAsync(string levelName, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Removes a level from the scripts: its script entry and its language string. What cannot be told apart from other code stays, so ask <see cref="GetLevelStatusAsync"/> afterwards.

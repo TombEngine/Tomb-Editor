@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Documents;
@@ -120,6 +121,9 @@ public sealed class LevelCheckAccess : IDisposable
     private LevelCheckResult? Read()
         => _sessions.Current is null ? null : _reader.Read(_problems.Value, _revision);
 
+    private IReadOnlyList<LevelCheckInfo>? ReadChecks()
+        => _sessions.Current is null ? null : _reader.ReadChecks(_problems.Value);
+
     // It is the command of the user, so the panel shows how far it is, and it is refused when that one would be.
     private async Task<LevelCheckOutcome> RunAsync(CancellationToken cancellationToken)
     {
@@ -195,6 +199,9 @@ public sealed class LevelCheckAccess : IDisposable
 
         public void Add(LevelCheck check)
             => access._checks.Add(extension, check);
+
+        public Task<IReadOnlyList<LevelCheckInfo>?> ReadChecksAsync(CancellationToken cancellationToken = default)
+            => access._dispatcher.RunOnUiThreadAsync(access.ReadChecks, cancellationToken);
 
         public Task<LevelCheckResult?> ReadResultAsync(CancellationToken cancellationToken = default)
             => access._dispatcher.RunOnUiThreadAsync(access.Read, cancellationToken);

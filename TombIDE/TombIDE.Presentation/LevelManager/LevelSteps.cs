@@ -47,7 +47,7 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 
 		await ShowAsync(session, result.Project, result.Level).ConfigureAwait(true);
 
-		return (result, await RegisterAsync(session, result.Level, result.Registration).ConfigureAwait(true));
+		return (result, await LevelScriptSteps.RegisterAsync(session, result.Registration).ConfigureAwait(true));
 	}
 
 	/// <summary>
@@ -66,7 +66,7 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 
 		await ShowAsync(session, result.Project, result.Level).ConfigureAwait(true);
 
-		return (result, await RegisterAsync(session, result.Level, result.Registration).ConfigureAwait(true));
+		return (result, await LevelScriptSteps.RegisterAsync(session, result.Registration).ConfigureAwait(true));
 	}
 
 	/// <summary>
@@ -184,21 +184,5 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 			// The change is made: a folder that cannot be read a moment later must not read as a change that failed.
 			s_logger.Warn(exception, "The list of the levels of {0} could not be read again after a change.", session.Name);
 		}
-	}
-
-	private static async Task<ScriptStepResult> RegisterAsync(ProjectSessionViewModel session, ProjectLevel level, ScriptRegistration? registration)
-	{
-		if (registration is null)
-			return ScriptStepResult.NotNeeded;
-
-		if (session.Studio is null)
-			return new ScriptStepResult(ScriptStepKind.NoStudio);
-
-		ScriptStepResult scripts = await ScriptStepResult.OfAsync(() => session.ScriptRequests.RegisterLevelAsync(registration, CancellationToken.None)).ConfigureAwait(true);
-
-		if (scripts.Failure is { } failure)
-			s_logger.Warn(failure, "The scripts of {0} did not take the level {1}.", session.Name, level.Name);
-
-		return scripts;
 	}
 }

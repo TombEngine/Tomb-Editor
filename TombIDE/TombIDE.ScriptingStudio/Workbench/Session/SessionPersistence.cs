@@ -322,7 +322,7 @@ internal sealed class SessionPersistence(
 			}
 
 			TextLocation caret = view.Editor.TextArea.Caret.Location;
-			int first = _pendingFirstLines.TryGetValue(view, out int pending) ? pending : FirstVisibleLine(view);
+			int first = _pendingFirstLines.TryGetValue(view, out int pending) ? pending : view.GetVisibleLines()?.First ?? 1;
 
 			tabs.Add(new TabState(key, caret.Line, caret.Column, first, tab.IsPinned, editor.EditorId));
 		}
@@ -334,13 +334,6 @@ internal sealed class SessionPersistence(
 		string? activeEditorId = active is not null && documents.Layout.ActiveTab is { } current ? DocumentSession.EditorOf(current)?.EditorId : null;
 
 		return new TabsState(TabsState.CurrentVersion, tabs, active, activeEditorId);
-	}
-
-	private static int FirstVisibleLine(ScriptEditorView view)
-	{
-		var textView = view.Editor.TextArea.TextView;
-
-		return view.IsLoaded && textView.GetDocumentLineByVisualTop(textView.VerticalOffset + (textView.DefaultLineHeight / 2.0)) is { } line ? line.LineNumber : 1;
 	}
 
 	private async Task WriteAsync(TabsState tabs, LayoutState layout)

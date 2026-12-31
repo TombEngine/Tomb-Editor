@@ -117,10 +117,14 @@ public class ProjectGameTests
 		Check("NotStartedHere", _game.StopAsync(id));
 
 		_stopper.Result = new GameStopResult(["TombEngine.exe"], []);
-		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(_game.StopAsync(id)).Kind);
 
-		_stopper.Result = new GameStopResult([], ["TombEngine.exe"]);
+		ProjectOutcome stopped = WpfTestHost.Await(_game.StopAsync(id));
+
+		Assert.AreEqual((OutcomeKind.Done, "TombEngine.exe"), (stopped.Kind, stopped.StoppedPrograms.Single()));
+
+		_stopper.Result = new GameStopResult(["PLAY.exe"], ["TombEngine.exe"]);
 		Check("StopFailed", _game.StopAsync(id));
+		Assert.AreEqual("PLAY.exe", WpfTestHost.Await(_game.StopAsync(id)).StoppedPrograms.Single(), "It ended all the same.");
 		Assert.IsTrue(_stopper.Projects.All(project => project == session.Session.Project));
 	});
 

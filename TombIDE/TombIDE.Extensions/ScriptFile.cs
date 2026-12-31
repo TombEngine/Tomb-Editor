@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace TombIDE.Extensions;
 
 /// <summary>
@@ -38,4 +40,17 @@ public sealed record ScriptText(ScriptFile File, string Text, long Revision);
 /// </summary>
 /// <param name="File">The file.</param>
 /// <param name="Selection">What is selected; <see cref="TextRange.End"/> equals <see cref="TextRange.Start"/> when there is only the caret. It is <see langword="null"/> while the file is shown as a table.</param>
-public sealed record ActiveScript(ScriptFile File, TextRange? Selection);
+public sealed record ActiveScript(ScriptFile File, TextRange? Selection)
+{
+	/// <summary>
+	/// Gets the place of the caret, which is at the start or at the end of a selection, wherever the user ended it. It is <see langword="null"/> while the file is shown as a table.
+	/// </summary>
+	public TextPlace? Caret { get; init; }
+
+	/// <summary>
+	/// Gets the lines that the editor shows, or <see langword="null"/> while it is not on the screen, such as when another page is in front, and while the file is shown as a table. Lines that are folded
+	/// away between them count too. The user scrolls without an event, so ask for them when they are needed.
+	/// </summary>
+	[Experimental(ExperimentalTypes.Projects)]
+	public LineRange? VisibleLines { get; init; }
+}

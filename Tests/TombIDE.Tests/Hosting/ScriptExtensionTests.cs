@@ -19,6 +19,7 @@ using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Studio;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
@@ -42,7 +43,7 @@ public class ScriptExtensionTests
 		using System.Linq;
 		using TombIDE.Extensions;
 
-		public sealed class Entry(IOpenProjects projects, IProjectScripts scripts, IScriptEdits edits, IScriptProblems problems, IProjectBuilds builds, IExtensionMessages messages) : IExtension
+		public sealed class Entry(IOpenProjects projects, IProjectScripts scripts, IScriptEdits edits, IScriptProblems problems, IProjectBuilds builds, IProjectPlugins plugins, IExtensionMessages messages) : IExtension
 		{
 			private readonly List<string> _heard = [];
 			private int _answers;
@@ -77,7 +78,7 @@ public class ScriptExtensionTests
 							int column = lines[line].IndexOf("TODO");
 
 							if (column >= 0)
-								points.Add(new ScriptProblem(file.FileName, new TextRange(new TextPlace(line + 1, column + 1), new TextPlace(line + 1, column + 5)), MessageKind.Information, lines[line][column..].Trim()));
+								points.Add(new ScriptProblem(file.FileName, new TextRange(new TextPlace(line + 1, column + 1), new TextPlace(line + 1, column + 5)), MessageKind.Information, lines[line][column..].Trim()) { Code = "open-point" });
 						}
 					}
 
@@ -85,7 +86,7 @@ public class ScriptExtensionTests
 					ScriptProblems list = (await problems.ReadAsync(Project))!;
 
 					return $"{files.Count} files, {string.Join(", ", files.Select(file => file.Language).Distinct())}, {points.Count} points, {isShown}: "
-						+ string.Join("; ", list.Items.Where(item => item.Source.StartsWith("Scripts")).Select(item => $"{Path.GetFileName(item.FileName)} {item.Range!.Value.Start.Line}:{item.Range!.Value.Start.Column} {item.Message} [{item.Source}]"));
+						+ string.Join("; ", list.Items.Where(item => item.Source.StartsWith("Scripts")).Select(item => $"{Path.GetFileName(item.FileName)} {item.Range!.Value.Start.Line}:{item.Range!.Value.Start.Column} {item.Message} [{item.Source}] {item.Code}"));
 				}, ScriptMenus.Editor);
 
 				Add("Clear", _ => Task.FromResult(problems.Set(Project, []).ToString()));
@@ -125,8 +126,19 @@ public class ScriptExtensionTests
 					ProjectOutcome shown = await scripts.ShowAsync(Project, file.FileName, new TextRange(new TextPlace(2, 1), new TextPlace(2, 5)));
 					ActiveScript? active = scripts.GetActive(Project);
 
-					return $"{shown.Kind} {shown.Reason}{Path.GetFileName(active?.File.FileName)} {active?.File.IsOpen} {active?.Selection}";
+					return $"{shown.Kind} {shown.Reason}{Path.GetFileName(active?.File.FileName)} {active?.File.IsOpen} {active?.Selection} caret {active?.Caret?.Line}:{active?.Caret?.Column}";
 				});
+
+				Add("Install", async _ =>
+				{
+					PluginOutcome installed = await plugins.InstallAsync(Project, Path.Combine(projects.Front!.Folder, "Download"));
+
+					string script = (await scripts.GetFilesAsync(Project))!.First(static file => file.FileName.EndsWith("Script.txt", StringComparison.OrdinalIgnoreCase)).FileName;
+
+					return $"{installed.Kind} {installed.Reason}{installed.Plugin?.ScriptName} {installed.Plugin?.IsInEngineFolder} {string.Join("; ", installed.Warnings)} | {(await scripts.ReadAsync(Project, script))!.Text}";
+				});
+
+				Add("Lines", _ => Task.FromResult(scripts.GetActive(Project)?.VisibleLines is { } lines ? $"{lines.First} to {lines.Last}" : "none"));
 
 				Add("ShowLine", async run =>
 				{
@@ -156,7 +168,7 @@ public class ScriptExtensionTests
 					foreach (ScriptFile file in (await scripts.GetFilesAsync(Project))!)
 						changes.Add(new SetText(file.FileName, (await scripts.ReadAsync(Project, file.FileName))!.Text.Replace("Tomb", "Temple")));
 
-					ScriptReviewOutcome outcome = await edits.ReviewAsync(new ScriptReview(Project, "Rename the tomb", changes) { OffersToSave = true });
+					ScriptReviewOutcome outcome = await edits.ReviewAsync(new ScriptReview(Project, "Rename the tomb", changes) { OffersToSave = true, Description = "The Tomb is a Temple now." });
 
 					return $"{outcome.Kind} {outcome.Refusal} {outcome.RefusedChange} {outcome.Reason}".Trim() + " | "
 						+ string.Join(", ", outcome.Files.OrderBy(file => file.FileName).Select(file => $"{Path.GetFileName(file.FileName)} {file.Applied} {file.LeftOut} {file.IsSaved}"));
@@ -169,7 +181,12 @@ public class ScriptExtensionTests
 					return $"{outcome.Kind} {outcome.Refusal} {outcome.RefusedChange} {outcome.Reason}";
 				});
 
-				Add("Delete", async _ => Tell(await edits.DeleteAsync(Project, "Extra.txt")));
+				Add("Delete", async _ =>
+				{
+					ScriptEditOutcome deleted = await edits.DeleteAsync(Project, "Extra.txt");
+
+					return Tell(deleted) + (deleted.IsRecycled ? " recycled" : "");
+				});
 				Add("DeleteMain", async _ => Tell(await edits.DeleteAsync(Project, "Script.txt")));
 
 				Add("Wait", async _ =>
@@ -238,7 +255,10 @@ public class ScriptExtensionTests
 	private readonly FakeBuildService _builder = new();
 	private readonly ExtensionFolder _folder = new();
 	private readonly Questions _questions = new();
+	private readonly RecordingPrompts _prompts = new();
 	private readonly Reviews _reviews = new();
+
+	private readonly DeletingBin _bin = new();
 
 	private Ide _ide = null!;
 
@@ -260,7 +280,7 @@ public class ScriptExtensionTests
 
 		_ide = new Ide(
 			_folder,
-			services => Ide.ConfigureStudio(services.AddSingleton<IBuildService>(_builder), studio => studio.AddSingleton<IRecycleBin>(new DeletingBin()).AddSingleton<IMessageBoxService>(_questions).AddSingleton<IChangeReviewPrompt>(_reviews)),
+			services => Ide.ConfigureStudio(services.AddSingleton<IBuildService>(_builder).AddSingleton<IShellPrompts>(_prompts), studio => studio.AddSingleton<IRecycleBin>(_bin).AddSingleton<IMessageBoxService>(_questions).AddSingleton<IChangeReviewPrompt>(_reviews)),
 			id);
 		_ = _ide.Start();
 		_ide.Get<ExtensionProgram>().AnnounceReady();
@@ -305,7 +325,7 @@ public class ScriptExtensionTests
 		StringAssert.StartsWith(points, $"{count} files, ");
 		StringAssert.Contains(points, $" {count} points, True: ");
 		StringAssert.Contains(points, $"{file} 2:");
-		StringAssert.Contains(points, "TODO: the Tomb [Scripts (extension)]");
+		StringAssert.Contains(points, "TODO: the Tomb [Scripts (extension)] open-point");
 		_ = Hear("problems");
 
 		Assert.AreEqual("Done", Ask("Rename"));
@@ -362,16 +382,47 @@ public class ScriptExtensionTests
 		Assert.IsTrue(File.Exists(extra));
 
 		_questions.Answer = MessageBoxOutcome.Yes;
+		_bin.HasBin = false;
+		Assert.AreEqual("Refused NotPossible  The file Extra.txt is on a drive that has no recycle bin, so it cannot be deleted from here.", Ask("Delete"));
+		Assert.IsTrue(File.Exists(extra));
+		_bin.HasBin = true;
 
 		using (session.BeginOperation("Something else"))
 			StringAssert.StartsWith(Ask("Delete"), "Refused Busy ");
 
 		Assert.AreEqual(1, _questions.Asked.Count);
 		_ = Ask("Heard");
-		Assert.AreEqual("Done", Ask("Delete"));
+		Assert.AreEqual("Done recycled", Ask("Delete"));
 		Assert.IsFalse(File.Exists(extra));
 		_ = Hear("changed Extra.txt own");
 		StringAssert.StartsWith(Ask("Delete"), "Refused NotPossible ");
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void APluginOfTheGameIsInstalledAfterTheQuestion_AndTheScriptsGetIt() => WpfTestHost.Run(() =>
+	{
+		ProjectSessionViewModel session = Open(EngineIds.Trng);
+		string source = Path.Combine(session.Session.Project.Root, "Download");
+
+		_ = Directory.CreateDirectory(source);
+		File.WriteAllText(Path.Combine(source, "plugin_lanterns.dll"), "library");
+		File.WriteAllText(Path.Combine(session.Session.Project.ScriptDirectory, "Script.txt"), "[Options]\r\n");
+
+		_prompts.ConfirmAnswer = false;
+
+		string declined = Ask("Install");
+
+		StringAssert.StartsWith(declined, "Refused The plugin plugin_lanterns was not installed.");
+		Assert.IsFalse(declined.Split('|')[1].Contains("plugin_lanterns", StringComparison.OrdinalIgnoreCase));
+		StringAssert.StartsWith(_prompts.Confirmations.Single(), "The extension \"Scripts\" wants to install the plugin plugin_lanterns into the project " + session.Name);
+
+		_prompts.ConfirmAnswer = true;
+
+		string installed = Ask("Install");
+
+		StringAssert.StartsWith(installed, "Done plugin_lanterns True  | ");
+		StringAssert.Contains(installed.Split('|')[1], "plugin_lanterns");
 	});
 
 	[TestMethod]
@@ -419,12 +470,18 @@ public class ScriptExtensionTests
 
 			StringAssert.StartsWith(shown, "Done ");
 			StringAssert.Contains(shown, ".txt True TextRange { Start = TextPlace { Line = 2, Column = 1 }, End = TextPlace { Line = 2, Column = 5 } }");
+			StringAssert.EndsWith(shown, " caret 2:1", "The caret goes to the start of the place.");
+			WpfTestHost.WaitUntil(() => Ask("Lines") is "1 to 3" or "2 to 3", "the lines of the short file on the screen");
 			_ = Hear("active");
 			Assert.AreEqual("Done TextRange { Start = TextPlace { Line = 1, Column = 1 }, End = TextPlace { Line = 1, Column = 1 } } NotPossible", Ask("ShowLine"));
 
 			ProjectSessionViewModel front = _ide.Get<ShellViewModel>().ActiveSession!;
 
 			Assert.AreSame(front.GetPage(ShellPageIds.Script), front.CurrentPage);
+
+			_ = front.NavigateTo(ShellPageIds.Levels);
+			WpfTestHost.WaitUntil(() => Ask("Lines") == "none", "the editor behind another page");
+			_ = front.NavigateTo(ShellPageIds.Script);
 
 			ContextMenu? menu = null;
 
@@ -471,9 +528,9 @@ public class ScriptExtensionTests
 			=> File.ReadAllText(Path.Combine(folder, file));
 
 		_reviews.Answer = static _ => false;
-		Assert.AreEqual("Refused Declined  The proposed changes were rejected. |", Ask("Review"));
+		Assert.AreEqual("Refused Declined  The proposed changes were rejected. | English.txt 0 1 True, Script.txt 0 1 True", Ask("Review"));
 		Assert.AreEqual("Review the change of Scripts (extension)", _reviews.Shown.Single().Texts.Caption);
-		Assert.AreEqual("Rename the tomb", _reviews.Shown[0].Description);
+		Assert.AreEqual("The Tomb is a Temple now.", _reviews.Shown[0].Description);
 
 		_reviews.Answer = static model =>
 		{
@@ -545,6 +602,35 @@ public class ScriptExtensionTests
 		StringAssert.Contains(Ask("Script"), session.Name);
 	});
 
+	[TestMethod]
+	[Timeout(180000)]
+	[DataRow(MessageBoxOutcome.No)]
+	[DataRow(MessageBoxOutcome.Yes)]
+	public void ADeleteThatIsAskedAbout_KeepsAnotherQuestionAwayUntilTheAnswer(MessageBoxOutcome answer) => WpfTestHost.Run(() =>
+	{
+		ProjectSessionViewModel session = Open(EngineIds.Trle);
+		var project = new ProjectId(session.Session.Id);
+		string extra = Path.Combine(session.Session.Project.ScriptDirectory, "Extra.txt");
+		ScriptEdits edits = ActivatorUtilities.CreateInstance<ScriptEdits>(_ide.Provider, new ExtensionManifest("P.Tidy", "Tidy", "1.0", "P", "", "P.dll"));
+		ScriptEditOutcome? other = null;
+
+		File.WriteAllText(extra, "; extra");
+		_questions.Answer = answer;
+		_questions.BeforeBox = async () =>
+		{
+			_questions.BeforeBox = static () => Task.CompletedTask;
+			other = await edits.DeleteAsync(project, "Extra.txt");
+		};
+
+		ScriptEditOutcome outcome = WpfTestHost.Await(edits.DeleteAsync(project, "Extra.txt"));
+
+		Assert.AreEqual(answer == MessageBoxOutcome.Yes ? OutcomeKind.Done : OutcomeKind.Refused, outcome.Kind, outcome.Reason);
+		Assert.AreEqual(RefusalKind.Busy, other!.Refusal);
+		Assert.AreEqual(1, _questions.Asked.Count);
+		Assert.IsNull(_ide.Get<ProjectOpening>().GetWindowReason());
+		Assert.AreEqual(answer == MessageBoxOutcome.No, File.Exists(extra));
+	});
+
 	// Answers every question of the studio in the same way.
 	private sealed class Questions : IMessageBoxService
 	{
@@ -552,11 +638,15 @@ public class ScriptExtensionTests
 
 		public MessageBoxOutcome Answer { get; set; } = MessageBoxOutcome.No;
 
-		public Task<MessageBoxOutcome> ShowAsync(string message, string? caption = null, MessageBoxButtons buttons = MessageBoxButtons.OK, MessageBoxIcon icon = MessageBoxIcon.None, MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.None, CancellationToken cancellationToken = default)
+		/// <summary>What happens after the question was asked and before its box is there.</summary>
+		public Func<Task> BeforeBox { get; set; } = static () => Task.CompletedTask;
+
+		public async Task<MessageBoxOutcome> ShowAsync(string message, string? caption = null, MessageBoxButtons buttons = MessageBoxButtons.OK, MessageBoxIcon icon = MessageBoxIcon.None, MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.None, CancellationToken cancellationToken = default)
 		{
 			Asked.Add(message);
+			await BeforeBox();
 
-			return Task.FromResult(Answer);
+			return Answer;
 		}
 
 		public Task<TOutcome> ShowAsync<TOutcome>(string message, string? caption, MessageBoxIcon icon, IReadOnlyList<MessageBoxButton<TOutcome>> buttons, CancellationToken cancellationToken = default)
@@ -586,8 +676,10 @@ public class ScriptExtensionTests
 	// Wine has no recycle bin.
 	private sealed class DeletingBin : IRecycleBin
 	{
+		public bool HasBin { get; set; } = true;
+
 		public bool CanRecycle(string path)
-			=> true;
+			=> HasBin;
 
 		public void Move(string path)
 			=> File.Delete(path);

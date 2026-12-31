@@ -1,5 +1,6 @@
 using Nickelony.Toolkit.ArchiveExtraction;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.FileOperations;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
@@ -33,6 +34,23 @@ internal sealed class PluginInstaller
 		=> _extractor = extractor;
 
 	/// <summary>
+	/// Finds the library of the plugin that a source has.
+	/// </summary>
+	/// <param name="source">The zip file or the folder.</param>
+	/// <param name="layout">The files of a plugin.</param>
+	/// <returns>The file name of the library.</returns>
+	/// <exception cref="PluginException">The source is not a plugin.</exception>
+	public static string FindLibrary(PluginSource source, PluginLayout layout)
+	{
+		if (source.Kind != PluginSourceKind.Archive)
+			return FindFolderLibrary(source.Path, layout);
+
+		using ZipArchive archive = OpenArchive(source.Path);
+
+		return FindArchiveLibrary(archive, source.Path, layout).Name;
+	}
+
+	/// <summary>
 	/// Reads a source and puts the files of its plugin into a new staging folder.
 	/// </summary>
 	/// <param name="source">The zip file or the folder.</param>
@@ -63,15 +81,7 @@ internal sealed class PluginInstaller
 
 		using (archive)
 		{
-			ZipArchiveEntry[] libraries = [.. ReadEntries(archive, archivePath).Where(entry => entry.Name.Length > 0 && Matches(layout.DllPattern, entry.Name))];
-
-			if (libraries.Length == 0)
-				throw new PluginException(PluginProblem.NoLibrary, archivePath, "The archive " + Path.GetFileName(archivePath) + " has no plugin library.");
-
-			if (libraries.Length > 1)
-				throw new PluginException(PluginProblem.SeveralLibraries, archivePath, "The archive " + Path.GetFileName(archivePath) + " has more than one plugin library.");
-
-			ZipArchiveEntry library = libraries[0];
+			ZipArchiveEntry library = FindArchiveLibrary(archive, archivePath, layout);
 
 			// The library may be in a folder of the archive; the plugin is that folder, and what is outside of it is not part of the plugin.
 			string subPath = library.FullName[..^library.Name.Length];
@@ -102,6 +112,40 @@ internal sealed class PluginInstaller
 
 	private static string StageFolder(string folderPath, PluginLayout layout, string stagingFolder, IProgress<double>? progress, CancellationToken cancellationToken)
 	{
+		string library = FindFolderLibrary(folderPath, layout);
+		int total = Math.Max(FolderReader.GetOwnFiles(folderPath, "*", includeSubfolders: true).Length, 1);
+		int done = 0;
+
+		// A source folder that holds the staging folder (the temporary folder itself was picked) would copy the staging into itself; that part of the source is not part of the plugin.
+		CopyTree(folderPath, stagingFolder, overwrite: false, _ => progress?.Report(Math.Min((double)++done / total, 1.0)), skipFolder: stagingFolder, cancellationToken);
+
+		return library;
+	}
+
+	private static ZipArchiveEntry FindArchiveLibrary(ZipArchive archive, string archivePath, PluginLayout layout)
+	{
+		ZipArchiveEntry[] libraries = [.. ReadEntries(archive, archivePath).Where(entry => entry.Name.Length > 0 && Matches(layout.DllPattern, entry.Name))];
+
+		if (libraries.Length == 0)
+			throw new PluginException(PluginProblem.NoLibrary, archivePath, "The archive " + Path.GetFileName(archivePath) + " has no plugin library.");
+
+		if (libraries.Length > 1)
+			throw new PluginException(PluginProblem.SeveralLibraries, archivePath, "The archive " + Path.GetFileName(archivePath) + " has more than one plugin library.");
+
+		// The folder of the plugin gets this name without the ending. A name from another system can be a path for Windows, or become the name of another folder there.
+		string name = libraries[0].Name;
+
+		if (!IsFileName(name) || !IsFileName(Path.GetFileNameWithoutExtension(name)))
+			throw new PluginException(PluginProblem.UnsafeArchive, archivePath, "The library \"" + name + "\" of the archive " + Path.GetFileName(archivePath) + " has a name that Windows does not keep.");
+
+		return libraries[0];
+	}
+
+	private static bool IsFileName(string name)
+		=> FileNamePolicy.Windows.Validate(name) is not { Severity: FileOperationSeverity.Error };
+
+	private static string FindFolderLibrary(string folderPath, PluginLayout layout)
+	{
 		if (!Directory.Exists(folderPath))
 			throw new PluginException(PluginProblem.SourceUnreadable, folderPath, "The folder " + folderPath + " is not there.");
 
@@ -112,12 +156,6 @@ internal sealed class PluginInstaller
 
 		if (libraries.Length > 1)
 			throw new PluginException(PluginProblem.SeveralLibraries, folderPath, "The folder " + Path.GetFileName(folderPath) + " has more than one plugin library.");
-
-		int total = Math.Max(FolderReader.GetOwnFiles(folderPath, "*", includeSubfolders: true).Length, 1);
-		int done = 0;
-
-		// A source folder that holds the staging folder (the temporary folder itself was picked) would copy the staging into itself; that part of the source is not part of the plugin.
-		CopyTree(folderPath, stagingFolder, overwrite: false, _ => progress?.Report(Math.Min((double)++done / total, 1.0)), skipFolder: stagingFolder, cancellationToken);
 
 		return Path.GetFileName(libraries[0]);
 	}
