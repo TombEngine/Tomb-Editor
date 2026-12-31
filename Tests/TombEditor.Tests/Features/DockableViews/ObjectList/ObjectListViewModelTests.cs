@@ -6,6 +6,7 @@ using TombEditor.Features.DockableViews.ObjectList;
 using TombEditor.Navigation;
 using TombEditor.Notifications;
 using TombEditor.Objects;
+using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -234,6 +235,48 @@ public class ObjectListViewModelTests
 
         Assert.AreEqual(height + scenario.Workspace.Document.IncrementReference, scenario.Light.Position.Y);
         Assert.AreEqual(scenario.Workspace.Document.IncrementReference, ghost.Floor.XnZn);
+    }
+
+    [TestMethod]
+    public void AResizedRoomHasRowsForItsNewGhostBlocks_WhichCanBeSelected()
+    {
+        using var scenario = new RoomStructureScenario();
+        GhostBlockInstance ghost = AddGhostBlock(scenario);
+        var list = scenario.Workspace.MakePanel<ObjectListViewModel>();
+
+        list.SelectRows(Rows(list, ghost));
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<RoomCropping>().Crop(scenario.Room1, new RectangleInt2(1, 1, 8, 8), true));
+
+        ObjectInstance[] AllOfTheRoom() => [.. scenario.Room1.Objects, .. scenario.Room1.GhostBlocks];
+
+        CollectionAssert.AreEquivalent(AllOfTheRoom(), list.Objects.Select(static row => row.Instance).ToArray());
+        ObjectEntry row = list.Objects.Single(static row => row.Instance is GhostBlockInstance);
+        Assert.AreNotSame(ghost, row.Instance, "The room has a copy now.");
+        CollectionAssert.AreEqual(new[] { row.Instance }, Selected(list));
+
+        list.SelectRows([]);
+        list.SelectRows([row]);
+        Assert.AreSame(row.Instance, scenario.Workspace.Selection.Object);
+
+        scenario.Workspace.Undo.Undo();
+        CollectionAssert.AreEquivalent(AllOfTheRoom(), list.Objects.Select(static other => other.Instance).ToArray());
+    }
+
+    [TestMethod]
+    public void ASplitGhostBlockHasOneRow()
+    {
+        using var scenario = new RoomStructureScenario();
+        GhostBlockInstance ghost = AddGhostBlock(scenario);
+        var list = scenario.Workspace.MakePanel<ObjectListViewModel>();
+
+        list.SelectRows(Rows(list, ghost));
+        ObjectInstance copy = scenario.Workspace.Get<SectorObjectSplit>().Split(ghost, ghost.Area);
+
+        Assert.AreEqual(1, list.Objects.Count(static row => row.Instance is GhostBlockInstance));
+        CollectionAssert.AreEqual(new[] { copy }, Selected(list));
+
+        scenario.Workspace.Undo.Undo();
+        CollectionAssert.AreEqual(scenario.Room1.GhostBlocks.ToArray(), list.Objects.Select(static row => row.Instance).OfType<GhostBlockInstance>().ToArray());
     }
 
     [TestMethod]

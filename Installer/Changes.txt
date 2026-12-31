@@ -249,6 +249,7 @@ Tomb Editor - fixes:
  * Fixed Save replacing another level without asking after its name was typed into the level settings.
  * Fixed "Export rooms" failing when a texture crosses the border of a 256 pixel page. A warning names the face.
  * Fixed the export of rooms and of single meshes (WadTool) to glTF, Collada and X3D deleting files with the names "_proxy.obj" and "_proxy.mtl" in the folder.
+ * Fixed an error when a ghost block is selected in the object list after its room was resized.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
  * Fixed the first texture added in the level settings not being shown in the texture panel right away.
  * Fixed the statistics bar keeping old numbers when the level changed again while they were counted.

@@ -89,6 +89,27 @@ public sealed class ViewportEmitterTests
         });
 
     [TestMethod]
+    public void WhileOnlyTheAnimationsDraw_TheBoxFollowsAHeldKey()
+        => WithEmitter(static stage =>
+        {
+            stage.Move(stage.InBox);
+            Assert.AreSame(stage.Emitter, stage.Pointed);
+
+            stage.Keys.Hold(alt: true);
+            stage.GoOn();
+            Assert.IsNull(stage.Pointed);
+
+            stage.Keys.Hold();
+            stage.GoOn();
+            Assert.AreSame(stage.Emitter, stage.Pointed);
+
+            int before = stage.Panel.LevelPickCount;
+            stage.GoOn();
+            Assert.AreSame(stage.Emitter, stage.Pointed);
+            Assert.AreEqual(before, stage.Panel.LevelPickCount);
+        });
+
+    [TestMethod]
     public void OnlyWhereAClickSelects_TheBoxShows()
         => WithEmitter(static stage =>
         {
@@ -226,6 +247,10 @@ public sealed class ViewportEmitterTests
 
         public void Frame()
             => typeof(LevelPanel).GetMethod("DrawLevel", Fields)!.CreateDelegate<Action<ICommandList>>(Panel)(Device);
+
+        /// <summary>Asks for the frame of an animation, as the timer does.</summary>
+        public void GoOn()
+            => typeof(LevelPanel).GetMethod("RedrawAnimations", Fields)!.CreateDelegate<Action>(Panel)();
 
         /// <summary>Draws a frame after a change, and tells whether it asks for another one.</summary>
         public bool AsksAgain()

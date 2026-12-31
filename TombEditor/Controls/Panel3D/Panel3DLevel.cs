@@ -54,6 +54,18 @@ internal partial class Panel3D
             Invalidate();
     }
 
+    // Only the time went on, so the object under the pointer is still the same one. A held key or an action that was chosen meanwhile asks for no frame of its own.
+    private void RedrawAnimations()
+    {
+        if (_modes.Mode == EditorMode.Map2D)
+            return;
+
+        if (TakenAtPointer != _takenAtPointer)
+            Invalidate();
+        else
+            base.Invalidate();
+    }
+
     // Nobody watches the animations while another program is in front, the window is minimized, or the 2D map covers the view. Whatever brings the view back asks for a frame.
     private bool CanAnimate()
         => IsVisible && _modes.Mode != EditorMode.Map2D && Window.GetWindow(this) is not { WindowState: WindowState.Minimized } && ForegroundApplication.IsThisOne();
