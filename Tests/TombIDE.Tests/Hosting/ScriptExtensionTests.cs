@@ -19,6 +19,7 @@ using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Studio;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
@@ -601,6 +602,35 @@ public class ScriptExtensionTests
 		StringAssert.Contains(Ask("Script"), session.Name);
 	});
 
+	[TestMethod]
+	[Timeout(180000)]
+	[DataRow(MessageBoxOutcome.No)]
+	[DataRow(MessageBoxOutcome.Yes)]
+	public void ADeleteThatIsAskedAbout_KeepsAnotherQuestionAwayUntilTheAnswer(MessageBoxOutcome answer) => WpfTestHost.Run(() =>
+	{
+		ProjectSessionViewModel session = Open(EngineIds.Trle);
+		var project = new ProjectId(session.Session.Id);
+		string extra = Path.Combine(session.Session.Project.ScriptDirectory, "Extra.txt");
+		ScriptEdits edits = ActivatorUtilities.CreateInstance<ScriptEdits>(_ide.Provider, new ExtensionManifest("P.Tidy", "Tidy", "1.0", "P", "", "P.dll"));
+		ScriptEditOutcome? other = null;
+
+		File.WriteAllText(extra, "; extra");
+		_questions.Answer = answer;
+		_questions.BeforeBox = async () =>
+		{
+			_questions.BeforeBox = static () => Task.CompletedTask;
+			other = await edits.DeleteAsync(project, "Extra.txt");
+		};
+
+		ScriptEditOutcome outcome = WpfTestHost.Await(edits.DeleteAsync(project, "Extra.txt"));
+
+		Assert.AreEqual(answer == MessageBoxOutcome.Yes ? OutcomeKind.Done : OutcomeKind.Refused, outcome.Kind, outcome.Reason);
+		Assert.AreEqual(RefusalKind.Busy, other!.Refusal);
+		Assert.AreEqual(1, _questions.Asked.Count);
+		Assert.IsNull(_ide.Get<ProjectOpening>().GetWindowReason());
+		Assert.AreEqual(answer == MessageBoxOutcome.No, File.Exists(extra));
+	});
+
 	// Answers every question of the studio in the same way.
 	private sealed class Questions : IMessageBoxService
 	{
@@ -608,11 +638,15 @@ public class ScriptExtensionTests
 
 		public MessageBoxOutcome Answer { get; set; } = MessageBoxOutcome.No;
 
-		public Task<MessageBoxOutcome> ShowAsync(string message, string? caption = null, MessageBoxButtons buttons = MessageBoxButtons.OK, MessageBoxIcon icon = MessageBoxIcon.None, MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.None, CancellationToken cancellationToken = default)
+		/// <summary>What happens after the question was asked and before its box is there.</summary>
+		public Func<Task> BeforeBox { get; set; } = static () => Task.CompletedTask;
+
+		public async Task<MessageBoxOutcome> ShowAsync(string message, string? caption = null, MessageBoxButtons buttons = MessageBoxButtons.OK, MessageBoxIcon icon = MessageBoxIcon.None, MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.None, CancellationToken cancellationToken = default)
 		{
 			Asked.Add(message);
+			await BeforeBox();
 
-			return Task.FromResult(Answer);
+			return Answer;
 		}
 
 		public Task<TOutcome> ShowAsync<TOutcome>(string message, string? caption, MessageBoxIcon icon, IReadOnlyList<MessageBoxButton<TOutcome>> buttons, CancellationToken cancellationToken = default)

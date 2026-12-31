@@ -50,7 +50,8 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 			if (opening.BringToFront(session) is { } hidden)
 				return Refuse(hidden.Kind, hidden.Reason);
 
-			report = await scripts.AskToDeleteAsync(fileName, cancellationToken).ConfigureAwait(true);
+			using (opening.BeginQuestion())
+				report = await scripts.AskToDeleteAsync(fileName, cancellationToken).ConfigureAwait(true);
 
 			if (report.Problem != StudioScriptEditProblem.None)
 				return ToOutcome(report, session);
