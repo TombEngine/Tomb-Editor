@@ -269,8 +269,11 @@ public sealed record TombEditor.Extensions.DrawnRoom
 [Experimental] public sealed record TombEditor.Extensions.EnemyBox
     public EnemyBox(int Number, RoomId Room, int Floor)
     public int Floor { get; init; }
+    public int? GetZone(EnemyZone kind, bool isFlipped = false)
+    public bool HasMonkeySwing { get; init; }
     public bool IsBlockable { get; init; }
     public bool IsBlockedAtStart { get; init; }
+    public bool IsShallowWater { get; init; }
     public bool IsSlope { get; init; }
     public bool IsThere { get; init; }
     public bool IsThereWhenFlipped { get; init; }
@@ -280,6 +283,7 @@ public sealed record TombEditor.Extensions.DrawnRoom
     public int Number { get; init; }
     public IReadOnlyList<EnemyBoxPart> Parts { get; init; }
     public RoomId Room { get; init; }
+    public IReadOnlyList<EnemyBoxZone> Zones { get; init; }
 
 [Experimental] public sealed record TombEditor.Extensions.EnemyBoxLink
     public EnemyBoxLink(int Box)
@@ -292,6 +296,25 @@ public sealed record TombEditor.Extensions.DrawnRoom
     public RoomId Room { get; init; }
     public SectorArea Sectors { get; init; }
 
+[Experimental] public sealed record TombEditor.Extensions.EnemyBoxWarning
+    public EnemyBoxWarning(EnemyBoxWarningKind Kind)
+    public EnemyBoxWarningKind Kind { get; init; }
+    public FindingPlace? Place { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.EnemyBoxWarningKind : int
+    PortalLoop = 0
+    RoomOutsideMap = 1
+    TooFewBoxes = 2
+    TooManyBoxes = 3
+    TooManyLinks = 4
+
+[Experimental] public readonly struct TombEditor.Extensions.EnemyBoxZone : IEquatable<EnemyBoxZone>
+    public EnemyBoxZone()
+    public EnemyBoxZone(EnemyZone Kind, int Number, int NumberWhenFlipped)
+    public EnemyZone Kind { get; init; }
+    public int Number { get; init; }
+    public int NumberWhenFlipped { get; init; }
+
 [Experimental] public sealed class TombEditor.Extensions.EnemyBoxes
     public EnemyBoxes(long revision, IReadOnlyList<EnemyBox> items)
     public EnemyBox? Find(LevelPlace place)
@@ -299,6 +322,8 @@ public sealed record TombEditor.Extensions.DrawnRoom
     public bool IsLinkLimitReached { get; init; }
     public IReadOnlyList<EnemyBox> Items { get; }
     public long Revision { get; }
+    public IReadOnlyList<EnemyBoxWarning> Warnings { get; init; }
+    public IReadOnlyList<EnemyZone> Zones { get; init; }
 
 [Experimental] public enum TombEditor.Extensions.EnemyHabitat : int
     Land = 0
@@ -472,6 +497,7 @@ public sealed record TombEditor.Extensions.HalfSector
     Task<LaraJump?> ReadJumpAsync(LevelPlace from, LevelPlace to, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<LaraJumpLimit>?> ReadJumpLimitsAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<LaraMove>?> ReadMovesAsync(LevelPlace from, CancellationToken cancellationToken = default(CancellationToken))
+    Task<WalkthroughOutcome> WalkThroughAsync(WalkthroughOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
 
 [Experimental] public interface TombEditor.Extensions.ILevelAddedFaces
     Task<RoomAddedFaces?> ReadAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
@@ -491,6 +517,7 @@ public interface TombEditor.Extensions.ILevelBuilds
 public interface TombEditor.Extensions.ILevelChecks
     void Add(LevelCheck check)
     event Func<LevelCheckNotice, Task> Checked
+    Task<IReadOnlyList<LevelCheckInfo>?> ReadChecksAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<LevelCheckResult?> ReadResultAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<LevelCheckOutcome> RunAsync(CancellationToken cancellationToken = default(CancellationToken))
 
@@ -738,6 +765,13 @@ public sealed record TombEditor.Extensions.LevelCheck
     public string? Description { get; init; }
     public Func<LevelCheckRun, Task<IReadOnlyList<LevelFinding>>> FindAsync { get; init; }
     public string Name { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCheckInfo
+    public LevelCheckInfo(string Id, string Title)
+    public string? Description { get; init; }
+    public string? Extension { get; init; }
+    public string Id { get; init; }
     public string Title { get; init; }
 
 public sealed record TombEditor.Extensions.LevelCheckNotice
@@ -1523,6 +1557,12 @@ public enum TombEditor.Extensions.PortalSide : int
     South = 4
     West = 5
 
+[Experimental] public readonly struct TombEditor.Extensions.ReachedPlace : IEquatable<ReachedPlace>
+    public ReachedPlace()
+    public ReachedPlace(LevelPlace Place, int Step)
+    public LevelPlace Place { get; init; }
+    public int Step { get; init; }
+
 public sealed record TombEditor.Extensions.RemoveLevelFile : LevelChange
     public RemoveLevelFile(LevelFileKind Kind, string FileName)
     public string FileName { get; init; }
@@ -1840,6 +1880,121 @@ public sealed record TombEditor.Extensions.WadAnimationInfo
     public int FrameCount { get; init; }
     public string Name { get; init; }
     public int State { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.Walkthrough
+    public Walkthrough(long Revision, LevelPlace Start)
+    public IReadOnlyList<WalkthroughDoor> Doors { get; init; }
+    public IReadOnlyList<WalkthroughTrigger> Finishes { get; init; }
+    public bool IsCutShort { get; init; }
+    public IReadOnlyList<WalkthroughItem> Items { get; init; }
+    public int LastStep { get; init; }
+    public IReadOnlyList<WalkthroughLock> Locks { get; init; }
+    public bool MissesFlipMaps { get; init; }
+    public IReadOnlyList<ReachedPlace> Places { get; init; }
+    public long Revision { get; init; }
+    public IReadOnlyList<WalkthroughRoom> Rooms { get; init; }
+    public IReadOnlyList<WalkthroughTrigger> Secrets { get; init; }
+    public IReadOnlyList<WalkthroughShortage> Shortages { get; init; }
+    public LevelPlace Start { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.WalkthroughDoor
+    public WalkthroughDoor(ObjectId Id, LevelPlace Place)
+    public ObjectId Id { get; init; }
+    public bool IsAssumed { get; init; }
+    public bool IsDoubtful { get; init; }
+    public string? Needs { get; init; }
+    public IReadOnlyList<WalkthroughOpener> Openers { get; init; }
+    public bool OpensByHand { get; init; }
+    public LevelPlace Place { get; init; }
+    public WalkthroughProblem Problem { get; init; }
+    public bool StartsOpen { get; init; }
+    public int? Step { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.WalkthroughItem
+    public WalkthroughItem(ObjectId Id, LevelPlace Place, WalkthroughItemKind Kind)
+    public ObjectId Id { get; init; }
+    public bool IsDoubtful { get; init; }
+    public bool IsInWads { get; init; }
+    public WalkthroughItemKind Kind { get; init; }
+    public string? Name { get; init; }
+    public LevelPlace Place { get; init; }
+    public bool StartsHidden { get; init; }
+    public int? Step { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.WalkthroughItemKind : int
+    Pickup = 0
+    Key = 1
+    PuzzleItem = 2
+
+[Experimental] public readonly struct TombEditor.Extensions.WalkthroughLink : IEquatable<WalkthroughLink>
+    public WalkthroughLink()
+    public WalkthroughLink(LevelPlace From, LevelPlace To)
+    public LevelPlace From { get; init; }
+    public LevelPlace To { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.WalkthroughLock
+    public WalkthroughLock(ObjectId Id, LevelPlace Place)
+    public ObjectId Id { get; init; }
+    public bool IsDoubtful { get; init; }
+    public IReadOnlyList<ObjectId> Items { get; init; }
+    public LevelPlace Place { get; init; }
+    public WalkthroughProblem Problem { get; init; }
+    public int? Step { get; init; }
+    public string? Takes { get; init; }
+    public IReadOnlyList<WalkthroughOpener> Triggers { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.WalkthroughOpener
+    public WalkthroughOpener(ObjectId Trigger)
+    public ObjectId? Device { get; init; }
+    public bool IsAssumed { get; init; }
+    public int ReachedCount { get; init; }
+    public int SectorCount { get; init; }
+    public int? Step { get; init; }
+    public ObjectId Trigger { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.WalkthroughOptions
+    public WalkthroughOptions()
+    public IReadOnlyList<int> FlipMapsOn { get; init; }
+    public IReadOnlyList<WalkthroughLink> Links { get; init; }
+    public IReadOnlyList<ObjectId> OpenDoors { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.WalkthroughOutcome : Outcome
+    public WalkthroughOutcome(OutcomeKind Kind)
+    public Walkthrough? Walkthrough { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.WalkthroughProblem : int
+    None = 0
+    NoTrigger = 1
+    TriggerNotReached = 2
+    ItemNotInLevel = 3
+    ItemNotReached = 4
+    CodeBitsMissing = 5
+    NotInWads = 6
+    DeviceNotInWads = 7
+    NotJudged = 8
+
+[Experimental] public sealed record TombEditor.Extensions.WalkthroughRoom
+    public WalkthroughRoom(RoomId Id)
+    public RoomId Id { get; init; }
+    public bool IsDoubtful { get; init; }
+    public bool IsJoined { get; init; }
+    public int PlaceCount { get; init; }
+    public int ReachedCount { get; init; }
+    public int? Step { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.WalkthroughShortage
+    public WalkthroughShortage(string Item, int LockCount, int ItemCount)
+    public string Item { get; init; }
+    public int ItemCount { get; init; }
+    public int LockCount { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.WalkthroughTrigger
+    public WalkthroughTrigger(ObjectId Trigger, LevelPlace Place)
+    public bool IsDoubtful { get; init; }
+    public int? Number { get; init; }
+    public LevelPlace Place { get; init; }
+    public int? Step { get; init; }
+    public ObjectId Trigger { get; init; }
 
 public enum TombEditor.Extensions.WallPart : int
     BelowFloor = 0

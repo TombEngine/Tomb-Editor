@@ -22,6 +22,12 @@ public sealed class EnemyBoxes(long revision, IReadOnlyList<EnemyBox> items)
     /// <summary>Gets the boxes; the number of a box is its place in the list.</summary>
     public IReadOnlyList<EnemyBox> Items => items;
 
+    /// <summary>Gets the kinds of movement for which the engine of the level has zones, in the order of the level file.</summary>
+    public IReadOnlyList<EnemyZone> Zones { get; init; } = [];
+
+    /// <summary>Gets what is wrong with the boxes, or an empty list. A build of the level warns of most of it too.</summary>
+    public IReadOnlyList<EnemyBoxWarning> Warnings { get; init; } = [];
+
     /// <summary>Gets whether the level has more boxes than its engine takes. No enemy finds a way in the game then.</summary>
     public bool IsBoxLimitReached { get; init; }
 
@@ -54,6 +60,17 @@ public sealed record EnemyBox(int Number, RoomId Room, int Floor)
     /// <summary>Gets the boxes that an enemy can get to from it, when its own movement allows the step.</summary>
     public IReadOnlyList<EnemyBoxLink> Links { get; init; } = [];
 
+    /// <summary>Gets its zone for each kind of movement that the engine has (<see cref="EnemyBoxes.Zones"/>), in the same order.</summary>
+    /// <example>
+    /// Colors the sectors of a room by the zones of the climbing enemies:
+    /// <code>
+    /// marks.ShowSectors([.. boxes.Items
+    ///     .Where(box => box.GetZone(EnemyZone.Human) is not null)
+    ///     .SelectMany(box => box.Parts, (box, part) => new SectorMark(part.Room, part.Sectors, PickColor(box.GetZone(EnemyZone.Human)!.Value)))]);
+    /// </code>
+    /// </example>
+    public IReadOnlyList<EnemyBoxZone> Zones { get; init; } = [];
+
     /// <summary>Gets whether the floor is too steep to walk on.</summary>
     public bool IsSlope { get; init; }
 
@@ -69,12 +86,50 @@ public sealed record EnemyBox(int Number, RoomId Room, int Floor)
     /// <summary>Gets whether an enemy in it is in water while the flip maps are on.</summary>
     public bool IsWaterWhenFlipped { get; init; }
 
+    /// <summary>Gets whether its water is shallow enough to wade, which only TombEngine tells apart. Water can be shallow and still deep enough to swim, so <see cref="IsWater"/> can be set as well.</summary>
+    public bool IsShallowWater { get; init; }
+
+    /// <summary>Gets whether there are monkey bars over its sectors, in the engines that have them.</summary>
+    public bool HasMonkeySwing { get; init; }
+
     /// <summary>Gets whether it is there while the flip maps are off.</summary>
     public bool IsThere { get; init; }
 
     /// <summary>Gets whether it is there while the flip maps are on.</summary>
     public bool IsThereWhenFlipped { get; init; }
+
+    /// <summary>Gets its zone for one kind of movement.</summary>
+    /// <param name="kind">The kind of movement, such as <see cref="EnemyMovement.Zone"/>.</param>
+    /// <param name="isFlipped">Whether the flip maps are on.</param>
+    /// <returns>The number of the zone, or <see langword="null"/> when the engine has no such zones or the box is not there.</returns>
+    public int? GetZone(EnemyZone kind, bool isFlipped = false)
+    {
+        if (!(isFlipped ? IsThereWhenFlipped : IsThere))
+            return null;
+
+        foreach (EnemyBoxZone zone in Zones)
+        {
+            if (zone.Kind == kind)
+                return isFlipped ? zone.NumberWhenFlipped : zone.Number;
+        }
+
+        return null;
+    }
 }
+
+/// <summary>
+/// The zone of a box for one kind of movement.
+/// </summary>
+/// <remarks>
+/// An enemy never gets from a box to one with another zone, unless it is one that does not ask for the zones (<see cref="EnemyMovement.IgnoresZones"/>) or that moves in another way in water
+/// (<see cref="EnemyMovement.InWater"/>). In the same zone there can still be no way, because the steps and drops of the enemy count too: <see cref="IEnemyWays.FindWayAsync"/> tells. The number means something only beside
+/// the others of the same kind and the same state of the flip maps.
+/// </remarks>
+/// <param name="Kind">The kind of movement.</param>
+/// <param name="Number">The zone while the flip maps are off, from 1. It means nothing for a box that is not there then.</param>
+/// <param name="NumberWhenFlipped">The zone while the flip maps are on, from 1. It means nothing for a box that is not there then.</param>
+[Experimental(ExperimentalTypes.Ways)]
+public readonly record struct EnemyBoxZone(EnemyZone Kind, int Number, int NumberWhenFlipped);
 
 /// <summary>
 /// The sectors of a box in one room.

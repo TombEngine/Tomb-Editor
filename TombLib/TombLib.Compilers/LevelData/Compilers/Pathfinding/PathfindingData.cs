@@ -29,6 +29,9 @@ public sealed class PathfindingData
     /// <summary>Gets the overlaps, in the order of the boxes they belong to.</summary>
     public IReadOnlyList<PathfindingOverlap> Overlaps { get; }
 
+    /// <summary>Gets the places where the portals lead in a circle, each once.</summary>
+    public IReadOnlyList<PathfindingPortalLoop> PortalLoops { get; internal init; } = [];
+
     /// <summary>Gets the rooms that the generator went through.</summary>
     public IEnumerable<Room> Rooms => _sectorBoxes.Keys;
 
@@ -58,7 +61,10 @@ public sealed class PathfindingData
         foreach (PathfindingBox box in Boxes)
             box.Room = roomOf[box.Room];
 
-        return new PathfindingData(Boxes, Overlaps, _zones, _sectorBoxes.ToDictionary(pair => roomOf[pair.Key], static pair => pair.Value));
+        return new PathfindingData(Boxes, Overlaps, _zones, _sectorBoxes.ToDictionary(pair => roomOf[pair.Key], static pair => pair.Value))
+        {
+            PortalLoops = [.. PortalLoops.Select(loop => loop with { Room = roomOf[loop.Room] })]
+        };
     }
 
     /// <summary>Gets the size of a room in sectors on X and Z when the generator went through it.</summary>
