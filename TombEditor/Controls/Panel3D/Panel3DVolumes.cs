@@ -34,6 +34,9 @@ internal partial class Panel3D
     // Whether the view changed since the last frame, so that the next one has to look for the pointed object.
     private bool _isPointedObjectOld = true;
 
+    // What the pointer could take when the pointed object was looked for.
+    private (bool Outlines, bool HiddenModels) _takenAtPointer;
+
     // The places of outlines at the pointer, only filled while one is picked.
     private readonly List<OutlinePlace> _outlinePlaces = [];
 
@@ -56,6 +59,9 @@ internal partial class Panel3D
     private bool CanTakeHiddenModels
         => _levelRenderer is { HiddenModels.Count: > 0 } && ShowMoveables && !_viewport.FlyMode && _viewport.CameraPreview == CameraPreviewType.None &&
             _modes.Tool.ExtensionTool is null && !PaintsPastObjects && !ModifierKeys.HasFlag(Keys.Alt);
+
+    private (bool Outlines, bool HiddenModels) TakenAtPointer
+        => (CanTakeOutlines, CanTakeHiddenModels);
 
     /// <inheritdoc/>
     public override void Invalidate()
@@ -192,10 +198,12 @@ internal partial class Panel3D
     // The volume, or the emitter without its model, that a click would select now. One that is selected already has the gizmo.
     private PositionBasedObjectInstance? FindPointedObject()
     {
+        _takenAtPointer = TakenAtPointer;
+
         if (_pointer is not { } location || PressedButtons != MouseButtons.None)
             return null;
 
-        (bool takesOutlines, bool takesHiddenModels) = (CanTakeOutlines, CanTakeHiddenModels);
+        (bool takesOutlines, bool takesHiddenModels) = _takenAtPointer;
 
         if (!takesOutlines && !takesHiddenModels)
             return null;

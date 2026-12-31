@@ -264,7 +264,7 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="strokes">Runs the strokes of the tools of extensions.</param>
         /// <param name="ids">Numbers the rooms and the objects for the extensions.</param>
         /// <param name="marks">The texts that extensions show.</param>
-        /// <param name="enemyReach">Tells where the last selected enemy of the open level can get to.</param>
+        /// <param name="enemyReach">Tells where the selected enemy of the open level can get to.</param>
         /// <param name="levelView">Hands the view to the extensions.</param>
         /// <param name="createGizmo">Makes the gizmo, which reads the settings of the view.</param>
         /// <param name="droppedFiles">Opens files that were dropped on the view.</param>
@@ -334,7 +334,7 @@ namespace TombEditor.Controls.Panel3D
             _gestureWatch = viewport.WatchGestures(() => IsGestureRunning);
             _extensionAttachment = levelView.Attach(this);
 
-            _viewAnimation = new ViewAnimationTimer(CanAnimate, RedrawLevel);
+            _viewAnimation = new ViewAnimationTimer(CanAnimate, RedrawAnimations);
 
             _viewProjection = Matrix4x4.Identity;
 

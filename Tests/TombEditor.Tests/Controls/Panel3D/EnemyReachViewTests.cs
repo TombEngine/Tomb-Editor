@@ -48,9 +48,9 @@ public sealed class EnemyReachViewTests
         CollectionAssert.AreEqual(corner, GetCornerTexts(panel, room));
         Assert.IsTrue(GetObjectLabel(panel, room).Split('\n').All(static line => line.Length <= 60), "The label starts at the enemy, so long lines would leave the view.");
 
-        // The floor stays when something else is selected, the text does not.
+        // The floor and the text go away with the selection.
         workspace.Selection.SelectObject(null);
-        Assert.AreEqual(enemy, workspace.Get<IEnemyReachService>().Current.Enemy);
+        Assert.AreEqual(0, workspace.Get<IEnemyReachService>().Current.Floor.SectorCount);
         Assert.IsFalse(GetAllTexts(panel, room).Any(static text => text.Contains("marked floor")));
 
         workspace.Selection.SelectObject(enemy);
