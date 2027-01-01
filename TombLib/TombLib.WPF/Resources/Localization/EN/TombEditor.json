@@ -1588,6 +1588,8 @@
         "FogNoScript": "Fog: the script of the game was not found or cannot be read. This is the default of the engine.",
         "FogNoLevel": "Fog: the script of the game does not have this level. This is the default of the engine.",
         "FogNotPlain": "Fog: the script of the game works out the fog of this level while the game runs. This is the default of the engine.",
+        "FogNoDistance": "Fog: the script of the game sets no distance fog for this level. Fog that the level sets while it runs is not shown here.",
+        "FogOnlyInFlight": "Distance fog is only shown in lighting mode,\nin fly mode or while you preview a camera.",
         "FogNoBulbs": "Fog: the script of the game turns Volumetric FX off for this level, so there are no fog bulbs."
     },
     "ExtensionTools": {

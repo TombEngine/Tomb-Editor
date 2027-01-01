@@ -7,6 +7,8 @@ using TombEditor.Settings;
 using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.View;
@@ -26,6 +28,7 @@ namespace TombEditor.Commands.View;
 /// <param name="camera">The requests to the 3D view.</param>
 /// <param name="viewport">The state of the 3D view.</param>
 /// <param name="notifications">Shows messages to the user.</param>
+/// <param name="text">The localized strings.</param>
 internal sealed class ViewInteractiveCommands(
     ISelectionService selection,
     IModeService modes,
@@ -33,8 +36,11 @@ internal sealed class ViewInteractiveCommands(
     ISettingsAnnouncer announcer,
     ICameraRequests camera,
     IViewportService viewport,
-    INotificationService notifications)
+    INotificationService notifications,
+    ILocalizationService? text = null)
 {
+    private readonly ILocalizationService _text = text ?? new LocalizationService();
+
     /// <summary>
     /// Adds the entries of the type <see cref="CommandType.View"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
     /// </summary>
@@ -70,7 +76,7 @@ internal sealed class ViewInteractiveCommands(
         table.Add("ShowRealTintForObjects", "Show real tint for objects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowRealTintForObjects));
         table.Add("ShowRoomLightsOnObjects", "Show room lights on objects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowRoomLightsOnObjects));
         table.Add("ShowFogBulbs", "Show fog bulbs", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowFogBulbs));
-        table.Add("ShowDistanceFog", "Show distance fog", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowDistanceFog));
+        table.Add("ShowDistanceFog", "Show distance fog", CommandType.View, static (view, _) => view.ToggleDistanceFog());
         table.Add("ShowParticleEffects", "Show particle effects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowParticleEffects));
         table.Add("DisableGeometryPicking", "Disable geometry picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForImportedGeometry));
         table.Add("DisableHiddenRoomPicking", "Disable hidden room picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForHiddenRooms));
@@ -81,6 +87,17 @@ internal sealed class ViewInteractiveCommands(
 
     private void Toggle(SettingDescriptor<bool> setting)
         => SettingToggle.Toggle(settings, announcer, setting);
+
+    // The view of the editor has no distance fog, so the user would see no change.
+    private void ToggleDistanceFog()
+    {
+        Toggle(ViewportSettings.ShowDistanceFog);
+
+        bool isSeen = modes.Mode == EditorMode.Lighting && (viewport.FlyMode || viewport.CameraPreview != CameraPreviewType.None);
+
+        if (settings.Get(ViewportSettings.ShowDistanceFog) && !isSeen)
+            notifications.Notify(_text["~TombEditor.Viewport.FogOnlyInFlight"], PopupType.Info);
+    }
 
     private void ResetCamera()
         => camera.ResetCamera();

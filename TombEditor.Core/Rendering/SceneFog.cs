@@ -60,7 +60,8 @@ public sealed class SceneFog
     public static FogNote GetNote(FogRules rules, LevelFog script, FogSwitches switches, bool isGameView)
     {
         // The script gives the distance fog, and its color to the bulbs that have none of their own.
-        bool usesScript = (switches.ShowsDistance && rules.HasDistance && isGameView) || (switches.ShowsBulbs && rules.HasBulbsOrDistanceColor);
+        bool showsDistance = switches.ShowsDistance && rules.HasDistance && isGameView;
+        bool usesScript = showsDistance || (switches.ShowsBulbs && rules.HasBulbsOrDistanceColor);
 
         return script.Source switch
         {
@@ -68,6 +69,7 @@ public sealed class SceneFog
             LevelFogSource.NoScript => FogNote.NoScript,
             LevelFogSource.NoLevel => FogNote.NoLevel,
             LevelFogSource.NotPlain => FogNote.NotPlain,
+            LevelFogSource.Script when showsDistance && GetDistance(rules, script, switches.ShowsBulbs) is null => FogNote.NoDistance,
             _ => switches.ShowsBulbs && script.ForcesBulbs == false ? FogNote.NoBulbs : FogNote.None
         };
     }

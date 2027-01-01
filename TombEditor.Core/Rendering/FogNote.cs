@@ -17,6 +17,9 @@ public enum FogNote
     /// <summary>The script works out the fog while the game runs.</summary>
     NotPlain,
 
+    /// <summary>The script has the level but gives it no distance fog, and the engine has none by itself.</summary>
+    NoDistance,
+
     /// <summary>The script turns the fog bulbs off, although the user wants to see them.</summary>
     NoBulbs
 }

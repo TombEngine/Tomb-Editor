@@ -182,6 +182,7 @@ namespace TombEditor.Controls.Panel3D
         {
             FogNote.NoLevel => "~TombEditor.Viewport.FogNoLevel",
             FogNote.NotPlain => "~TombEditor.Viewport.FogNotPlain",
+            FogNote.NoDistance => "~TombEditor.Viewport.FogNoDistance",
             FogNote.NoBulbs => "~TombEditor.Viewport.FogNoBulbs",
             _ => "~TombEditor.Viewport.FogNoScript"
         };
