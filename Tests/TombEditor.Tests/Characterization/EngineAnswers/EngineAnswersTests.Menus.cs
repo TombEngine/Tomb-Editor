@@ -57,7 +57,8 @@ public partial class EngineAnswersTests
 
             table.AskIfDifferent($"runs: {command.FriendlyName} ({command.Name})", engine =>
             {
-                _ = bench.Open(engine);
+                // The settings stay from one engine to the next, and the switch of the fog says something only when it goes on.
+                _ = bench.Open(engine).With(ViewportSettings.ShowDistanceFog, false);
                 Selection.InSectors.Apply(bench.Workspace, bench.Handles);
                 _ = bench.Place(new MoveableInstance { WadObjectId = new TombLib.Wad.WadMoveableId(10) });
 
