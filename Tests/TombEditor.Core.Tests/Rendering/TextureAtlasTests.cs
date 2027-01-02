@@ -1,4 +1,5 @@
 using System.Numerics;
+using TestSupport;
 using TombEditor.Rendering;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -45,6 +46,45 @@ public sealed class TextureAtlasTests
         LevelFileMove.Apply(level.Settings, Path.Combine(folder, "level.prj2"));
         Assert.AreNotEqual(path, texture.GetPath());
         Assert.AreEqual(before, Map());
+    }
+
+    // The editor's own pictures take a part of the first layer, so the large textures need a second one.
+    [TestMethod]
+    [DataRow(512, 64)]
+    [DataRow(1024, 16)]
+    [DataRow(2048, 4)]
+    [DataRow(4096, 1)]
+    public void LargeTexturesFillALayerAndKeepTheirSize(int side, int count)
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var textures = new List<WadTexture>();
+
+        for (int i = 0; i < count; i++)
+        {
+            var image = ImageC.CreateNew(side, side);
+            image.SetPixel(0, 0, (byte)(i + 1), 0, 0);
+            var texture = new WadTexture(image);
+            textures.Add(texture);
+
+            room.Sectors[1 + i % 8, 1 + i / 8].SetFaceTexture(SectorFace.Floor, new TextureArea
+            {
+                Texture = texture,
+                TexCoord0 = Vector2.Zero,
+                TexCoord1 = new Vector2(side, 0),
+                TexCoord2 = new Vector2(side, side),
+                TexCoord3 = new Vector2(0, side)
+            });
+        }
+
+        room.BuildGeometry();
+        using var atlas = new TextureAtlas(new RecordingDevice(), level, maxLayers: 2);
+
+        foreach (var texture in textures)
+        {
+            var mapping = atlas.MapFace(texture, Vector2.Zero, new Vector2(side));
+            Assert.AreEqual(side, (mapping.Map(new Vector2(side)).X - mapping.Map(Vector2.Zero).X) * atlas.Size.X, 0.01f);
+        }
     }
 
     // Reading a picture file needs Windows, so the test hands over the picture.
