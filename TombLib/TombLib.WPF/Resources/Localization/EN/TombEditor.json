@@ -1335,7 +1335,7 @@
         "Tab_FileTypes": "File types",
         "Tab_Extensions": "Extensions",
         "Opt_Extensions": "Extensions",
-        "Opt_FileTypes": "File type associations (.prj2, .wad2, .trproj)",
+        "Opt_FileTypes": "File type associations (.prj2, .prj, .wad2, .wad, .trproj)",
         "Group_Misc": "Misc",
         "Group_Defaults": "Defaults",
         "Group_System": "System",

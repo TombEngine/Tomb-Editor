@@ -12,7 +12,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Settings;
 
 /// <summary>
-/// The page "File types" of the Options window: the program that opens <c>.prj2</c>, <c>.wad2</c> and <c>.trproj</c> files for the user now, and the action that gives the ticked types to
+/// The page "File types" of the Options window: the program that opens <c>.prj2</c>, <c>.prj</c>, <c>.wad2</c>, <c>.wad</c> and <c>.trproj</c> files for the user now, and the action that gives the ticked types to
 /// this copy of the suite. It is the shared page of every tool (<see cref="FileTypesView"/>); it owns no setting, and its action acts at once, so Apply and Cancel have nothing to do for it.
 /// </summary>
 internal sealed class FileTypesOptionsPage : IOptionsCustomPage

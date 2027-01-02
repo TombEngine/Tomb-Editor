@@ -11,7 +11,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.WPF.Controls.FileTypes;
 
 /// <summary>
-/// The state of the page "File types" that the options of every tool of the suite share: the file types of the suite (<c>.prj2</c>, <c>.wad2</c>, <c>.trproj</c>), the program
+/// The state of the page "File types" that the options of every tool of the suite share: the file types of the suite (<c>.prj2</c>, <c>.prj</c>, <c>.wad2</c>, <c>.wad</c>, <c>.trproj</c>), the program
 /// that opens each for the current user now, whether that is this copy, and the action that gives the ticked types to this copy.
 /// </summary>
 /// <remarks>

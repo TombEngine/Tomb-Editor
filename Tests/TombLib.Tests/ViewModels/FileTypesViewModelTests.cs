@@ -35,7 +35,7 @@ public class FileTypesViewModelTests
         _model.Refresh();
 
         Assert.AreEqual(1, _service.Reads);
-        Assert.AreEqual(3, _model.Items.Count);
+        Assert.AreEqual(5, _model.Items.Count);
     }
 
     [TestMethod]
@@ -48,7 +48,7 @@ public class FileTypesViewModelTests
 
         var ticked = _model.Items.Where(item => item.IsSelected).Select(item => item.Extension).ToArray();
 
-        CollectionAssert.AreEqual(new[] { ".wad2" }, ticked);
+        CollectionAssert.AreEqual(new[] { ".prj", ".wad2", ".wad" }, ticked);
     }
 
     [TestMethod]
@@ -74,7 +74,7 @@ public class FileTypesViewModelTests
 
         _model.UseThisCopyCommand.Execute(null);
 
-        CollectionAssert.AreEquivalent(new[] { ".prj2", ".trproj" }, _service.Registered.ToArray());
+        CollectionAssert.AreEquivalent(new[] { ".prj2", ".prj", ".wad", ".trproj" }, _service.Registered.ToArray());
         Assert.IsTrue(_model.Items.Single(item => item.Extension == ".prj2").IsThisCopy);
         Assert.IsFalse(_model.Items.Single(item => item.Extension == ".wad2").IsThisCopy);
         Assert.IsTrue(_model.HasResult);
@@ -118,13 +118,15 @@ public class FileTypesViewModelTests
         Assert.IsFalse(_model.HasResult);
     }
 
-    // The three types, each opened by another program unless the test says otherwise; a type that is registered becomes this copy's.
+    // The five types, each opened by another program unless the test says otherwise; a type that is registered becomes this copy's.
     private sealed class FakeService : IFileTypesService
     {
         public Dictionary<string, (bool ThisCopy, bool Available)> Statuses { get; } = new()
         {
             [".prj2"] = (false, true),
+            [".prj"] = (false, true),
             [".wad2"] = (false, true),
+            [".wad"] = (false, true),
             [".trproj"] = (false, true)
         };
 

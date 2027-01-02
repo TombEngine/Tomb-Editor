@@ -94,7 +94,8 @@ internal partial class MainWindow
         if (messageId == SingleInstanceManagement.WM_COPYDATA)
         {
             var fileName = SingleInstanceManagement.Catch(messageId, lParam);
-            if (fileName is not null && fileName.EndsWith(".prj2", StringComparison.InvariantCultureIgnoreCase))
+            if (fileName is not null
+                && (fileName.EndsWith(".prj2", StringComparison.InvariantCultureIgnoreCase) || fileName.EndsWith(".prj", StringComparison.InvariantCultureIgnoreCase)))
             {
                 RestoreWindowState();
                 Dispatcher.BeginInvoke(new Action(() => OpenLevelFromOtherInstance(fileName)));
@@ -120,7 +121,11 @@ internal partial class MainWindow
                 window.Close();
         }
 
-        _levelFiles.Open(this.GetWin32Window(), fileName);
+        // A level of the original editor is imported, as at startup.
+        if (fileName.EndsWith(".prj", StringComparison.InvariantCultureIgnoreCase))
+            _levelFiles.Import(this.GetWin32Window(), fileName);
+        else
+            _levelFiles.Open(this.GetWin32Window(), fileName);
     }
 
     private void RestoreWindowState()

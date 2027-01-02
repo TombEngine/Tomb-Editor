@@ -894,7 +894,7 @@
 			"Keywords": "ai agents agent bridge mcp claude codex copilot assistant allow permissions auto ask full control mode advanced setup"
 		},
 		"FileTypes": {
-			"Keywords": "file types associations associate open with program default prj2 wad2 trproj use this copy"
+			"Keywords": "file types associations associate open with program default prj2 prj wad2 wad trproj use this copy"
 		},
 		"Startup": {
 			"Keywords": "start startup open last project remember reopen start page update updates check automatically version new release",
