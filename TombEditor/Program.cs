@@ -198,7 +198,7 @@ public static class Program
     {
         using var current = Process.GetCurrentProcess();
 
-        return startFile is not null && SingleInstanceManagement.Send(current, [".prj2"], startFile) || SingleInstanceManagement.Bump(current);
+        return startFile is not null && SingleInstanceManagement.Send(current, [".prj2", ".prj"], startFile) || SingleInstanceManagement.Bump(current);
     }
 
     // Runs an action on the thread of the application, later when the caller is on another thread, at once when there is no application yet or the caller is on its thread.

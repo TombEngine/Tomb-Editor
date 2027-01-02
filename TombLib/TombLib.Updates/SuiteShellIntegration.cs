@@ -34,7 +34,9 @@ public static class SuiteShellIntegration
     public static IReadOnlyList<(string Extension, SuiteApp App, string Description, string IconFile)> FileTypes { get; } =
     [
         (".prj2", SuiteApp.TombEditor, "TombEditor Project File", "te_file.ico"),
+        (".prj", SuiteApp.TombEditor, "TRLE Project File", "te_file.ico"),
         (".wad2", SuiteApp.WadTool, "Wad2 Object File", "wt_file.ico"),
+        (".wad", SuiteApp.WadTool, "TRLE Wad Object File", "wt_file.ico"),
         (".trproj", SuiteApp.TombIDE, "TombIDE Project File", "tide_file.ico")
     ];
 
