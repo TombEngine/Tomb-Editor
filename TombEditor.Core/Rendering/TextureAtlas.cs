@@ -48,6 +48,12 @@ public sealed class TextureAtlas : IDisposable
     // Only populated layers are allocated on the GPU.
     public const int MaxLayers = 16;
 
+    /// <summary>
+    /// The side of a layer: eight textures of 512 pixels with their gutters. Four textures of 1024, two of 2048 or one of 4096 fit side by side as well.
+    /// At 4096, the gutters left room for only one texture of 2048 on a layer, and levels with many large textures were shown at a reduced size.
+    /// </summary>
+    public const int DefaultSize = 8 * (512 + 2 * Gutter);
+
     private readonly IRhiDevice _device;
     private readonly RectPackerSimpleStack[] _packers;
     private readonly Level _level;
@@ -101,7 +107,7 @@ public sealed class TextureAtlas : IDisposable
         int Layer, VectorInt2 InnerOrigin, byte[] Src, int SrcStride, int SrcX, int SrcY, int W, int H,
         int SourceWidth = 0, int SourceHeight = 0, bool Repeat = false);
 
-    public TextureAtlas(IRhiDevice device, Level level, int atlasSize = 4096,
+    public TextureAtlas(IRhiDevice device, Level level, int atlasSize = DefaultSize,
         ObjectTextureQuality quality = ObjectTextureQuality.High, int maxLayers = MaxLayers)
     {
         _device = device;
